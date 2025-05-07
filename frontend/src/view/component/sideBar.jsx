@@ -1,0 +1,89 @@
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, Folder, Gear, Heart, Money, PresentationChart, Users } from "@phosphor-icons/react";
+import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
+import { SideBarApprovals } from "../../../data/subSidebar.js";
+
+function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [activeDropdown, setActiveDropdown] = useState(null);
+  const [menuItems, setMenuItems] = useState([]);
+
+  useEffect(() => {
+    const allMenuItems = [
+      { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
+      { title: "Employees", to: "/employees", icon: <Users size={20} />},
+      { title: "Pay Runs", to: "/pay-runs", icon: <Money size={20} />},
+      { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
+      { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
+      { title: "Loan", to: "/loan", icon: <CurrencyDollar size={20} />},
+      { title: "Giving", to: "/giving", icon: <Heart size={20} />},
+      { title: "Documents", to: "/documents", icon: <Folder size={20} />},
+      { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
+      { title: "Settings", to: "/setting", icon: <Gear size={20} />},
+    ];
+    setMenuItems(allMenuItems);
+  }, []);
+
+  const logout = () => {
+  };
+
+  return (
+    <div className={`${isSidebarOpen ? "w-[16.9%]" : "w-fit"} h-screen bg-[#21263B] flex flex-col items-center justify-between pt-14`}>
+      <div className="w-full h-[80%]">
+        <div className="w-full h-full flex flex-col px-3 space-y-3">
+          {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
+            const isActive = location.pathname === to;
+            const isOpen = activeDropdown === title;
+            return (
+              <div key={title} className="w-full">
+                {isDropdown ? (
+                  <button
+                    onClick={() => {
+                      if (!isSidebarOpen) {
+                        setIsSidebarOpen(true);
+                      } else {
+                        setActiveDropdown(isOpen ? null : title);
+                      }
+                    }}
+                    className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md text-white ${
+                      isActive || isOpen ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3 text-white">
+                      {icon}
+                      {isSidebarOpen && <h1 className="text-sm font-medium">{title}</h1>}
+                    </div>
+                    {isSidebarOpen && (isOpen ? <CaretUp size={16} weight="fill" className="text-white" /> : <CaretDown size={16} weight="fill" className="text-white" />)}
+                  </button>
+                ) : (
+                  <Link
+                    to={to}
+                    onClick={() => setActiveDropdown(null)}
+                    className={`w-full flex items-center text-white p-2 duration-300 ease-in-out rounded-md ${
+                      isActive ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      {icon}
+                      {isSidebarOpen && <h1 className="text-sm font-medium">{title}</h1>}
+                    </div>
+                  </Link>
+                )}
+                {isDropdown && isOpen && <SideBarSubList subNavbarTitle={subMenu} isSidebarOpen={isSidebarOpen} />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="w-full h-[5%] flex items-center justify-center bg-[#181C2E]">
+        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} >
+          <ArrowLeft className="text-white text-xl" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default SideBar;
