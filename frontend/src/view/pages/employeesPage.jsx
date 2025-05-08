@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ButtonReusable from "../component/buttonReusable";
 import { employeesDummy } from "../../../data/dummy";
-import { ArrowDown, DotsThree, Funnel, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowDown, DotsThree, Funnel, Info, WarningCircle, X } from "@phosphor-icons/react";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
 function EmployeesPage() {
@@ -125,26 +125,29 @@ function EmployeesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{employee.email || '-'}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{employee.department}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {employee.isComplete ? (
-                        <span className="text-green-500">{employee.status}</span>
-                      ) : (
-                        <div className="flex items-center">
-                          <span className="text-green-500 mr-2">{employee.status}</span>
-                          <div className="flex items-center text-orange-500 text-sm">
-                            <ArrowDown className="h-4 w-4 mr-1" />
+                    {employee.isComplete ? (
+                      <>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{employee.email || '-'}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm text-gray-900">{employee.department}</div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="text-green-500">{employee.status}</span>
+                        </td>
+                      </>
+                    ) : (
+                      <td className="px-6 py-4 whitespace-nowrap" colSpan={3}>
+                        <div className="flex bg-[#FFFAF5] px-2 py-3 items-center justify-center">
+                          <div className="flex items-center text-orange-500 text-sm space-x-3">
+                            <Info weight="fill" className="text-lg" />
                             <span>This employee's profile is incomplete.</span>
-                            <button className="ml-1 text-blue-600 hover:underline">Complete now</button>
+                            <button className="text-blue-600 hover:underline">Complete now</button>
                           </div>
                         </div>
-                      )}
-                    </td>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
