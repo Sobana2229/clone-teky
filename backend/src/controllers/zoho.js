@@ -1,0 +1,96 @@
+require("dotenv").config();
+const axios = require("axios");
+const { Token } = require('../database/models')
+
+class ControllerZoho {
+    static async auth(req, res, next) {
+        try {
+            const { ZOHO_CLIENT_ID, ZOHO_REDIRECT_URI } = process.env;
+            const scope = "ZOHOPEOPLE.forms.READ";
+            
+            const url = `https://accounts.zoho.com/oauth/v2/auth`
+                + `?scope=${encodeURIComponent(scope)}`
+                + `&client_id=${ZOHO_CLIENT_ID}`
+                + `&response_type=code`
+                + `&access_type=offline`
+                + `&prompt=consent`
+                + `&redirect_uri=${encodeURIComponent(ZOHO_REDIRECT_URI)}`;
+            
+            res.redirect(url);
+        } catch (error) {
+          next(error)
+        }
+    }
+
+    static async zohoPeopleCallback(req, res, next) {
+        const { code } = req.query;
+        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REDIRECT_URI } = process.env;
+      
+        try {
+          const tokenRes = await axios.post("https://accounts.zoho.com/oauth/v2/token", null, {
+            params: {
+              grant_type: "authorization_code",
+              client_id: ZOHO_CLIENT_ID,
+              client_secret: ZOHO_CLIENT_SECRET,
+              redirect_uri: ZOHO_REDIRECT_URI,
+              code,
+            },
+          });
+      
+          console.log("Zoho token response:", tokenRes.data);
+          const { access_token, refresh_token } = tokenRes.data;
+          await Token.create({refresh_token})
+          res.json({ access_token });
+        } catch (error) {
+          next(error)
+        }
+    }
+
+    static async fetchEmployees(req, res, next) {
+        let accessToken;
+        if (req.headers.authorization) {
+          const parts = req.headers.authorization.split(" ");
+          accessToken = parts.length > 1 ? parts[1] : parts[0];
+        }
+        if (!accessToken) {
+          return res.status(400).send("Missing access token in Authorization header.");
+        }
+      
+        try {
+          const dataRes = await axios.get(
+            "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+            { headers: { Authorization: `Zoho-oauthtoken ${accessToken}` } }
+          );
+          res.json(dataRes.data);
+        } catch (error) {
+          next(error)
+        }
+    }
+
+    static async refreshToken(req, res, next) {
+        const token = await Token.findOne({
+            order: [["createdAt", "DESC"]]
+        })
+        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET } = process.env;
+
+        if (!token?.refresh_token) {
+            return res.status(400).send("Missing refresh token in request body.");
+        }
+
+        try {
+            const refreshRes = await axios.post("https://accounts.zoho.com/oauth/v2/token", null, {
+            params: {
+                grant_type: "refresh_token",
+                client_id: ZOHO_CLIENT_ID,
+                client_secret: ZOHO_CLIENT_SECRET,
+                refresh_token: token?.refresh_token,
+            },
+            });
+            res.json({ access_token: refreshRes.data.access_token });
+        } catch (error) {
+          next(error)
+        }
+    }
+
+};
+module.exports = ControllerZoho
