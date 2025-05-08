@@ -6,7 +6,7 @@ const zohoStore = create((set, get) => ({
   access_token: localStorage.getItem("zoho_access_token") || null,
   loading: false,
   error: null,
-  dataEmployees: null,
+  dataEmployees: [],
 
   refreshTokenZoho: async () => {
     set({ loading: true, error: null });
