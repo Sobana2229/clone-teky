@@ -13,7 +13,6 @@ const zohoStore = create((set, get) => ({
     try {
       const { data } = await axios.get(baseUrl + "/zoho/refresh-token");
       const token = data.access_token;
-      console.log(token, "!@#?!@?#>");
       localStorage.setItem("zoho_access_token", token);
     } catch (error) {
       set({ error: error.message });
@@ -30,13 +29,11 @@ const zohoStore = create((set, get) => ({
       });
       set({ dataEmployees: response ?? [] });
     } catch (error) {
-      console.log(error, ">>>>");
-      if(error?.code === 401){
-        console.log("masuk sini");
+      if(error?.response?.data?.data?.status === 401){
         await get().refreshTokenZoho();
         window.location.reload();
       }
-      set({ error: error?.message, dataEmployees: [] });
+      set({ error: error?.response?.data?.data?.message, dataEmployees: [] });
     } finally {
       set({ loading: false });
     }
