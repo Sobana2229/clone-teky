@@ -1,22 +1,14 @@
 import { Outlet, useLocation, matchPath, Navigate } from "react-router-dom";
 import WildCard from "../view/wildCard";
 import HeaderBar from "./component/headerBar";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import SideBar from "./component/sideBar";
 import ScrollToTop from "./component/scrollToTop";
-import zohoStore from "../store/zohoStoreManagement";
 
 function Layout() {
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const isRootPath = location.pathname === "/";
-  const { access_token, refreshTokenZoho } = zohoStore();
-
-  useEffect(() => {
-    if (!access_token) {
-      refreshTokenZoho();
-    }
-  }, []);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

@@ -14,11 +14,16 @@ class MiddlewareError {
         message = err.message
         data = [err.message]
         break
-      case "SmsGatewayError":
-        code = 400;
-        message = `SMS Gateway Error: ${err.message}`;
-        data = [`Error Code: ${err.code}`, err.message];
-        break;
+      case "ZohoError":
+        code = err?.response?.status
+        message = err?.message
+        data = err
+        break
+      case "refreshTokenZohoError":
+        code = err?.response?.status
+        message = err?.response?.status === 400 ? err?.response?.data?.error_description : err?.message
+        data = err
+        break
       case "SequelizeDatabaseError":
         code = 400
         message = err.message
