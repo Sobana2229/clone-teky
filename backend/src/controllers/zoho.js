@@ -39,6 +39,7 @@ class ControllerZoho {
       
           console.log("Zoho token response:", tokenRes.data);
           const { access_token, refresh_token } = tokenRes.data;
+          await Token.destroy();
           await Token.create({refresh_token})
           res.json({ access_token });
         } catch (error) {
@@ -63,6 +64,7 @@ class ControllerZoho {
           );
           res.json(dataRes.data);
         } catch (error) {
+          error.name = "ZohoError";
           next(error)
         }
     }
@@ -88,6 +90,7 @@ class ControllerZoho {
             });
             res.json({ access_token: refreshRes.data.access_token });
         } catch (error) {
+          error.name = "refreshTokenZohoError";
           next(error)
         }
     }
