@@ -43,7 +43,7 @@ class ControllerZoho {
       
           console.log("Zoho token response:", tokenRes.data);
           const { access_token, refresh_token } = tokenRes.data;
-          await Token.destroy();
+          await Token.destroy({ where: {} });
           await Token.create({refresh_token})
           res.json({ access_token });
         } catch (error) {
