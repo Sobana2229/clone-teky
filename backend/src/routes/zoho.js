@@ -4,7 +4,9 @@ const ControllerZoho= require('../controllers/zoho')
 route.get("/auth", ControllerZoho.auth)
 route.get("/callback", ControllerZoho.zohoPeopleCallback)
 route.get("/employees", ControllerZoho.fetchEmployees)
+route.get("/employees-fields", ControllerZoho.fetchEmployeesFields)
 route.get("/refresh-token", ControllerZoho.refreshToken)
 route.get("/zoho-leaves", ControllerZoho.fetchZohoLeaves)
+route.get("/zoho-attandance", ControllerZoho.fetchZohoAttandance)
 
 module.exports = route
