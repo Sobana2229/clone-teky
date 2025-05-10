@@ -64,7 +64,43 @@ class ControllerZoho {
         try {
           const dataRes = await axios.get(
             "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
-            { headers: { Authorization: `Zoho-oauthtoken ${accessToken}` } }
+            { 
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
+              params: {
+                // sIndex: 0,
+                // rec_limit: 100,
+                // sortColumn: "First Name",
+                // sortOrder: "asc",
+                // searchColumn: "EMPLOYEEID",  // Ganti dengan kolom lain untuk uji coba
+                // searchValue: "TD E11"
+              },
+            }
+          );
+          console.log(dataRes?.data?.length);
+          
+          res.json(dataRes.data);
+        } catch (error) {
+          error.name = "ZohoError";
+          next(error)
+        }
+    }
+
+    static async fetchEmployeesFields(req, res, next) {
+        let accessToken;
+        if (req.headers.authorization) {
+          const parts = req.headers.authorization.split(" ");
+          accessToken = parts.length > 1 ? parts[1] : parts[0];
+        }
+        if (!accessToken) {
+          return res.status(400).send("Missing access token in Authorization header.");
+        }
+      
+        try {
+          const dataRes = await axios.get(
+            "https://people.zoho.com/people/api/forms/P_Employee/components",
+            { 
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            }
           );
           res.json(dataRes.data);
         } catch (error) {
@@ -110,19 +146,58 @@ class ControllerZoho {
       }
       try {
         const dataRes = await axios.get(
-          "https://people.zoho.com/api/v2/leavetracker/leaves/records",
+          "https://people.zoho.com/api/v2/leavetracker/leaves/records", // all data
+          // "https://people.zoho.com/people/api/forms/leave/getDataByID", // by id
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            // all data params
             params: {
-              from: "08-May-2024",
+              from: "08-May-2022",
               to: "08-May-2023",
+            }
+
+            // by id params
+            // params: {
+            //   recordId: "878976000000283482"
+            // }
+          }
+        );
+        res.json(dataRes.data);
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
+
+    static async fetchZohoAttandance(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      try {
+        const dataRes = await axios.get(
+          // "https://people.zoho.com/people/api/attendance/getAttendanceEntries", // spesific date
+          // "https://people.zoho.com/api/attendance/fetchLatestAttEntries", // newest data
+          "https://people.zoho.com/people/api/attendance/getUserReport", // all report data
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            // getUserReport params
+            params: {
+              sdate: "08-May-2023",
+              edate: "08-May-2024",
             }
           }
         );
-        console.log(dataRes, "????");
-        // res.json(dataRes.data);
+        res.json(dataRes.data);
       } catch (error) {
-        console.log(error?.response?.data);
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
       }
     }
 };

@@ -29,7 +29,7 @@ const zohoStore = create((set, get) => ({
       });
       set({ dataEmployees: response ?? [] });
     } catch (error) {
-      if(error?.response?.data?.data?.status === 401){
+      if(error?.status === 401){
         await get().refreshTokenZoho();
         window.location.reload();
       }

@@ -17,7 +17,7 @@ class MiddlewareError {
       case "ZohoError":
         code = err?.response?.status
         message = err?.message
-        data = err
+        data = err?.response?.data
         break
       case "refreshTokenZohoError":
         code = err?.response?.status
