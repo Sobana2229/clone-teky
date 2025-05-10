@@ -6,7 +6,11 @@ class ControllerZoho {
     static async auth(req, res, next) {
         try {
             const { ZOHO_CLIENT_ID, ZOHO_REDIRECT_URI } = process.env;
-            const scope = "ZOHOPEOPLE.forms.READ";
+            const scope = [
+              "ZOHOPEOPLE.forms.READ",  // Scope untuk forms
+              "ZOHOPEOPLE.leave.READ",  // Scope untuk leaves
+              "ZOHOPEOPLE.attendance.READ"  // Scope untuk attendance
+            ].join(",");
             
             const url = `https://accounts.zoho.com/oauth/v2/auth`
                 + `?scope=${encodeURIComponent(scope)}`
@@ -95,5 +99,31 @@ class ControllerZoho {
         }
     }
 
+    static async fetchZohoLeaves(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      try {
+        const dataRes = await axios.get(
+          "https://people.zoho.com/api/v2/leavetracker/leaves/records",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            params: {
+              from: "08-May-2024",
+              to: "08-May-2023",
+            }
+          }
+        );
+        console.log(dataRes, "????");
+        // res.json(dataRes.data);
+      } catch (error) {
+        console.log(error?.response?.data);
+      }
+    }
 };
 module.exports = ControllerZoho
