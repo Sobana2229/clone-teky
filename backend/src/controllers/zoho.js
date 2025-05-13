@@ -9,7 +9,8 @@ class ControllerZoho {
             const scope = [
               "ZOHOPEOPLE.forms.READ",  // Scope untuk forms
               "ZOHOPEOPLE.leave.READ",  // Scope untuk leaves
-              "ZOHOPEOPLE.attendance.READ"  // Scope untuk attendance
+              "ZOHOPEOPLE.attendance.READ",  // Scope untuk attendance
+              "ZOHOPEOPLE.timetracker.READ "  // Scope untuk attendance
             ].join(",");
             
             const url = `https://accounts.zoho.com/oauth/v2/auth`
@@ -191,6 +192,30 @@ class ControllerZoho {
               sdate: "08-May-2023",
               edate: "08-May-2024",
             }
+          }
+        );
+        res.json(dataRes.data);
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
+
+    static async fetchZohoTimesheet(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      try {
+        const dataRes = await axios.get(
+          "https://people.zoho.com/people/api/timetracker/gettimesheet?user=all",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
           }
         );
         res.json(dataRes.data);
