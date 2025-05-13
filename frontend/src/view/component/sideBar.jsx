@@ -77,10 +77,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           })}
         </div>
       </div>
-      <div className="w-full h-[5%] flex items-center justify-center bg-[#181C2E]">
-        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} >
-          <ArrowLeft className="text-white text-xl" />
-        </button>
+      <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-full h-[5%] flex items-center justify-center bg-[#181C2E] cursor-pointer">
+        <ArrowLeft className="text-white text-xl" />
       </div>
     </div>
   );
