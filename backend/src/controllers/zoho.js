@@ -153,8 +153,8 @@ class ControllerZoho {
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // all data params
             params: {
-              from: "08-May-2022",
-              to: "08-May-2023",
+              from: "01-May-2025",
+              to: "30-May-2025",
             }
 
             // by id params
@@ -189,8 +189,8 @@ class ControllerZoho {
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // getUserReport params
             params: {
-              sdate: "08-May-2023",
-              edate: "08-May-2024",
+              sdate: "04-May-2025",
+              edate: "10-May-2025",
             }
           }
         );
@@ -213,9 +213,14 @@ class ControllerZoho {
       }
       try {
         const dataRes = await axios.get(
-          "https://people.zoho.com/people/api/timetracker/gettimesheet?user=all",
+          "https://people.zoho.com/people/api/timetracker/getpayrollreport",
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+             params: {
+              userErecNo: "all",
+              fromDate: "2025-05-01",
+              toDate: "2025-05-13",
+            }
           }
         );
         res.json(dataRes.data);
