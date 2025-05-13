@@ -13,13 +13,20 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
     }
     return (
         <div className="w-full h-12 flex items-center justify-center absolute top-0 left-0 z-50">
-            <div className={`${isSidebarOpen ? "w-[16.67%]" : "w-fit"} h-full flex flex-col items-center justify-center px-[1.07%] bg-[#21263B]`}>
-                <div className="w-full flex items-center justify-start space-x-3">
-                    <Wallet className="text-white text-2xl" />
-                    {isSidebarOpen && (
+            <div className={`${isSidebarOpen ? "w-[17.05%]" : "w-[3.25%]"} h-full flex flex-col items-center justify-start bg-[#21263B]`}>
+                {!isSidebarOpen && (
+                    <div className="w-full h-full flex items-center justify-center">
+                        <Wallet className="text-white text-2xl" />
+                    </div>
+                )}
+                {isSidebarOpen && (
+                    <div className="w-full flex items-center justify-start">
+                        <div className="w-32 h-10 flex items-center justify-center">
+                            <img className="object-cover mt-1" src="/logoTekydoct.png" alt="logo-tekydoct" />
+                        </div>
                         <h1 className="text-white text-2xl">Payroll</h1>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
             <div className="w-full h-full bg-[#F7F7FD] flex items-center justify-between px-10 space-x-6">
                 <div className="h-full flex items-center justify-center">
