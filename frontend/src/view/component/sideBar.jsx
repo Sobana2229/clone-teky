@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, Folder, Gear, Heart, Money, PresentationChart, Users } from "@phosphor-icons/react";
+import { ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Folder, Gear, Heart, Money, PresentationChart, Timer, Users } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
 
@@ -14,6 +14,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     const allMenuItems = [
       { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
       { title: "Employees", to: "/employees", icon: <Users size={20} />},
+      { title: "Timesheet Payroll", to: "/timesheet", icon: <Timer size={20} />},
       { title: "Pay Runs", to: "/pay-runs", icon: <Money size={20} />},
       { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
       { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
