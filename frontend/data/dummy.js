@@ -31,3 +31,15 @@ export const employeesDummy = [
         isComplete: false
     },
 ];
+
+export const timesheetDataDummy = [
+    { id: 'TD E1', name: 'mubeenbus', hours: '08:54', rate: 0, amount: '0.00', avatar: '👤' },
+    { id: 'S2', name: 'Lilly Williams', hours: '00:00', rate: 0, amount: '0.00', avatar: '👩' },
+    { id: 'S3', name: 'Clarkson Walter', hours: '00:00', rate: 0, amount: '0.00', avatar: '👨' },
+    { id: 'TD E10', name: 'Aalijlal test G...', hours: '12:10', rate: 0, amount: '0.00', avatar: '👤' },
+    { id: 'TD E11', name: 'Mubeen test ...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
+    { id: 'TD E013', name: 'Mubeen e...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
+    { id: 'TD E014', name: 'Mubeen em...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
+    { id: 'TD E015', name: 'Mubeen em...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
+    { id: 'TD E016', name: 'Mubeen e...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
+]

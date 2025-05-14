@@ -6,6 +6,8 @@ const zohoStore = create((set, get) => ({
   loading: false,
   error: null,
   dataEmployees: [],
+  dataLeavesPayroll: [],
+  dataTimesheetPayroll: [],
 
   refreshTokenZoho: async () => {
     console.log("start refresh token", new Date());
@@ -34,6 +36,43 @@ const zohoStore = create((set, get) => ({
         window.location.reload();
       }
       set({ error: error?.response?.data?.data?.message, dataEmployees: [] });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchZohoLeavesPayroll: async (access_token) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: response} = await axios.get(baseUrl + "/zoho/zoho-leaves", {
+        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
+      });
+      set({ dataLeavesPayroll: response ?? [] });
+    } catch (error) {
+      if(error?.status === 401){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataLeavesPayroll: [] });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchZohoTimesheetPayroll: async (access_token, date) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: timesheet} = await axios.get(baseUrl + "/zoho/zoho-timesheet", {
+        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
+        params: date
+      });
+      set({ dataTimesheetPayroll: timesheet?.response?.result ?? [] });
+    } catch (error) {
+      if(error?.status === 401){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataTimesheetPayroll: [] });
     } finally {
       set({ loading: false });
     }
