@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 const { Token } = require('../database/models');
-const { parseTimeToMinutes, formatMinutes, toHHMM } = require("../../helper/globalHalper");
+const { parseTimeToMinutes, formatMinutes, toHHMM, convertTimeStringToDays, convertTimeStringToDaysWithPaidOff } = require("../../helper/globalHalper");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -191,8 +191,8 @@ class ControllerZoho {
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // getUserReport params
             params: {
-              sdate: "04-May-2025",
-              edate: "10-May-2025",
+              sdate: startDate,
+              edate: endDate,
             }
           }
         );
@@ -217,6 +217,9 @@ class ControllerZoho {
           let overtimeWeekendMinutes = 0;
           let overtimeHolidayMinutes = 0;
           let overtimeOtherMinutes = 0;
+          let paidOffLeaves = 0;
+          let present = 0;
+          let absent = 0;
 
           Object.values(data).forEach((entry) => {
             const status = entry.Status;
@@ -247,10 +250,50 @@ class ControllerZoho {
               status !== 'Present' &&
               status !== 'Weekend' &&
               status !== 'Leave' &&
-              status !== 'Earned Leave'
+              status !== 'Earned Leave' &&
+              status !== 'Casual Leave' &&
+              status !== 'Leave Without Pay' &&
+              status !== 'Paternity Leave' &&
+              status !== 'Sabbatical Leave' &&
+              status !== 'Sick Leave'
             ) {
-              console.log(status, ">??");
               deviationMinutes += deviationTime;
+            }
+
+            if (
+              status == 'Casual Leave' ||
+              status == 'Earned Leave' ||
+              status == 'Leave Without Pay' ||
+              status == 'Paternity Leave' ||
+              status == 'Sabbatical Leave' ||
+              status == 'Sick Leave'
+            ) {
+              paidOffLeaves += 1;
+            }
+
+            if (
+              status == 'Present' ||
+              status !== 'Absent' &&
+              status !== 'Weekend' &&
+              status !== 'Leave' &&
+              status !== 'Earned Leave' &&
+              status !== 'Casual Leave' &&
+              status !== 'Leave Without Pay' &&
+              status !== 'Paternity Leave' &&
+              status !== 'Sabbatical Leave' &&
+              status !== 'Sick Leave'
+            ) {
+              if(workingHours < 240){
+                present += 0.5;
+              }else{
+                present += 1;
+              }
+            }
+
+            if (
+              status == 'Absent'
+            ) {
+              absent += 1;
             }
 
             if (overtime > 0) {
@@ -266,6 +309,16 @@ class ControllerZoho {
           const netTotalOvertime = overtimeTotal - deviationMinutes;
 
           const hoursData = {
+            user: {
+              email: el?.employeeDetails["mail id"],
+              firstName: el?.employeeDetails["first name"],
+              lastName: el?.employeeDetails["last name"],
+              id: el?.employeeDetails["id"],
+              erecno: el?.employeeDetails["erecno"],
+            },
+            paidOffLeaves,
+            present,
+            absent,
             totalWorkedHours: formatMinutes(totalWorkedMinutes),
             expectedPayableHours: toHHMM(expectedPayableMinutes),
             payableHours: {
@@ -305,7 +358,49 @@ class ControllerZoho {
 
           formatingDatahour.push(hoursData);
         });
-        res.json(formatingDatahour);
+
+        let formatingDataDay = formatingDatahour.map((el) => {
+          return {
+            user: el?.user,
+            expectedPayableDays: convertTimeStringToDays(el.expectedPayableHours),
+            payableDays: {
+              workedDays: convertTimeStringToDaysWithPaidOff(el.payableHours.workedHours, el?.paidOffLeaves),
+              paidOff: convertTimeStringToDays(el.payableHours.paidOff),
+              total: convertTimeStringToDaysWithPaidOff(el.payableHours.workedHours, el?.paidOffLeaves) + convertTimeStringToDays(el.payableHours.paidOff)
+            },
+            expectedWorkingDays: convertTimeStringToDays(el.expectedWorkingHours),
+            workedDays: {
+              present: el?.present,
+              onDuty: convertTimeStringToDays(el.workedHours.onDuty),
+              total: el?.present + convertTimeStringToDays(el.workedHours.onDuty),
+            },
+            paidOff: {
+              leave: convertTimeStringToDays(el.paidOff.leave),
+              holiday: convertTimeStringToDays(el.paidOff.holiday),
+              weekend: convertTimeStringToDays(el.paidOff.weekend),
+              total: convertTimeStringToDays(el.paidOff.total),
+            },
+            unpaidOff: {
+              leave: convertTimeStringToDays(el.unpaidOff.leave),
+              absent: el?.absent + convertTimeStringToDays(el.unpaidOff.deviation),
+              total: convertTimeStringToDays(el.unpaidOff.total),
+            },
+            overtimeOrDeviation: {
+              overtime: el.overtimeOrDeviation.overtime,
+              deviation: el.overtimeOrDeviation.deviation,
+              netTotal: el.overtimeOrDeviation.overtime + el.overtimeOrDeviation.deviation,
+            }
+          };
+        });
+
+        let responseData = {
+          formatingDataDay,
+          formatingDatahour
+        }
+        // res.json(response?.result[0]);
+        // res.json(formatingDataDay[0]);
+        // res.json(formatingDatahour[0]);
+        res.json(responseData);
       } catch (error) {
         // console.log(error?.response?.data);
         error.name = "ZohoError";

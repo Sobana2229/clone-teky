@@ -16,8 +16,29 @@ const toHHMM = (minutes) => {
     return `${h}:${m}`;
 };
 
+const convertTimeStringToDays = (timeStr, paidOff) => {
+    const minutes = parseTimeToMinutes(timeStr);
+    return +(minutes / 240).toFixed(1);
+};
+
+const parseTimeToMinutesHelper = (timeStr) => {
+    const [hours, minutes] = timeStr.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  
+  const convertTimeStringToDaysWithPaidOff = (timeStr, paidOff) => {
+    const totalMinutes = parseTimeToMinutesHelper(timeStr);
+    const paidOffMinutes = paidOff * 240;
+    const remainingMinutes = totalMinutes - paidOffMinutes;
+    const days = remainingMinutes / 240;
+    return +days.toFixed(1);
+  };
+  
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
-    toHHMM
+    toHHMM,
+    convertTimeStringToDays,
+    convertTimeStringToDaysWithPaidOff
 }
