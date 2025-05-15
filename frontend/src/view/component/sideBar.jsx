@@ -15,6 +15,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
       { title: "Employees", to: "/employees", icon: <Users size={20} />},
       { title: "Timesheet Payroll", to: "/timesheet", icon: <Timer size={20} />},
+      { title: "Attandance Payroll", to: "/attandance", icon: <Timer size={20} />},
       { title: "Pay Runs", to: "/pay-runs", icon: <Money size={20} />},
       { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
       { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},

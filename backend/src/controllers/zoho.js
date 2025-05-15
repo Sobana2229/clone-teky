@@ -1,6 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
-const { Token } = require('../database/models')
+const { Token } = require('../database/models');
+const { parseTimeToMinutes, formatMinutes, toHHMM, convertTimeStringToDays, convertTimeStringToDaysWithPaidOff } = require("../../helper/globalHalper");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -180,8 +181,9 @@ class ControllerZoho {
       if (!accessToken) {
         return res.status(400).send("Missing access token in Authorization header.");
       }
+      const { startDate, endDate } = req.query;
       try {
-        const dataRes = await axios.get(
+        const {data: response} = await axios.get(
           // "https://people.zoho.com/people/api/attendance/getAttendanceEntries", // spesific date
           // "https://people.zoho.com/api/attendance/fetchLatestAttEntries", // newest data
           "https://people.zoho.com/people/api/attendance/getUserReport", // all report data
@@ -189,12 +191,216 @@ class ControllerZoho {
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // getUserReport params
             params: {
-              sdate: "04-May-2025",
-              edate: "10-May-2025",
+              sdate: startDate,
+              edate: endDate,
             }
           }
         );
-        res.json(dataRes.data);
+
+        let formatingDatahour = [];
+        response?.result.map((el) => {
+          const data = el.attendanceDetails;
+          let totalWorkedMinutes = 0;
+          let expectedPayableMinutes = 7 * 4 * 60;
+
+          let payableWorkedMinutes = 0;
+          let paidOffMinutes = 0;
+
+          let expectedWorkingMinutes = 6 * 4 * 60;
+          let workedPresentMinutes = 0;
+          let onDutyMinutes = 0;
+          let leaveMinutes = 0;
+          let holidayMinutes = 0;
+          let weekendMinutes = 0;
+          let unpaidLeaveMinutes = 0;
+          let deviationMinutes = 0;
+          let overtimeWeekendMinutes = 0;
+          let overtimeHolidayMinutes = 0;
+          let overtimeOtherMinutes = 0;
+          let paidOffLeaves = 0;
+          let present = 0;
+          let absent = 0;
+
+          Object.values(data).forEach((entry) => {
+            const status = entry.Status;
+            const totalHours = parseTimeToMinutes(entry.TotalHours);
+            const workingHours = parseTimeToMinutes(entry.WorkingHours);
+            const deviationTime = parseTimeToMinutes(entry.DeviationTime);
+            const overtime = parseTimeToMinutes(entry.OverTime);
+
+            totalWorkedMinutes += totalHours;
+
+            if (status.includes('Present') || status.includes('Weekend')) {
+              workedPresentMinutes += workingHours;
+              payableWorkedMinutes += workingHours;
+            }
+
+            if (status.includes('Leave') || status.includes('Earned Leave')) {
+              leaveMinutes += workingHours;
+              paidOffMinutes += workingHours;
+            }
+
+            if (status.includes('Weekend')) {
+              weekendMinutes += workingHours;
+              paidOffMinutes += workingHours;
+            }
+
+            if (
+              status !== 'Absent' &&
+              status !== 'Present' &&
+              status !== 'Weekend' &&
+              status !== 'Leave' &&
+              status !== 'Earned Leave' &&
+              status !== 'Casual Leave' &&
+              status !== 'Leave Without Pay' &&
+              status !== 'Paternity Leave' &&
+              status !== 'Sabbatical Leave' &&
+              status !== 'Sick Leave'
+            ) {
+              deviationMinutes += deviationTime;
+            }
+
+            if (
+              status == 'Casual Leave' ||
+              status == 'Earned Leave' ||
+              status == 'Leave Without Pay' ||
+              status == 'Paternity Leave' ||
+              status == 'Sabbatical Leave' ||
+              status == 'Sick Leave'
+            ) {
+              paidOffLeaves += 1;
+            }
+
+            if (
+              status == 'Present' ||
+              status !== 'Absent' &&
+              status !== 'Weekend' &&
+              status !== 'Leave' &&
+              status !== 'Earned Leave' &&
+              status !== 'Casual Leave' &&
+              status !== 'Leave Without Pay' &&
+              status !== 'Paternity Leave' &&
+              status !== 'Sabbatical Leave' &&
+              status !== 'Sick Leave'
+            ) {
+              if(workingHours < 240){
+                present += 0.5;
+              }else{
+                present += 1;
+              }
+            }
+
+            if (
+              status == 'Absent'
+            ) {
+              absent += 1;
+            }
+
+            if (overtime > 0) {
+              overtimeOtherMinutes += (overtime - workingHours);
+            }
+          });
+
+          const unpaidTotal = deviationMinutes;
+          const paidOffTotal = leaveMinutes + holidayMinutes + weekendMinutes;
+          const workedTotal = workedPresentMinutes + onDutyMinutes;
+          const payableTotal = payableWorkedMinutes + paidOffMinutes;
+          const overtimeTotal = overtimeWeekendMinutes + overtimeHolidayMinutes + overtimeOtherMinutes;
+          const netTotalOvertime = overtimeTotal - deviationMinutes;
+
+          const hoursData = {
+            user: {
+              email: el?.employeeDetails["mail id"],
+              firstName: el?.employeeDetails["first name"],
+              lastName: el?.employeeDetails["last name"],
+              id: el?.employeeDetails["id"],
+              erecno: el?.employeeDetails["erecno"],
+            },
+            paidOffLeaves,
+            present,
+            absent,
+            totalWorkedHours: formatMinutes(totalWorkedMinutes),
+            expectedPayableHours: toHHMM(expectedPayableMinutes),
+            payableHours: {
+              workedHours: formatMinutes(payableWorkedMinutes),
+              paidOff: formatMinutes(paidOffMinutes),
+              total: formatMinutes(payableTotal)
+            },
+            expectedWorkingHours: toHHMM(expectedWorkingMinutes),
+            workedHours: {
+              present: formatMinutes(workedPresentMinutes),
+              onDuty: formatMinutes(onDutyMinutes),
+              total: formatMinutes(workedTotal),
+            },
+            paidOff: {
+              leave: formatMinutes(leaveMinutes),
+              holiday: formatMinutes(holidayMinutes),
+              weekend: formatMinutes(weekendMinutes),
+              total: formatMinutes(paidOffTotal),
+            },
+            unpaidOff: {
+              leave: formatMinutes(unpaidLeaveMinutes),
+              deviation: formatMinutes(deviationMinutes),
+              total: formatMinutes(unpaidTotal),
+            },
+            overtime: {
+              weekend: formatMinutes(overtimeWeekendMinutes),
+              holiday: formatMinutes(overtimeHolidayMinutes),
+              other: formatMinutes(overtimeOtherMinutes),
+              total: formatMinutes(overtimeTotal),
+            },
+            overtimeOrDeviation: {
+              overtime: formatMinutes(overtimeTotal),
+              deviation: formatMinutes(deviationMinutes),
+              netTotal: formatMinutes(Math.abs(netTotalOvertime)),
+            }
+          };
+
+          formatingDatahour.push(hoursData);
+        });
+
+        let formatingDataDay = formatingDatahour.map((el) => {
+          return {
+            user: el?.user,
+            expectedPayableDays: convertTimeStringToDays(el.expectedPayableHours),
+            payableDays: {
+              workedDays: convertTimeStringToDaysWithPaidOff(el.payableHours.workedHours, el?.paidOffLeaves),
+              paidOff: convertTimeStringToDays(el.payableHours.paidOff),
+              total: convertTimeStringToDaysWithPaidOff(el.payableHours.workedHours, el?.paidOffLeaves) + convertTimeStringToDays(el.payableHours.paidOff)
+            },
+            expectedWorkingDays: convertTimeStringToDays(el.expectedWorkingHours),
+            workedDays: {
+              present: el?.present,
+              onDuty: convertTimeStringToDays(el.workedHours.onDuty),
+              total: el?.present + convertTimeStringToDays(el.workedHours.onDuty),
+            },
+            paidOff: {
+              leave: convertTimeStringToDays(el.paidOff.leave),
+              holiday: convertTimeStringToDays(el.paidOff.holiday),
+              weekend: convertTimeStringToDays(el.paidOff.weekend),
+              total: convertTimeStringToDays(el.paidOff.total),
+            },
+            unpaidOff: {
+              leave: convertTimeStringToDays(el.unpaidOff.leave),
+              absent: el?.absent + convertTimeStringToDays(el.unpaidOff.deviation),
+              total: convertTimeStringToDays(el.unpaidOff.total),
+            },
+            overtimeOrDeviation: {
+              overtime: el.overtimeOrDeviation.overtime,
+              deviation: el.overtimeOrDeviation.deviation,
+              netTotal: el.overtimeOrDeviation.overtime + el.overtimeOrDeviation.deviation,
+            }
+          };
+        });
+
+        let responseData = {
+          formatingDataDay,
+          formatingDatahour
+        }
+        // res.json(response?.result[0]);
+        // res.json(formatingDataDay[0]);
+        // res.json(formatingDatahour[0]);
+        res.json(responseData);
       } catch (error) {
         // console.log(error?.response?.data);
         error.name = "ZohoError";

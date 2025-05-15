@@ -1,0 +1,88 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import dayjs from "dayjs";
+import isoWeek from "dayjs/plugin/isoWeek";
+import zohoStore from "../../store/zohoStoreManagement";
+import LoadingIcon from "../component/loadingIcon";
+import WeeklyNavigator from "../component/weeklyNavigator";
+import TableReusable from "../component/tableReusable";
+
+dayjs.extend(isoWeek);
+
+function AttandancePage() {
+  const navigate = useNavigate();
+  const { dataAttandancePayroll, loading, fetchZohoAttandancePayroll } = zohoStore();
+  const [weekOffset, setWeekOffset] = useState(0);
+  const baseStart = dayjs().startOf("week");
+  const startDate = baseStart.add(weekOffset * 7, "day");
+  const endDate = startDate.add(6, "day");
+  const [isDays, setIsDays] = useState(false);
+
+  React.useEffect(() => {
+    const token = localStorage.getItem("zoho_access_token");
+    fetchZohoAttandancePayroll(token, {
+      startDate: startDate.format("DD-MMM-YYYY"),
+      endDate: endDate.format("DD-MMM-YYYY"),
+    });
+  }, []);
+
+  const handleWeekChange = (delta) => {
+    const newOffset = weekOffset + delta;
+    setWeekOffset(newOffset);
+
+    const newStart = baseStart.add(newOffset * 7, "day");
+    const newEnd = newStart.add(6, "day");
+    const token = localStorage.getItem("zoho_access_token");
+
+    fetchZohoAttandancePayroll(token, {
+      startDate: newStart.format("DD-MMM-YYYY"),
+      endDate: newEnd.format("DD-MMM-YYYY"),
+    });
+  };
+
+  return (
+    <div
+      className={`w-full h-screen flex ${
+        dataAttandancePayroll?.length > 0 ? "items-start" : "items-center"
+      } justify-center`}
+    >
+      {loading ? (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="h-20 w-20">
+            <LoadingIcon color="#3F8DFB" />
+          </div>
+        </div>
+      ) : dataAttandancePayroll?.length <= 0 ? (
+        <div className="flex h-full items-center justify-center space-x-5">
+          {/* Empty state */}
+          <div className="text-center">
+            <p className="text-lg font-medium text-gray-600">No attendance data available</p>
+            <p className="text-sm text-gray-500">Try selecting a different week</p>
+          </div>
+        </div>
+      ) : (
+        <div className="w-full">
+          <div className="w-full bg-white">
+            <WeeklyNavigator
+              startDate={startDate}
+              endDate={endDate}
+              onWeekChange={handleWeekChange}
+              filter="dayHour"
+              setIsDays={setIsDays}
+              isDays={isDays}
+            />
+            <div className="w-full bg-white rounded-lg shadow-sm">
+              {!isDays ? (
+                <TableReusable data={dataAttandancePayroll?.formatingDatahour} tableFor="attandanceHour" />
+              ) : (
+                <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default AttandancePage;
