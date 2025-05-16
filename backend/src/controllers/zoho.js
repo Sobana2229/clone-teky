@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 const { Token } = require('../database/models');
-const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, convertTimeStringToDaysWithPaidOff, compareNetTotalDays } = require("../../helper/globalHalper");
+const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays } = require("../../helper/globalHalper");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -195,6 +195,20 @@ class ControllerZoho {
           }
         );
 
+        let defaultWorkHour = null;
+        response?.result.some((el) => {
+          const data = el.attendanceDetails;
+          return Object.values(data).some((entry) => {
+            const status = entry.Status;
+            const workingHours = parseTimeToMinutes(entry.WorkingHours);
+            if (status === 'Present') {
+              defaultWorkHour = workingHours;
+              return true;
+            }
+            return false;
+          });
+        });
+
         let formatingDatahour = [];
         response?.result.map((el) => {
           const data = el.attendanceDetails;
@@ -234,8 +248,8 @@ class ControllerZoho {
             }
 
             if (status !== 'Present' && status.includes("Present")) {
-              payableWorkedMinutes += totalHours < 240 ? 120 : 240;
-              workedPresentMinutes += totalHours < 240 ? 120 : 240;
+              payableWorkedMinutes += totalHours < defaultWorkHour ? defaultWorkHour / 2 : defaultWorkHour;
+              workedPresentMinutes += totalHours < defaultWorkHour ? defaultWorkHour / 2 : defaultWorkHour;
             }
 
             if (
@@ -247,8 +261,8 @@ class ControllerZoho {
                 status != 'Sick Leave' &&
                 status.includes('Leave')
               ) {
-              leaveMinutes += totalHours < 240 ? 120 : 240;
-              paidOffMinutes += totalHours < 240 ? 120 : 240;
+              leaveMinutes += totalHours < defaultWorkHour ? defaultWorkHour / 2 : defaultWorkHour;
+              paidOffMinutes += totalHours < defaultWorkHour ? defaultWorkHour / 2 : defaultWorkHour;
             }
 
             if (status == 'Weekend') {
@@ -264,7 +278,7 @@ class ControllerZoho {
 
             if (status != 'Absent' && status.includes('Absent')) {
               console.log("masuk sini?");
-              deviationMinutes += totalHours < 240 ? 120 : 240;
+              deviationMinutes += totalHours < defaultWorkHour ? defaultWorkHour / 2 : defaultWorkHour;
             }
 
             if (
@@ -292,7 +306,7 @@ class ControllerZoho {
               status !== 'Sabbatical Leave' &&
               status !== 'Sick Leave'
             ) {
-              if(workingHours < 240){
+              if(workingHours < defaultWorkHour){
                 present += 0.5;
               }else{
                 present += 1;
@@ -371,28 +385,28 @@ class ControllerZoho {
         let formatingDataDay = formatingDatahour.map((el) => {
           return {
             user: el?.user,
-            expectedPayableDays: convertTimeStringToDays(el.expectedPayableHours),
+            expectedPayableDays: convertTimeStringToDays(el.expectedPayableHours, defaultWorkHour),
             payableDays: {
-              workedDays: convertTimeStringToDays(el.payableHours.workedHours, el?.paidOffLeaves),
-              paidOff: convertTimeStringToDays(el.payableHours.paidOff),
-              total: convertTimeStringToDays(el.payableHours.workedHours, el?.paidOffLeaves) + convertTimeStringToDays(el.payableHours.paidOff)
+              workedDays: convertTimeStringToDays(el.payableHours.workedHours, defaultWorkHour),
+              paidOff: convertTimeStringToDays(el.payableHours.paidOff, defaultWorkHour),
+              total: convertTimeStringToDays(el.payableHours.workedHours, defaultWorkHour) + convertTimeStringToDays(el.payableHours.paidOff, defaultWorkHour)
             },
-            expectedWorkingDays: convertTimeStringToDays(el.expectedWorkingHours),
+            expectedWorkingDays: convertTimeStringToDays(el.expectedWorkingHours, defaultWorkHour),
             workedDays: {
-              present: convertTimeStringToDays(el.workedHours.present),
-              onDuty: convertTimeStringToDays(el.workedHours.onDuty),
-              total: convertTimeStringToDays(el.workedHours.present) + convertTimeStringToDays(el.workedHours.onDuty),
+              present: convertTimeStringToDays(el.workedHours.present, defaultWorkHour),
+              onDuty: convertTimeStringToDays(el.workedHours.onDuty, defaultWorkHour),
+              total: convertTimeStringToDays(el.workedHours.present, defaultWorkHour) + convertTimeStringToDays(el.workedHours.onDuty, defaultWorkHour),
             },
             paidOff: {
-              leave: convertTimeStringToDays(el.paidOff.leave),
-              holiday: convertTimeStringToDays(el.paidOff.holiday),
-              weekend: convertTimeStringToDays(el.paidOff.weekend),
-              total: convertTimeStringToDays(el.paidOff.total),
+              leave: convertTimeStringToDays(el.paidOff.leave, defaultWorkHour),
+              holiday: convertTimeStringToDays(el.paidOff.holiday, defaultWorkHour),
+              weekend: convertTimeStringToDays(el.paidOff.weekend, defaultWorkHour),
+              total: convertTimeStringToDays(el.paidOff.total, defaultWorkHour),
             },
             unpaidOff: {
-              leave: convertTimeStringToDays(el.unpaidOff.leave),
-              absent: convertTimeStringToDays(el.unpaidOff.leave) + convertTimeStringToDays(el.unpaidOff.deviation),
-              total: convertTimeStringToDays(el.unpaidOff.total),
+              leave: convertTimeStringToDays(el.unpaidOff.leave, defaultWorkHour),
+              absent: convertTimeStringToDays(el.unpaidOff.leave, defaultWorkHour) + convertTimeStringToDays(el.unpaidOff.deviation, defaultWorkHour),
+              total: convertTimeStringToDays(el.unpaidOff.total, defaultWorkHour),
             },
             overtimeOrDeviation: {
               overtime: el.overtimeOrDeviation.overtime,
