@@ -43,7 +43,7 @@ function AttandancePage() {
   return (
     <div
       className={`w-full h-screen flex ${
-        dataAttandancePayroll?.length > 0 ? "items-start" : "items-center"
+        dataAttandancePayroll?.formatingDatahour?.length < 15 ? "items-start" : "items-center"
       } justify-center`}
     >
       {loading ? (
@@ -52,7 +52,7 @@ function AttandancePage() {
             <LoadingIcon color="#3F8DFB" />
           </div>
         </div>
-      ) : dataAttandancePayroll?.length <= 0 ? (
+      ) : dataAttandancePayroll?.formatingDatahour?.length <= 0 ? (
         <div className="flex h-full items-center justify-center space-x-5">
           {/* Empty state */}
           <div className="text-center">
@@ -73,7 +73,7 @@ function AttandancePage() {
             />
             <div className="w-full bg-white rounded-lg shadow-sm">
               {!isDays ? (
-                <TableReusable data={dataAttandancePayroll?.formatingDatahour} tableFor="attandanceHour" />
+                <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
               ) : (
                 <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
               )}

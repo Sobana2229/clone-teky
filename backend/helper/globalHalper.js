@@ -10,35 +10,29 @@ const formatMinutes = (mins) => {
     return `${h}:${m}`;
 }
 
-const toHHMM = (minutes) => {
-    const h = Math.floor(minutes / 60).toString().padStart(2, "0");
-    const m = (minutes % 60).toString().padStart(2, "0");
-    return `${h}:${m}`;
-};
-
-const convertTimeStringToDays = (timeStr, paidOff) => {
+const convertTimeStringToDays = (timeStr) => {
     const minutes = parseTimeToMinutes(timeStr);
     return +(minutes / 240).toFixed(1);
 };
 
-const parseTimeToMinutesHelper = (timeStr) => {
-    const [hours, minutes] = timeStr.split(":").map(Number);
-    return hours * 60 + minutes;
-  };
-  
-  const convertTimeStringToDaysWithPaidOff = (timeStr, paidOff) => {
-    const totalMinutes = parseTimeToMinutesHelper(timeStr);
-    const paidOffMinutes = paidOff * 240;
-    const remainingMinutes = totalMinutes - paidOffMinutes;
-    const days = remainingMinutes / 240;
-    return +days.toFixed(1);
-  };
-  
+const compareNetTotalDays = (green, red) => {
+    const greenMinutes = parseTimeToMinutes(green);
+    const redMinutes = parseTimeToMinutes(red);
+    let compare = greenMinutes - redMinutes;
+    let result = {}
+    if(compare < 0){
+        result.compare = "red"
+    }else{
+        result.compare = "green"
+    }
+    let formating = formatMinutes(Math.abs(compare));
+    result.formating = formating
+    return result
+};
 
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
-    toHHMM,
     convertTimeStringToDays,
-    convertTimeStringToDaysWithPaidOff
+    compareNetTotalDays
 }

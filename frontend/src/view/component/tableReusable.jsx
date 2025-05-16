@@ -73,7 +73,7 @@ function TableReusable({data, tableFor}) {
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                            {data?.map((el, index) => (
+                            {data?.formatingDatahour?.map((el, index) => (
                                 <tr key={index} className="hover:bg-gray-50">
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center justify-start space-x-3">
@@ -176,75 +176,96 @@ function TableReusable({data, tableFor}) {
                             ))}
                             
                             {/* Total row */}
-                            <tr className="bg-gray-50">
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                    Total
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    15:09
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    336:00
-                                </td>
-                                
-                                {/* Payable Hours Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    06:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    48:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    54:00
-                                </td>
-                                
-                                {/* Expected Working Hours Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    06:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    06:00
-                                </td>
-                                
-                                {/* Paid Off Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    48:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    48:00
-                                </td>
-                                
-                                {/* Unpaid Off Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    90:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    90:00
-                                </td>
-                                
-                                {/* Overtime Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
-                                    00:00
-                                </td>
-                            </tr>
+                            {data?.formatTotalSumHour && (
+                                <tr className="bg-gray-50">                                    
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        Total
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.totalWorkedHoursTotal}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.expectedPayableHours}
+                                    </td>
+                                    
+                                    {/* Payable Hours Totals */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.payableHours?.workedHours}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.payableHours?.paidOff}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.payableHours?.total}
+                                    </td>
+                                    
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.expectedWorkingHours}
+                                    </td>
+
+                                    {/* workedHours */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.workedHours?.present}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.workedHours?.onDuty}
+                                    </td>
+
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.workedHours?.total}
+                                    </td>
+                                    
+                                    {/* Paid Off Totals */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.paidOff?.leave}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.paidOff?.holiday}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.paidOff?.weekend}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.paidOff?.total}
+                                    </td>
+                                    
+                                    {/* Unpaid Off Totals */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.unpaidOff?.leave}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
+                                        {data?.formatTotalSumHour?.unpaidOff?.deviation}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
+                                        {data?.formatTotalSumHour?.unpaidOff?.total}
+                                    </td>
+
+                                    {/* overtime */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
+                                        {data?.formatTotalSumHour?.overtime?.weekend}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
+                                        {data?.formatTotalSumHour?.overtime?.holiday}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
+                                        {data?.formatTotalSumHour?.overtime?.other}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
+                                        {data?.formatTotalSumHour?.overtime?.total}
+                                    </td>
+
+                                    {/* overtimeOrDeviation */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
+                                        {data?.formatTotalSumHour?.overtimeOrDeviation?.overtime}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-red-500 font-medium">
+                                        {data?.formatTotalSumHour?.overtimeOrDeviation?.deviation}
+                                    </td>
+                                    <td className={`px-2 py-4 whitespace-nowrap text-center text-sm ${data?.formatTotalSumHour?.overtimeOrDeviation?.netTotal?.compare === "red" ? "text-red-500" : "text-green-500"} font-medium`}>
+                                        {data?.formatTotalSumHour?.overtimeOrDeviation?.netTotal?.formating}
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </>
                 )}
@@ -384,81 +405,10 @@ function TableReusable({data, tableFor}) {
                                         <span className="text-red-500">{el.overtimeOrDeviation?.deviation}</span>
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500">
-                                        <span className="text-red-500">{el.overtimeOrDeviation?.netTotal}</span>
+                                        <span className={el.overtimeOrDeviation?.result?.compare === "red" ? "text-red-500" : "text-green-500"}>{el.overtimeOrDeviation?.result?.formating}</span>
                                     </td>
                                 </tr>
                             ))}
-                            
-                            {/* Total row */}
-                            <tr className="bg-gray-50">
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                    Total
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    15:09
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    336:00
-                                </td>
-                                
-                                {/* Payable Hours Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    06:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    48:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    54:00
-                                </td>
-                                
-                                {/* Expected Working Hours Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    06:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    06:00
-                                </td>
-                                
-                                {/* Paid Off Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    48:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    48:00
-                                </td>
-                                
-                                {/* Unpaid Off Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    90:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-900 font-medium">
-                                    90:00
-                                </td>
-                                
-                                {/* Overtime Totals */}
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
-                                    00:00
-                                </td>
-                                <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
-                                    00:00
-                                </td>
-                            </tr>
                         </tbody>
                     </>
                 )}
