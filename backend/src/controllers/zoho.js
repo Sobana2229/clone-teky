@@ -262,6 +262,11 @@ class ControllerZoho {
               deviationMinutes += deviationTime;
             }
 
+            if (status != 'Absent' && status.includes('Absent')) {
+              console.log("masuk sini?");
+              deviationMinutes += totalHours < 240 ? 120 : 240;
+            }
+
             if (
               status == 'Casual Leave' ||
               status == 'Earned Leave' ||
