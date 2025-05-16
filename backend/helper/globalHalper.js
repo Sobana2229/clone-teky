@@ -10,9 +10,9 @@ const formatMinutes = (mins) => {
     return `${h}:${m}`;
 }
 
-const convertTimeStringToDays = (timeStr) => {
+const convertTimeStringToDays = (timeStr, defaultWorkHour) => {
     const minutes = parseTimeToMinutes(timeStr);
-    return +(minutes / 240).toFixed(1);
+    return +(minutes / defaultWorkHour).toFixed(1);
 };
 
 const compareNetTotalDays = (green, red) => {
