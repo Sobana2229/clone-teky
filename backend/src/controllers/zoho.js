@@ -213,12 +213,12 @@ class ControllerZoho {
         response?.result.map((el) => {
           const data = el.attendanceDetails;
           let totalWorkedMinutes = 0;
-          let expectedPayableMinutes = 7 * 4 * 60;
+          let expectedPayableMinutes = 7 * (defaultWorkHour / 60) * 60;
 
           let payableWorkedMinutes = 0;
           let paidOffMinutes = 0;
 
-          let expectedWorkingMinutes = 6 * 4 * 60;
+          let expectedWorkingMinutes = 6 * (defaultWorkHour / 60) * 60;
           let workedPresentMinutes = 0;
           let onDutyMinutes = 0;
           let leaveMinutes = 0;
@@ -277,7 +277,6 @@ class ControllerZoho {
             }
 
             if (status != 'Absent' && status.includes('Absent')) {
-              console.log("masuk sini?");
               deviationMinutes += totalHours < defaultWorkHour ? defaultWorkHour / 2 : defaultWorkHour;
             }
 
