@@ -12,7 +12,7 @@ function TimesheetPage() {
   const navigate = useNavigate();
   const { dataTimesheetPayroll, loading, fetchZohoTimesheetPayroll } = zohoStore();
   const [weekOffset, setWeekOffset] = useState(0);
-  const baseStart = dayjs().startOf("week");
+  const baseStart = dayjs().startOf("week").add(2, "day");
   const startDate = baseStart.add(weekOffset * 7, "day");
   const endDate = startDate.add(6, "day");
 
