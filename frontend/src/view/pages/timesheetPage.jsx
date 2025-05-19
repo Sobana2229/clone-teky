@@ -42,7 +42,7 @@ function TimesheetPage() {
     <div
       className={`w-full h-screen flex ${
         dataTimesheetPayroll?.length > 0 ? "items-start" : "items-center"
-      } justify-center`}
+      } justify-center pt-14 px-2`}
     >
       {loading ? (
         <div className="w-full h-full flex items-center justify-center">
@@ -56,7 +56,7 @@ function TimesheetPage() {
         </div>
       ) : (
         <div className="w-full">
-          <div className="w-full bg-white border-b pt-2 border-gray-200">
+          <div className="w-full bg-white">
             {/* header */}
           </div>
           <div className="w-full bg-white">

@@ -44,7 +44,7 @@ function AttandancePage() {
     <div
       className={`w-full h-screen flex ${
         dataAttandancePayroll?.formatingDatahour?.length < 15 ? "items-start" : "items-center"
-      } justify-center`}
+      } justify-center pt-14 px-2`}
     >
       {loading ? (
         <div className="w-full h-full flex items-center justify-center">

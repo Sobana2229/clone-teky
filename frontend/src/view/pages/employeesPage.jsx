@@ -13,17 +13,15 @@ function EmployeesPage() {
   const { dataEmployees, loading, error, fetchZohoEmployees } = zohoStore();
 
   useEffect(() => {
-    if(!dataEmployees){
-      let token = localStorage.getItem("zoho_access_token")
-      fetchZohoEmployees(token)
-    }
+    let token = localStorage.getItem("zoho_access_token")
+    fetchZohoEmployees(token)
   }, []);
 
   const addEmployees = () => {
     navigate("/add-employees");
   }
   return (
-    <div className={`w-full h-screen flex ${!empty ? "items-start" : "items-center"} justify-center`}>
+    <div className={`w-full h-screen flex ${!empty ? "items-start" : "items-center"} justify-center pt-12`}>
       {loading ? 
         (
           <div className="w-full h-full flex items-center justify-center">
