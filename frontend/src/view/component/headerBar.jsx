@@ -13,7 +13,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
     }
     return (
         <div className="w-full h-12 flex items-center justify-center absolute top-0 left-0 z-50">
-            <div className={`${isSidebarOpen ? "w-[17.05%]" : "w-[3.25%]"} h-full flex flex-col items-center justify-start bg-[#21263B]`}>
+            <div className={`${isSidebarOpen ? "w-[17.05%]" : "w-[3.7%]"} h-full flex flex-col items-center justify-start bg-[#21263B]`}>
                 {!isSidebarOpen && (
                     <div className="w-full h-full flex items-center justify-center">
                         <Wallet className="text-white text-2xl" />

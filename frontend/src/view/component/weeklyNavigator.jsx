@@ -8,7 +8,7 @@ const WeeklyNavigator = ({ startDate, endDate, onWeekChange, filter, setIsDays, 
     setIsDays(type === "day");
   };
   return (
-    <div className="flex items-center justify-between bg-gray-100 px-10 py-4 rounded">
+    <div className="flex items-center justify-between px-10 py-4 rounded">
       <div className=""></div>
       <div className="flex items-center justify-center">
         <button

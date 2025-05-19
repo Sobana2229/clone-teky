@@ -39,11 +39,11 @@ function Layout() {
   }
 
   return (
-    <div className="w-full flex relative">
+    <div className="w-full h-screen flex relative">
       <ScrollToTop />
       <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
       <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
-      <div className="w-full h-screen pt-28 pb-5 flex items-center justify-center overflow-y-scroll scroll-container">
+      <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container">
         <Outlet />
       </div>
     </div>

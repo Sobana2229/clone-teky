@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import zohoStore from "../../store/zohoStoreManagement";
@@ -10,19 +10,22 @@ dayjs.extend(isoWeek);
 
 function TimesheetPage() {
   const navigate = useNavigate();
+  const {pathname} = useLocation();
   const { dataTimesheetPayroll, loading, fetchZohoTimesheetPayroll } = zohoStore();
   const [weekOffset, setWeekOffset] = useState(0);
   const baseStart = dayjs().startOf("week").add(2, "day");
   const startDate = baseStart.add(weekOffset * 7, "day");
   const endDate = startDate.add(6, "day");
 
-  React.useEffect(() => {
-    const token = localStorage.getItem("zoho_access_token");
-    fetchZohoTimesheetPayroll(token, {
-      startDate: startDate.format("YYYY-MM-DD"),
-      endDate: endDate.format("YYYY-MM-DD"),
-    });
-  }, []);
+  useEffect(() => {
+    if(dataTimesheetPayroll.length === 0){
+      const token = localStorage.getItem("zoho_access_token");
+      fetchZohoTimesheetPayroll(token, {
+        startDate: startDate.format("YYYY-MM-DD"),
+        endDate: endDate.format("YYYY-MM-DD"),
+      });
+    }
+  }, [pathname]);
 
   const handleWeekChange = (delta) => {
     const newOffset = weekOffset + delta;
@@ -42,7 +45,7 @@ function TimesheetPage() {
     <div
       className={`w-full h-screen flex ${
         dataTimesheetPayroll?.length > 0 ? "items-start" : "items-center"
-      } justify-center`}
+      } justify-center pt-14 px-2`}
     >
       {loading ? (
         <div className="w-full h-full flex items-center justify-center">
@@ -56,7 +59,7 @@ function TimesheetPage() {
         </div>
       ) : (
         <div className="w-full">
-          <div className="w-full bg-white border-b pt-2 border-gray-200">
+          <div className="w-full bg-white">
             {/* header */}
           </div>
           <div className="w-full bg-white">
