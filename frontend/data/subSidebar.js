@@ -3,3 +3,26 @@ export const SideBarApprovals = [
     { title: "Proof of investments", to: "/proof-of-investments" },
     { title: "Salary Revision", to: "/salary-revision" },
 ];
+
+export const SideBarSettings = [
+    { title: "Organisation Profile"},
+    { title: "Work Locations"},
+    { title: "Departments"},
+    { title: "Designations"},
+    { title: "Statutory Components"},
+    { title: "Salary Components"},
+    { title: "Taxes"},
+    { title: "Pay Schedule"},
+    { title: "Leave And Attendance"},
+    { title: "Preferences"},
+    { title: "Approvals"},
+    { title: "Automation"},
+    { title: "Developer Space"},
+    { title: "Users And Roles"},
+    { title: "Reporting Tags"},
+    { title: "Email Templates"},
+    { title: "Templates"},
+    { title: "Zoho Integrations"},
+    { title: "Direct Deposit"},
+    { title: "Backup Data"},
+];

@@ -28,6 +28,14 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     setMenuItems(allMenuItems);
   }, []);
 
+  useEffect(() => {
+    if(location.pathname === "/setting"){
+      setIsSidebarOpen(false)
+    }else{
+      setIsSidebarOpen(true)
+    }
+  }, [location.pathname]);
+
   const logout = () => {
   };
 
