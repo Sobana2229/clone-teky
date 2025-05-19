@@ -13,8 +13,10 @@ function EmployeesPage() {
   const { dataEmployees, loading, error, fetchZohoEmployees } = zohoStore();
 
   useEffect(() => {
-    let token = localStorage.getItem("zoho_access_token")
-    fetchZohoEmployees(token)
+    if(!dataEmployees){
+      let token = localStorage.getItem("zoho_access_token")
+      fetchZohoEmployees(token)
+    }
   }, []);
 
   const addEmployees = () => {
