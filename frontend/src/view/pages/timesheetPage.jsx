@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import zohoStore from "../../store/zohoStoreManagement";
@@ -10,19 +10,22 @@ dayjs.extend(isoWeek);
 
 function TimesheetPage() {
   const navigate = useNavigate();
+  const {pathname} = useLocation();
   const { dataTimesheetPayroll, loading, fetchZohoTimesheetPayroll } = zohoStore();
   const [weekOffset, setWeekOffset] = useState(0);
   const baseStart = dayjs().startOf("week").add(2, "day");
   const startDate = baseStart.add(weekOffset * 7, "day");
   const endDate = startDate.add(6, "day");
 
-  React.useEffect(() => {
-    const token = localStorage.getItem("zoho_access_token");
-    fetchZohoTimesheetPayroll(token, {
-      startDate: startDate.format("YYYY-MM-DD"),
-      endDate: endDate.format("YYYY-MM-DD"),
-    });
-  }, []);
+  useEffect(() => {
+    if(dataTimesheetPayroll.length === 0){
+      const token = localStorage.getItem("zoho_access_token");
+      fetchZohoTimesheetPayroll(token, {
+        startDate: startDate.format("YYYY-MM-DD"),
+        endDate: endDate.format("YYYY-MM-DD"),
+      });
+    }
+  }, [pathname]);
 
   const handleWeekChange = (delta) => {
     const newOffset = weekOffset + delta;

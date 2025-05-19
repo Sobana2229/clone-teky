@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import zohoStore from "../../store/zohoStoreManagement";
@@ -11,6 +11,7 @@ dayjs.extend(isoWeek);
 
 function AttandancePage() {
   const navigate = useNavigate();
+  const {pathname} = useLocation();
   const { dataAttandancePayroll, loading, fetchZohoAttandancePayroll } = zohoStore();
   const [weekOffset, setWeekOffset] = useState(0);
   const baseStart = dayjs().startOf("week");
@@ -18,13 +19,15 @@ function AttandancePage() {
   const endDate = startDate.add(6, "day");
   const [isDays, setIsDays] = useState(false);
 
-  React.useEffect(() => {
-    const token = localStorage.getItem("zoho_access_token");
-    fetchZohoAttandancePayroll(token, {
-      startDate: startDate.format("DD-MMM-YYYY"),
-      endDate: endDate.format("DD-MMM-YYYY"),
-    });
-  }, []);
+  useEffect(() => {
+    if(dataAttandancePayroll.length === 0){
+      const token = localStorage.getItem("zoho_access_token");
+      fetchZohoAttandancePayroll(token, {
+        startDate: startDate.format("DD-MMM-YYYY"),
+        endDate: endDate.format("DD-MMM-YYYY"),
+      });
+    }
+  }, [pathname]);
 
   const handleWeekChange = (delta) => {
     const newOffset = weekOffset + delta;

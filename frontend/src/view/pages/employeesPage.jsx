@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import ButtonReusable from "../component/buttonReusable";
 import { employeesDummy } from "../../../data/dummy";
 import { ArrowDown, DotsThree, Funnel, Info, WarningCircle, X } from "@phosphor-icons/react";
@@ -9,13 +9,16 @@ import LoadingIcon from "../component/loadingIcon";
 
 function EmployeesPage() {
   const navigate = useNavigate();
+  const {pathname} = useLocation();
   const [empty, setEmpty] = useState(false);
   const { dataEmployees, loading, error, fetchZohoEmployees } = zohoStore();
 
   useEffect(() => {
-    let token = localStorage.getItem("zoho_access_token")
-    fetchZohoEmployees(token)
-  }, []);
+    if(dataEmployees.length === 0){
+      let token = localStorage.getItem("zoho_access_token")
+      fetchZohoEmployees(token)
+    }
+  }, [pathname]);
 
   const addEmployees = () => {
     navigate("/add-employees");
