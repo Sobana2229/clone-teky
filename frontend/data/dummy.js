@@ -43,3 +43,87 @@ export const timesheetDataDummy = [
     { id: 'TD E015', name: 'Mubeen em...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
     { id: 'TD E016', name: 'Mubeen e...', hours: '00:00', rate: 0, amount: '0.00', avatar: '👤' },
 ]
+
+export const workLocations = {
+    addressDummy: "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make",
+}
+
+export const dummyLoops = [1,2,3,4,5]
+
+export const dapartementHeaders = ["Department Name", "Department Code", "Description", "Total Employees", ""]
+
+export const dapartementDummy = [
+    {
+        DepartmentName: "software developer",
+        DepartmentCode: "9009",
+        Description: "tes desv",
+        TotalEmployees: 20,
+    }
+]
+
+export const designationsHeaders = ["Designation Name", "Total Employees", ""]
+
+export const designationsDummy = [
+    {
+        DepartmentName: "developer",
+        TotalEmployees: 20,
+    }
+]
+
+export const tabsStatutoryComponents = [
+    "EPF",
+    "ESI",
+    "Professional Tax",
+    "Labour Welfare Fund",
+    "Statutory Bonus"
+];
+
+export const tabsSalaryComponents = [
+    "Earnings",
+    "Deductions",
+    "Benefits",
+    "Reimbursements",
+];
+
+export const tabsUserAndRoles = [
+    "Users",
+    "Roles",
+];
+
+export const userSettingHeaders = ["User Details", "Role", "Status", ""]
+
+export const userSettingDummy = [
+    {
+        userDetails: {
+            name: "Aalijlal Ganteng",
+            img: "https://images.unsplash.com/photo-1747515203898-2df8f083f417?q=80&w=3387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            email: "o8TtV@example.com",
+        },
+        role: "admin",
+        status: "Active",
+    }
+]
+
+export const RoleSettingHeaders = ["Role Name", "Description", ""]
+
+export const RoleSettingDummy = [
+    {
+        role: "admin",
+        des: "test des",
+    }
+]
+
+export const tamplateTypeHeaders = ["Template Type", ""]
+
+export const tamplateTypeDummy = [
+    {
+        type: {
+            title: "Payslip Notification",
+            des: "This email will be sent when you pay your employees."
+        }
+    }
+]
+
+export const tamplateSideBarSetting = ["Regular Payslips", "Final Settlement Payslip", "Salary Certificate", "Salary Revision Letter", "Bonus Letter"];
+
+export const referenceSideBarSetting = ["Employee Portal", "Web Tabs", "FBP Preference", "Reimbursement Claims Preference", "IT Declaration Preference", "POI Preference", "Employee", "Loan", "Sender Email Preferences", "Custom Button"];
