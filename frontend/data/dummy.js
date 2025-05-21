@@ -129,3 +129,11 @@ export const tamplateSideBarSetting = ["Regular Payslips", "Final Settlement Pay
 export const referenceSideBarSetting = ["Employee Portal", "Web Tabs", "FBP Preference", "Reimbursement Claims Preference", "IT Declaration Preference", "POI Preference", "Employee", "Loan", "Sender Email Preferences", "Custom Button"];
 
 export const tabOrganisationProfiles = ["Organisation Profile"];
+
+export const tabApprovalSettings = ["Pay Run", "Salary Revision"];
+
+export const tabBackupData = ["Backup Data", "Backup Audit Trail"];
+
+export const backupDataHeaders = ["Backup Time", "	User Name", "File Type", "Export Status", "Download Link"];
+
+
