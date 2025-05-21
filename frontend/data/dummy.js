@@ -127,3 +127,5 @@ export const tamplateTypeDummy = [
 export const tamplateSideBarSetting = ["Regular Payslips", "Final Settlement Payslip", "Salary Certificate", "Salary Revision Letter", "Bonus Letter"];
 
 export const referenceSideBarSetting = ["Employee Portal", "Web Tabs", "FBP Preference", "Reimbursement Claims Preference", "IT Declaration Preference", "POI Preference", "Employee", "Loan", "Sender Email Preferences", "Custom Button"];
+
+export const tabOrganisationProfiles = ["Organisation Profile"];
