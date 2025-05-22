@@ -42,11 +42,12 @@ const zohoStore = create((set, get) => ({
     }
   },
 
-  fetchZohoLeavesPayroll: async (access_token) => {
+  fetchZohoLeavesPayroll: async (access_token, date) => {
     set({ loading: true, error: null });
     try {
       const {data: response} = await axios.get(baseUrl + "/zoho/zoho-leaves", {
         headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
+        params: date
       });
       set({ dataLeavesPayroll: response ?? [] });
     } catch (error) {

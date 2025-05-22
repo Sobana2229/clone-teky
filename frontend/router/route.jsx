@@ -16,6 +16,7 @@ import SettingPages from "../src/view/pages/settings";
 import FormEmployees from "../src/view/pages/formAddEmplyees/formEmployees";
 import TimesheetPage from "../src/view/pages/timesheetPage";
 import AttandancePage from "../src/view/pages/attandancePage";
+import LeavesPages from "../src/view/pages/leavesPages";
 
 const isAuthenticated = () => {
     // return sessionStorage.getItem("accessToken") && sessionStorage.getItem("refreshToken");
@@ -33,6 +34,7 @@ const privateRoutes = [
     { path: "employees", element: <EmployeesPage /> },
     { path: "timesheet", element: <TimesheetPage /> },
     { path: "attandance", element: <AttandancePage /> },
+    { path: "leaves", element: <LeavesPages /> },
     { path: "dashboard", element: <Dashboard /> },
     { path: "pay-runs", element: <PayRuns /> },
     { path: "reimbursement", element: <Reimbursement /> },

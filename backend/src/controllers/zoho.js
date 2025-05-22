@@ -145,25 +145,70 @@ class ControllerZoho {
       if (!accessToken) {
         return res.status(400).send("Missing access token in Authorization header.");
       }
+      const { startDate, endDate } = req.query; 
       try {
-        const dataRes = await axios.get(
+        const { data } = await axios.get(
           "https://people.zoho.com/api/v2/leavetracker/leaves/records", // all data
           // "https://people.zoho.com/people/api/forms/leave/getDataByID", // by id
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // all data params
             params: {
-              from: "01-May-2025",
-              to: "30-May-2025",
+              from: startDate,
+              to: endDate,
             }
-
             // by id params
             // params: {
             //   recordId: "878976000000283482"
             // }
           }
         );
-        res.json(dataRes.data);
+
+        const rawData = data.records;
+        if (!rawData || Object.keys(rawData).length === 0) {
+          res.json([]);
+        }
+
+        let response = {
+          employee: {
+            name: "",
+            employeeId: "",
+            employeePhoto: "",
+          },
+          casualLeave: { paid: 0, unpaid: 0 },
+          earnedLeave: { paid: 0, unpaid: 0 },
+          leavesWithoutPay: { paid: 0, unpaid: 0 },
+          paternityLeave: { paid: 0, unpaid: 0 },
+          sabbaticalLeave: { paid: 0, unpaid: 0 },
+          sickLeave: { paid: 0, unpaid: 0 }
+        };
+
+        const leaveTypeMap = {
+          "Casual Leave": "casualLeave",
+          "Earned Leave": "earnedLeave",
+          "Leaves Without Pay": "leavesWithoutPay",
+          "Paternity Leave": "paternityLeave",
+          "Sabbatical Leave": "sabbaticalLeave",
+          "Sick Leave": "sickLeave"
+        };
+
+        for (const key in rawData) {
+          const record = rawData[key];
+          if (record.ApprovalStatus === "Cancelled") continue;
+          const mappedLeaveType = leaveTypeMap[record.Leavetype];
+          const type = record.Type.toLowerCase();
+          if (mappedLeaveType && response.hasOwnProperty(mappedLeaveType)) {
+            const daysObj = record.Days;
+            for (const day in daysObj) {
+              const leaveCount = parseFloat(daysObj[day].LeaveCount);
+              response[mappedLeaveType][type] += leaveCount;
+            }
+          }
+          response.employee.name = record.Employee.trim();
+          response.employee.employeeId = record.EmployeeId.trim();
+          response.employee.employeePhoto = record.EmployeePhoto.trim();
+        }
+        res.json([response]);
       } catch (error) {
         // console.log(error?.response?.data);
         error.name = "ZohoError";
@@ -566,7 +611,7 @@ class ControllerZoho {
       }
     }
 
-    static async fetchZohoTimesheet(req, res, next) {
+    static async fetchZohoOrganization(req, res, next) {
       let accessToken;
       if (req.headers.authorization) {
         const parts = req.headers.authorization.split(" ");
