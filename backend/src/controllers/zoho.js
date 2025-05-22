@@ -565,5 +565,31 @@ class ControllerZoho {
         next(error)
       }
     }
+
+    static async fetchZohoTimesheet(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      try {
+        const dataRes = await axios.get(
+          "https://people.zoho.com/api/v3/organization",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            params: {
+            }
+          }
+        );
+        res.json(dataRes.data);
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
 };
 module.exports = ControllerZoho
