@@ -1,10 +1,10 @@
-function Fbppreference() {
+function FlexibleBenefitPlan() {
     return (
         <div className="w-full h-full flex items-center justify-center">
-            <h1>Fbppreference</h1>
+            <h1>FlexibleBenefitPlan</h1>
         </div>
     );
 }
 
-export default Fbppreference;
+export default FlexibleBenefitPlan;
   

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { referenceSideBarSetting } from "../../../../data/dummy";
 import EmployeePortal from "./preference/employeePortal";
 import WebTabs from "./preference/webTabs";
-import Fbppreference from "./preference/fBPPreference";
 import ReimbursementClaimsPreference from "./preference/reimbursementClaimsPreference";
 import ItDeclarationPreference from "./preference/itDeclarationPreference";
 import PoiPreference from "./preference/poiPreference";
@@ -10,6 +9,7 @@ import Employee from "./preference/employee";
 import Loan from "./preference/loan";
 import SenderEmailPreferences from "./preference/senderEmailPreferences";
 import CustomButton from "./preference/customButton";
+import FlexibleBenefitPlan from "./preference/flexibleBenefitPlan";
 
 function Preferences() {
     const [activeIndex, setActiveIndex] = useState(referenceSideBarSetting[0]);
@@ -41,7 +41,7 @@ function Preferences() {
             </div>
             {activeIndex === "Employee Portal" && (<EmployeePortal />)}
             {activeIndex === "Web Tabs" && (<WebTabs />)}
-            {activeIndex === "FBP Preference" && (<Fbppreference />)}
+            {activeIndex === "FBP Preference" && (<FlexibleBenefitPlan />)}
             {activeIndex === "Reimbursement Claims Preference" && (<ReimbursementClaimsPreference />)}
             {activeIndex === "IT Declaration Preference" && (<ItDeclarationPreference />)}
             {activeIndex === "POI Preference" && (<PoiPreference />)}
