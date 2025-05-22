@@ -11,7 +11,8 @@ class ControllerZoho {
               "ZOHOPEOPLE.forms.READ",  // Scope untuk forms
               "ZOHOPEOPLE.leave.READ",  // Scope untuk leaves
               "ZOHOPEOPLE.attendance.READ",  // Scope untuk attendance
-              "ZOHOPEOPLE.timetracker.READ "  // Scope untuk attendance
+              "ZOHOPEOPLE.timetracker.READ",  // Scope untuk attendance
+              "ZOHOPEOPLE.organization.READ" // Scope untuk organization
             ].join(",");
             
             const url = `https://accounts.zoho.com/oauth/v2/auth`
