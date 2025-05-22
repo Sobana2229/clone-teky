@@ -1,7 +1,7 @@
-function TableReusable({data, tableFor}) {
+function TableReusable({data, tableFor, isTableFull=false}) {
     return (
         <div className="overflow-x-auto">
-            <table className="table-auto min-w-max divide-y divide-gray-200">
+            <table className={`table-auto ${isTableFull ? "w-full": "min-w-max divide-y"} divide-gray-200`}>
                 {tableFor === "attandanceHour" && (
                     <>
                         <thead>
@@ -406,6 +406,121 @@ function TableReusable({data, tableFor}) {
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500">
                                         <span className={el.overtimeOrDeviation?.result?.compare === "red" ? "text-red-500" : "text-green-500"}>{el.overtimeOrDeviation?.result?.formating}</span>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </>
+                )}
+
+                {tableFor === "leavesPages" && (
+                    <>
+                        <thead>
+                            <tr className="bg-gray-50">
+                                <th rowSpan={2} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Employee
+                                </th>
+                                <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Casual Leave
+                                </th>
+                                <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Earned Leave
+                                </th>
+                                <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Leaves Without Pay
+                                </th>
+                                <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Paternity Leave
+                                </th>
+                                <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Sabbatical Leave
+                                </th>
+                                <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Sick Leave
+                                </th>
+                            </tr>
+
+                            <tr className="bg-gray-50">
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Paid</th>
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Unpaid</th>
+
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Paid</th>
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Unpaid</th>
+
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Paid</th>
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Unpaid</th>
+
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Paid</th>
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Unpaid</th>
+
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Paid</th>
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Unpaid</th>
+                                
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Paid</th>
+                                <th scope="col" className="px-2 py-2 text-xs font-medium text-gray-500 text-center border-[1px] w-[100px]">Unpaid</th>
+                            </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {data?.map((el, index) => (
+                                <tr key={index} className="hover:bg-gray-50">
+                                    <td className="px-6 py-4 whitespace-nowrap flex items-center justify-start space-x-3">
+                                        <div className="h-10 w-10 overflow-hidden rounded-full">
+                                            <img className="object-cover" src={el?.employee?.employeePhoto ? el?.employee?.employeePhoto : "https://contacts.zoho.com/file?ID=839307310&fs=thumb"} alt="employeePhoto" />
+                                        </div>
+                                        <div className="flex items-center justify-start space-x-3">
+                                            <h1 className="font-medium text-gray-900">{el?.employee?.employeeId}</h1>
+                                            <p className="text-gray-600 flex items-center justify-start space-x-2">
+                                                {el?.employee?.name}
+                                            </p>
+                                        </div>
+                                    </td>
+
+                                    {/* casualLeave */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.casualLeave?.paid}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.casualLeave?.unpaid}
+                                    </td>
+
+                                    {/* earnedLeave */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.earnedLeave?.paid}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.earnedLeave?.unpaid}
+                                    </td>
+
+                                    {/* leavesWithoutPay */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.leavesWithoutPay?.paid}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.leavesWithoutPay?.unpaid}
+                                    </td>
+
+                                    {/* paternityLeave */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.paternityLeave?.paid}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.paternityLeave?.unpaid}
+                                    </td>
+
+                                    {/* sabbaticalLeave */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.sabbaticalLeave?.paid}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.sabbaticalLeave?.unpaid}
+                                    </td>
+
+                                    {/* sickLeave */}
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.sickLeave?.paid}
+                                    </td>
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
+                                        {el.sickLeave?.unpaid}
                                     </td>
                                 </tr>
                             ))}

@@ -9,6 +9,6 @@ route.get("/refresh-token", ControllerZoho.refreshToken)
 route.get("/zoho-leaves", ControllerZoho.fetchZohoLeaves)
 route.get("/zoho-attandance", ControllerZoho.fetchZohoAttandance)
 route.get("/zoho-timesheet", ControllerZoho.fetchZohoTimesheet)
-route.get("/zoho-organization", ControllerZoho.fetchZohoTimesheet)
+route.get("/zoho-organization", ControllerZoho.fetchZohoOrganization)
 
 module.exports = route
