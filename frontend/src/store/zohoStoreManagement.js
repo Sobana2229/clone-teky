@@ -11,6 +11,7 @@ const zohoStore = create((set, get) => ({
   dataAttandancePayroll: [],
   dataOrganisationProfile: null,
   dataWorkLocation: null,
+  dataCompanyStructure: null,
 
   refreshTokenZoho: async () => {
     console.log("start refresh token", new Date());
@@ -122,6 +123,24 @@ const zohoStore = create((set, get) => ({
         window.location.reload();
       }
       set({ error: error?.response?.data?.data?.message, dataOrganisationProfile: null, dataWorkLocation: null });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchZohoCompanyStructure: async (access_token) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: companyStructure} = await axios.get(baseUrl + "/zoho/zoho-company-structure", {
+        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
+      });
+      set({ dataCompanyStructure: companyStructure ?? null });
+    } catch (error) {
+      if(error?.status === 401){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataCompanyStructure: null });
     } finally {
       set({ loading: false });
     }

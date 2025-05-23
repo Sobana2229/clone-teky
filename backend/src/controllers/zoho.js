@@ -636,5 +636,75 @@ class ControllerZoho {
         next(error)
       }
     }
+
+    static async fetchZohoCompanyStructure(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      try {
+        const {data: response} = await axios.get(
+          "https://people.zoho.com/api/forms/employee/getRecords",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            params: {
+            }
+          }
+        );
+
+        const flattened = response?.response?.result?.flatMap(obj => {
+          const key = Object.keys(obj)[0];
+          return obj[key];
+        });
+
+        const departmentMap = {};
+        flattened.forEach(emp => {
+          const dept = emp.Department || "Unknown";
+          const deptId = emp["Department.ID"] || "Unknown";
+          const key = `${dept}-${deptId}`;
+
+          if (!departmentMap[key]) {
+            departmentMap[key] = {
+              Department: dept,
+              "Department.ID": deptId,
+              totalEmployee: 1
+            };
+          } else {
+            departmentMap[key].totalEmployee++;
+          }
+        });
+        const dataDepartments = Object.values(departmentMap);
+
+        const designationMap = {};
+        flattened.forEach(emp => {
+          const designation = emp.Designation || "Unknown";
+
+          if (!designationMap[designation]) {
+            designationMap[designation] = {
+              "Designation Name": designation,
+              totalEmployee: 1
+            };
+          } else {
+            designationMap[designation].totalEmployee++;
+          }
+        });
+        const dataDesignations = Object.values(designationMap);
+
+        const responseData = {
+          departments: dataDepartments,
+          designations: dataDesignations,
+        }
+
+        res.json(responseData);
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
 };
 module.exports = ControllerZoho

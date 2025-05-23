@@ -22,16 +22,13 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                 {dataTable?.map((el, idx) => (
                     <tr key={idx} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            {el?.DepartmentName}
+                            {el?.Department}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.DepartmentCode}
+                            {el?.["Department.ID"]}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.Description}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.TotalEmployees}
+                            {el?.totalEmployee}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
                             <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
@@ -61,10 +58,10 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                 {dataTable?.map((el, idx) => (
                     <tr key={idx} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            {el?.DepartmentName}
+                            {el?.["Designation Name"]}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.TotalEmployees}
+                            {el?.totalEmployee}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
                             <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
