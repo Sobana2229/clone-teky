@@ -13,6 +13,7 @@ const zohoStore = create((set, get) => ({
   dataWorkLocation: null,
   dataCompanyStructure: null,
   dataUserAndRoles: null,
+  logoOrganizationId: null,
 
   refreshTokenZoho: async () => {
     console.log("start refresh token", new Date());
@@ -109,15 +110,16 @@ const zohoStore = create((set, get) => ({
       const {data: organisationProfile} = await axios.get(baseUrl + "/zoho/zoho-organization", {
         headers: { Authorization: `Zoho-oauthtoken ${access_token}` }
       });
-      set({ dataOrganisationProfile: organisationProfile ?? null });
+      set({ dataOrganisationProfile: organisationProfile?.data ?? null });
       let workLocation = {};
-      workLocation.address1 = organisationProfile?.Address?.AddressLine1;
-      workLocation.address2 = organisationProfile?.Address?.AddressLine2;
-      workLocation.city = organisationProfile?.Address?.City;
-      workLocation.Country = organisationProfile?.Address?.Country;
-      workLocation.state = organisationProfile?.Address?.State;
-      workLocation.pincode = organisationProfile?.Address["PostalCode"];
+      workLocation.address1 = organisationProfile?.data?.Address?.AddressLine1;
+      workLocation.address2 = organisationProfile?.data?.Address?.AddressLine2;
+      workLocation.city = organisationProfile?.data?.Address?.City;
+      workLocation.Country = organisationProfile?.data?.Address?.Country;
+      workLocation.state = organisationProfile?.data?.Address?.State;
+      workLocation.pincode = organisationProfile?.data?.Address["PostalCode"];
       set({ dataWorkLocation: workLocation ?? null });
+      set({ logoOrganizationId: organisationProfile?.logoId ?? null });
     } catch (error) {
       if(error?.status === 401){
         await get().refreshTokenZoho();
@@ -160,6 +162,27 @@ const zohoStore = create((set, get) => ({
         window.location.reload();
       }
       set({ error: error?.response?.data?.data?.message, dataUserAndRoles: null });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  uploadLogoOrganization: async (access_token, body) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: response} = await axios.post(baseUrl + "/zoho/save-logo-organization", body, {
+        headers: {
+          Authorization: `Zoho-oauthtoken ${access_token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      return response;
+    } catch (error) {
+      if(error?.status === 401){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.message, dataUserAndRoles: null });
     } finally {
       set({ loading: false });
     }

@@ -1,6 +1,6 @@
 require("dotenv").config();
 const axios = require("axios");
-const { Token } = require('../database/models');
+const { Token, ImageLogoOrganization } = require('../database/models');
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays } = require("../../helper/globalHalper");
 
 class ControllerZoho {
@@ -629,7 +629,16 @@ class ControllerZoho {
             }
           }
         );
-        res.json(dataRes.data);
+
+        const logoOrganization = await ImageLogoOrganization.findOne({
+          order: [["createdAt", "DESC"]]
+        })
+        let responseData = {
+          data: dataRes?.data,
+          logoId: logoOrganization?.id
+
+        }
+        res.json(responseData);
       } catch (error) {
         // console.log(error?.response?.data);
         error.name = "ZohoError";
@@ -763,6 +772,42 @@ class ControllerZoho {
         // console.log(error?.response?.data);
         error.name = "ZohoError";
         next(error)
+      }
+    }
+
+    static async saveUploadImgLogoOrganizations(req, res, next) {
+      try{
+        if (!req.file) {
+          return res.status(400).json({ message: "No file uploaded" });
+        }
+        const { originalname, mimetype, buffer } = req.file;
+        await ImageLogoOrganization.destroy({ where: {} });
+        const saved = await ImageLogoOrganization.create({
+          filename: originalname,
+          mimetype,
+          buffer
+        });
+        return res.status(201).json({
+          message: "Logo uploaded successfully",
+        });
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
+
+    static async showLogoOrganization(req, res, next) {
+      try {
+        const { id } = req.params;
+        const logo = await ImageLogoOrganization.findByPk(id);
+        if (!logo) {
+          return res.status(404).json({ message: "Logo not found" });
+        }
+        res.set("Content-Type", logo.mimetype);
+        res.send(logo.buffer);
+      } catch (error) {
+        next(error);
       }
     }
 };
