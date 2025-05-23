@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
-const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays } = require("../../helper/globalHalper");
+const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl } = require("../../helper/globalHalper");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -758,7 +758,7 @@ class ControllerZoho {
         const usermap = flattened.map(emp => ({
           email: emp.EmailID || "",
           firstName: emp.FirstName || "",
-          photo: emp.Photo_downloadUrl || "",
+          photo: getIdFromUrl(emp.Photo_downloadUrl) || "",
           role: emp.Role || "",
           status: emp.Employeestatus || ""
         }));
@@ -806,6 +806,34 @@ class ControllerZoho {
         }
         res.set("Content-Type", logo.mimetype);
         res.send(logo.buffer);
+      } catch (error) {
+        next(error);
+      }
+    }
+
+    static async fetchEmployeePhotoById(req, res, next) {
+      try {
+        const { id } = req.params;
+        const { accessToken } = req.query;
+        if (!accessToken) {
+          return res.status(400).send("Missing access token in Authorization header.");
+        }
+        try {
+          const response = await axios.get(
+            `https://people.zoho.com/api/viewEmployeePhoto?filename=${id}`,
+            { 
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+              responseType: 'arraybuffer'
+            }
+          );
+          const contentType = response.headers['content-type'];
+          res.setHeader('Content-Type', contentType);
+          res.send(response.data);    
+        } catch (error) {
+          // console.log(error?.response?.data);
+          error.name = "ZohoError";
+          next(error)
+        }
       } catch (error) {
         next(error);
       }

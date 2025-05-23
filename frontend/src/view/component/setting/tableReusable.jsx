@@ -1,4 +1,6 @@
 import { DotsThree, Lock, Pencil, Triangle } from "@phosphor-icons/react";
+const baseUrl = import.meta.env.VITE_BASEURL;
+const token = localStorage.getItem("zoho_access_token");
 
 function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
   return (
@@ -97,7 +99,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                     <tr key={idx} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px] flex items-center justify-start space-x-4">
                             <div className="w-14 h-14 rounded-full object-cover overflow-hidden">
-                                <img className="w-full h-full" src={el?.photo ? el?.photo : "https://contacts.zoho.com/file?ID=839307310&fs=thumb"} alt="user_profiles" />
+                                <img className="w-full h-full" src={el?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${el?.photo}?accessToken=${token}`} alt="user_profiles" />
                             </div>
                             <div className="flex flex-col items-start justify-start space-y-2">
                                 <h1 className="text-blue-500 text-lg font-normal">{el?.firstName}</h1>
