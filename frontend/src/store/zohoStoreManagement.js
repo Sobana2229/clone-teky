@@ -12,6 +12,7 @@ const zohoStore = create((set, get) => ({
   dataOrganisationProfile: null,
   dataWorkLocation: null,
   dataCompanyStructure: null,
+  dataUserAndRoles: null,
 
   refreshTokenZoho: async () => {
     console.log("start refresh token", new Date());
@@ -141,6 +142,24 @@ const zohoStore = create((set, get) => ({
         window.location.reload();
       }
       set({ error: error?.response?.data?.data?.message, dataCompanyStructure: null });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchZohoUserAndRoles: async (access_token) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: userRoles} = await axios.get(baseUrl + "/zoho/zoho-user-role", {
+        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
+      });
+      set({ dataUserAndRoles: userRoles ?? null });
+    } catch (error) {
+      if(error?.status === 401){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataUserAndRoles: null });
     } finally {
       set({ loading: false });
     }

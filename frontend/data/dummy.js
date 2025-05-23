@@ -104,7 +104,7 @@ export const userSettingDummy = [
     }
 ]
 
-export const RoleSettingHeaders = ["Role Name", "Description", ""]
+export const RoleSettingHeaders = ["Role Name", ""]
 
 export const RoleSettingDummy = [
     {

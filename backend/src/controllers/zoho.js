@@ -706,5 +706,64 @@ class ControllerZoho {
         next(error)
       }
     }
+
+    static async fetchZohoUserAndRole(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      try {
+        const {data: response} = await axios.get(
+          "https://people.zoho.com/api/forms/employee/getRecords",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            params: {
+            }
+          }
+        );
+
+        const flattened = response?.response?.result?.flatMap(obj => {
+          const key = Object.keys(obj)[0];
+          return obj[key];
+        });
+        
+        const roleMap = {};
+        flattened.forEach(emp => {
+          const role = emp.Role || "Unknown";
+        
+          if (!roleMap[role]) {
+            roleMap[role] = {
+              role: role,
+              totalEmployee: 1
+            };
+          } else {
+            roleMap[role].totalEmployee++;
+          }
+        });
+        const dataRoles = Object.values(roleMap);
+
+        const usermap = flattened.map(emp => ({
+          email: emp.EmailID || "",
+          firstName: emp.FirstName || "",
+          photo: emp.Photo_downloadUrl || "",
+          role: emp.Role || "",
+          status: emp.Employeestatus || ""
+        }));
+        
+        let responseData = {
+          users: usermap,
+          roles: dataRoles
+        }
+        res.json(responseData);
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
 };
 module.exports = ControllerZoho
