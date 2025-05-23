@@ -16,5 +16,6 @@ route.get("/zoho-company-structure", ControllerZoho.fetchZohoCompanyStructure)
 route.get("/zoho-user-role", ControllerZoho.fetchZohoUserAndRole)
 route.post("/save-logo-organization", upload.single("image"), ControllerZoho.saveUploadImgLogoOrganizations)
 route.get("/show-logo-organization/:id", ControllerZoho.showLogoOrganization)
+route.get("/show-employee-photo/:id", ControllerZoho.fetchEmployeePhotoById)
 
 module.exports = route

@@ -30,9 +30,20 @@ const compareNetTotalDays = (green, red) => {
     return result
 };
 
+const getIdFromUrl = (url) => {
+    const urlObj = new URL(url);
+    const checking = urlObj.searchParams.get('filename');
+    if(checking){
+        return checking;
+    }else{
+        return "-1"
+    }
+  }
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
     convertTimeStringToDays,
-    compareNetTotalDays
+    compareNetTotalDays,
+    getIdFromUrl
 }
