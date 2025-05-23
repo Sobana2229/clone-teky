@@ -22,16 +22,13 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                 {dataTable?.map((el, idx) => (
                     <tr key={idx} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            {el?.DepartmentName}
+                            {el?.Department}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.DepartmentCode}
+                            {el?.["Department.ID"]}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.Description}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.TotalEmployees}
+                            {el?.totalEmployee}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
                             <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
@@ -61,10 +58,10 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                 {dataTable?.map((el, idx) => (
                     <tr key={idx} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            {el?.DepartmentName}
+                            {el?.["Designation Name"]}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.TotalEmployees}
+                            {el?.totalEmployee}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
                             <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
@@ -87,7 +84,9 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                         >
                             <div className="flex items-center justify-start space-x-3">
                                 <p>{el}</p>
-                                <Triangle weight="fill" className="text-[10px]" />
+                                {el && (
+                                    <Triangle weight="fill" className="text-[10px]" />
+                                )}
                             </div>
                         </th>
                         ))}
@@ -98,11 +97,11 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                     <tr key={idx} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px] flex items-center justify-start space-x-4">
                             <div className="w-14 h-14 rounded-full object-cover overflow-hidden">
-                                <img className="w-full h-full" src={el?.userDetails?.img} alt="user_profiles" />
+                                <img className="w-full h-full" src={el?.photo ? el?.photo : "https://contacts.zoho.com/file?ID=839307310&fs=thumb"} alt="user_profiles" />
                             </div>
                             <div className="flex flex-col items-start justify-start space-y-2">
-                                <h1 className="text-blue-500 text-lg font-normal">{el?.userDetails?.name}</h1>
-                                <p className="text-black text-sm font-normal">{el?.userDetails?.email}</p>
+                                <h1 className="text-blue-500 text-lg font-normal">{el?.firstName}</h1>
+                                <p className="text-black text-sm font-normal">{el?.email}</p>
                             </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize">
@@ -132,7 +131,9 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                         >
                             <div className="flex items-center justify-start space-x-3">
                                 <p>{el}</p>
-                                <Triangle weight="fill" className="text-[10px]" />
+                                {el && (
+                                    <Triangle weight="fill" className="text-[10px]" />
+                                )}
                             </div>
                         </th>
                         ))}
@@ -146,9 +147,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
                                 {el?.role}
                             </p>
                             <Lock className="text-lg" weight="fill" />
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-green-500 border-b-[1px] uppercase">
-                            {el?.des}
                         </td>
                         <td className="text-sm text-black border-b-[1px]">
                             <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
