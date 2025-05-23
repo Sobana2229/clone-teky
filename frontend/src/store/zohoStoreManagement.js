@@ -9,6 +9,7 @@ const zohoStore = create((set, get) => ({
   dataLeavesPayroll: [],
   dataTimesheetPayroll: [],
   dataAttandancePayroll: [],
+  dataOrganisationProfile: null,
 
   refreshTokenZoho: async () => {
     console.log("start refresh token", new Date());
@@ -88,6 +89,24 @@ const zohoStore = create((set, get) => ({
         params: date
       });
       set({ dataAttandancePayroll: attandance ?? [] });
+    } catch (error) {
+      if(error?.status === 401){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataAttandancePayroll: [] });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchZohoOrganisationProfile: async (access_token) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: organisationProfile} = await axios.get(baseUrl + "/zoho/zoho-organization", {
+        headers: { Authorization: `Zoho-oauthtoken ${access_token}` }
+      });
+      set({ dataOrganisationProfile: organisationProfile ?? null });
     } catch (error) {
       if(error?.status === 401){
         await get().refreshTokenZoho();
