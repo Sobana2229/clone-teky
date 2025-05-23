@@ -6,9 +6,11 @@ import CardSetting from "../../component/setting/cardSetting";
 import zohoStore from "../../../store/zohoStoreManagement";
 import { useLocation } from "react-router-dom";
 import { formatNicknameFromEmail } from "../../../../helper/globalHelper";
+import { toast } from "react-toastify";
+const baseUrl = import.meta.env.VITE_BASEURL;
 
 function OrganisationProfile() {
-    const { fetchZohoOrganisationProfile, dataOrganisationProfile, loading } = zohoStore();
+    const { fetchZohoOrganisationProfile, dataOrganisationProfile, loading, uploadLogoOrganization, logoOrganizationId, error } = zohoStore();
     const {pathname} = useLocation();
     const [activeTab, setActiveTab] = useState(tabOrganisationProfiles[0]);
     const [formData, setFormData] = useState({
@@ -53,6 +55,20 @@ function OrganisationProfile() {
           }));
         }
     }, [dataOrganisationProfile]);
+
+    useEffect(() => {
+        setLogoPreview(true)
+    }, [logoOrganizationId]);
+
+    useEffect(() => {
+        if(error){
+            toast.error("Logo uploaded successfully", {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+            })
+        }
+    }, [error]);
     
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -64,31 +80,36 @@ function OrganisationProfile() {
     
     const handleLogoUpload = (e) => {
         const file = e.target.files[0];
-        
         if (!file) return;
-        
-        // File validation
-        if (file.size > 1024 * 1024) { // 1MB
+        if (file.size > 1024 * 1024) {
             alert("File size should not exceed 1MB");
             return;
         }
-        
-        // Create preview
         const reader = new FileReader();
         reader.onload = () => {
             setLogoPreview(reader.result);
         };
         reader.readAsDataURL(file);
-        
-        // Update form data
-        setFormData({
-            ...formData,
+        setFormData(prev => ({
+            ...prev,
             logo: file
-        });
+        }));
     };
     
-    const handleSubmit = (e) => {
-        console.log("Form submitted:", formData);
+    const handleSubmit = async () => {
+        const data = new FormData();
+        if (formData.logo) {
+            data.append('image', formData.logo);
+        }
+        const token = localStorage.getItem("zoho_access_token");
+        const response = await uploadLogoOrganization(token, data);
+        if(response){
+            toast.success(response?.message, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+            })
+        }
     };
 
     return (
@@ -106,7 +127,7 @@ function OrganisationProfile() {
                                         {logoPreview ? (
                                             <div className="relative w-full h-full">
                                                 <img 
-                                                    src={logoPreview} 
+                                                    src={formData?.logo ? logoPreview : `${baseUrl}/zoho/show-logo-organization/${logoOrganizationId}`}
                                                     alt="Logo Preview" 
                                                     className="w-full h-full object-contain"
                                                 />
@@ -124,7 +145,6 @@ function OrganisationProfile() {
                                         ) : (
                                             <>
                                                 <input
-                                                    disabled 
                                                     type="file" 
                                                     accept="image/*" 
                                                     id="logo-upload" 

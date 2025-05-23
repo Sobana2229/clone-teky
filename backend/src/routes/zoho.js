@@ -1,5 +1,7 @@
 const route = require('express').Router()
 const ControllerZoho= require('../controllers/zoho')
+const multer = require("multer");
+const upload = multer({ storage: multer.memoryStorage() }); 
 
 route.get("/auth", ControllerZoho.auth)
 route.get("/callback", ControllerZoho.zohoPeopleCallback)
@@ -12,5 +14,7 @@ route.get("/zoho-timesheet", ControllerZoho.fetchZohoTimesheet)
 route.get("/zoho-organization", ControllerZoho.fetchZohoOrganization)
 route.get("/zoho-company-structure", ControllerZoho.fetchZohoCompanyStructure)
 route.get("/zoho-user-role", ControllerZoho.fetchZohoUserAndRole)
+route.post("/save-logo-organization", upload.single("image"), ControllerZoho.saveUploadImgLogoOrganizations)
+route.get("/show-logo-organization/:id", ControllerZoho.showLogoOrganization)
 
 module.exports = route
