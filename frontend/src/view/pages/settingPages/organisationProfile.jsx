@@ -299,7 +299,7 @@ function OrganisationProfile() {
                         <h1 className="block text-base font-light">Filing Address</h1>
                         <p className="text-gray-600 text-sm font-light">This registered address will be used across all Forms and Payslips.</p>
                         <div className="w-full grid grid-cols-2 items-start justify-start gap-5">
-                            <CardSetting data={formData} tableFor="organisationProfile" />
+                            <CardSetting data={formData} cardFor="organisationProfile" />
                         </div>
                     </div>
 

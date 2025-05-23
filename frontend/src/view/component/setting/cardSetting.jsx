@@ -2,7 +2,7 @@ import { workLocations } from "../../../../data/dummy";
 import { DotsThree, Download, Pencil, User} from "@phosphor-icons/react";
 import { truncateText } from "../../../../helper/globalHelper";
 
-function CardSetting({ data, tableFor }) {
+function CardSetting({ data, cardFor }) {
     return (
       <div className=" bg-white w-full rounded-md border-[1px] shadow-md space-y-4">
         <div className="w-full h-fit p-5 space-y-5">
@@ -17,7 +17,7 @@ function CardSetting({ data, tableFor }) {
                     </button>
                 </div>
             </div>
-            {tableFor === "organisationProfile" ? (
+            {(cardFor === "organisationProfile" || cardFor === "workLocations") ? (
                 <> 
                     {data && (
                         <div className="w-full flex flex-col space-y-3">        
@@ -39,7 +39,7 @@ function CardSetting({ data, tableFor }) {
                 </div>
             )}
         </div>
-        {tableFor !== "organisationProfile" && (
+        {(cardFor !== "organisationProfile" && cardFor !== "workLocations") && (
             <div className="w-full flex items-center justify-between ps-5 relative">
                 <div className="flex items-center justify-center space-x-2 pb-2">
                     <User />
