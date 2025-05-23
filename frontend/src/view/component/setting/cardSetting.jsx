@@ -2,7 +2,7 @@ import { workLocations } from "../../../../data/dummy";
 import { DotsThree, Download, Pencil, User} from "@phosphor-icons/react";
 import { truncateText } from "../../../../helper/globalHelper";
 
-function CardSetting() {
+function CardSetting({ data, tableFor }) {
     return (
       <div className=" bg-white w-full rounded-md border-[1px] shadow-md space-y-4">
         <div className="w-full h-fit p-5 space-y-5">
@@ -17,20 +17,38 @@ function CardSetting() {
                     </button>
                 </div>
             </div>
-            <div className="w-full flex flex-col space-y-3">
-                <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
-                <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
-                <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
-            </div>
+            {tableFor === "organisationProfile" ? (
+                <> 
+                    {data && (
+                        <div className="w-full flex flex-col space-y-3">        
+                            <p className="text-sm font-normal">{data?.address1}</p>
+                            <p className="text-sm font-normal">{data?.address2}</p>
+                            <div className="w-full flex items-center justify-start space-x-2">
+                                <p className="text-sm font-normal">{data?.city}</p>
+                                <p className="text-sm font-normal">{data?.state}</p>
+                                <p className="text-sm font-normal">{data?.pincode}</p>
+                            </div>
+                        </div>
+                    )}
+                </>
+            ) : (
+                <div className="w-full flex flex-col space-y-3">
+                    <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
+                    <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
+                    <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
+                </div>
+            )}
         </div>
-        <div className="w-full flex items-center justify-between ps-5 relative">
-            <div className="flex items-center justify-center space-x-2 pb-2">
-                <User />
-                <p>0</p>
-                <p>Employee</p>
+        {tableFor !== "organisationProfile" && (
+            <div className="w-full flex items-center justify-between ps-5 relative">
+                <div className="flex items-center justify-center space-x-2 pb-2">
+                    <User />
+                    <p>0</p>
+                    <p>Employee</p>
+                </div>
+                <div className="absolute bottom-0 right-0 py-1 px-4 bg-teal-500 text-white text-sm rounded-tl-lg">Filing Address</div>
             </div>
-            <div className="absolute bottom-0 right-0 py-1 px-4 bg-teal-500 text-white text-sm rounded-tl-lg">Filing Address</div>
-        </div>
+        )}
     </div>
   );
 }

@@ -1,25 +1,58 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { dummyLoops, tabOrganisationProfiles } from "../../../../data/dummy";
 import HeaderReusable from "../../component/setting/headerReusable";
 import { ArrowRight, EnvelopeSimple, Info, Star, UploadSimple } from "@phosphor-icons/react";
 import CardSetting from "../../component/setting/cardSetting";
+import zohoStore from "../../../store/zohoStoreManagement";
+import { useLocation } from "react-router-dom";
+import { formatNicknameFromEmail } from "../../../../helper/globalHelper";
 
 function OrganisationProfile() {
+    const { fetchZohoOrganisationProfile, dataOrganisationProfile, loading } = zohoStore();
+    const {pathname} = useLocation();
     const [activeTab, setActiveTab] = useState(tabOrganisationProfiles[0]);
     const [formData, setFormData] = useState({
-        organisationName: "emaar2",
-        businessLocation: "India",
-        industry: "Art and Design",
-        dateFormat: "dd/MM/yyyy",
-        fieldSeparator: "/",
-        address1: "address 1",
-        address2: "address 2",
-        state: "Tamil Nadu",
-        city: "chennai",
-        pincode: "600008",
-        logo: null
+        organisationName: "",
+        businessLocation: "",
+        industry: "",
+        dateFormat: "",
+        fieldSeparator: "",
+        address1: "",
+        address2: "",
+        state: "",
+        city: "",
+        pincode: "",
+        logo: null,
+        contactMailId: ""
     });
     const [logoPreview, setLogoPreview] = useState(null);
+
+    useEffect(() => {
+        if(!dataOrganisationProfile){
+          const token = localStorage.getItem("zoho_access_token");
+          fetchZohoOrganisationProfile(token);
+        }
+    }, [pathname]);
+
+    useEffect(() => {
+        if (dataOrganisationProfile) {
+          setFormData(prev => ({
+            ...prev,
+            organisationName: dataOrganisationProfile.Company || "",
+            businessLocation: dataOrganisationProfile.Address?.Country || "",
+            industry: "",
+            dateFormat: dataOrganisationProfile.DateFormat?.replace(/-/g, "/") || "",
+            fieldSeparator: "",
+            address1: dataOrganisationProfile.Address?.AddressLine1 || "",
+            address2: dataOrganisationProfile.Address?.AddressLine2 || "",
+            state: dataOrganisationProfile.Address?.State || "",
+            city: dataOrganisationProfile.Address?.City || "",
+            pincode: dataOrganisationProfile.Address?.PostalCode || "",
+            contactMailId: dataOrganisationProfile?.ContactMailId || "",
+            logo: null
+          }));
+        }
+    }, [dataOrganisationProfile]);
     
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -90,7 +123,8 @@ function OrganisationProfile() {
                                             </div>
                                         ) : (
                                             <>
-                                                <input 
+                                                <input
+                                                    disabled 
                                                     type="file" 
                                                     accept="image/*" 
                                                     id="logo-upload" 
@@ -121,13 +155,13 @@ function OrganisationProfile() {
                                 </label>
                                 <p className="text-gray-600 text-sm font-light">This is your registered business name which will appear in all the forms and payslips.</p>
                                 <input
+                                    disabled
                                     type="text"
                                     id="organisationName"
                                     name="organisationName"
                                     value={formData.organisationName}
                                     onChange={handleInputChange}
                                     className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    required
                                 />
                             </div>
 
@@ -138,33 +172,28 @@ function OrganisationProfile() {
                                         Business Location<span className="text-red-500">*</span>
                                     </label>
                                     <input
+                                        disabled
                                         type="text"
                                         id="businessLocation"
                                         name="businessLocation"
                                         value={formData.businessLocation}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        required
                                     />
                                 </div>
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="industry" className="block text-base font-light">
                                         Industry<span className="text-red-500">*</span>
                                     </label>
-                                    <select
+                                    <input
+                                        disabled
+                                        type="text"
                                         id="industry"
                                         name="industry"
                                         value={formData.industry}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        required
-                                    >
-                                        <option value="Art and Design">Art and Design</option>
-                                        <option value="Information Technology">Information Technology</option>
-                                        <option value="Healthcare">Healthcare</option>
-                                        <option value="Education">Education</option>
-                                        <option value="Finance">Finance</option>
-                                    </select>
+                                    />
                                 </div>
                             </div>
 
@@ -174,34 +203,29 @@ function OrganisationProfile() {
                                     <label htmlFor="dateFormat" className="block text-base font-light">
                                         Date Format<span className="text-red-500">*</span>
                                     </label>
-                                    <select
+                                    <input
+                                        disabled
+                                        type="text"
                                         id="dateFormat"
                                         name="dateFormat"
                                         value={formData.dateFormat}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        required
-                                    >
-                                        <option value="dd/MM/yyyy">dd/MM/yyyy [ 21/05/2025 ]</option>
-                                        <option value="MM/dd/yyyy">MM/dd/yyyy [ 05/21/2025 ]</option>
-                                        <option value="yyyy/MM/dd">yyyy/MM/dd [ 2025/05/21 ]</option>
-                                    </select>
+                                    />
                                 </div>
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="fieldSeparator" className="block text-base font-light">
                                         Field Separator
                                     </label>
-                                    <select
+                                    <input
+                                        disabled
+                                        type="text"
                                         id="fieldSeparator"
                                         name="fieldSeparator"
                                         value={formData.fieldSeparator}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    >
-                                        <option value="/">/</option>
-                                        <option value="-">-</option>
-                                        <option value=".">.</option>
-                                    </select>
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -214,64 +238,57 @@ function OrganisationProfile() {
                             <p className="text-gray-600 text-sm font-light">This will be considered as the address of your primary work location.</p>
                             <div className="space-y-4">
                                 <input
+                                    disabled
                                     type="text"
                                     id="address1"
                                     name="address1"
                                     value={formData.address1}
                                     onChange={handleInputChange}
                                     className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    placeholder="Address Line 1"
-                                    required
                                 />
                                 <input
+                                    disabled
                                     type="text"
                                     id="address2"
                                     name="address2"
                                     value={formData.address2}
                                     onChange={handleInputChange}
                                     className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    placeholder="Address Line 2"
                                 />
                             </div>
                             
                             <div className="flex flex-wrap gap-3">
                                 <div className="flex-1 min-w-32">
-                                    <select
+                                    <input
+                                        disabled
+                                        type="text"
                                         id="state"
                                         name="state"
                                         value={formData.state}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        required
-                                    >
-                                        <option value="Tamil Nadu">Tamil Nadu</option>
-                                        <option value="Karnataka">Karnataka</option>
-                                        <option value="Maharashtra">Maharashtra</option>
-                                        <option value="Delhi">Delhi</option>
-                                    </select>
+                                    />
                                 </div>
                                 <div className="flex-1 min-w-32">
                                     <input
+                                        disabled
                                         type="text"
                                         id="city"
                                         name="city"
                                         value={formData.city}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        placeholder="City"
-                                        required
                                     />
                                 </div>
                                 <div className="flex-1 min-w-32">
                                     <input
+                                        disabled
                                         type="text"
                                         id="pincode"
                                         name="pincode"
                                         value={formData.pincode}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        placeholder="Pincode"
-                                        required
                                     />
                                 </div>
                             </div>
@@ -282,11 +299,7 @@ function OrganisationProfile() {
                         <h1 className="block text-base font-light">Filing Address</h1>
                         <p className="text-gray-600 text-sm font-light">This registered address will be used across all Forms and Payslips.</p>
                         <div className="w-full grid grid-cols-2 items-start justify-start gap-5">
-                            {dummyLoops?.map((el, idx) => {
-                                return (
-                                    <CardSetting />     
-                                )
-                            })}
+                            <CardSetting data={formData} tableFor="organisationProfile" />
                         </div>
                     </div>
 
@@ -305,9 +318,9 @@ function OrganisationProfile() {
                                                 <Star className="text-2xl text-orange-400" />
                                             </div>
                                         </div>
-                                        <div className="flex flex-col space-y-2">
-                                            <h1 className="block text-base font-light">your@mail.com</h1>
-                                            <p className="text-gray-600 text-sm font-light">your nickname</p>
+                                        <div className="flex flex-col items-start justify-center space-y-2">
+                                            <p className="text-gray-600 text-base font-medium capitalize">{formatNicknameFromEmail(formData?.contactMailId)}</p>
+                                            <h1 className="block text-base font-light">{formData?.contactMailId}</h1>
                                         </div>
                                     </div>
                                 </div>
