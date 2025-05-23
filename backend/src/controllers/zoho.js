@@ -800,6 +800,9 @@ class ControllerZoho {
     static async showLogoOrganization(req, res, next) {
       try {
         const { id } = req.params;
+        if (!id || id === 'null') {
+          return res.status(400).json({ message: "Invalid or missing logo ID" });
+        }
         const logo = await ImageLogoOrganization.findByPk(id);
         if (!logo) {
           return res.status(404).json({ message: "Logo not found" });

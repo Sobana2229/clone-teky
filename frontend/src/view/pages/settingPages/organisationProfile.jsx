@@ -57,7 +57,9 @@ function OrganisationProfile() {
     }, [dataOrganisationProfile]);
 
     useEffect(() => {
-        setLogoPreview(true)
+        if(logoOrganizationId){
+            setLogoPreview(true)
+        }
     }, [logoOrganizationId]);
 
     useEffect(() => {
