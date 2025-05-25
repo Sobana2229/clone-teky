@@ -249,7 +249,9 @@ class ControllerZoho {
             return status === 'Present' || status === "Weekend";
           });
           if (foundEntry) {
-            defaultWorkHour.push(parseTimeToMinutes(foundEntry.WorkingHours));
+            const working = parseTimeToMinutes(foundEntry.WorkingHours);
+            const deviation = foundEntry.DeviationTime ? parseTimeToMinutes(foundEntry.DeviationTime) : 0;
+            defaultWorkHour.push(working + deviation);
           } else {
             defaultWorkHour.push(null);
           }
@@ -316,14 +318,16 @@ class ControllerZoho {
               paidOffMinutes += workingHours;
             }
 
-            if (
-              status == 'Absent'
-            ) {
+            if (status === 'Absent') {
               deviationMinutes += deviationTime;
-            }
-
-            if (status != 'Absent' && status.includes('Absent')) {
-              deviationMinutes += totalHours < defaultWorkHour[idx] ? defaultWorkHour[idx] / 2 : defaultWorkHour[idx];
+            } else {
+              deviationMinutes += deviationTime;
+            
+              if (status.includes('Absent')) {
+                deviationMinutes += totalHours < defaultWorkHour[idx]
+                  ? defaultWorkHour[idx] / 2
+                  : defaultWorkHour[idx];
+              }
             }
 
             if (

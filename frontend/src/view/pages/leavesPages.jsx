@@ -3,16 +3,16 @@ import zohoStore from "../../store/zohoStoreManagement";
 import { useEffect, useState } from "react";
 import LoadingIcon from "../component/loadingIcon";
 import TableReusable from "../component/tableReusable";
-import WeeklyNavigator from "../component/weeklyNavigator";
+import MonthlyNavigator from "../component/monthlyNavigator";
 import dayjs from "dayjs";
 
 function LeavesPages() {
   const { fetchZohoLeavesPayroll, dataLeavesPayroll, loading } = zohoStore();
   const {pathname} = useLocation();
-  const [weekOffset, setWeekOffset] = useState(0);
-  const baseStart = dayjs().startOf("week");
-  const startDate = baseStart.add(weekOffset * 7, "day");
-  const endDate = startDate.add(6, "day");
+  const [monthOffset, setMonthOffset] = useState(0);
+  const baseStart = dayjs().startOf("month");
+  const startDate = baseStart.add(monthOffset, "month");
+  const endDate = startDate.endOf("month");
 
   useEffect(() => {
     if(dataLeavesPayroll.length === 0){
@@ -24,12 +24,12 @@ function LeavesPages() {
     }
   }, [pathname]);
 
-  const handleWeekChange = (delta) => {
-    const newOffset = weekOffset + delta;
-    setWeekOffset(newOffset);
+  const handleMonthChange = (delta) => {
+    const newOffset = monthOffset + delta;
+    setMonthOffset(newOffset);
 
-    const newStart = baseStart.add(newOffset * 7, "day");
-    const newEnd = newStart.add(6, "day");
+    const newStart = baseStart.add(newOffset, "month");
+    const newEnd = newStart.endOf("month");
     const token = localStorage.getItem("zoho_access_token");
 
     fetchZohoLeavesPayroll(token, {
@@ -50,11 +50,11 @@ function LeavesPages() {
           </div>
         </div>
       ) : dataLeavesPayroll?.length <= 0 ? (
-        <div className="flex flex-col h-full items-center justify-center space-x-5">
-          <WeeklyNavigator
+        <div className="flex flex-col h-full items-center justify-start space-x-5">
+          <MonthlyNavigator
             startDate={startDate}
             endDate={endDate}
-            onWeekChange={handleWeekChange}
+            onMonthChange={handleMonthChange}
           />
           {/* Empty state */}
           <div className="text-center">
@@ -65,10 +65,10 @@ function LeavesPages() {
       ) : (
         <div className="w-full">
           <div className="w-full bg-white">
-            <WeeklyNavigator
+            <MonthlyNavigator
               startDate={startDate}
               endDate={endDate}
-              onWeekChange={handleWeekChange}
+              onMonthChange={handleMonthChange}
             />
             <div className="w-full bg-white rounded-lg shadow-sm">
                 <TableReusable data={dataLeavesPayroll} tableFor="leavesPages" isTableFull={true} />

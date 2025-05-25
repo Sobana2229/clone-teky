@@ -6,6 +6,7 @@ import zohoStore from "../../store/zohoStoreManagement";
 import LoadingIcon from "../component/loadingIcon";
 import WeeklyNavigator from "../component/weeklyNavigator";
 import TableReusable from "../component/tableReusable";
+import TableReusableStikcyRows from "../component/tableReusableStickyRows";
 
 dayjs.extend(isoWeek);
 
@@ -76,9 +77,15 @@ function AttandancePage() {
             />
             <div className="w-full bg-white rounded-lg shadow-sm">
               {!isDays ? (
-                <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
+                <div className="w-full flex relative">
+                  <TableReusableStikcyRows data={dataAttandancePayroll} tableFor="attandanceHour" />
+                  <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
+                </div>
               ) : (
-                <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                <div className="w-full flex relative">
+                  <TableReusableStikcyRows data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                  <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                </div>
               )}
             </div>
           </div>
