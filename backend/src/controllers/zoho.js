@@ -290,14 +290,9 @@ class ControllerZoho {
 
             totalWorkedMinutes += totalHours;
 
-            if (status == 'Present') {
+            if (status.includes("Present")) {
               workedPresentMinutes += workingHours;
               payableWorkedMinutes += workingHours;
-            }
-
-            if (status !== 'Present' && status.includes("Present")) {
-              payableWorkedMinutes += totalHours < defaultWorkHour[idx] ? defaultWorkHour[idx] / 2 : defaultWorkHour[idx];
-              workedPresentMinutes += totalHours < defaultWorkHour[idx] ? defaultWorkHour[idx] / 2 : defaultWorkHour[idx];
             }
 
             if (
@@ -318,17 +313,7 @@ class ControllerZoho {
               paidOffMinutes += workingHours;
             }
 
-            if (status === 'Absent') {
-              deviationMinutes += deviationTime;
-            } else {
-              deviationMinutes += deviationTime;
-            
-              if (status.includes('Absent')) {
-                deviationMinutes += totalHours < defaultWorkHour[idx]
-                  ? defaultWorkHour[idx] / 2
-                  : defaultWorkHour[idx];
-              }
-            }
+            deviationMinutes += deviationTime;
 
             if (
               status == 'Casual Leave' ||
@@ -378,7 +363,7 @@ class ControllerZoho {
           const workedTotal = workedPresentMinutes + onDutyMinutes;
           const payableTotal = payableWorkedMinutes + paidOffMinutes;
           const overtimeTotal = overtimeWeekendMinutes + overtimeHolidayMinutes + overtimeOtherMinutes;
-          const netTotalOvertime = overtimeTotal - deviationMinutes;
+          const netTotalOvertime = compareNetTotalDays(formatMinutes(overtimeTotal), formatMinutes(deviationMinutes));
 
           const hoursData = {
             user: {
@@ -424,7 +409,7 @@ class ControllerZoho {
             overtimeOrDeviation: {
               overtime: formatMinutes(overtimeTotal),
               deviation: formatMinutes(deviationMinutes),
-              netTotal: formatMinutes(Math.abs(netTotalOvertime)),
+              netTotal: netTotalOvertime,
             }
           };
 
@@ -526,7 +511,7 @@ class ControllerZoho {
           sumTotalHour.overtime.total += parseTimeToMinutes(el?.overtime?.total);
           sumTotalHour.overtimeOrDeviation.overtime += parseTimeToMinutes(el?.overtimeOrDeviation?.overtime);
           sumTotalHour.overtimeOrDeviation.deviation += parseTimeToMinutes(el?.overtimeOrDeviation?.deviation);
-          sumTotalHour.overtimeOrDeviation.netTotal += parseTimeToMinutes(el?.overtimeOrDeviation?.netTotal);
+          sumTotalHour.overtimeOrDeviation.netTotal += parseTimeToMinutes(el?.overtimeOrDeviation?.netTotal?.formating);
         });
 
         let formatTotalSumHour = {
