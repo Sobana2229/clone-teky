@@ -170,7 +170,7 @@ function TableReusable({data, tableFor, isTableFull=false}) {
                                         <span className="text-red-500">{el.overtimeOrDeviation?.deviation}</span>
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
-                                        <span className="text-red-500">{el.overtimeOrDeviation?.netTotal}</span>
+                                        <span className={el.overtimeOrDeviation?.netTotal?.compare === "red" ? "text-red-500" : "text-green-500"}>{el.overtimeOrDeviation?.netTotal?.formating}</span>
                                     </td>
                                 </tr>
                             ))}
