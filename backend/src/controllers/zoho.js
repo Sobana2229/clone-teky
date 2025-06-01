@@ -86,7 +86,11 @@ class ControllerZoho {
             }
           );
           
-          res.json(dataRes.data);
+          const data = dataRes.data.map((item) => ({
+            ...item,
+            photo: getIdFromUrl(item.Photo_downloadUrl) || "",
+          }));
+          res.json(data);
         } catch (error) {
           error.name = "ZohoError";
           next(error)
@@ -139,8 +143,11 @@ class ControllerZoho {
             },
           }
         );
-        
-        res.json(dataRes.data);
+        const response = {
+          ...dataRes.data[0],
+          photo: getIdFromUrl(dataRes.data[0].Photo_downloadUrl) || "",
+        }
+        res.json(response);
       } catch (error) {
         error.name = "ZohoError";
         next(error)

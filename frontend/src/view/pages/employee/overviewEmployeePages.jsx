@@ -12,12 +12,12 @@ function OverviewEmployeePages({data}) {
       <div className="w-full p-5 flex space-x-4">
         <div className="w-[40%] rounded-lg border-[1px] shadow-sm overflow-hidden">
           <div className="w-full py-10 flex flex-col items-center justify-center space-y-4">
-            <div className="h-[100px] w-[100px] rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-            <img className="w-full h-full" src={data?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${data?.photo}?accessToken=${token}`} alt="user_profiles" />
+            <div className="h-[100px] w-[100px] rounded-full bg-gray-200 flex items-center justify-center text-gray-500 overflow-hidden">
+              <img className="w-full h-full" src={data?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${data?.photo}?accessToken=${token}`} alt="user_profiles" />
             </div>
             <div className="w-full flex flex-col items-center justify-center space-y-1">
               <h1 className="text-lg">{data?.["First Name"]} <span>({data?.["Employee ID"]})</span></h1>
-              <p>{data?.["Designation"]}</p>
+              <p>{data?.["Designation"] ? data?.["Designation"] : "-"}</p>
             </div>
           </div>
           <div className="w-full p-5">
@@ -37,7 +37,11 @@ function OverviewEmployeePages({data}) {
               </div>
               <div className="flex items-center justify-start space-x-2">
                 <CalendarBlank />
-                <p className="font-normal">{data?.["Email address"] ? formatZohoDateFull(data?.["Date of Joining"]) : "-"} (Date of Joining)</p>
+                <p className="font-normal">
+                  {data?.["Email address"]?.trim() && data?.["Date of Joining"]
+                  ? `${formatZohoDateFull(data["Date of Joining"])} (Date of Joining)`
+                  : "-"}
+                </p>
               </div>
               <div className="flex items-center justify-start space-x-2">
                 <TreeStructure className="rotate-90" />
