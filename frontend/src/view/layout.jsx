@@ -18,7 +18,7 @@ function Layout() {
     "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves"
   ];
   
-  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname);
+  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname);
 
   const isLoginPage = ["/login"].includes(location.pathname);
 
