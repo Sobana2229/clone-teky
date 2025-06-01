@@ -1,17 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ButtonReusable from "../component/buttonReusable";
-import { employeesDummy } from "../../../data/dummy";
 import { ArrowDown, DotsThree, Funnel, Info, WarningCircle, X } from "@phosphor-icons/react";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import zohoStore from "../../store/zohoStoreManagement";
 import LoadingIcon from "../component/loadingIcon";
+import Modal from "react-modal";
+import SimpleModalMessage from "../component/simpleModalMessage";
+import { modalRestrictionEmployee } from "../../../data/dummy";
 
 function EmployeesPage() {
   const navigate = useNavigate();
   const {pathname} = useLocation();
   const [empty, setEmpty] = useState(false);
   const { dataEmployees, loading, error, fetchZohoEmployees } = zohoStore();
+  const [showAddEmployee, setShowAddEmployee] = useState(false);
+  const [showModalRestrictions, setShowModalRestrictions] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowAddEmployee(false);
+      }
+    };
+  
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   useEffect(() => {
     if(dataEmployees.length === 0){
@@ -55,9 +73,23 @@ function EmployeesPage() {
                       <button className="text-blue-600 hover:underline">View</button>
                     </div>
 
-                    <div className="flex items-center justify-center space-x-3">
-                      <button onClick={addEmployees} className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
-                        Add Employee
+                    <div ref={dropdownRef} className="flex items-center justify-center space-x-3">
+                      <button onClick={
+                        ()=> {
+                          // addEmployees()
+                          setShowAddEmployee(true)
+                        }
+                      } className="bg-blue-600 text-white px-4 py-2 flex items-center justify-between space-x-2 rounded-md hover:bg-blue-700 relative">
+                        <p>Instant Sync</p>
+                        <CaretDown className="font-bold text-lg" weight="fill" />
+
+                        {showAddEmployee && (
+                          <div className="absolute top-11 right-0 w-[200px] bg-white border-[1px] p-2 rounded-md shadow-md">
+                            <button onClick={()=>setShowModalRestrictions(true)} className="bg-blue-600 text-white w-full py-2 flex items-center justify-center space-x-2 rounded-md hover:bg-blue-700">
+                              Add Employee
+                            </button>
+                          </div>
+                        )}
                       </button>
                       
                       <button className="text-gray-500 hover:bg-gray-100 p-1 rounded-md border">
@@ -175,7 +207,30 @@ function EmployeesPage() {
               </div>
             </div>
           )
-        )}
+        )
+      }
+      {/* modal */}
+      <Modal
+          isOpen={showModalRestrictions}
+          contentLabel="Full Screen Modal"
+          ariaHideApp={false}
+          style={{
+            overlay: {
+              backgroundColor: "rgba(0, 0, 0, 0.5)",
+              zIndex: 1000,
+            },
+            content: {
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              border: "none",
+              backgroundColor: "transparent",
+            },
+          }}
+        >
+          <SimpleModalMessage message={modalRestrictionEmployee} showModal={showModalRestrictions} setShowModal={setShowModalRestrictions} />
+        </Modal>
     </div>
   );
 }
