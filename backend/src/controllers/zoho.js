@@ -54,6 +54,7 @@ class ControllerZoho {
     }
 
     static async fetchEmployees(req, res, next) {
+      const { search } = req.body
         let accessToken;
         if (req.headers.authorization) {
           const parts = req.headers.authorization.split(" ");
@@ -62,20 +63,26 @@ class ControllerZoho {
         if (!accessToken) {
           return res.status(400).send("Missing access token in Authorization header.");
         }
+        
+        const params = {
+          sIndex: 0,
+          rec_limit: 100,
+          // sortColumn: "First Name",
+          // sortOrder: "asc",
+          ...(search
+            ? {
+                searchColumn: "EMPLOYEEMAILALIAS",
+                searchValue: search,
+              }
+            : {})
+        };
       
         try {
           const dataRes = await axios.get(
             "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
             { 
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
-              params: {
-                // sIndex: 0,
-                // rec_limit: 100,
-                // sortColumn: "First Name",
-                // sortOrder: "asc",
-                // searchColumn: "EMPLOYEEID",  // Ganti dengan kolom lain untuk uji coba
-                // searchValue: "TD E11"
-              },
+              params: params
             }
           );
           

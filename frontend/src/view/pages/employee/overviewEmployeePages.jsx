@@ -63,31 +63,33 @@ function OverviewEmployeePages({data}) {
         <div className="w-[40%] space-y-4">
           <div className="w-full p-5 rounded-lg border-[1px] shadow-sm overflow-hidden space-y-3">
             <h1 className="font-bold">Personal Information</h1>
-            <table className="w-[60%] table-auto">
+            <table className="table-auto w-full">
               <tbody>
                 <tr className="">
-                  <td className="py-1">Date of Birth</td>
-                  <td className="py-1">{data?.["Date of Birth"] ? data?.["Date of Birth"] : "-"}</td>
+                  <td className="py-1 w-1/3 align-top">Date of Birth</td>
+                  <td className="py-1 w-1/2 whitespace-normal">{data?.["Date of Birth"] ? data?.["Date of Birth"] : "-"}</td>
                 </tr>
                 <tr className="">
-                  <td className="py-1">Father's Name</td>
-                  <td className="py-1">{data?.["Father's Name"] ? data?.["Father's Name"] : "-"}</td>
+                  <td className="py-1 w-1/3 align-top">Father's Name</td>
+                  <td className="py-1 w-1/2 whitespace-normal">{data?.["Father's Name"] ? data?.["Father's Name"] : "-"}</td>
                 </tr>
                 <tr className="">
-                  <td className="py-1">PAN</td>
-                  <td className="py-1">{data?.["PAN"] ? data?.["PAN"] : "-"}</td>
+                  <td className="py-1 w-1/3 align-top">PAN</td>
+                  <td className="py-1 w-1/2 whitespace-normal">{data?.["PAN"] ? data?.["PAN"] : "-"}</td>
                 </tr>
                 <tr className="">
-                  <td className="py-1">Personal Email Address</td>
-                  <td className="py-1">{data?.["Personal Email Address"] ? data?.["Personal Email Address"] : "-"}</td>
+                  <td className="py-1 w-1/3 align-top">Personal Email Address</td>
+                  <td className="py-1 w-1/2 whitespace-normal">{data?.["Personal Email Address"] ? data?.["Personal Email Address"] : "-"}</td>
                 </tr>
                 <tr className="">
-                  <td className="py-1">Residential Address</td>
-                  <td className="py-1">{data?.["Present Address"] ? data?.["Present Address"] : "-"}</td>
+                  <td className="py-1 w-1/3 align-top">Residential Address</td>
+                  <td className="py-1 w-1/2 whitespace-normal" style={{ wordBreak: "break-all" }}>
+                    {data?.["Present Address"] ? data?.["Present Address"] : "-"}
+                  </td>
                 </tr>
                 <tr className="">
-                  <td className="py-1">Differently Abled Type</td>
-                  <td className="py-1">{data?.["Differently Abled Type"] ? data?.["Differently Abled Type"] : "None"}</td>
+                  <td className="py-1 w-1/3 align-top">Differently Abled Type</td>
+                  <td className="py-1 w-1/2 whitespace-normal">{data?.["Differently Abled Type"] ? data?.["Differently Abled Type"] : "None"}</td>
                 </tr>
               </tbody>
             </table>
@@ -95,11 +97,11 @@ function OverviewEmployeePages({data}) {
           
           <div className="w-full p-5 rounded-lg border-[1px] shadow-sm overflow-hidden space-y-3">
             <h1 className="font-bold">Payment Information</h1>
-            <table className="w-[60%] table-auto">
+            <table className="table-auto w-full">
               <tbody>
                 <tr className="">
-                  <td className="py-1">Payment Mode</td>
-                  <td className="py-1">-</td>
+                  <td className="py-1 w-1/3 align-top">Payment Mode</td>
+                  <td className="py-1 w-1/2 whitespace-normal">-</td>
                 </tr>
               </tbody>
             </table>
