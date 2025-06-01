@@ -188,7 +188,7 @@ function EmployeesPage() {
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {dataEmployees?.map((employee) => (
-                      <tr onClick={() => navigate(`/employees/${employee["Employee ID"]}`)} key={employee["Employee ID"]}>
+                      <tr onClick={() => navigate(`/employees/${employee["Employee ID"]}`)} key={employee["Employee ID"]} className="cursor-pointer">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
                         </td>
