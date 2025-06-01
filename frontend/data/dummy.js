@@ -138,4 +138,4 @@ export const tabBackupData = ["Backup Data", "Backup Audit Trail"];
 
 export const backupDataHeaders = ["Backup Time", "	User Name", "File Type", "Export Status", "Download Link"];
 
-
+export const modalRestrictionEmployee = "You cannot add new employees directly in Zoho Payroll since the Zoho People integration is enabled. Please add the employee in Zoho People so that the employee can be fetched in Zoho Payroll."
