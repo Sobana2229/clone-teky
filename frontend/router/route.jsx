@@ -17,6 +17,7 @@ import FormEmployees from "../src/view/pages/formAddEmplyees/formEmployees";
 import TimesheetPage from "../src/view/pages/timesheetPage";
 import AttandancePage from "../src/view/pages/attandancePage";
 import LeavesPages from "../src/view/pages/leavesPages";
+import DetailEmployeePages from "../src/view/pages/employee/detailEmployeePages";
 
 const isAuthenticated = () => {
     // return sessionStorage.getItem("accessToken") && sessionStorage.getItem("refreshToken");
@@ -47,6 +48,7 @@ const privateRoutes = [
     { path: "reports", element: <ReportPages /> },
     { path: "setting", element: <SettingPages /> },
     { path: "add-employees", element: <FormEmployees /> },
+    { path: "employees/:id", element: <DetailEmployeePages /> },
 ];
 
 const router = createBrowserRouter([
