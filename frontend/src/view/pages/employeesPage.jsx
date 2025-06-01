@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ButtonReusable from "../component/buttonReusable";
-import { ArrowDown, DotsThree, Funnel, Info, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowDown, ClockClockwise, DotsThree, Funnel, Info, WarningCircle, X } from "@phosphor-icons/react";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import zohoStore from "../../store/zohoStoreManagement";
 import LoadingIcon from "../component/loadingIcon";
 import Modal from "react-modal";
 import SimpleModalMessage from "../component/simpleModalMessage";
 import { modalRestrictionEmployee } from "../../../data/dummy";
+import { formatFullDateAndHours } from "../../../helper/globalHelper";
 
 function EmployeesPage() {
   const navigate = useNavigate();
   const {pathname} = useLocation();
   const [empty, setEmpty] = useState(false);
-  const { dataEmployees, loading, error, fetchZohoEmployees } = zohoStore();
+  const { dataEmployees, loading, error, fetchZohoEmployees, asyncDataZohoApi } = zohoStore();
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showModalRestrictions, setShowModalRestrictions] = useState(false);
   const dropdownRef = useRef(null);
+  const [syncDate, setSyncDate] = useState(Date.now());
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -32,14 +34,25 @@ function EmployeesPage() {
   }, []);
 
   useEffect(() => {
-    if(dataEmployees.length === 0){
-      let token = localStorage.getItem("zoho_access_token")
-      fetchZohoEmployees(token)
-    }
+    const fetchData = async () => {
+      if (dataEmployees.length === 0) {
+        const token = localStorage.getItem("zoho_access_token");
+        await fetchZohoEmployees(token);
+        setSyncDate(Date.now());
+      }
+    };
+  
+    fetchData();
   }, [pathname]);
 
   const addEmployees = () => {
     navigate("/add-employees");
+  }
+
+  const asyncDataZohoApiCall = async () => {
+    let token = localStorage.getItem("zoho_access_token")
+    await asyncDataZohoApi(token);
+    setSyncDate(Date.now());
   }
   return (
     <div className={`w-full h-screen flex ${!empty ? "items-start" : "items-center"} justify-center pt-12`}>
@@ -73,15 +86,25 @@ function EmployeesPage() {
                       <button className="text-blue-600 hover:underline">View</button>
                     </div>
 
-                    <div ref={dropdownRef} className="flex items-center justify-center space-x-3">
-                      <button onClick={
-                        ()=> {
-                          // addEmployees()
-                          setShowAddEmployee(true)
-                        }
-                      } className="bg-blue-600 text-white px-4 py-2 flex items-center justify-between space-x-2 rounded-md hover:bg-blue-700 relative">
-                        <p>Instant Sync</p>
-                        <CaretDown className="font-bold text-lg" weight="fill" />
+                    <div className="flex items-center justify-center space-x-3">
+                      <div className="flex items-center justify-center bg-blue-600 text-white hover:bg-blue-700 relative rounded-md">
+                        <button onClick={
+                          ()=> {
+                            // addEmployees()
+                            asyncDataZohoApiCall();
+                          }}
+                         className="px-4 py-2"
+                        >
+                          <p>Instant Sync</p>
+                        </button>
+                        <button ref={dropdownRef} onClick={
+                          ()=> {
+                            setShowAddEmployee(true)
+                          }}
+                          className="h-full px-2 py-3"
+                        >
+                          <CaretDown className="font-bold text-base" weight="fill" />
+                        </button>
 
                         {showAddEmployee && (
                           <div className="absolute top-11 right-0 w-[200px] bg-white border-[1px] p-2 rounded-md shadow-md">
@@ -90,7 +113,7 @@ function EmployeesPage() {
                             </button>
                           </div>
                         )}
-                      </button>
+                      </div>
                       
                       <button className="text-gray-500 hover:bg-gray-100 p-1 rounded-md border">
                         <DotsThree className="text-3xl" />
@@ -134,7 +157,14 @@ function EmployeesPage() {
                   </div>
                 </div>
               </div>
-              
+              <div className="w-full flex items-center justify-start space-x-2 py-2 px-2">
+                <div className="w-5 h-5">
+                  <img src="https://store-images.s-microsoft.com/image/apps.19071.0081b760-2601-4483-b69f-a3627b1a1b36.c381bc22-ca81-493f-aa31-6177a0c5a47d.eafacce7-825d-46fe-a2bf-182c9e3df4db" alt="zoho_people_logo" className="w-full h-full object-cover" />
+                </div>
+                <h1 className="text-base font-light">Employee Basic Details are managed and synced from Zoho People:</h1>
+                <ClockClockwise className="text-base font-light" />
+                <p className="text-base font-light">last sync: <span>{formatFullDateAndHours(syncDate)}</span></p>
+              </div>
               <div className="w-full bg-white">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">

@@ -29,7 +29,7 @@ const zohoStore = create((set, get) => ({
     }
   },
 
-  fetchZohoEmployees: async (access_token) => {
+  fetchZohoEmployees: async (access_token, isAsync) => {
     set({ loading: true, error: null });
     try {
       const {data: response} = await axios.get(baseUrl + "/zoho/employees", {
@@ -37,7 +37,7 @@ const zohoStore = create((set, get) => ({
       });
       set({ dataEmployees: response ?? [] });
     } catch (error) {
-      if(error?.status === 401){
+      if(error?.status === 401 && !isAsync){
         await get().refreshTokenZoho();
         window.location.reload();
       }
@@ -186,6 +186,10 @@ const zohoStore = create((set, get) => ({
     } finally {
       set({ loading: false });
     }
+  },
+
+  asyncDataZohoApi: async (accessToken) => {
+    await get().fetchZohoEmployees(accessToken, true);
   },
 }));
 
