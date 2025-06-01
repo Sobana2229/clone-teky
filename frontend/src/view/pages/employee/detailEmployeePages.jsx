@@ -1,15 +1,31 @@
 import { DotsThree } from "@phosphor-icons/react";
 import { tabOverviewEmployees } from "../../../../data/dummy";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import TabNavigation from "../../component/setting/tabNavigation";
 import OverviewEmployeePages from "./overviewEmployeePages";
 import InvestmentEmployeeDetail from "./investmentEmployeeDetail";
 import LoanEmployeeDetail from "./loanEmployeeDetail";
 import SalaryEmployeeDetail from "./salaryEmployeeDetail";
 import PayAndSlipEmployeeDetail from "./payAndSlipEmployeeDetail";
+import { useLocation, useParams } from "react-router-dom";
+import zohoStore from "../../../store/zohoStoreManagement";
+import LoadingIcon from "../../component/loadingIcon";
 
 function DetailEmployeePages() {
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
+  const { fetchZohoEmployeeById, loading, error, dataEmployeeById } = zohoStore();
+  const {pathname} = useLocation();
+  const { id } = useParams();
+  
+  useEffect(() => {
+    const fetchData = async () => {
+      const token = localStorage.getItem("zoho_access_token");
+      await fetchZohoEmployeeById(token, id);
+    };
+  
+    fetchData();
+  }, [pathname, id]);
+
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start pt-12`}>
       <div className="w-full px-10 py-5 flex items-center justify-between">
@@ -21,11 +37,22 @@ function DetailEmployeePages() {
       <div className="w-full px-10 border-b-[1px]">
         <TabNavigation tabs={tabOverviewEmployees} activeTab={activeTab} setActiveTab={setActiveTab} />
       </div>
-      {activeTab === "Overview" && <OverviewEmployeePages />}
-      {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
-      {activeTab === "Investments" && <InvestmentEmployeeDetail />}
-      {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
-      {activeTab === "Loans" && <LoanEmployeeDetail />}
+        {loading ? 
+        (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="h-20 w-20">
+              <LoadingIcon color="#3F8DFB" />
+            </div>
+          </div>
+        ):(
+          <>
+            {activeTab === "Overview" && <OverviewEmployeePages data={dataEmployeeById} />}
+            {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
+            {activeTab === "Investments" && <InvestmentEmployeeDetail />}
+            {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
+            {activeTab === "Loans" && <LoanEmployeeDetail />}
+          </>
+        )}
     </div>
   );
 }

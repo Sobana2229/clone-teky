@@ -9,6 +9,7 @@ const zohoStore = create((set, get) => ({
   dataLeavesPayroll: [],
   dataTimesheetPayroll: [],
   dataAttandancePayroll: [],
+  dataEmployeeById: null,
   dataOrganisationProfile: null,
   dataWorkLocation: null,
   dataCompanyStructure: null,
@@ -29,7 +30,7 @@ const zohoStore = create((set, get) => ({
     }
   },
 
-  fetchZohoEmployees: async (access_token, isAsync) => {
+  fetchZohoEmployees: async (access_token, isAsync=false) => {
     set({ loading: true, error: null });
     try {
       const {data: response} = await axios.get(baseUrl + "/zoho/employees", {
@@ -190,6 +191,24 @@ const zohoStore = create((set, get) => ({
 
   asyncDataZohoApi: async (accessToken) => {
     await get().fetchZohoEmployees(accessToken, true);
+  },
+
+  fetchZohoEmployeeById: async (access_token, id) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: response} = await axios.get(baseUrl + "/zoho/employees/" + id, {
+        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
+      });
+      set({ dataEmployeeById: response[0] ?? [] });
+    } catch (error) {
+      if(error?.status === 401 && !isAsync){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataEmployeeById: [] });
+    } finally {
+      set({ loading: false });
+    }
   },
 }));
 

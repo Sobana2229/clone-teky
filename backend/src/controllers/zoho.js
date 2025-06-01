@@ -110,6 +110,36 @@ class ControllerZoho {
         }
     }
 
+    static async fetchEmployeeById(req, res, next) {
+      const { employeeId } = req.params;
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+
+      try {
+        const dataRes = await axios.get(
+          "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
+            params: {
+              searchColumn: "EMPLOYEEID",
+              searchValue: employeeId
+            },
+          }
+        );
+        
+        res.json(dataRes.data);
+      } catch (error) {
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
+
     static async refreshToken(req, res, next) {
         const token = await Token.findOne({
             order: [["createdAt", "DESC"]]
