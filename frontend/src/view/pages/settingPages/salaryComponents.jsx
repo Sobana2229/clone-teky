@@ -7,7 +7,7 @@ function SalaryComponents() {
 
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Statutory Components" tabs={tabsSalaryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Add Component" />
+            <HeaderReusable title="Salary Components" tabs={tabsSalaryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Add Component" />
         </div>
     );
 }
