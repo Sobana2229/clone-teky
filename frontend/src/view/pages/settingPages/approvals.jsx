@@ -10,7 +10,7 @@ function Approvals() {
 
     return (
         <div className="w-[80%] h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Statutory Components" tabs={tabApprovalSettings} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} />
+            <HeaderReusable title="Approvals" tabs={tabApprovalSettings} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} />
             {activeTab === "Pay Run" ? (
                 <PayRunApprovals />
             ): (

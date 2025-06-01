@@ -19,7 +19,7 @@ function UsersAndRoles() {
 
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Statutory Components" tabs={tabsUserAndRoles} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Invite User" />
+            <HeaderReusable title="Users & Roles" tabs={tabsUserAndRoles} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Invite User" />
             {activeTab === "Users" ? (
                 <TableReusable dataHeaders={userSettingHeaders} dataTable={dataUserAndRoles?.users} tableFor="UserSettings" />
             ) : (
