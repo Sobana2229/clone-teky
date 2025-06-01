@@ -210,13 +210,13 @@ const zohoStore = create((set, get) => ({
       const {data: response} = await axios.get(baseUrl + "/zoho/employees/" + id, {
         headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
       });
-      set({ dataEmployeeById: response[0] ?? [] });
+      set({ dataEmployeeById: response ?? null });
     } catch (error) {
       if(error?.status === 401 && !isAsync){
         await get().refreshTokenZoho();
         window.location.reload();
       }
-      set({ error: error?.response?.data?.data?.message, dataEmployeeById: [] });
+      set({ error: error?.response?.data?.data?.message, dataEmployeeById: null });
     } finally {
       set({ loading: false });
     }

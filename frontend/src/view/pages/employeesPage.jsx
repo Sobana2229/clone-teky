@@ -211,10 +211,8 @@ function EmployeesPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className="flex-shrink-0 h-10 w-10">
-                            <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                              <div className="w-14 h-14 rounded-full object-cover overflow-hidden">
-                                <img className="w-full h-full" src={employee?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${employee?.photo}?accessToken=${token}`} alt="user_profiles" />
-                              </div>
+                            <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 overflow-hidden">
+                              <img className="w-full h-full" src={employee?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${employee?.photo}?accessToken=${token}`} alt="user_profiles" />
                             </div>
                           </div>
                           <div className="ml-4">
