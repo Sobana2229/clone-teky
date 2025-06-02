@@ -30,10 +30,10 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
             </div>
             <div className="w-full h-full bg-[#F7F7FD] flex items-center justify-between px-10 space-x-6">
                 <div className="h-full flex items-center justify-center">
-                    <div className="w-[300px] flex items-center justify-center py-1.5 px-2 rounded-md space-x-3 bg-[#EDEDF7] border-[1px]">
+                    {/* <div className="w-[300px] flex items-center justify-center py-1.5 px-2 rounded-md space-x-3 bg-[#EDEDF7] border-[1px]">
                         <MagnifyingGlass />
                         <input type="text" placeholder="Search" className="w-full bg-transparent focus:ring-0 outline-none text-sm" />
-                    </div>
+                    </div> */}
                 </div>
                 <div className="w-fit flex items-center justify-center h-full space-x-5">
                     <div className="h-full flex items-center justify-center">

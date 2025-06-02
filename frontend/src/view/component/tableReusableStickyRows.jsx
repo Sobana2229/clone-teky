@@ -6,7 +6,7 @@ function TableReusableStikcyRows({data, tableFor, isTableFull=false}) {
                     <>
                         <thead>
                             <tr className="bg-gray-50">
-                                <th className="px-6 py-[9.1%] text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                <th className={`px-6 ${data?.formatingDatahour?.length <= 1 ? "h-[74px]" : "py-[9.1%]"} text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]`}>
                                     Employee
                                 </th>
                             </tr>
