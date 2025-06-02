@@ -97,14 +97,24 @@ const zohoStore = create((set, get) => ({
     }
   },
 
-  fetchZohoAttandancePayroll: async (access_token, date) => {
+  fetchZohoAttandancePayroll: async (access_token, date, search) => {
     set({ loading: true, error: null });
     try {
-      const {data: attandance} = await axios.get(baseUrl + "/zoho/zoho-attandance", {
-        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
-        params: date
-      });
-      set({ dataAttandancePayroll: attandance ?? [] });
+      const body = {
+        startDate: date?.startDate,
+        endDate: date?.endDate,
+        search,
+      };
+      const { data: attendance } = await axios.post(
+        `${baseUrl}/zoho/zoho-attandance`,
+        body,
+        {
+          headers: {
+            Authorization: `Zoho-oauthtoken ${access_token}`,
+          },
+        }
+      );
+      set({ dataAttandancePayroll: attendance ?? [] });
     } catch (error) {
       if(error?.status === 401){
         await get().refreshTokenZoho();

@@ -19,6 +19,7 @@ function AttandancePage() {
   const startDate = baseStart.add(weekOffset * 7, "day");
   const endDate = startDate.add(6, "day");
   const [isDays, setIsDays] = useState(false);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if(dataAttandancePayroll.length === 0){
@@ -26,9 +27,17 @@ function AttandancePage() {
       fetchZohoAttandancePayroll(token, {
         startDate: startDate.format("DD-MMM-YYYY"),
         endDate: endDate.format("DD-MMM-YYYY"),
-      });
+      }, search);
     }
   }, [pathname]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("zoho_access_token");
+    fetchZohoAttandancePayroll(token, {
+      startDate: startDate.format("DD-MMM-YYYY"),
+      endDate: endDate.format("DD-MMM-YYYY"),
+    }, search);
+  }, [search]);
 
   const handleWeekChange = (delta) => {
     const newOffset = weekOffset + delta;
@@ -41,22 +50,26 @@ function AttandancePage() {
     fetchZohoAttandancePayroll(token, {
       startDate: newStart.format("DD-MMM-YYYY"),
       endDate: newEnd.format("DD-MMM-YYYY"),
-    });
+    }, search);
   };
 
   return (
     <div
-      className={`w-full h-screen flex ${
-        dataAttandancePayroll?.formatingDatahour?.length < 15 ? "items-start" : "items-center"
-      } justify-center pt-14 px-2`}
+      className={`w-full h-screen flex flex-col pt-14 px-2`}
     >
-      {loading ? (
-        <div className="w-full h-full flex items-center justify-center">
-          <div className="h-20 w-20">
-            <LoadingIcon color="#3F8DFB" />
-          </div>
-        </div>
-      ) : dataAttandancePayroll?.formatingDatahour?.length <= 0 ? (
+      <div className="w-full">
+        <WeeklyNavigator
+          startDate={startDate}
+          endDate={endDate}
+          onWeekChange={handleWeekChange}
+          filter="dayHour"
+          setIsDays={setIsDays}
+          isDays={isDays}
+          isSearch={true}
+          setSearch={setSearch}
+        />
+      </div>
+      { (dataAttandancePayroll?.formatingDatahour?.length <= 0 || dataAttandancePayroll?.message) ? (
         <div className="flex h-full items-center justify-center space-x-5">
           {/* Empty state */}
           <div className="text-center">
@@ -67,25 +80,27 @@ function AttandancePage() {
       ) : (
         <div className="w-full">
           <div className="w-full bg-white">
-            <WeeklyNavigator
-              startDate={startDate}
-              endDate={endDate}
-              onWeekChange={handleWeekChange}
-              filter="dayHour"
-              setIsDays={setIsDays}
-              isDays={isDays}
-            />
             <div className="w-full bg-white rounded-lg shadow-sm">
-              {!isDays ? (
-                <div className="w-full flex relative">
-                  <TableReusableStikcyRows data={dataAttandancePayroll} tableFor="attandanceHour" />
-                  <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
+              {loading ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="h-20 w-20">
+                    <LoadingIcon color="#3F8DFB" />
+                  </div>
                 </div>
               ) : (
-                <div className="w-full flex relative">
-                  <TableReusableStikcyRows data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
-                  <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
-                </div>
+                !dataAttandancePayroll?.message && (
+                  !isDays ? (
+                    <div className="w-full flex relative">
+                      <TableReusableStikcyRows data={dataAttandancePayroll} tableFor="attandanceHour" />
+                      <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
+                    </div>
+                  ) : (
+                    <div className="w-full flex relative">
+                      <TableReusableStikcyRows data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                      <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                    </div>
+                  )
+                )
               )}
             </div>
           </div>

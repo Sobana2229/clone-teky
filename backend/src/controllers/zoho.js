@@ -269,21 +269,54 @@ class ControllerZoho {
       if (!accessToken) {
         return res.status(400).send("Missing access token in Authorization header.");
       }
-      const { startDate, endDate } = req.query;
+      const { startDate, endDate, search } = req.body;      
+      const params = {
+        sdate: startDate,
+        edate: endDate,
+        ...(search && { empId: search }),
+      };
+
       try {
-        const {data: response} = await axios.get(
+        const {data: rawResponse} = await axios.get(
           // "https://people.zoho.com/people/api/attendance/getAttendanceEntries", // spesific date
           // "https://people.zoho.com/api/attendance/fetchLatestAttEntries", // newest data
           "https://people.zoho.com/people/api/attendance/getUserReport", // all report data
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // getUserReport params
-            params: {
-              sdate: startDate,
-              edate: endDate,
-            }
+            params,
           }
         );
+        const response = rawResponse?.result ? rawResponse : { result: [{attendanceDetails: rawResponse}] };
+        if(!rawResponse?.result){
+          const params = {
+            ...(search
+              ? {
+                  searchColumn: "EMPLOYEEID",
+                  searchValue: search,
+                }
+              : {})
+          };
+          const {data: dataRes} = await axios.get(
+            "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+            { 
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
+              params: params
+            }
+          );
+
+          const employeeDetails = {
+            "mail id": dataRes[0]["Email address"] || "",
+            "first name": dataRes[0]["First Name"] || "",
+            "last name": dataRes[0]["Last Name"] || "",
+            "id": dataRes[0]["Employee ID"] || "",
+            erecno: dataRes[0]["erecno"] || "",
+          };
+          response.result = response.result.map(entry => ({
+            attendanceDetails: entry?.attendanceDetails || {},
+            employeeDetails
+          }));
+        }
 
         let defaultWorkHour = [];
         response?.result.forEach((el, idx) => {
