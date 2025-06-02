@@ -27,7 +27,7 @@ function AttandancePage() {
       fetchZohoAttandancePayroll(token, {
         startDate: startDate.format("DD-MMM-YYYY"),
         endDate: endDate.format("DD-MMM-YYYY"),
-      });
+      }, search);
     }
   }, [pathname]);
 
@@ -50,16 +50,26 @@ function AttandancePage() {
     fetchZohoAttandancePayroll(token, {
       startDate: newStart.format("DD-MMM-YYYY"),
       endDate: newEnd.format("DD-MMM-YYYY"),
-    });
+    }, search);
   };
 
   return (
     <div
-      className={`w-full h-screen flex ${
-        dataAttandancePayroll?.formatingDatahour?.length < 15 ? "items-start" : "items-center"
-      } justify-center pt-14 px-2`}
+      className={`w-full h-screen flex flex-col pt-14 px-2`}
     >
-      { dataAttandancePayroll?.formatingDatahour?.length <= 0 ? (
+      <div className="w-full">
+        <WeeklyNavigator
+          startDate={startDate}
+          endDate={endDate}
+          onWeekChange={handleWeekChange}
+          filter="dayHour"
+          setIsDays={setIsDays}
+          isDays={isDays}
+          isSearch={true}
+          setSearch={setSearch}
+        />
+      </div>
+      { (dataAttandancePayroll?.formatingDatahour?.length <= 0 || dataAttandancePayroll?.message) ? (
         <div className="flex h-full items-center justify-center space-x-5">
           {/* Empty state */}
           <div className="text-center">
@@ -70,16 +80,6 @@ function AttandancePage() {
       ) : (
         <div className="w-full">
           <div className="w-full bg-white">
-            <WeeklyNavigator
-              startDate={startDate}
-              endDate={endDate}
-              onWeekChange={handleWeekChange}
-              filter="dayHour"
-              setIsDays={setIsDays}
-              isDays={isDays}
-              isSearch={true}
-              setSearch={setSearch}
-            />
             <div className="w-full bg-white rounded-lg shadow-sm">
               {loading ? (
                 <div className="w-full h-full flex items-center justify-center">
@@ -88,16 +88,18 @@ function AttandancePage() {
                   </div>
                 </div>
               ) : (
-                !isDays ? (
-                  <div className="w-full flex relative">
-                    <TableReusableStikcyRows data={dataAttandancePayroll} tableFor="attandanceHour" />
-                    <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
-                  </div>
-                ) : (
-                  <div className="w-full flex relative">
-                    <TableReusableStikcyRows data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
-                    <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
-                  </div>
+                !dataAttandancePayroll?.message && (
+                  !isDays ? (
+                    <div className="w-full flex relative">
+                      <TableReusableStikcyRows data={dataAttandancePayroll} tableFor="attandanceHour" />
+                      <TableReusable data={dataAttandancePayroll} tableFor="attandanceHour" />
+                    </div>
+                  ) : (
+                    <div className="w-full flex relative">
+                      <TableReusableStikcyRows data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                      <TableReusable data={dataAttandancePayroll?.formatingDataDay} tableFor="attandanceDay" />
+                    </div>
+                  )
                 )
               )}
             </div>
