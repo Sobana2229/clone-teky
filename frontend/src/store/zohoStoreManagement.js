@@ -78,12 +78,20 @@ const zohoStore = create((set, get) => ({
     }
   },
 
-  fetchZohoTimesheetPayroll: async (access_token, date) => {
+  fetchZohoTimesheetPayroll: async (access_token, date, search) => {
     set({ loading: true, error: null });
     try {
-      const {data: timesheet} = await axios.get(baseUrl + "/zoho/zoho-timesheet", {
-        headers: { Authorization: `Zoho-oauthtoken ${access_token}` },
-        params: date
+      const body = {
+        startDate: date?.startDate,
+        endDate: date?.endDate,
+        search,
+      };
+      const {data: timesheet} = await axios.post(
+        baseUrl + "/zoho/zoho-timesheet", 
+        body,
+        {
+          headers: { Authorization: `Zoho-oauthtoken ${access_token}` 
+        },
       });
       set({ dataTimesheetPayroll: timesheet?.response?.result ?? [] });
     } catch (error) {

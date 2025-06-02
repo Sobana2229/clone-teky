@@ -656,17 +656,19 @@ class ControllerZoho {
       if (!accessToken) {
         return res.status(400).send("Missing access token in Authorization header.");
       }
-      const { startDate, endDate } = req.query; 
+      const { startDate, endDate, search } = req.body; 
+      const params = {
+        userErecNo: search ? search : "all",
+        fromDate: startDate,
+        toDate: endDate,
+      };
+
       try {
         const dataRes = await axios.get(
           "https://people.zoho.com/people/api/timetracker/getpayrollreport",
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-             params: {
-              userErecNo: "all",
-              fromDate: startDate,
-              toDate: endDate,
-            }
+            params,
           }
         );
         res.json(dataRes.data);
