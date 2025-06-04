@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SideBarSettings } from "../../../data/subSidebar";
 import OrganisationProfile from "./settingPages/organisationProfile";
 import WorkLocations from "./settingPages/workLocations";
@@ -20,9 +20,20 @@ import Templates from "./settingPages/templates";
 import ZohoIntegrations from "./settingPages/zohoIntegrations";
 import DirectDeposit from "./settingPages/directDeposit";
 import BackupData from "./settingPages/backupData";
+import { useLocation } from "react-router-dom";
 
 function SettingPages() {
   const [activeIndex, setActiveIndex] = useState("Organisation Profile");
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get("tab");
+    if (tab && SideBarSettings.some(el => el.title === tab)) {
+      setActiveIndex(tab);
+    }
+  }, [location.search]);
+
 
   return (
     <div className="w-full h-full flex items-center justify-start pt-12">

@@ -139,3 +139,7 @@ export const tabBackupData = ["Backup Data", "Backup Audit Trail"];
 export const backupDataHeaders = ["Backup Time", "	User Name", "File Type", "Export Status", "Download Link"];
 
 export const modalRestrictionEmployee = "You cannot add new employees directly in Zoho Payroll since the Zoho People integration is enabled. Please add the employee in Zoho People so that the employee can be fetched in Zoho Payroll."
+
+export const templateRegularPayslipsList = ["Elegant Template", "Standard Template", "Mini Template", "Simple Template", "Lite Template", "Simple Spreadsheet Template", "Professional Template"];
+
+export const templateRegularPayslipsEdit = ["Show PAN", "Show YTD Values", "Show Bank Account Number", "Show Work Location", "Show Department", "Show Designation", "Show Benefits Summary"];
