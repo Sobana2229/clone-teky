@@ -15,10 +15,10 @@ function Layout() {
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves"
+    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/tamplates",
   ];
   
-  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname);
+  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname) || matchPath("/tamplates/:id", location.pathname);
 
   const isLoginPage = ["/login"].includes(location.pathname);
 
@@ -41,8 +41,12 @@ function Layout() {
   return (
     <div className="w-full h-screen flex relative">
       <ScrollToTop />
-      <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
-      <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
+      {!location.pathname.includes("/tamplates") && (
+        <>
+          <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
+          <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
+        </>
+      )}
       <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container">
         <Outlet />
       </div>
