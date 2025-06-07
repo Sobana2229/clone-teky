@@ -13,7 +13,7 @@ function SalaryCertificate() {
                     return (
                         <div className="w-full h-full space-y-2">
                             <h1>{el}</h1>
-                            <div className="w-full h-[300px] rounded-md shadow-md bg-emerald-300 overflow-hidden relative group">
+                            <div className="w-full h-[300px] rounded-md shadow-md overflow-hidden relative group">
                                 <img
                                     className="w-full h-full object-cover duration-300 ease-in-out transition-all group-hover:scale-110 group-hover:blur-sm"
                                     src="https://images.unsplash.com/photo-1746059876602-c9eb82b99332?q=80&w=3387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"

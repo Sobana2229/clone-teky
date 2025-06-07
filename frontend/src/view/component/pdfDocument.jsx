@@ -10,17 +10,17 @@ import StandardTemplate from "./pdfTamplates/regularPayslips/standardTemplate";
 import SalaryCertificateTamplates from "./pdfTamplates/salaryCertificate/finalSettlementTemplate";
 import SalaryRevisionLetter from "./pdfTamplates/salaryRevisionLetter/salaryRevisionLetter";
 
-const PdfDocument = () => {
+const PdfDocument = ({name = ""}) => {
   return (
     <>
       {/* regularPayslips */}
-      {/* <ElegantTemplate /> */}
-      {/* <StandardTemplate /> */}
-      {/* <MiniTemplate /> */}
-      {/* <SimpleTemplate /> */}
-      {/* <LiteTemplate /> */}
-      {/* <SimpleSpreadsheetTemplate /> */}
-      {/* <ProfessionalTemplate /> */}
+      {name === "Elegant Template" && ( <ElegantTemplate />)}
+      {name === "Standard Template" && ( <StandardTemplate />)}
+      {name === "Mini Template" && ( <MiniTemplate />)}
+      {name === "Simple Template" && ( <SimpleTemplate />)}
+      {name === "Lite Template" && ( <LiteTemplate />)}
+      {name === "Simple Spreadsheet Template" && ( <SimpleSpreadsheetTemplate />)}
+      {name === "Professional Template" && ( <ProfessionalTemplate />)}
 
       {/* Final Settlement Payslip */}
       {/* <FinalSettlementTemplate /> */}
@@ -32,7 +32,7 @@ const PdfDocument = () => {
       {/* <SalaryRevisionLetter /> */}
 
       {/* Bonus Letter */}
-      <BonusLetterTamplates />
+      {/* <BonusLetterTamplates /> */}
     </>
   );
 };
