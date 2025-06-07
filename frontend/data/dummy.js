@@ -143,3 +143,11 @@ export const modalRestrictionEmployee = "You cannot add new employees directly i
 export const templateRegularPayslipsList = ["Elegant Template", "Standard Template", "Mini Template", "Simple Template", "Lite Template", "Simple Spreadsheet Template", "Professional Template"];
 
 export const templateRegularPayslipsEdit = ["Show PAN", "Show YTD Values", "Show Bank Account Number", "Show Work Location", "Show Department", "Show Designation", "Show Benefits Summary"];
+
+export const templateFinalSettlementPayslipList= ["Final Settlement Template"];
+
+export const salaryCertificateTemplate= ["Standard Template"];
+
+export const salaryRevisionLetterTemplate= ["Standard Template"];
+
+export const bonusLetterTemplate= ["Standard Template"];
