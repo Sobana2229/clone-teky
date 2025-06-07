@@ -5,12 +5,14 @@ const baseUrl = import.meta.env.VITE_BASEURL;
 const tdPayrollStoreManagementStore = create((set, get) => ({
   loading: false,
   error: null,
+  success: null,
   imgTamplateSetting: null,
+  availableDetailTamplate: null,
 
   uploadImgTamplateSetting: async (formData) => {
     set({ loading: true, error: null });
     try {
-      const {data: response} = await axios.put(baseUrl + "/td-payroll/upload-template-setting", formData, {
+      const {data: response} = await axios.put(baseUrl + "/td-payroll/setting-tamplates/upload-template-setting", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
           // Authorization: `Zoho-oauthtoken ${access_token}`
@@ -28,7 +30,7 @@ const tdPayrollStoreManagementStore = create((set, get) => ({
   fetchImgTamplateSetting: async (formData) => {
     set({ loading: true, error: null });
     try {
-      const {data: response} = await axios.get(baseUrl + "/td-payroll/template-thumbnail", {
+      const {data: response} = await axios.get(baseUrl + "/td-payroll/setting-tamplates/template-thumbnail", {
         headers: {
           "Content-Type": "multipart/form-data",
           // Authorization: `Zoho-oauthtoken ${access_token}`
@@ -38,6 +40,38 @@ const tdPayrollStoreManagementStore = create((set, get) => ({
       set({ imgTamplateSetting: response?.filePath ?? null });
     } catch (error) {
       set({ error: error?.response?.data?.data?.message, imgTamplateSetting: null });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchAvailableDetailTamplate: async (name) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: response} = await axios.get(baseUrl + "/td-payroll/setting-tamplates/available-detail-tamplate", {
+        params: {
+          name
+        },
+        headers: {
+          // Authorization: `Zoho-oauthtoken ${access_token}`
+        },
+      });
+      
+      set({ availableDetailTamplate: response ?? null });
+    } catch (error) {
+      set({ error: error?.response?.data?.data?.message, availableDetailTamplate: null });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  createAvailableDetailTamplate: async (body) => {
+    set({ loading: true, error: null });
+    try {
+      const {data: response} = await axios.put(`${baseUrl}/td-payroll/setting-tamplates/available-detail-tamplate`, body);
+      set({ success: response?.message ?? null });
+    } catch (error) {
+      set({ error: error?.response?.data?.data?.message, success: null });
     } finally {
       set({ loading: false });
     }

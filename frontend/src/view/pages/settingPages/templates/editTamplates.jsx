@@ -7,11 +7,12 @@ const baseUrl = import.meta.env.VITE_BASEURL;
 
 function EditTamplates() {
   const { id } = useParams();
-  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting } = tdPayrollStoreManagementStore();
+  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting, createAvailableDetailTamplate, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
   const [currentTamplates, setCurrentTamplates] = useState("");
   const [currentTamplatesId, setCurrentTamplatesId] = useState(null);
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const navigate = useNavigate();
+  const [checkedPrefs, setCheckedPrefs] = useState({});
 
   useEffect(() => {
     const [name, idx] = id.split("-");
@@ -25,6 +26,23 @@ function EditTamplates() {
       fetchImgTamplateSetting()
     }
   }, []);
+
+  useEffect(() => {
+    if (availableDetailTamplate) {
+      const prefs = {};
+      templateRegularPayslipsEdit.forEach(el => {
+        const key = el.split(" ").join("_").toLowerCase();
+        prefs[key] = availableDetailTamplate[key] === true;
+      });
+      setCheckedPrefs(prefs);
+    }
+  }, [availableDetailTamplate]);
+
+  useEffect(() => {
+    if (currentTamplates) {
+      fetchAvailableDetailTamplate(currentTamplates);
+    }
+  }, [currentTamplates]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -41,16 +59,35 @@ function EditTamplates() {
     }
   };
 
-  const submitForm = async () => {
-    if (!thumbnailFile) {
-      alert("Please select a thumbnail image first.");
-      return;
-    }
+  const handleCheckboxChange = (key) => {
+    setCheckedPrefs(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
 
-    const formData = new FormData();
-    formData.append("thumbnail", thumbnailFile);
-    await uploadImgTamplateSetting(formData);
+  const submitForm = async () => {
+    const checkedPrefs = [];
+    templateRegularPayslipsEdit.forEach((item, idx) => {
+      const checkbox = document.getElementById(`payslip-pref-${idx}`);
+      if (checkbox?.checked) {
+        checkedPrefs.push(item);
+      }
+    });
+
+    const body = {
+      name: currentTamplates,
+      setAvailableDetail: checkedPrefs,
+    };
+
+    if (thumbnailFile) {
+      const formData = new FormData();
+      formData.append("thumbnail", thumbnailFile);
+      await uploadImgTamplateSetting(formData);
+    }
+    await createAvailableDetailTamplate(body)
     await fetchImgTamplateSetting();
+    await fetchAvailableDetailTamplate(currentTamplates)
   };
 
   return (
@@ -90,24 +127,29 @@ function EditTamplates() {
               className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
             />
             <label htmlFor="use-logo" className="text-sm text-gray-700">
-              Use this logo in PDF
+              Show Organisation Address
             </label>
           </div>
 
-          <div className="w-full flex-col flex space-y-2">
-            <h1 className="font-medium">Payslip Preferences</h1>
-            {templateRegularPayslipsEdit?.map((el, idx) => (
-              <div key={idx} className="w-full flex space-x-2 items-center justify-start">
-                <input
-                  id={`payslip-pref-${idx}`}
-                  type="checkbox"
-                  className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
-                />
-                <label htmlFor={`payslip-pref-${idx}`} className="text-sm text-gray-700">
-                  {el}
-                </label>
-              </div>
-            ))}
+          <h1 className="font-medium">Payslip Preferences</h1>
+          <div className="w-full flex-col flex space-y-2 flex-1 overflow-y-auto max-h-[250px] mt-2">
+            {templateRegularPayslipsEdit.map((el, idx) => {
+              const keyData = el.split(" ").join("_").toLowerCase();
+              return (
+                <div key={idx} className="w-full flex space-x-2 items-center justify-start">
+                  <input
+                    id={`payslip-pref-${idx}`}
+                    type="checkbox"
+                    className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
+                    checked={checkedPrefs[keyData] || false}
+                    onChange={() => handleCheckboxChange(keyData)}
+                  />
+                  <label htmlFor={`payslip-pref-${idx}`} className="text-sm text-gray-700">
+                    {el}
+                  </label>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -126,7 +168,7 @@ function EditTamplates() {
 
       {/* Main content (PDF preview) */}
       <div className="flex-1 h-full p-20 bg-gray-100 overflow-y-auto">
-        <PdfDocument name={currentTamplates} />
+        <PdfDocument name={currentTamplates} availableDetailTamplate={availableDetailTamplate} />
       </div>
     </div>
   );

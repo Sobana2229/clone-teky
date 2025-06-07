@@ -1,19 +1,24 @@
 import { useRef } from "react";
 
-function ElegantTemplate() {
+function ElegantTemplate({imgUrl=""}) {
     const contentRef = useRef(null);
 
     return (
         <div ref={contentRef} className={`w-full max-w-4xl mx-auto bg-white p-8 font-sans shadow-md`}>
             {/* Header */}
-            <div className="flex justify-between items-start mb-8 border-b pb-3">
+            <div className="flex justify-between items-center mb-8 border-b pb-3">
                 <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 bg-gray-300 rounded-lg flex items-center justify-center">
-                        <span className="text-2xl">🐱</span>
+                    <div className="w-16 h-16 bg-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                        <img src={imgUrl} alt="logo_tamplates" className="w-full h-full object-cover" />
                     </div>
-                    <h1 className="text-2xl font-bold text-gray-800">emaar2</h1>
+                    <div className="w-[60%] flex flex-col space-y-2">
+                        <h1 className="text-2xl font-bold text-gray-800">emaar2</h1>
+                        <p className="text-xs">
+                            Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make address 2 chennai Tamil Nadu 600008 India
+                        </p>
+                    </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right w-[40%] h-full flex items-end justify-center flex-col">
                     <div className="text-gray-600 text-sm">Payslip For the Month</div>
                     <div className="text-xl font-bold">May 2025</div>
                 </div>

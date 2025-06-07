@@ -12,7 +12,7 @@ function RegularPayslips() {
                 {templateRegularPayslipsList?.map((el, idx) => {
                     let tamplatesName = el.split(" ").join("_");
                     return (
-                        <div className="w-full h-full space-y-2">
+                        <div key={idx} className="w-full h-full space-y-2">
                             <h1>{el}</h1>
                             <div className="w-full h-[300px] rounded-md shadow-md overflow-hidden relative group">
                                 <img
