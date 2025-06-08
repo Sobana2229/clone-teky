@@ -33,7 +33,7 @@ class ControllerTdPayroll {
 
   static async createAvailableDetailTamplate(req, res, next) {
     try {
-      const { name, setAvailableDetail } = req.body;
+      const { name, setAvailableDetail, logo_scale } = req.body;
       const attributes = PayslipTemplateDetail.rawAttributes;
       const booleanFields = Object.entries(attributes)
         .filter(([key, val]) => val.type.key === "BOOLEAN")
@@ -60,7 +60,8 @@ class ControllerTdPayroll {
           resultData[key] = true;
         }
       });
-  
+
+      resultData.logo_scale = JSON.stringify(logo_scale)
       const data = await PayslipTemplateDetail.findOne({ where: { name } });
       if (data) {
         await PayslipTemplateDetail.update(resultData, { where: { name } });

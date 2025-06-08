@@ -22,7 +22,8 @@ module.exports = (sequelize, DataTypes) => {
     show_department: DataTypes.BOOLEAN,
     show_designation: DataTypes.BOOLEAN,
     show_benefits_summary: DataTypes.BOOLEAN,
-    show_organisation_address: DataTypes.BOOLEAN
+    show_organisation_address: DataTypes.BOOLEAN,
+    logo_scale: DataTypes.STRING
   }, {
     sequelize,
     modelName: 'PayslipTemplateDetail',

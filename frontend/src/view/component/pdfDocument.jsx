@@ -13,7 +13,7 @@ import SalaryCertificateTamplates from "./pdfTamplates/salaryCertificate/finalSe
 import SalaryRevisionLetter from "./pdfTamplates/salaryRevisionLetter/salaryRevisionLetter";
 const baseUrl = import.meta.env.VITE_BASEURL;
 
-const PdfDocument = ({name = "", availableDetailTamplate}) => {
+const PdfDocument = ({name = "", availableDetailTamplate, logoScale}) => {
   const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting } = tdPayrollStoreManagementStore();
   useEffect(() => {
     if(!imgTamplateSetting){
@@ -24,7 +24,7 @@ const PdfDocument = ({name = "", availableDetailTamplate}) => {
   return (
     <>
       {/* regularPayslips */}
-      {name === "Elegant Template" && ( <ElegantTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} />)}
+      {name === "Elegant Template" && ( <ElegantTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
       {name === "Standard Template" && ( <StandardTemplate />)}
       {name === "Mini Template" && ( <MiniTemplate />)}
       {name === "Simple Template" && ( <SimpleTemplate />)}

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import tdPayrollStoreManagementStore from "../../../../store/tdPayrollStoreManagement";
 const baseUrl = import.meta.env.VITE_BASEURL;
 import { toast } from "react-toastify";
+import ImageScaleSwiper from "../../../component/pdfTamplates/imageScaleSwiper";
 
 function EditTamplates() {
   const { id } = useParams();
@@ -14,6 +15,7 @@ function EditTamplates() {
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const navigate = useNavigate();
   const [checkedPrefs, setCheckedPrefs] = useState({});
+  const [logoScale, setLogoScale] = useState({ value: 1, size: 'w-16 h-16' });
 
   useEffect(() => {
     const [name, idx] = id.split("-");
@@ -38,7 +40,8 @@ function EditTamplates() {
       setCheckedPrefs({
         ...prefs,
         show_organisation_address: availableDetailTamplate?.show_organisation_address || false
-      });      
+      });
+      setLogoScale(JSON.parse(availableDetailTamplate.logo_scale))
     }
   }, [availableDetailTamplate]);
 
@@ -86,6 +89,7 @@ function EditTamplates() {
     const body = {
       name: currentTamplates,
       setAvailableDetail: formCheckedPrefs,
+      logo_scale: logoScale
     };
 
     if (thumbnailFile) {
@@ -116,14 +120,20 @@ function EditTamplates() {
 
         <div className="w-full">
           <div className="flex flex-col">
-            <div className="rounded-md border w-full h-[250px] overflow-hidden">
-              <img
-                className="w-full h-full object-cover"
-                src={baseUrl + imgTamplateSetting}
-                alt="thumbnail"
-              />
+            <div className="rounded-md flex-col border w-full overflow-hidden">
+              <div className="w-full h-full py-2">
+                <img
+                  className="w-full object-contain h-[150px]"
+                  src={baseUrl + imgTamplateSetting}
+                  alt="thumbnail"
+                />
+              </div>
+              <div className="w-full h-fit bg-gray-50 py-2">
+                {imgTamplateSetting && (
+                  <ImageScaleSwiper logoScale={logoScale} onScaleChange={(scaleOption) => setLogoScale(scaleOption)} />
+                )}
+              </div>
             </div>
-
             <input
               type="file"
               accept="image/*"
@@ -186,7 +196,7 @@ function EditTamplates() {
 
       {/* Main content (PDF preview) */}
       <div className="flex-1 h-full p-20 bg-gray-100 overflow-y-auto">
-        <PdfDocument name={currentTamplates} availableDetailTamplate={availableDetailTamplate} />
+        <PdfDocument name={currentTamplates} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />
       </div>
     </div>
   );

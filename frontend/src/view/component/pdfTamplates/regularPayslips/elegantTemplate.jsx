@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { benefitsDataElegantTemplate, deductionsElegantTemplate, earningElegantTemplate } from "../../../../../data/dummy";
 
-function ElegantTemplate({imgUrl="", availableDetailTamplate}) {
+function ElegantTemplate({imgUrl="", availableDetailTamplate, logoScale}) {
     const contentRef = useRef(null);
     const [totalEarnings, setTotalEarnings] = useState(null);
     const [totalDeductions, setTotalDeductions] = useState(null);
@@ -17,7 +17,7 @@ function ElegantTemplate({imgUrl="", availableDetailTamplate}) {
             {/* Header */}
             <div className="flex justify-between items-center mb-8 border-b pb-3">
                 <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 bg-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                    <div className={`${logoScale?.size} bg-gray-300 rounded-lg flex items-center justify-center overflow-hidden`}>
                         <img src={imgUrl} alt="logo_tamplates" className="w-full h-full object-cover" />
                     </div>
                     <div className="w-[60%] flex flex-col space-y-2">
