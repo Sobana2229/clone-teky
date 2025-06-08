@@ -4,6 +4,7 @@ import PdfDocument from "../../../component/pdfDocument";
 import { useEffect, useState } from "react";
 import tdPayrollStoreManagementStore from "../../../../store/tdPayrollStoreManagement";
 const baseUrl = import.meta.env.VITE_BASEURL;
+import { toast } from "react-toastify";
 
 function EditTamplates() {
   const { id } = useParams();
@@ -34,7 +35,10 @@ function EditTamplates() {
         const key = el.split(" ").join("_").toLowerCase();
         prefs[key] = availableDetailTamplate[key] === true;
       });
-      setCheckedPrefs(prefs);
+      setCheckedPrefs({
+        ...prefs,
+        show_organisation_address: availableDetailTamplate?.show_organisation_address || false
+      });      
     }
   }, [availableDetailTamplate]);
 
@@ -66,18 +70,22 @@ function EditTamplates() {
     }));
   };
 
-  const submitForm = async () => {
-    const checkedPrefs = [];
+  const submitForm = async (isSave) => {
+    const formCheckedPrefs = [];
     templateRegularPayslipsEdit.forEach((item, idx) => {
       const checkbox = document.getElementById(`payslip-pref-${idx}`);
       if (checkbox?.checked) {
-        checkedPrefs.push(item);
+        formCheckedPrefs.push(item);
       }
     });
+    
+    if (checkedPrefs["show_organisation_address"]) {
+      formCheckedPrefs.push("Show Organisation Address");
+    }  
 
     const body = {
       name: currentTamplates,
-      setAvailableDetail: checkedPrefs,
+      setAvailableDetail: formCheckedPrefs,
     };
 
     if (thumbnailFile) {
@@ -88,6 +96,14 @@ function EditTamplates() {
     await createAvailableDetailTamplate(body)
     await fetchImgTamplateSetting();
     await fetchAvailableDetailTamplate(currentTamplates)
+    if(isSave){
+      toast.success("Success Edit Tamplates", {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+      })
+      navigate("/setting?tab=Templates", { replace: true });
+    }
   };
 
   return (
@@ -124,6 +140,8 @@ function EditTamplates() {
             <input
               id="use-logo"
               type="checkbox"
+              checked={checkedPrefs["show_organisation_address"] || false}
+              onChange={() => handleCheckboxChange("show_organisation_address")}
               className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
             />
             <label htmlFor="use-logo" className="text-sm text-gray-700">
@@ -155,12 +173,12 @@ function EditTamplates() {
 
         <div className="w-full flex items-center justify-start space-x-3 pt-5 absolute bottom-5 left-5">
           <button
-            onClick={submitForm}
+            onClick={() => submitForm(true)}
             className="rounded-lg bg-blue-500 text-white px-4 py-1.5"
           >
             Save
           </button>
-          <button className="rounded-lg bg-white text-black border-2 px-4 py-1">
+          <button onClick={() => submitForm(false)} className="rounded-lg bg-white text-black border-2 px-4 py-1">
             Preview
           </button>
         </div>
