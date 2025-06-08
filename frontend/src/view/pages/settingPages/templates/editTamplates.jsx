@@ -4,14 +4,18 @@ import PdfDocument from "../../../component/pdfDocument";
 import { useEffect, useState } from "react";
 import tdPayrollStoreManagementStore from "../../../../store/tdPayrollStoreManagement";
 const baseUrl = import.meta.env.VITE_BASEURL;
+import { toast } from "react-toastify";
+import ImageScaleSwiper from "../../../component/pdfTamplates/imageScaleSwiper";
 
 function EditTamplates() {
   const { id } = useParams();
-  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting } = tdPayrollStoreManagementStore();
+  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting, createAvailableDetailTamplate, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
   const [currentTamplates, setCurrentTamplates] = useState("");
   const [currentTamplatesId, setCurrentTamplatesId] = useState(null);
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const navigate = useNavigate();
+  const [checkedPrefs, setCheckedPrefs] = useState({});
+  const [logoScale, setLogoScale] = useState({ value: 1, size: 'w-16 h-16' });
 
   useEffect(() => {
     const [name, idx] = id.split("-");
@@ -25,6 +29,27 @@ function EditTamplates() {
       fetchImgTamplateSetting()
     }
   }, []);
+
+  useEffect(() => {
+    if (availableDetailTamplate) {
+      const prefs = {};
+      templateRegularPayslipsEdit.forEach(el => {
+        const key = el.split(" ").join("_").toLowerCase();
+        prefs[key] = availableDetailTamplate[key] === true;
+      });
+      setCheckedPrefs({
+        ...prefs,
+        show_organisation_address: availableDetailTamplate?.show_organisation_address || false
+      });
+      setLogoScale(JSON.parse(availableDetailTamplate.logo_scale))
+    }
+  }, [availableDetailTamplate]);
+
+  useEffect(() => {
+    if (currentTamplates) {
+      fetchAvailableDetailTamplate(currentTamplates);
+    }
+  }, [currentTamplates]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -41,16 +66,48 @@ function EditTamplates() {
     }
   };
 
-  const submitForm = async () => {
-    if (!thumbnailFile) {
-      alert("Please select a thumbnail image first.");
-      return;
-    }
+  const handleCheckboxChange = (key) => {
+    setCheckedPrefs(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
 
-    const formData = new FormData();
-    formData.append("thumbnail", thumbnailFile);
-    await uploadImgTamplateSetting(formData);
+  const submitForm = async (isSave) => {
+    const formCheckedPrefs = [];
+    templateRegularPayslipsEdit.forEach((item, idx) => {
+      const checkbox = document.getElementById(`payslip-pref-${idx}`);
+      if (checkbox?.checked) {
+        formCheckedPrefs.push(item);
+      }
+    });
+    
+    if (checkedPrefs["show_organisation_address"]) {
+      formCheckedPrefs.push("Show Organisation Address");
+    }  
+
+    const body = {
+      name: currentTamplates,
+      setAvailableDetail: formCheckedPrefs,
+      logo_scale: logoScale
+    };
+
+    if (thumbnailFile) {
+      const formData = new FormData();
+      formData.append("thumbnail", thumbnailFile);
+      await uploadImgTamplateSetting(formData);
+    }
+    await createAvailableDetailTamplate(body)
     await fetchImgTamplateSetting();
+    await fetchAvailableDetailTamplate(currentTamplates)
+    if(isSave){
+      toast.success("Success Edit Tamplates", {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+      })
+      navigate("/setting?tab=Templates", { replace: true });
+    }
   };
 
   return (
@@ -63,14 +120,20 @@ function EditTamplates() {
 
         <div className="w-full">
           <div className="flex flex-col">
-            <div className="rounded-md border w-full h-[250px] overflow-hidden">
-              <img
-                className="w-full h-full object-cover"
-                src={baseUrl + imgTamplateSetting}
-                alt="thumbnail"
-              />
+            <div className="rounded-md flex-col border w-full overflow-hidden">
+              <div className="w-full h-full py-2">
+                <img
+                  className="w-full object-contain h-[150px]"
+                  src={baseUrl + imgTamplateSetting}
+                  alt="thumbnail"
+                />
+              </div>
+              <div className="w-full h-fit bg-gray-50 py-2">
+                {imgTamplateSetting && (
+                  <ImageScaleSwiper logoScale={logoScale} onScaleChange={(scaleOption) => setLogoScale(scaleOption)} />
+                )}
+              </div>
             </div>
-
             <input
               type="file"
               accept="image/*"
@@ -87,38 +150,45 @@ function EditTamplates() {
             <input
               id="use-logo"
               type="checkbox"
+              checked={checkedPrefs["show_organisation_address"] || false}
+              onChange={() => handleCheckboxChange("show_organisation_address")}
               className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
             />
             <label htmlFor="use-logo" className="text-sm text-gray-700">
-              Use this logo in PDF
+              Show Organisation Address
             </label>
           </div>
 
-          <div className="w-full flex-col flex space-y-2">
-            <h1 className="font-medium">Payslip Preferences</h1>
-            {templateRegularPayslipsEdit?.map((el, idx) => (
-              <div key={idx} className="w-full flex space-x-2 items-center justify-start">
-                <input
-                  id={`payslip-pref-${idx}`}
-                  type="checkbox"
-                  className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
-                />
-                <label htmlFor={`payslip-pref-${idx}`} className="text-sm text-gray-700">
-                  {el}
-                </label>
-              </div>
-            ))}
+          <h1 className="font-medium">Payslip Preferences</h1>
+          <div className="w-full flex-col flex space-y-2 flex-1 overflow-y-auto max-h-[250px] mt-2">
+            {templateRegularPayslipsEdit.map((el, idx) => {
+              const keyData = el.split(" ").join("_").toLowerCase();
+              return (
+                <div key={idx} className="w-full flex space-x-2 items-center justify-start">
+                  <input
+                    id={`payslip-pref-${idx}`}
+                    type="checkbox"
+                    className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
+                    checked={checkedPrefs[keyData] || false}
+                    onChange={() => handleCheckboxChange(keyData)}
+                  />
+                  <label htmlFor={`payslip-pref-${idx}`} className="text-sm text-gray-700">
+                    {el}
+                  </label>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         <div className="w-full flex items-center justify-start space-x-3 pt-5 absolute bottom-5 left-5">
           <button
-            onClick={submitForm}
+            onClick={() => submitForm(true)}
             className="rounded-lg bg-blue-500 text-white px-4 py-1.5"
           >
             Save
           </button>
-          <button className="rounded-lg bg-white text-black border-2 px-4 py-1">
+          <button onClick={() => submitForm(false)} className="rounded-lg bg-white text-black border-2 px-4 py-1">
             Preview
           </button>
         </div>
@@ -126,7 +196,7 @@ function EditTamplates() {
 
       {/* Main content (PDF preview) */}
       <div className="flex-1 h-full p-20 bg-gray-100 overflow-y-auto">
-        <PdfDocument name={currentTamplates} />
+        <PdfDocument name={currentTamplates} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />
       </div>
     </div>
   );

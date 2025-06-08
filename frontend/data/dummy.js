@@ -151,3 +151,71 @@ export const salaryCertificateTemplate= ["Standard Template"];
 export const salaryRevisionLetterTemplate= ["Standard Template"];
 
 export const bonusLetterTemplate= ["Standard Template"];
+
+export const earningElegantTemplate= [
+    { label: 'Basic', amount: 60000, ytd: 120000 },
+    { label: 'House Rent Allowance', amount: 60000, ytd: 120000 },
+    { label: 'Conveyance Allowance', amount: 0, ytd: 0 },
+    { label: 'Fixed Allowance', amount: 0, ytd: 0 },
+    { label: 'Bonus', amount: 0, ytd: 0 },
+    { label: 'Commission', amount: 0, ytd: 0 },
+    { label: 'Leave Encashment', amount: 0, ytd: 0 },
+];
+
+export const deductionsElegantTemplate= [
+    { label: 'Income Tax', amount: 22130, ytd: 265554 },
+    { label: 'EPF Contribution', amount: 25, ytd: 50 },
+    { label: 'Voluntary Provident Fund', amount: 25, ytd: 50 },
+];
+
+export const benefitsDataElegantTemplate = [
+    {
+      benefit: "EPF Contribution",
+      employeeContribution: "₹25.00",
+      employeeYTD: "₹50.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    },
+    {
+      benefit: "EPS Contribution",
+      employeeContribution: "₹0.00",
+      employeeYTD: "₹0.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    },
+    {
+      benefit: "Employer EDLI Contribution",
+      employeeContribution: "₹0.00",
+      employeeYTD: "₹0.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    },
+    {
+      benefit: "Employer EPF Admin Charges",
+      employeeContribution: "₹0.00",
+      employeeYTD: "₹0.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    },
+    {
+      benefit: "Employee State Insurance",
+      employeeContribution: "₹0.00",
+      employeeYTD: "₹0.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    },
+    {
+      benefit: "Labour Welfare Fund",
+      employeeContribution: "₹0.00",
+      employeeYTD: "₹0.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    },
+    {
+      benefit: "Voluntary Provident Fund",
+      employeeContribution: "₹25.00",
+      employeeYTD: "₹50.00",
+      employerContribution: "₹25.00",
+      employerYTD: "₹50.00"
+    }
+];
