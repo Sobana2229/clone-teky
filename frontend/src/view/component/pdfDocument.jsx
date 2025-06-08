@@ -33,16 +33,16 @@ const PdfDocument = ({name = "", availableDetailTamplate, logoScale}) => {
       {name === "Professional Template" && ( <ProfessionalTemplate />)}
 
       {/* Final Settlement Payslip */}
-      {/* <FinalSettlementTemplate /> */}
+      {name === "Final Settlement Template" && ( <FinalSettlementTemplate />)}
 
       {/* Salary Certificate */}
-      {/* <SalaryCertificateTamplates /> */}
+      {name === "Standard Template Salary Certificate" && ( <SalaryCertificateTamplates />)}
 
       {/* Salary Revision Letter */}
-      {/* <SalaryRevisionLetter /> */}
+      {name === "Standard Template Salary Revision Letter" && ( <SalaryRevisionLetter />)}
 
       {/* Bonus Letter */}
-      {/* <BonusLetterTamplates /> */}
+      {name === "Standard Template Bonus Letter" && ( <BonusLetterTamplates />)}
     </>
   );
 };

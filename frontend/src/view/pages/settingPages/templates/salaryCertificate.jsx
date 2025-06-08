@@ -10,6 +10,7 @@ function SalaryCertificate() {
         
             <div className="w-[90%] grid grid-cols-4 gap-10 p-5">
                 {salaryCertificateTemplate?.map((el, idx) => {
+                    let tamplatesName = el.split(" ").join("_");
                     return (
                         <div className="w-full h-full space-y-2">
                             <h1>{el}</h1>
@@ -22,7 +23,7 @@ function SalaryCertificate() {
 
                                 <div className="absolute bottom-[-50px] group-hover:bottom-0 left-0 w-full h-12 flex items-center justify-center space-x-4 z-10 bg-black bg-opacity-70 transition-all duration-300 ease-in-out">
                                     <button className="p-2 rounded-md bg-white text-black font-medium"><Eye/></button>
-                                    <Link to={"/tamplates/" + idx} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link>
+                                    <Link to={"/tamplates/" + `${tamplatesName} Salary Certificate-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link>
                                 </div>
                             </div>
                         </div>

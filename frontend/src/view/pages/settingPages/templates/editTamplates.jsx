@@ -113,7 +113,7 @@ function EditTamplates() {
   return (
     <div className="w-full h-screen flex overflow-hidden">
       {/* Sidebar */}
-      <div className="w-[20%] h-full bg-white p-5 space-y-5 border-r overflow-y-auto relative">
+      <div className="w-[20%] h-full bg-white p-5 space-y-5 border-r overflow-y-auto overflow-x-hidden relative">
         <div className="w-full border-b pb-5 flex items-center justify-start text-xl font-medium">
           {templateRegularPayslipsList[currentTamplatesId]}
         </div>
