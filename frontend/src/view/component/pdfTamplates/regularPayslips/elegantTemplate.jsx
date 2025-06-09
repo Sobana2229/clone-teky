@@ -202,19 +202,19 @@ function ElegantTemplate({imgUrl="", availableDetailTamplate, logoScale}) {
                             </tr>
                             ))}
                         </tbody>
-                        </table>
+                    </table>
+                </div>
+                <div className="col-span-2 p-3 pt-3 flex justify-between font-semibold text-gray-800 bg-gray-100">
+                    <div className="flex items-center space-x-2">
+                        <span>Gross Earnings</span>
+                        <span>₹{totalEarnings?.toLocaleString('en-IN', {minimumFractionDigits:2})}</span>
                     </div>
-                    <div className="col-span-2 p-3 pt-3 flex justify-between font-semibold text-gray-800 bg-gray-100">
-                        <div className="flex items-center space-x-2">
-                            <span>Gross Earnings</span>
-                            <span>₹{totalEarnings?.toLocaleString('en-IN', {minimumFractionDigits:2})}</span>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                            <span>Total Deductions</span>
-                            <span>₹{totalDeductions?.toLocaleString('en-IN', {minimumFractionDigits:2})}</span>
-                        </div>
+                    <div className="flex items-center space-x-2">
+                        <span>Total Deductions</span>
+                        <span>₹{totalDeductions?.toLocaleString('en-IN', {minimumFractionDigits:2})}</span>
                     </div>
                 </div>
+            </div>
 
             {/* Total Net Payable */}
             <div className="bg-white border-2 rounded-lg mb-6 text-sm overflow-hidden">
