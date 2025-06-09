@@ -232,36 +232,34 @@ function StandardTemplate() {
                             This section provides a detailed breakdown of benefit contributions made by both you and your employer.
                         </p>
                     </div>
-                    <div className="overflow-x-auto rounded-lg shadow-lg border border-gray-200">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="">
-                                <tr className="text-xs">
-                                    <th className="text-left py-3 px-6 font-semibold text-gray-700 uppercase tracking-wider">BENEFITS</th>
-                                    <th className="text-right py-3 px-6 font-semibold text-gray-700 uppercase tracking-wider">EMPLOYEE<br />CONTRIBUTION</th>
-                                    <th className="text-right py-3 px-6 font-semibold text-gray-700 uppercase tracking-wider">EMPLOYEE YTD</th>
-                                    <th className="text-right py-3 px-6 font-semibold text-gray-700 uppercase tracking-wider">EMPLOYER<br />CONTRIBUTION</th>
-                                    <th className="text-right py-3 px-6 font-semibold text-gray-700 uppercase tracking-wider">EMPLOYER YTD</th>
+                    <div className="overflow-x-auto">
+                        <table className="w-full divide-y divide-gray-200 border-b">
+                            <thead className="bg-gray-100">
+                                <tr className="text-xs text-gray-700 uppercase tracking-wider">
+                                <th className="text-left font-semibold py-1 px-1 whitespace-nowrap">Benefits</th>
+                                <th className="text-right font-semibold py-1 px-1 whitespace-nowrap">Employee Contribution</th>
+                                <th className="text-right font-semibold py-1 px-1 whitespace-nowrap">Employee YTD</th>
+                                <th className="text-right font-semibold py-1 px-1 whitespace-nowrap">Employer Contribution</th>
+                                <th className="text-right font-semibold py-1 px-1 whitespace-nowrap">Employer YTD</th>
                                 </tr>
                             </thead>
-
-                            <tbody className="bg-white divide-y divide-gray-100">
-                            {benefitsDataElegantTemplate.map((item, index) => (
-                                <tr key={index} className="text-xs">
-                                    <td className="py-4 px-6 font-light text-gray-900">{item.benefit}</td>
-                                    <td className="py-4 text-right px-6 text-gray-700">{item.employeeContribution}</td>
-                                    <td className="py-4 text-right px-6 text-gray-700">{item.employeeYTD}</td>
-                                    <td className="py-4 text-right px-6 text-gray-700">{item.employerContribution}</td>
-                                    <td className="py-4 text-right px-6 text-gray-700">{item.employerYTD}</td>
+                            <tbody className="bg-white divide-y divide-gray-100 text-xs text-gray-700">
+                                {benefitsDataElegantTemplate.map((item, index) => (
+                                <tr key={index}>
+                                    <td className="py-2 px-1 font-light text-left text-gray-900">{item.benefit}</td>
+                                    <td className="py-2 px-1 text-right">{item.employeeContribution}</td>
+                                    <td className="py-2 px-1 text-right">{item.employeeYTD}</td>
+                                    <td className="py-2 px-1 text-right">{item.employerContribution}</td>
+                                    <td className="py-2 px-1 text-right">{item.employerYTD}</td>
                                 </tr>
-                            ))}
-
-                            <tr className="bg-gray-50 font-normal text-gray-900 border-t-2 border-gray-300 text-xs">
-                                <td className="py-3 px-6 font-semibold">Total Benefits</td>
-                                <td className="py-3 text-right px-6">₹50</td>
-                                <td className="py-3 text-right px-6"></td>
-                                <td className="py-3 text-right px-6">₹175</td>
-                                <td className="py-3 text-right px-6"></td>
-                            </tr>
+                                ))}
+                                <tr className="border-t font-medium text-gray-900">
+                                <td className="py-3 px-1 text-left">Total Benefits</td>
+                                <td className="py-3 px-1 text-right">₹50</td>
+                                <td className="py-3 px-1 text-right"></td>
+                                <td className="py-3 px-1 text-right">₹175</td>
+                                <td className="py-3 px-1 text-right"></td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
