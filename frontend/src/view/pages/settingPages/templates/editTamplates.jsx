@@ -52,12 +52,21 @@ function EditTamplates() {
   }, [currentTamplates]);
 
   useEffect(() => {
-    const handlePopState = () => {
-      navigate("/setting?tab=Templates", { replace: true });
+    window.history.replaceState({ fromEdit: true }, "", location.pathname + location.search);
+    window.history.pushState({ fromEdit: true }, "", location.pathname + location.search);
+
+    const handlePopState = (event) => {
+      if (event.state?.fromEdit) {
+        navigate({
+          pathname: "/setting",
+          search: "?tab=Templates",
+        }, { replace: true });
+      }
     };
+
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [navigate]);
+  }, [navigate, location]);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
