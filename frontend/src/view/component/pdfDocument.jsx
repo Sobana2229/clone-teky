@@ -25,24 +25,24 @@ const PdfDocument = ({name = "", availableDetailTamplate, logoScale}) => {
     <>
       {/* regularPayslips */}
       {name === "Elegant Template" && ( <ElegantTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
-      {name === "Standard Template" && ( <StandardTemplate />)}
-      {name === "Mini Template" && ( <MiniTemplate />)}
-      {name === "Simple Template" && ( <SimpleTemplate />)}
-      {name === "Lite Template" && ( <LiteTemplate />)}
-      {name === "Simple Spreadsheet Template" && ( <SimpleSpreadsheetTemplate />)}
-      {name === "Professional Template" && ( <ProfessionalTemplate />)}
+      {name === "Standard Template" && ( <StandardTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
+      {name === "Mini Template" && ( <MiniTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
+      {name === "Simple Template" && ( <SimpleTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
+      {name === "Lite Template" && ( <LiteTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
+      {name === "Simple Spreadsheet Template" && ( <SimpleSpreadsheetTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
+      {name === "Professional Template" && ( <ProfessionalTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
 
       {/* Final Settlement Payslip */}
-      {name === "Final Settlement Template" && ( <FinalSettlementTemplate />)}
+      {name === "Final Settlement Template" && ( <FinalSettlementTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
 
       {/* Salary Certificate */}
-      {name === "Standard Template Salary Certificate" && ( <SalaryCertificateTamplates />)}
+      {name === "Standard Template Salary Certificate" && ( <SalaryCertificateTamplates imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
 
       {/* Salary Revision Letter */}
-      {name === "Standard Template Salary Revision Letter" && ( <SalaryRevisionLetter />)}
+      {name === "Standard Template Salary Revision Letter" && ( <SalaryRevisionLetter imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
 
       {/* Bonus Letter */}
-      {name === "Standard Template Bonus Letter" && ( <BonusLetterTamplates />)}
+      {name === "Standard Template Bonus Letter" && ( <BonusLetterTamplates imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
     </>
   );
 };

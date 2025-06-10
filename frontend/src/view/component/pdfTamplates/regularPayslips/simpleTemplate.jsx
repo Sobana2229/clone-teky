@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { benefitsDataElegantTemplate, deductionsElegantTemplate, earningElegantTemplate } from "../../../../../data/dummy";
 
-function SimpleTemplate() {
+function SimpleTemplate({imgUrl="", availableDetailTamplate, logoScale}) {
     const contentRef = useRef(null);
 
     return (
@@ -17,12 +17,8 @@ function SimpleTemplate() {
                         600008 India
                     </p>
                 </div>
-                <div className="w-20 h-20 bg-gray-200 rounded flex-shrink-0">
-                    <img 
-                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%23e5e7eb'/%3E%3Ctext x='40' y='45' text-anchor='middle' font-family='Arial' font-size='12' fill='%23666'%3ELogo%3C/text%3E%3C/svg%3E"
-                        alt="Company Logo" 
-                        className="w-full h-full object-cover rounded"
-                    />
+                <div className={`${logoScale?.size} rounded-lg flex items-center justify-center overflow-hidden`}>
+                    <img src={imgUrl} alt="logo_tamplates" className="w-full h-full object-cover" />
                 </div>
             </div>
 

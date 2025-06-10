@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-function SalaryRevisionLetter() {
+function SalaryRevisionLetter({imgUrl="", availableDetailTamplate, logoScale}) {
     const contentRef = useRef(null);
 
     return (
@@ -16,12 +16,8 @@ function SalaryRevisionLetter() {
                         600008 India
                     </p>
                 </div>
-                <div className="w-20 h-16 bg-gray-200 rounded flex-shrink-0 overflow-hidden">
-                    <img 
-                        src="https://images.unsplash.com/photo-1574158622682-e40e69881006?w=80&h=64&fit=crop&crop=face"
-                        alt="Employee" 
-                        className="w-full h-full object-cover"
-                    />
+                <div className={`${logoScale?.size} rounded-lg flex items-center justify-center overflow-hidden`}>
+                    <img src={imgUrl} alt="logo_tamplates" className="w-full h-full object-cover" />
                 </div>
             </div>
 
