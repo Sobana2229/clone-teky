@@ -215,7 +215,7 @@ function MiniTemplate({imgUrl="", availableDetailTamplate, logoScale}) {
                 -- This is a system-generated document. --
             </div>
 
-            <div className="w-full h-fit p-8">
+            <div className="w-full h-fit">
                 <div className="bg-white flex flex-col space-y-3">
                     <div className="flex space-y-1 flex-col">
                         <h2 className="text-normal text-sm font-semibold text-gray-900">Benefits Summary</h2>
