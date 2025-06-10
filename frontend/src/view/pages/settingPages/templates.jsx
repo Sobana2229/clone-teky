@@ -4,7 +4,7 @@ import BonusLetter from "./templates/bonusLetter";
 import RegularPayslips from "./templates/regularPayslips";
 import FinalSettlementPayslip from "./templates/finalSettlementPayslip";
 import SalaryCertificate from "./templates/salaryCertificate";
-import SalaryRevisionLetter from "./templates/salaryRevisionLetter";
+import SalaryRevisionLetterPages from "./templates/salaryRevisionLetter";
 
 function Templates() {
     const [activeIndex, setActiveIndex] = useState(tamplateSideBarSetting[0]);
@@ -37,7 +37,7 @@ function Templates() {
             {activeIndex === "Regular Payslips" && (<RegularPayslips />)}
             {activeIndex === "Final Settlement Payslip" && (<FinalSettlementPayslip />)}
             {activeIndex === "Salary Certificate" && (<SalaryCertificate />)}
-            {activeIndex === "Salary Revision Letter" && (<SalaryRevisionLetter />)}
+            {activeIndex === "Salary Revision Letter" && (<SalaryRevisionLetterPages />)}
             {activeIndex === "Bonus Letter" && (<BonusLetter />)}
         </div>
     );
