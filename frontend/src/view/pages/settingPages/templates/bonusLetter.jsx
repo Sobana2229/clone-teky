@@ -44,7 +44,7 @@ function BonusLetter() {
                         <div className="w-full h-[300px] rounded-md shadow-md overflow-hidden relative group">
                             <img
                                 className={`w-full h-full object-contain duration-300 ease-in-out transition-all group-hover:scale-110 group-hover:blur-sm`}
-                                src={`../../../../../public/settingTamplates/` + `Bonus_Letter_Tamplates.png`}
+                                src={`/settingTamplates/` + `Bonus_Letter_Tamplates.png`}
                                 alt="thumbnail"
                             />
 
