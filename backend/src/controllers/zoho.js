@@ -13,7 +13,7 @@ class ControllerZoho {
               "ZOHOPEOPLE.attendance.READ",  // Scope untuk attendance
               "ZOHOPEOPLE.timetracker.READ",  // Scope untuk attendance
               "ZOHOPEOPLE.organization.READ", // Scope untuk organization
-              "ZOHOPEOPLE.payperiod.READ", // Scope untuk payperiod
+              "ZOHOPEOPLE.payroll.ALL", // Scope untuk payperiod
             ].join(",");
             
             const url = `https://accounts.zoho.com/oauth/v2/auth`
@@ -714,7 +714,7 @@ class ControllerZoho {
         // );
         // res.json(dataRes.data);
       } catch (error) {
-        // console.log(error?.response?.data);
+        // console.log(error?.response?.data, ">>>>");
         error.name = "ZohoError";
         next(error)
       }
