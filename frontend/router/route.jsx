@@ -19,6 +19,7 @@ import AttandancePage from "../src/view/pages/attandancePage";
 import LeavesPages from "../src/view/pages/leavesPages";
 import DetailEmployeePages from "../src/view/pages/employee/detailEmployeePages";
 import EditTamplates from "../src/view/pages/settingPages/templates/editTamplates";
+import LossOfPayDetails from "../src/view/pages/lossOfPayDetails";
 
 const isAuthenticated = () => {
     // return sessionStorage.getItem("accessToken") && sessionStorage.getItem("refreshToken");
@@ -49,6 +50,7 @@ const privateRoutes = [
     { path: "reports", element: <ReportPages /> },
     { path: "setting", element: <SettingPages /> },
     { path: "add-employees", element: <FormEmployees /> },
+    { path: "los-leaves", element: <LossOfPayDetails /> },
     { path: "employees/:id", element: <DetailEmployeePages /> },
     { path: "tamplates/:id", element: <EditTamplates /> },
 ];
