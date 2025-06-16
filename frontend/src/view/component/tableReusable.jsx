@@ -454,20 +454,33 @@ function TableReusable({data, tableFor, isTableFull=false}) {
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center justify-start space-x-3">
                                             <div className="font-medium text-gray-900">
-                                                {el?.user?.id}
+                                                {el?.employee?.id}
                                             </div>
                                             <div className="text-gray-600 flex items-center justify-start space-x-2">
-                                                <p>
-                                                    {el?.user?.firstName}
-                                                </p>
-                                                <p>
-                                                    {el?.user?.lastName}
-                                                </p>
+                                                <p>{el?.employee?.name}</p>
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">
-                                        {el?.expectedPayableDays}
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        {el?.lopDetail?.PreviousPayPeriodBalance ?? 0}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        {el?.lopDetail?.booked ?? 0}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        {el?.lopDetail?.total ?? 0}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        {el?.lopDetail?.adjustment ?? 0}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        {el?.lopDetail?.lop ?? 0}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        <em className="text-gray-400 italic">-</em>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-gray-500">
+                                        {el?.lopDetail?.carryOver ?? 0}
                                     </td>
                                 </tr>
                             ))}

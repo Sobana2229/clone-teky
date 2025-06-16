@@ -1,24 +1,18 @@
-import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import dayjs from "dayjs";
-import isoWeek from "dayjs/plugin/isoWeek";
 import zohoStore from "../../store/zohoStoreManagement";
+import { useEffect, useState } from "react";
 import LoadingIcon from "../component/loadingIcon";
-import WeeklyNavigator from "../component/weeklyNavigator";
 import TableReusable from "../component/tableReusable";
-import TableReusableStikcyRows from "../component/tableReusableStickyRows";
-
-dayjs.extend(isoWeek);
+import MonthlyNavigator from "../component/monthlyNavigator";
+import dayjs from "dayjs";
 
 function LossOfPayDetails() {
-  const navigate = useNavigate();
-  const {pathname} = useLocation();
   const { dataLossOfPayDetails, loading, fetchLossOfPayDetails } = zohoStore();
-  const [weekOffset, setWeekOffset] = useState(0);
-  const baseStart = dayjs().startOf("week");
-  const startDate = baseStart.add(weekOffset * 7, "day");
-  const endDate = startDate.add(6, "day");
-  const [isDays, setIsDays] = useState(false);
+  const {pathname} = useLocation();
+  const [monthOffset, setMonthOffset] = useState(0);
+  const baseStart = dayjs().startOf("month");
+  const startDate = baseStart.add(monthOffset, "month");
+  const endDate = startDate.endOf("month");
 
   useEffect(() => {
     if(dataLossOfPayDetails.length === 0){
@@ -30,60 +24,55 @@ function LossOfPayDetails() {
     }
   }, [pathname]);
 
+  const handleMonthChange = (delta) => {
+    const newOffset = monthOffset + delta;
+    setMonthOffset(newOffset);
 
-  const handleWeekChange = (delta) => {
-    const newOffset = weekOffset + delta;
-    setWeekOffset(newOffset);
-
-    const newStart = baseStart.add(newOffset * 7, "day");
-    const newEnd = newStart.add(6, "day");
+    const newStart = baseStart.add(newOffset, "month");
+    const newEnd = newStart.endOf("month");
     const token = localStorage.getItem("zoho_access_token");
 
     fetchLossOfPayDetails(token, {
       startDate: newStart.format("DD-MMM-YYYY"),
       endDate: newEnd.format("DD-MMM-YYYY"),
-    }, search);
+    });
   };
-
+  
   return (
     <div
-      className={`w-full h-screen flex flex-col pt-14 px-2`}
+      className={`w-full h-screen flex ${
+        dataLossOfPayDetails?.length < 15 ? "items-start" : "items-center"
+      } justify-center pt-14 px-2`}
     >
-      <div className="w-full">
-        <WeeklyNavigator
-          startDate={startDate}
-          endDate={endDate}
-          onWeekChange={handleWeekChange}
-          filter="dayHour"
-          setIsDays={setIsDays}
-          isDays={isDays}
-        />
-      </div>
-      { (dataLossOfPayDetails?.formatingDatahour?.length <= 0 || dataLossOfPayDetails?.message) ? (
-        <div className="flex h-full items-center justify-center space-x-5">
+      {loading ? (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="h-20 w-20">
+            <LoadingIcon color="#3F8DFB" />
+          </div>
+        </div>
+      ) : dataLossOfPayDetails?.length <= 0 ? (
+        <div className="flex flex-col h-full items-center justify-start space-x-5">
+          <MonthlyNavigator
+            startDate={startDate}
+            endDate={endDate}
+            onMonthChange={handleMonthChange}
+          />
           {/* Empty state */}
           <div className="text-center">
-            <p className="text-lg font-medium text-gray-600">No attendance data available</p>
+            <p className="text-lg font-medium text-gray-600">No leaves data available</p>
             <p className="text-sm text-gray-500">Try selecting a different week</p>
           </div>
         </div>
       ) : (
         <div className="w-full">
           <div className="w-full bg-white">
+            <MonthlyNavigator
+              startDate={startDate}
+              endDate={endDate}
+              onMonthChange={handleMonthChange}
+            />
             <div className="w-full bg-white rounded-lg shadow-sm">
-              {loading ? (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="h-20 w-20">
-                    <LoadingIcon color="#3F8DFB" />
-                  </div>
-                </div>
-              ) : (
-                !dataLossOfPayDetails?.message && (
-                  <div className="w-full flex relative">
-                    <TableReusable data={dataLossOfPayDetails} tableFor="lossOfPayDetails" />
-                  </div>
-                )
-              )}
+                <TableReusable data={dataLossOfPayDetails} tableFor="lossOfPayDetails" isTableFull={true} />
             </div>
           </div>
         </div>
