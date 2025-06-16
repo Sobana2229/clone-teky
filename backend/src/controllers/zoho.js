@@ -689,32 +689,43 @@ class ControllerZoho {
       if (!accessToken) {
         return res.status(400).send("Missing access token in Authorization header.");
       }
-      const { startDate, endDate, search } = req.body;      
-      const params = {
-        sdate: startDate,
-        edate: endDate,
-        ...(search && { empId: search }),
-      };
 
+      const { startDate, endDate } = req.body;      
       try {
-        const payPeriod = await axios.get(
+        const {data:payPeriod} = await axios.get(
           "https://people.zoho.com/people/api/payperiod/settings",
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
           }
         );
-        console.log(payPeriod);
+        const payPeriodId = payPeriod?.payperiod_settings[0]?.id;
+        const params = {
+          from: startDate,
+          to: endDate,
+          payPeriodSettingId: payPeriodId
+        };
+
+        const dataRes = await axios.get(
+          "https://people.zoho.com/people/api/v2/leavetracker/reports/lop",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+            params,
+          }
+        );
+        const result = [];
+        const dataReport = dataRes.data?.report;
         
-        // const dataRes = await axios.get(
-        //   "https://people.zoho.com/people/api/v2/leavetracker/reports/lop",
-        //   { 
-        //     headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-        //     params,
-        //   }
-        // );
-        // res.json(dataRes.data);
+        Object.entries(dataReport || {}).forEach(([key, value]) => {
+          if(key !== "employees"){
+            result.push({
+              id: key,
+              ...value
+            });
+          }
+        });
+        res.json(result);
       } catch (error) {
-        console.log(error?.response?.data, ">>>>");
+        // console.log(error?.response?.data, ">>>>");
         error.name = "ZohoError";
         next(error)
       }

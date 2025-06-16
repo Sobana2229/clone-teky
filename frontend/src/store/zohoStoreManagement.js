@@ -241,12 +241,16 @@ const zohoStore = create((set, get) => ({
     }
   },
 
-  fetchLossOfPayDetails: async (access_token) => {
+  fetchLossOfPayDetails: async (access_token, date) => {
     set({ loading: true, error: null });
     try {
+      const body = {
+        startDate: date?.startDate,
+        endDate: date?.endDate,
+      };
       const { data: response } = await axios.post(
         baseUrl + "/zoho/zoho-los-leaves",
-        "", // body
+        body,
         {
           headers: {
             Authorization: `Zoho-oauthtoken ${access_token}`,
