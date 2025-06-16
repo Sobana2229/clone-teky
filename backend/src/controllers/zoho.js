@@ -13,8 +13,7 @@ class ControllerZoho {
               "ZOHOPEOPLE.attendance.READ",  // Scope untuk attendance
               "ZOHOPEOPLE.timetracker.READ",  // Scope untuk attendance
               "ZOHOPEOPLE.organization.READ", // Scope untuk organization
-              "ZOHOPEOPLE.payroll.READ", // Scope untuk payperiod
-              "ZOHOPEOPLE.payperiod.READ", // Scope untuk payperiod
+              "ZOHOPEOPLE.payroll.READ" // Scope untuk payperiod
             ].join(",");
             
             const url = `https://accounts.zoho.com/oauth/v2/auth`
