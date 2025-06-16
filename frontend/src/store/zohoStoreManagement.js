@@ -243,12 +243,10 @@ const zohoStore = create((set, get) => ({
 
   fetchLossOfPayDetails: async (access_token) => {
     set({ loading: true, error: null });
-    if(!search){
-      set({ loading: true, error: null });
-    }
     try {
       const { data: response } = await axios.post(
         baseUrl + "/zoho/zoho-los-leaves",
+        "", // body
         {
           headers: {
             Authorization: `Zoho-oauthtoken ${access_token}`,
@@ -263,9 +261,7 @@ const zohoStore = create((set, get) => ({
       }
       set({ error: error?.response?.data?.data?.message, dataEmployees: [] });
     } finally {
-      if(!search){
-        set({ loading: false });
-      }set({ loading: false });
+      set({ loading: false });
     }
   },
 }));

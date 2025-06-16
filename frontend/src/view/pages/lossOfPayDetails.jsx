@@ -19,11 +19,14 @@ function LossOfPayDetails() {
   const startDate = baseStart.add(weekOffset * 7, "day");
   const endDate = startDate.add(6, "day");
   const [isDays, setIsDays] = useState(false);
-  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if(dataLossOfPayDetails.length === 0){
       const token = localStorage.getItem("zoho_access_token");
+      fetchLossOfPayDetails(token, {
+        startDate: startDate.format("DD-MMM-YYYY"),
+        endDate: endDate.format("DD-MMM-YYYY"),
+      });
     }
   }, [pathname]);
 
@@ -54,8 +57,6 @@ function LossOfPayDetails() {
           filter="dayHour"
           setIsDays={setIsDays}
           isDays={isDays}
-          isSearch={true}
-          setSearch={setSearch}
         />
       </div>
       { (dataLossOfPayDetails?.formatingDatahour?.length <= 0 || dataLossOfPayDetails?.message) ? (
