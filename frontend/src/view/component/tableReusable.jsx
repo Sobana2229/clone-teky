@@ -413,6 +413,68 @@ function TableReusable({data, tableFor, isTableFull=false}) {
                     </>
                 )}
 
+                {tableFor === "lossOfPayDetails" && (
+                    <>
+                        <thead>
+                            <tr className="bg-gray-50">
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Employee
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Previous Pay Period Balance
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Booked
+                                    <br />
+                                    Absent + Unpaid
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Total
+                                    <br />
+                                    Previous + Taken
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Adjustment
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Loss of pay
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Reason
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-[1px]">
+                                    Carry Over
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {data?.map((el, index) => (
+                                <tr key={index} className="hover:bg-gray-50">
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center justify-start space-x-3">
+                                            <div className="font-medium text-gray-900">
+                                                {el?.user?.id}
+                                            </div>
+                                            <div className="text-gray-600 flex items-center justify-start space-x-2">
+                                                <p>
+                                                    {el?.user?.firstName}
+                                                </p>
+                                                <p>
+                                                    {el?.user?.lastName}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">
+                                        {el?.expectedPayableDays}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </>
+                )}
+
                 {tableFor === "leavesPages" && (
                     <>
                         <thead>

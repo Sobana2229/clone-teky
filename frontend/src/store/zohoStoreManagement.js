@@ -14,6 +14,7 @@ const zohoStore = create((set, get) => ({
   dataWorkLocation: null,
   dataCompanyStructure: null,
   dataUserAndRoles: null,
+  dataLossOfPayDetails: [],
   logoOrganizationId: null,
 
   refreshTokenZoho: async () => {
@@ -237,6 +238,34 @@ const zohoStore = create((set, get) => ({
       set({ error: error?.response?.data?.data?.message, dataEmployeeById: null });
     } finally {
       set({ loading: false });
+    }
+  },
+
+  fetchLossOfPayDetails: async (access_token) => {
+    set({ loading: true, error: null });
+    if(!search){
+      set({ loading: true, error: null });
+    }
+    try {
+      const { data: response } = await axios.post(
+        baseUrl + "/zoho/zoho-los-leaves",
+        {
+          headers: {
+            Authorization: `Zoho-oauthtoken ${access_token}`,
+          },
+        }
+      );     
+      set({ dataLossOfPayDetails: response ?? [] });
+    } catch (error) {
+      if(error?.status === 401 && !isAsync){
+        await get().refreshTokenZoho();
+        window.location.reload();
+      }
+      set({ error: error?.response?.data?.data?.message, dataEmployees: [] });
+    } finally {
+      if(!search){
+        set({ loading: false });
+      }set({ loading: false });
     }
   },
 }));

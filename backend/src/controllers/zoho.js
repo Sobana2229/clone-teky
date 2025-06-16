@@ -12,7 +12,8 @@ class ControllerZoho {
               "ZOHOPEOPLE.leave.READ",  // Scope untuk leaves
               "ZOHOPEOPLE.attendance.READ",  // Scope untuk attendance
               "ZOHOPEOPLE.timetracker.READ",  // Scope untuk attendance
-              "ZOHOPEOPLE.organization.READ" // Scope untuk organization
+              "ZOHOPEOPLE.organization.READ", // Scope untuk organization
+              "ZOHOPEOPLE.payperiod.READ", // Scope untuk payperiod
             ].join(",");
             
             const url = `https://accounts.zoho.com/oauth/v2/auth`
@@ -672,6 +673,46 @@ class ControllerZoho {
           }
         );
         res.json(dataRes.data);
+      } catch (error) {
+        // console.log(error?.response?.data);
+        error.name = "ZohoError";
+        next(error)
+      }
+    }
+
+    static async fetchLossOfPayDetails(req, res, next) {
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      const { startDate, endDate, search } = req.body;      
+      const params = {
+        sdate: startDate,
+        edate: endDate,
+        ...(search && { empId: search }),
+      };
+
+      try {
+        const payPeriod = await axios.get(
+          "https://people.zoho.com/people/api/payperiod/settings",
+          { 
+            headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+          }
+        );
+        console.log(payPeriod);
+        
+        // const dataRes = await axios.get(
+        //   "https://people.zoho.com/people/api/v2/leavetracker/reports/lop",
+        //   { 
+        //     headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+        //     params,
+        //   }
+        // );
+        // res.json(dataRes.data);
       } catch (error) {
         // console.log(error?.response?.data);
         error.name = "ZohoError";
