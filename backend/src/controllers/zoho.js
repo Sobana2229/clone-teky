@@ -99,43 +99,48 @@ class ControllerZoho {
     }
 
     static async fetchEmployeesById(req, res, next) {
-      const { employeeId } = req.query
-        let accessToken;
-        if (req.headers.authorization) {
-          const parts = req.headers.authorization.split(" ");
-          accessToken = parts.length > 1 ? parts[1] : parts[0];
-        }
-        if (!accessToken) {
-          return res.status(400).send("Missing access token in Authorization header.");
-        }
-        
-        const params = {
-          ...(employeeId
-            ? {
-                searchColumn: "EMPLOYEEID",
-                searchValue: employeeId,
-              }
-            : {})
-        };
-      
-        try {
+      const { employeeId } = req.body;
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      if (!Array.isArray(employeeId) || employeeId.length === 0) {
+        return res.status(400).send("Please provide at least one employee ID.");
+      }
+
+      try {
+        const result = [];
+        for (const id of employeeId) {
+          const params = {
+            searchColumn: "EMPLOYEEID",
+            searchValue: id,
+          };
+
           const dataRes = await axios.get(
             "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
-            { 
-              headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
-              params: params
+            {
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+              params,
             }
           );
-          
+
           const data = dataRes.data.map((item) => ({
             ...item,
             photo: getIdFromUrl(item.Photo_downloadUrl) || "",
           }));
-          res.json(data[0] || {});
-        } catch (error) {
-          error.name = "ZohoError";
-          next(error)
+          result.push(...data);
         }
+
+        res.json(result);
+      } catch (error) {
+        error.name = "ZohoError";
+        next(error);
+      }
     }
 
     static async fetchEmployeesFields(req, res, next) {
