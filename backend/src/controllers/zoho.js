@@ -110,8 +110,12 @@ class ControllerZoho {
         }
         
         const params = {
-          searchColumn: "EMPLOYEEID ",
-          searchValue: employeeId,
+          ...(employeeId
+            ? {
+                searchColumn: "EMPLOYEEID",
+                searchValue: employeeId,
+              }
+            : {})
         };
       
         try {
@@ -127,7 +131,7 @@ class ControllerZoho {
             ...item,
             photo: getIdFromUrl(item.Photo_downloadUrl) || "",
           }));
-          res.json(data);
+          res.json(data[0] || {});
         } catch (error) {
           error.name = "ZohoError";
           next(error)
