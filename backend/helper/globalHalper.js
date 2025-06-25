@@ -38,12 +38,20 @@ const getIdFromUrl = (url) => {
     }else{
         return "-1"
     }
-  }
+}
 
+const formatToOrgDate = (dateStr) => {
+  const [day, month, year] = dateStr.split('/');
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthIndex = parseInt(month, 10) - 1;
+  return `${day}-${monthNames[monthIndex]}-${year}`;
+}
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
     convertTimeStringToDays,
     compareNetTotalDays,
-    getIdFromUrl
+    getIdFromUrl,
+    formatToOrgDate
 }

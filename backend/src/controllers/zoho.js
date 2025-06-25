@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
-const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl } = require("../../helper/globalHalper");
+const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate } = require("../../helper/globalHalper");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -98,8 +98,9 @@ class ControllerZoho {
         }
     }
 
-    static async fetchEmployeesById(req, res, next) {
-      const { employeeId } = req.body;
+    static async fetchEmployeesByIdWithAttandance(req, res, next) {
+      const { employeeId, date } = req.body;
+      const formattedDate = formatToOrgDate(date);
       let accessToken;
       if (req.headers.authorization) {
         const parts = req.headers.authorization.split(" ");
@@ -112,16 +113,18 @@ class ControllerZoho {
       if (!Array.isArray(employeeId) || employeeId.length === 0) {
         return res.status(400).send("Please provide at least one employee ID.");
       }
-
+      
       try {
         const result = [];
         for (const id of employeeId) {
+          let dataFormatting = {
+            employee: {},
+            attandance: {},
+          }
           const params = {
             searchColumn: "EMPLOYEEID",
             searchValue: id,
           };
-
-          console.log(params, ">>>>");
           
           const {data: dataRes} = await axios.get(
             "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
@@ -130,10 +133,27 @@ class ControllerZoho {
               params,
             }
           );
+          
           if(!dataRes || dataRes?.length === 0){
             return res.status(400).send("Data Not Found for employee ID.");
           } 
-          result.push(dataRes[0]);
+
+          const paramsAttandance = {
+            sdate: formattedDate,
+            edate: formattedDate,
+            ...(id && { empId: id }),
+          };
+
+          const {data: attandace} = await axios.get(
+            "https://people.zoho.com/people/api/attendance/getUserReport",
+            {
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+              params: paramsAttandance,
+            }
+          );
+          dataFormatting.employee = dataRes[0];
+          dataFormatting.attandance = attandace;
+          result.push(dataFormatting);
         }
 
         res.json(result);
