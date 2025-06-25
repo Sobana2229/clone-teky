@@ -19,5 +19,6 @@ route.post("/save-logo-organization", upload.single("image"), ControllerZoho.sav
 route.get("/show-logo-organization/:id", ControllerZoho.showLogoOrganization)
 route.get("/show-employee-photo/:id", ControllerZoho.fetchEmployeePhotoById)
 route.get("/employees/:employeeId", ControllerZoho.fetchEmployeeById)
+route.get("/employees/:employeeId", ControllerZoho.fetchEmployeesById)
 
 module.exports = route
