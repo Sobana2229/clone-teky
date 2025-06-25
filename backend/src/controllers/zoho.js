@@ -99,7 +99,9 @@ class ControllerZoho {
     }
 
     static async fetchEmployeesByIdWithAttandance(req, res, next) {
-      const { employeeId, date } = req.body;
+      const { employee, date } = req.body;
+      const [day, month, year] = date.split("/");
+      const dateYyyyMmDd = `${year}-${month}-${day}`;
       const formattedDate = formatToOrgDate(date);
       let accessToken;
       if (req.headers.authorization) {
@@ -110,20 +112,20 @@ class ControllerZoho {
       if (!accessToken) {
         return res.status(400).send("Missing access token in Authorization header.");
       }
-      if (!Array.isArray(employeeId) || employeeId.length === 0) {
+      if (!Array.isArray(employee) || employee.length === 0) {
         return res.status(400).send("Please provide at least one employee ID.");
       }
       
       try {
         const result = [];
-        for (const id of employeeId) {
+        for (const item of employee) {
           let dataFormatting = {
             employee: {},
             attandance: {},
           }
           const params = {
             searchColumn: "EMPLOYEEID",
-            searchValue: id,
+            searchValue: item?.id,
           };
           
           const {data: dataRes} = await axios.get(
@@ -133,7 +135,7 @@ class ControllerZoho {
               params,
             }
           );
-          
+
           if(!dataRes || dataRes?.length === 0){
             return res.status(400).send("Data Not Found for employee ID.");
           } 
@@ -141,18 +143,28 @@ class ControllerZoho {
           const paramsAttandance = {
             sdate: formattedDate,
             edate: formattedDate,
-            ...(id && { empId: id }),
+            ...(item?.id && { empId: item?.id }),
           };
 
-          const {data: attandace} = await axios.get(
+          const {data: attandaceRes} = await axios.get(
             "https://people.zoho.com/people/api/attendance/getUserReport",
             {
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
               params: paramsAttandance,
             }
           );
+
+          attandaceRes[dateYyyyMmDd] = attandaceRes[dateYyyyMmDd] || {};
+          const originalAtt = attandaceRes[dateYyyyMmDd] || {};
+        
+          attandaceRes[dateYyyyMmDd] = {
+            ...originalAtt,
+            FirstIn: item?.checkIn || originalAtt.FirstIn,
+            LastOut: item?.checkOut || originalAtt.LastOut,
+          };
+
           dataFormatting.employee = dataRes[0];
-          dataFormatting.attandance = attandace;
+          dataFormatting.attandance = attandaceRes[dateYyyyMmDd];
           result.push(dataFormatting);
         }
 
