@@ -121,19 +121,19 @@ class ControllerZoho {
             searchValue: id,
           };
 
-          const dataRes = await axios.get(
+          console.log(params, ">>>>");
+          
+          const {data: dataRes} = await axios.get(
             "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
             {
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
               params,
             }
           );
-
-          const data = dataRes.data.map((item) => ({
-            ...item,
-            photo: getIdFromUrl(item.Photo_downloadUrl) || "",
-          }));
-          result.push(...data);
+          if(!dataRes || dataRes?.length === 0){
+            return res.status(400).send("Data Not Found for employee ID.");
+          } 
+          result.push(dataRes[0]);
         }
 
         res.json(result);
