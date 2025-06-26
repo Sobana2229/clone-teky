@@ -128,6 +128,7 @@ class ControllerZoho {
             searchValue: item?.id,
           };
           
+          // get employee detail
           const {data: dataRes} = await axios.get(
             "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
             {
@@ -138,8 +139,29 @@ class ControllerZoho {
 
           if(!dataRes || dataRes?.length === 0){
             return res.status(400).send("Data Not Found for employee ID.");
-          } 
+          }
+          
+          // get create attadance check in and check out
+          const rawDate = date;
+          const checkInDateTime  = `${rawDate} ${item.checkIn}:00`;
+          const checkOutDateTime = `${rawDate} ${item.checkOut}:00`;
+          const bodydataAddAttandace = {
+            dateFormat: "dd/MM/yyyy HH:mm:ss",
+            checkIn: checkInDateTime,
+            checkOut: checkOutDateTime,
+            empId: item?.id
+          }
 
+          const {data: dataAddAttandace} = await axios.post(
+            "https://people.zoho.com/people/api/attendance",
+            {},
+            {
+              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+              params: bodydataAddAttandace,
+            }
+          );
+
+          // get attandance detail check in and check out
           const paramsAttandance = {
             sdate: formattedDate,
             edate: formattedDate,
@@ -154,14 +176,14 @@ class ControllerZoho {
             }
           );
 
-          attandaceRes[dateYyyyMmDd] = attandaceRes[dateYyyyMmDd] || {};
-          const originalAtt = attandaceRes[dateYyyyMmDd] || {};
+          // attandaceRes[dateYyyyMmDd] = attandaceRes[dateYyyyMmDd] || {};
+          // const originalAtt = attandaceRes[dateYyyyMmDd] || {};
         
-          attandaceRes[dateYyyyMmDd] = {
-            ...originalAtt,
-            FirstIn: item?.checkIn || originalAtt.FirstIn,
-            LastOut: item?.checkOut || originalAtt.LastOut,
-          };
+          // attandaceRes[dateYyyyMmDd] = {
+          //   ...originalAtt,
+          //   FirstIn: item?.checkIn || originalAtt.FirstIn,
+          //   LastOut: item?.checkOut || originalAtt.LastOut,
+          // };
 
           dataFormatting.employee = dataRes[0];
           dataFormatting.attandance = attandaceRes[dateYyyyMmDd];
