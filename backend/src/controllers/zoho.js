@@ -8,10 +8,10 @@ class ControllerZoho {
         try {
             const { ZOHO_CLIENT_ID, ZOHO_REDIRECT_URI } = process.env;
             const scope = [
-              "ZOHOPEOPLE.forms.READ",  // Scope untuk forms
-              "ZOHOPEOPLE.leave.READ",  // Scope untuk leaves
-              "ZOHOPEOPLE.attendance.READ",  // Scope untuk attendance
-              "ZOHOPEOPLE.timetracker.READ",  // Scope untuk attendance
+              "ZOHOPEOPLE.forms.ALL",  // Scope untuk forms
+              "ZOHOPEOPLE.leave.ALL",  // Scope untuk leaves
+              "ZOHOPEOPLE.attendance.ALL",  // Scope untuk attendance
+              "ZOHOPEOPLE.timetracker.ALL",  // Scope untuk attendance
               "ZOHOPEOPLE.organization.READ", // Scope untuk organization
               "ZOHOPEOPLE.payroll.READ" // Scope untuk payperiod
             ].join(",");
