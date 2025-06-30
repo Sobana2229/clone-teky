@@ -99,10 +99,7 @@ class ControllerZoho {
     }
 
     static async fetchEmployeesByIdWithAttandance(req, res, next) {
-      const { employee, date } = req.body;
-      const [day, month, year] = date.split("/");
-      const dateYyyyMmDd = `${year}-${month}-${day}`;
-      const formattedDate = formatToOrgDate(date);
+      const { employee, periodType, startDate, endDate } = req.body;  
       let accessToken;
       if (req.headers.authorization) {
         const parts = req.headers.authorization.split(" ");
@@ -113,87 +110,108 @@ class ControllerZoho {
         return res.status(400).send("Missing access token in Authorization header.");
       }
       if (!Array.isArray(employee) || employee.length === 0) {
-        return res.status(400).send("Please provide at least one employee ID.");
+        return res.status(400).send("Please provide at least one employee record.");
       }
-      
+      const invalidRecords = employee.filter(emp => !emp.id || !emp.date || !emp.checkIn);
+      if (invalidRecords.length > 0) {
+        return res.status(400).send("All employee records must have id, date, and checkIn fields.");
+      }
       try {
         const result = [];
+        console.log(`📊 Processing ${employee.length} employee records`);
+        console.log(`📅 Period: ${periodType || 'multi-date'} (${startDate || 'various'} - ${endDate || 'dates'})`);
+
         for (const item of employee) {
-          let dataFormatting = {
-            employee: {},
-            attandance: {},
-          }
-          const params = {
-            searchColumn: "EMPLOYEEID",
-            searchValue: item?.id,
-          };
-          
-          // get employee detail
-          const {data: dataRes} = await axios.get(
-            "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
-            {
-              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-              params,
+          const dataFormatting = { employee: {}, attandance: {} };
+          console.log(`👤 Processing ${item.id} for date ${item.date}`);
+
+          try {
+            // 1) Fetch data employee
+            const { data: dataRes } = await axios.get(
+              "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+              {
+                headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+                params: { searchColumn: "EMPLOYEEID", searchValue: item.id },
+              }
+            );
+            
+            if (!dataRes || dataRes.length === 0) {
+              console.warn(`⚠️ Employee data not found for ID: ${item.id}`);
+              dataFormatting.employee = {
+                errorcode: "EMPLOYEE_NOT_FOUND",
+                message: `Data Not Found for employee ID: ${item.id}`,
+              };
+            } else if (dataRes[0]?.errorcode === 7042) {
+              console.warn(`🚫 Skipping ID ${item.id} due to invalid search value (errorcode 7042)`);
+              continue; 
             }
-          );
-
-          if(!dataRes || dataRes?.length === 0){
-            return res.status(400).send("Data Not Found for employee ID.");
-          }
-          
-          // get create attadance check in and check out
-          const rawDate = date;
-          const checkInDateTime  = `${rawDate} ${item.checkIn}:00`;
-          const checkOutDateTime = `${rawDate} ${item.checkOut}:00`;
-          const bodydataAddAttandace = {
-            dateFormat: "dd/MM/yyyy HH:mm:ss",
-            checkIn: checkInDateTime,
-            checkOut: checkOutDateTime,
-            empId: item?.id
-          }
-
-          const {data: dataAddAttandace} = await axios.post(
-            "https://people.zoho.com/people/api/attendance",
-            {},
-            {
-              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-              params: bodydataAddAttandace,
+            else {
+              dataFormatting.employee = dataRes[0];
             }
-          );
 
-          // get attandance detail check in and check out
-          const paramsAttandance = {
-            sdate: formattedDate,
-            edate: formattedDate,
-            ...(item?.id && { empId: item?.id }),
-          };
-
-          const {data: attandaceRes} = await axios.get(
-            "https://people.zoho.com/people/api/attendance/getUserReport",
-            {
-              headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-              params: paramsAttandance,
+            // 2) Create attendance
+            const rawDate = item.date;
+            const checkInDateTime = `${rawDate} ${item.checkIn}:00`;
+            const checkOutDateTime = `${rawDate} ${item.checkOut}:00`;
+            try {
+              await axios.post(
+                "https://people.zoho.com/people/api/attendance",
+                {},
+                {
+                  headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+                  params: {
+                    dateFormat: "dd/MM/yyyy HH:mm:ss",
+                    checkIn: checkInDateTime,
+                    checkOut: checkOutDateTime,
+                    empId: item.id,
+                  },
+                }
+              );
+              console.log(`✅ Attendance added for ${item.id} on ${item.date}`);
+            } catch (addError) {
+              console.warn(`⚠️ Failed to add attendance for ${item.id} on ${item.date}:`, addError.message);
             }
-          );
 
-          // attandaceRes[dateYyyyMmDd] = attandaceRes[dateYyyyMmDd] || {};
-          // const originalAtt = attandaceRes[dateYyyyMmDd] || {};
-        
-          // attandaceRes[dateYyyyMmDd] = {
-          //   ...originalAtt,
-          //   FirstIn: item?.checkIn || originalAtt.FirstIn,
-          //   LastOut: item?.checkOut || originalAtt.LastOut,
-          // };
+            // 3) Fetch attendance report
+            const [day, month, year] = item.date.split("/");
+            const dateKey = `${year}-${month}-${day}`;
+            const formattedDate = formatToOrgDate(item.date);
+            const { data: attandaceRes } = await axios.get(
+              "https://people.zoho.com/people/api/attendance/getUserReport",
+              {
+                headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+                params: {
+                  sdate: formattedDate,
+                  edate: formattedDate,
+                  empId: item.id,
+                },
+              }
+            );
+            dataFormatting.attandance = attandaceRes[dateKey] || {};
 
-          dataFormatting.employee = dataRes[0];
-          dataFormatting.attandance = attandaceRes[dateYyyyMmDd];
+          } catch (error) {
+            // HENTIKAN looping jika 401 Unauthorized
+            if (error.response?.status === 401) {
+              error.name = "ZohoError";
+              return next(error);
+            }
+            // Untuk error lain, simpan di response dan lanjutkan loop
+            console.warn(`⚠️ Error processing ${item.id} on ${item.date}:`, error.message);
+            dataFormatting.attandance = {
+              errorcode: "FETCH_ATTENDANCE_ERROR",
+              message: error.message,
+            };
+          }
+
           result.push(dataFormatting);
         }
 
-        res.json(result);
+        return res.json(result);
+
       } catch (error) {
+        console.error('❌ General error in fetchEmployeesByIdWithAttandance:', error);
         error.name = "ZohoError";
-        next(error);
+        return next(error);
       }
     }
 
