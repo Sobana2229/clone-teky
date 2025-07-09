@@ -65,7 +65,7 @@ class ControllerZoho {
         personGivenName: body?.firstName,
         personFamilyName: body?.lastName,
         email: body?.email,
-        orgIndexCode: 1,
+        orgIndexCode: "1",
       }
       console.log('formattingBody:', formattingBody);
 
