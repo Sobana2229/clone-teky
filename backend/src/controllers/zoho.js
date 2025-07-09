@@ -57,31 +57,31 @@ class ControllerZoho {
     }
 
     static async zohoPeopleWebhook(req, res, next) {
-      try {
-        const body = req.body;
-        console.log('Body:', body);
+      const body = req.body;
+      console.log('Body:', body);
 
-        const formattingBody = {
-          personCode: body?.employeeID, // this one not require. but you custom userID
-          personGivenName: body?.firstName,
-          personFamilyName: body?.lastName,
-          email: body?.email,
-          orgIndexCode: 1,
-        }
-        console.log('formattingBody:', formattingBody);
-        
-        const pathUrl = "/artemis/api/resource/v1/person/single/add"
-        console.log('pathUrl:', pathUrl);
-        
-        const signature = generateSignatureHcp(pathUrl)
-        console.log('signature:', signature);
-        
-        const appKey = process.env.OPEN_API_HCP_KEY;
-        console.log('appKey:', appKey);
-        
-        const baseUrlHcp = process.env.OPEN_API_HCP_URL;
-        console.log('baseUrlHcp:', baseUrlHcp);
-        
+      const formattingBody = {
+        personCode: body?.employeeID, // this one not require. but you custom userID
+        personGivenName: body?.firstName,
+        personFamilyName: body?.lastName,
+        email: body?.email,
+        orgIndexCode: 1,
+      }
+      console.log('formattingBody:', formattingBody);
+      
+      const pathUrl = "/artemis/api/resource/v1/person/single/add"
+      console.log('pathUrl:', pathUrl);
+      
+      const signature = generateSignatureHcp(pathUrl)
+      console.log('signature:', signature);
+      
+      const appKey = process.env.OPEN_API_HCP_KEY;
+      console.log('appKey:', appKey);
+      
+      const baseUrlHcp = process.env.OPEN_API_HCP_URL;
+      console.log('baseUrlHcp:', baseUrlHcp);
+
+      try {
         const response = await axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, {
           headers: {
             'X-Ca-Key': appKey,
