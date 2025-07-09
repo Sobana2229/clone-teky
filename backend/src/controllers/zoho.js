@@ -82,6 +82,13 @@ class ControllerZoho {
       console.log('baseUrlHcp:', baseUrlHcp);
 
       try {
+        const headersHcp = {
+            'X-Ca-Key': appKey,
+            'X-Ca-Timestamp': Date.now().toString(),
+            'X-Ca-Signature': signature,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
         axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { headersHcp })
         .then(res => {
           console.log("✅ SUCCESS:", res.data);
