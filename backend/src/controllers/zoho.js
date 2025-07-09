@@ -2,7 +2,8 @@ require("dotenv").config();
 const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate } = require("../../helper/globalHalper");
-const { generateSignatureHcp } = require("../../helper/generateSignatureHCP");
+const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
+
 
 class ControllerZoho {
     static async auth(req, res, next) {
