@@ -82,15 +82,16 @@ class ControllerZoho {
       console.log('baseUrlHcp:', baseUrlHcp);
 
       try {
-        const response = await axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, {
-          headers: {
-            'X-Ca-Key': appKey,
-            'X-Ca-Timestamp': Date.now().toString(),
-            'X-Ca-Signature': signature,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          }
+        axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { headersHcp })
+        .then(res => {
+          console.log("✅ SUCCESS:", res.data);
         })
+        .catch(err => {
+          console.error("❌ ERROR:", err.message);
+          if (err.response) {
+            console.error("Response:", err.response.data);
+          }
+        });
 
         return res.status(200).json({ message: "success create person HCP from zoho", response: response?.data });
       } catch (error) {
