@@ -5,6 +5,7 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 route.get("/auth", ControllerZoho.auth)
 route.get("/callback", ControllerZoho.zohoPeopleCallback)
+route.post("/webhooks", ControllerZoho.zohoPeopleWebhook)
 route.post("/employees", ControllerZoho.fetchEmployees)
 route.post("/bulk-employee-details", ControllerZoho.fetchEmployeesByIdWithAttandance)
 route.get("/employees-fields", ControllerZoho.fetchEmployeesFields)

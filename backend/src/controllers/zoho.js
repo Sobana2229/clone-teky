@@ -2,6 +2,7 @@ require("dotenv").config();
 const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate } = require("../../helper/globalHalper");
+const { generateSignatureHcp } = require("../../helper/generateSignatureHCP");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -52,6 +53,49 @@ class ControllerZoho {
         } catch (error) {
           next(error)
         }
+    }
+
+    static async zohoPeopleWebhook(req, res, next) {
+      try {
+        const body = req.body;
+        console.log('Body:', body);
+
+        const formattingBody = {
+          personCode: body?.employeeID, // this one not require. but you custom userID
+          personGivenName: body?.firstName,
+          personFamilyName: body?.lastName,
+          email: body?.email,
+          orgIndexCode: 1,
+        }
+        console.log('formattingBody:', formattingBody);
+        
+        const pathUrl = "/artemis/api/resource/v1/person/single/add"
+        console.log('pathUrl:', pathUrl);
+        
+        const signature = generateSignatureHcp(pathUrl)
+        console.log('signature:', signature);
+        
+        const appKey = process.env.OPEN_API_HCP_KEY;
+        console.log('appKey:', appKey);
+        
+        const baseUrlHcp = process.env.OPEN_API_HCP_URL;
+        console.log('baseUrlHcp:', baseUrlHcp);
+        
+        const response = await axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, {
+          headers: {
+            'X-Ca-Key': appKey,
+            'X-Ca-Timestamp': Date.now().toString(),
+            'X-Ca-Signature': signature,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        })
+
+        return res.status(200).json({ message: "success create person HCP from zoho", response: response?.data });
+      } catch (error) {
+        console.error('❗Error in zohoPeopleWebhook:', error);
+        return res.status(500).json({ success: false, error: error.message });
+      }
     }
 
     static async fetchEmployees(req, res, next) {
