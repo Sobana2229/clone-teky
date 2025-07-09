@@ -1,26 +1,23 @@
 require('dotenv').config()
+const crypto = require('crypto');
 
-const generateSignatureHcp = (pathUrl) => {
-    const crypto = require('crypto');
-    const appSecret = process.env.OPEN_API_HCP_SECRET;
-    const path = pathUrl;
-
-    // StringToSign
-    const stringToSign = [
+const generateSignatureHcp = (pathUrl, appKey, timestamp) => {
+  const stringToSign = [
     'POST',
     'application/json',
     'application/json',
-    path
-    ].join('\n');
+    `X-Ca-Key:${appKey}`,
+    `X-Ca-Timestamp:${timestamp}`,
+    pathUrl
+  ].join('\n');
 
-    // HMAC-SHA256 → base64
-    const signature = crypto
-    .createHmac('sha256', appSecret)
+  const signature = crypto
+    .createHmac('sha256', process.env.OPEN_API_HCP_SECRET)
     .update(stringToSign)
     .digest('base64');
 
-    return signature;
-}
+  return signature;
+};
 
 module.exports = {
     generateSignatureHcp

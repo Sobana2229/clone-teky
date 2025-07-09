@@ -68,28 +68,30 @@ class ControllerZoho {
         orgIndexCode: 1,
       }
       console.log('formattingBody:', formattingBody);
-      
-      const pathUrl = "/artemis/api/resource/v1/person/single/add"
-      console.log('pathUrl:', pathUrl);
-      
-      const signature = generateSignatureHcp(pathUrl)
-      console.log('signature:', signature);
-      
-      const appKey = process.env.OPEN_API_HCP_KEY;
-      console.log('appKey:', appKey);
-      
-      const baseUrlHcp = process.env.OPEN_API_HCP_URL;
-      console.log('baseUrlHcp:', baseUrlHcp);
 
       try {
+        const timestamp = Date.now().toString();
+        const appKey = process.env.OPEN_API_HCP_KEY;
+        const baseUrlHcp = process.env.OPEN_API_HCP_URL;
+        const pathUrl = "/artemis/api/resource/v1/person/single/add";
+
+        console.log('🔹 Base URL:', baseUrlHcp);
+        console.log('🔹 Path URL:', pathUrl);
+        console.log('🔹 Timestamp:', timestamp);
+        console.log('🔹 App Key:', appKey);
+
+        const signature = generateSignatureHcp(pathUrl, appKey, timestamp);
+        console.log('🔹 Signature:', signature);
+
         const headersHcp = {
           'X-Ca-Key': appKey,
-          'X-Ca-Timestamp': Date.now().toString(),
+          'X-Ca-Timestamp': timestamp,
+          'X-Ca-Signature-Headers': 'X-Ca-Key,X-Ca-Timestamp',
           'X-Ca-Signature': signature,
           'Content-Type': 'application/json',
           'Accept': 'application/json'
-        }
-        console.log('headersHcp:', headersHcp);
+        };
+        console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcp, null, 2));
         
         axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { headersHcp })
         .then(res => {
