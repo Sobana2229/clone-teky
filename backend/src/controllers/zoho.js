@@ -83,29 +83,37 @@ class ControllerZoho {
         const signature = generateSignatureHcp(pathUrl, appKey, timestamp);
         console.log('🔹 Signature:', signature);
 
+        // Headers TANPA X-Ca-Signature-Headers (sesuai dengan code asli)
         const headersHcp = {
           'X-Ca-Key': appKey,
           'X-Ca-Timestamp': timestamp,
-          'X-Ca-Signature-Headers': 'X-Ca-Key,X-Ca-Timestamp',
           'X-Ca-Signature': signature,
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         };
         console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcp, null, 2));
         
-        axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { headersHcp })
-        .then(res => {
-          console.log("✅ SUCCESS:", res.data);
-        })
-        .catch(err => {
-          console.error("❌ ERROR:", err.message);
-          if (err.response) {
-            console.error("Response:", err.response.data);
-          }
+        // PERBAIKAN: gunakan 'headers' bukan 'headersHcp' dalam axios config
+        const response = await axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { 
+          headers: headersHcp  // FIXED: 'headers' bukan 'headersHcp'
         });
+        
+        console.log("✅ SUCCESS:", response.data);
+        return res.status(200).json({ success: true, data: response.data });
+        
       } catch (error) {
         console.error('❗Error in zohoPeopleWebhook:', error);
-        return res.status(500).json({ success: false, error: error.message });
+        
+        if (error.response) {
+          console.error("❌ API Error Response:", error.response.data);
+          console.error("❌ API Error Status:", error.response.status);
+        }
+        
+        return res.status(500).json({ 
+          success: false, 
+          error: error.message,
+          details: error.response?.data || null
+        });
       }
     }
 
