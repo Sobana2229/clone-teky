@@ -99,8 +99,6 @@ class ControllerZoho {
             console.error("Response:", err.response.data);
           }
         });
-
-        return res.status(200).json({ message: "success create person HCP from zoho", response: response?.data });
       } catch (error) {
         console.error('❗Error in zohoPeopleWebhook:', error);
         return res.status(500).json({ success: false, error: error.message });
