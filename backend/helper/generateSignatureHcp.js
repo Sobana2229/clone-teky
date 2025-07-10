@@ -1,7 +1,8 @@
 require('dotenv').config()
+const crypto = require('crypto');
 
 const generateSignatureHcp = (pathUrl) => {
-    const crypto = require('crypto');
+    console.log("generateSignatureHcpURL: ", pathUrl);
     const appSecret = process.env.OPEN_API_HCP_SECRET;
     const path = pathUrl;
 

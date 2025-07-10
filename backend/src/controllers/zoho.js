@@ -56,7 +56,7 @@ class ControllerZoho {
         }
     }
 
-    static async zohoPeopleWebhook(req, res, next) {
+    static async zohoPeopleWebhookCreateEmployee(req, res, next) {
       const body = req.body;
       console.log('Body:', body);
 
@@ -80,7 +80,7 @@ class ControllerZoho {
         console.log('🔹 Timestamp:', timestamp);
         console.log('🔹 App Key:', appKey);
 
-        const signature = generateSignatureHcp(pathUrl, appKey, timestamp);
+        const signature = generateSignatureHcp(pathUrl);
         console.log('🔹 Signature:', signature);
 
         // Headers TANPA X-Ca-Signature-Headers (sesuai dengan code asli)
@@ -101,6 +101,290 @@ class ControllerZoho {
         console.log("✅ SUCCESS:", response.data);
         return res.status(200).json({ success: true, data: response.data });
         
+      } catch (error) {
+        console.error('❗Error in zohoPeopleWebhook:', error);
+        
+        if (error.response) {
+          console.error("❌ API Error Response:", error.response.data);
+          console.error("❌ API Error Status:", error.response.status);
+        }
+        
+        return res.status(500).json({ 
+          success: false, 
+          error: error.message,
+          details: error.response?.data || null
+        });
+      }
+    }
+
+    static async zohoPeopleWebhookDeleteEmployee(req, res, next) {
+      const body = req.body;
+      console.log('Body:', body);
+
+      const cleanID = body?.employeeID.replace(/_deleted$/, '');
+      console.log(cleanID); // Output: TestWbHoks1
+
+      const formattingBody = {
+        personCode: cleanID,
+      }
+      console.log('formattingBody:', formattingBody);
+
+      try {
+        const timestamp = Date.now().toString();
+        const appKey = process.env.OPEN_API_HCP_KEY;
+        const baseUrlHcp = process.env.OPEN_API_HCP_URL;
+        const pathUrl = "/artemis/api/resource/v1/person/personCode/personInfo";
+
+        console.log('🔹 Base URL:', baseUrlHcp);
+        console.log('🔹 Path URL:', pathUrl);
+        console.log('🔹 Timestamp:', timestamp);
+        console.log('🔹 App Key:', appKey);
+
+        const signature = generateSignatureHcp(pathUrl);
+        console.log('🔹 Signature:', signature);
+
+        // Headers TANPA X-Ca-Signature-Headers (sesuai dengan code asli)
+        const headersHcp = {
+          'X-Ca-Key': appKey,
+          'X-Ca-Timestamp': timestamp,
+          'X-Ca-Signature': signature,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        };
+        console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcp, null, 2));
+        
+        // PERBAIKAN: gunakan 'headers' bukan 'headersHcp' dalam axios config
+        const response = await axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { 
+          headers: headersHcp  // FIXED: 'headers' bukan 'headersHcp'
+        });
+        console.log("✅ SUCCESS:", response.data);
+
+        const personId = response?.data?.data?.personId
+        console.log("personId:", personId);
+        try {
+          const pathUrlDelete = "/artemis/api/resource/v1/person/single/delete";
+          const signatureDelete = generateSignatureHcp(pathUrlDelete);
+          console.log('🔹 Signature:', signatureDelete);
+
+          const formattingBodyDelete = {
+            personId: personId,
+          }
+          console.log('formattingBodyDelete:', formattingBodyDelete);
+          
+          const headersHcpDelete = {
+            'X-Ca-Key': appKey,
+            'X-Ca-Timestamp': timestamp,
+            'X-Ca-Signature': signatureDelete,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          };
+          console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcpDelete, null, 2));
+
+          const response = await axios.post(`${baseUrlHcp}${pathUrlDelete}`, formattingBodyDelete, { 
+            headers: headersHcpDelete  // FIXED: 'headers' bukan 'headersHcp'
+          });
+          console.log("✅ SUCCESS:", response.data);
+          return res.status(200).json({ success: true, data: response.data });
+        } catch (error) {
+          console.error('❗Error in zohoPeopleWebhook:', error);
+        
+          if (error.response) {
+            console.error("❌ API Error Response:", error.response.data);
+            console.error("❌ API Error Status:", error.response.status);
+          }
+          
+          return res.status(500).json({ 
+            success: false, 
+            error: error.message,
+            details: error.response?.data || null
+          });
+        }
+      } catch (error) {
+        console.error('❗Error in zohoPeopleWebhook:', error);
+        
+        if (error.response) {
+          console.error("❌ API Error Response:", error.response.data);
+          console.error("❌ API Error Status:", error.response.status);
+        }
+        
+        return res.status(500).json({ 
+          success: false, 
+          error: error.message,
+          details: error.response?.data || null
+        });
+      }
+    }
+
+    static async zohoPeopleWebhookUpdateEmployee(req, res, next) {
+      const body = req.body;
+      console.log('Body:', body);
+      try {
+        let orgId = "1"
+        if(body?.department){
+          const formattingBody = {
+            orgName: body?.department,
+            pageNo: 1,
+            pageSize: 10
+          };
+          console.log('formattingBody:', formattingBody);
+          const timestamp = Date.now().toString();
+          const appKey = process.env.OPEN_API_HCP_KEY;
+          const baseUrlHcp = process.env.OPEN_API_HCP_URL;
+          const pathUrl = "/artemis/api/resource/v1/org/advance/orgList";
+  
+          console.log('🔹 Base URL:', baseUrlHcp);
+          console.log('🔹 Path URL:', pathUrl);
+          console.log('🔹 Timestamp:', timestamp);
+          console.log('🔹 App Key:', appKey);
+  
+          const signature = generateSignatureHcp(pathUrl);
+          console.log('🔹 Signature:', signature);
+  
+          // Headers TANPA X-Ca-Signature-Headers (sesuai dengan code asli)
+          const headersHcp = {
+            'X-Ca-Key': appKey,
+            'X-Ca-Timestamp': timestamp,
+            'X-Ca-Signature': signature,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          };
+          console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcp, null, 2));
+          
+          // PERBAIKAN: gunakan 'headers' bukan 'headersHcp' dalam axios config
+          const {data: orgData} = await axios.post(`${baseUrlHcp}${pathUrl}`, formattingBody, { 
+            headers: headersHcp  // FIXED: 'headers' bukan 'headersHcp'
+          });
+          console.log("✅ SUCCESS:", orgData?.data?.list);
+          const matchedOrg = orgData?.data?.list?.find(
+            (item) => item.orgName === body?.department
+          );
+          orgId = matchedOrg.orgIndexCode;
+        }
+        console.log("organizations Id:", orgId);
+        
+        try {
+           const formattingBodyuserId = {
+            personCode: body?.employeeID,
+          }
+          console.log('formattingBodyuserId:', formattingBodyuserId);
+          const timestamp = Date.now().toString();
+          const appKey = process.env.OPEN_API_HCP_KEY;
+          const baseUrlHcp = process.env.OPEN_API_HCP_URL;
+          const pathUrlUserId = "/artemis/api/resource/v1/person/personCode/personInfo";
+
+          console.log('🔹 Base URL:', baseUrlHcp);
+          console.log('🔹 Path URL:', pathUrlUserId);
+          console.log('🔹 Timestamp:', timestamp);
+          console.log('🔹 App Key:', appKey);
+
+          const signatureUserId = generateSignatureHcp(pathUrlUserId);
+          console.log('🔹 Signature:', signatureUserId);
+
+          // Headers TANPA X-Ca-Signature-Headers (sesuai dengan code asli)
+          const headersHcpUserId = {
+            'X-Ca-Key': appKey,
+            'X-Ca-Timestamp': timestamp,
+            'X-Ca-Signature': signatureUserId,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          };
+          console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcpUserId, null, 2));
+          
+          // PERBAIKAN: gunakan 'headers' bukan 'headersHcpUserId' dalam axios config
+          const response = await axios.post(`${baseUrlHcp}${pathUrlUserId}`, formattingBodyuserId, { 
+            headers: headersHcpUserId  // FIXED: 'headers' bukan 'headersHcpUserId'
+          });
+          console.log("✅ SUCCESS:", response.data);
+
+          const personId = response?.data?.data?.personId
+          console.log("personId:", personId);
+          try {
+            const formattingBodyUpdate = {
+              personId: personId,
+              personCode: body?.employeeID,
+              personFamilyName: body?.lastName,
+              personGivenName: body?.firstName,
+              orgIndexCode: orgId,
+            };
+
+            // Tambahkan hanya jika ada datanya
+            let gender = '0';
+            if (body?.gender) {
+              const lowerGender = body.gender.toLowerCase();
+              if (lowerGender === 'male') {
+                gender = '1';
+              } else if (lowerGender === 'female') {
+                gender = '2';
+              }
+            }
+
+            if (body?.aboutMe) {
+              formattingBodyUpdate.remark = body.aboutMe;
+            }
+
+            if (body?.phoneNumber) {
+              formattingBodyUpdate.phoneNo = body.phoneNumber;
+            }
+
+            if (body?.email) {
+              formattingBodyUpdate.email = body.email;
+            }
+
+            if (body?.beginTime) {
+              formattingBodyUpdate.beginTime = body.beginTime;
+            }
+
+            if (body?.endTime) {
+              formattingBodyUpdate.endTime = body.endTime;
+            }
+            console.log('formattingBodyUpdate:', formattingBodyUpdate);
+
+            const pathUrlUpdate = "/artemis/api/resource/v1/person/single/update";
+            const signatureUpdate = generateSignatureHcp(pathUrlUpdate);
+            console.log('🔹 Signature:', signatureUpdate);
+
+            const headersHcpUpdate = {
+              'X-Ca-Key': appKey,
+              'X-Ca-Timestamp': timestamp,
+              'X-Ca-Signature': signatureUpdate,
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            };
+            console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcpUpdate, null, 2));
+
+            const response = await axios.post(`${baseUrlHcp}${pathUrlUpdate}`, formattingBodyUpdate, { 
+              headers: headersHcpUpdate  // FIXED: 'headers' bukan 'headersHcp'
+            });
+            console.log("✅ SUCCESS:", response.data);
+            return res.status(200).json({ success: true, data: response.data });
+          } catch (error) {
+            console.error('❗Error in zohoPeopleWebhook:', error);
+        
+            if (error.response) {
+              console.error("❌ API Error Response:", error.response.data);
+              console.error("❌ API Error Status:", error.response.status);
+            }
+            
+            return res.status(500).json({ 
+              success: false, 
+              error: error.message,
+              details: error.response?.data || null
+            });
+          }
+        } catch (error) {
+          console.error('❗Error in zohoPeopleWebhook:', error);
+        
+          if (error.response) {
+            console.error("❌ API Error Response:", error.response.data);
+            console.error("❌ API Error Status:", error.response.status);
+          }
+          
+          return res.status(500).json({ 
+            success: false, 
+            error: error.message,
+            details: error.response?.data || null
+          });
+        }
       } catch (error) {
         console.error('❗Error in zohoPeopleWebhook:', error);
         
