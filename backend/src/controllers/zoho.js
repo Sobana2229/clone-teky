@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
-const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate } = require("../../helper/globalHalper");
+const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate, formatToISOWithOffset } = require("../../helper/globalHalper");
 const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
 
 
@@ -331,11 +331,11 @@ class ControllerZoho {
             }
 
             if (body?.beginTime) {
-              formattingBodyUpdate.beginTime = body.beginTime;
+              formattingBodyUpdate.beginTime = formatToISOWithOffset(body.beginTime);
             }
 
             if (body?.endTime) {
-              formattingBodyUpdate.endTime = body.endTime;
+              formattingBodyUpdate.endTime = formatToISOWithOffset(body.endTime);
             }
             console.log('formattingBodyUpdate:', formattingBodyUpdate);
 

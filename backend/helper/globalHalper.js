@@ -47,11 +47,18 @@ const formatToOrgDate = (dateStr) => {
   const monthIndex = parseInt(month, 10) - 1;
   return `${day}-${monthNames[monthIndex]}-${year}`;
 }
+
+const formatToISOWithOffset = (dateString) => {
+  const date = new Date(dateString);
+  const isoWithOffset = new Date(date.getTime() + 8 * 60 * 60 * 1000).toISOString().replace('Z', '+08:00');
+  return isoWithOffset;
+};
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
     convertTimeStringToDays,
     compareNetTotalDays,
     getIdFromUrl,
-    formatToOrgDate
+    formatToOrgDate,
+    formatToISOWithOffset
 }
