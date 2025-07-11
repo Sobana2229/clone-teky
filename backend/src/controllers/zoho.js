@@ -330,12 +330,17 @@ class ControllerZoho {
               formattingBodyUpdate.email = body.email;
             }
 
-            if (body?.beginTime) {
-              formattingBodyUpdate.beginTime = formatToISOWithOffset(body.beginTime);
+            console.log('endTime value:', body?.endTime);
+            console.log('endTime type:', typeof body?.endTime);
+            console.log('endTime length:', body?.endTime?.length);
+            console.log('endTime boolean:', Boolean(body?.endTime));
+            const isValidString = (str) => str && typeof str === 'string' && str.trim().length > 0;
+            if (isValidString(body?.beginTime)) {
+              formattingBodyUpdate.beginTime = formatToISOWithOffset(body?.beginTime);
             }
 
-            if (body?.endTime) {
-              formattingBodyUpdate.endTime = formatToISOWithOffset(body.endTime);
+            if (isValidString(body?.endTime)) {
+              formattingBodyUpdate.endTime = formatToISOWithOffset(body?.endTime);
             }
             console.log('formattingBodyUpdate:', formattingBodyUpdate);
 
