@@ -563,6 +563,120 @@ class ControllerZoho {
       }
     }
 
+    static async updateEmployeeSeatingLocation(req, res, next) {
+      const { employee, periodType, startDate, endDate } = req.body;
+      let accessToken;
+      if (req.headers.authorization) {
+        const parts = req.headers.authorization.split(" ");
+        accessToken = parts.length > 1 ? parts[1] : parts[0];
+      }
+
+      if (!accessToken) {
+        return res.status(400).send("Missing access token in Authorization header.");
+      }
+      if (!Array.isArray(employee) || employee.length === 0) {
+        return res.status(400).send("Please provide at least one employee record.");
+      }
+      const invalidRecords = employee.filter(emp => !emp.checkPoint);
+      if (invalidRecords.length > 0) {
+        return res.status(400).send("All employee records must have id, date, and checkPoint fields.");
+      }
+      try {
+        const result = [];
+        console.log(`📊 Processing ${employee.length} employee records`);
+        console.log(`📅 Period: ${periodType || 'multi-date'} (${startDate || 'various'} - ${endDate || 'dates'})`);
+
+        for (const item of employee) {
+          const dataFormatting = { result: {} };
+          console.log(`👤 Processing ${item.id} for date ${item.date}`);
+
+          try {
+            // 1) Fetch data employee
+            const { data: dataRes } = await axios.get(
+              "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+              {
+                headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+                params: { searchColumn: "EMPLOYEEID", searchValue: item.id },
+              }
+            );
+            
+            if (!dataRes || dataRes.length === 0) {
+              console.warn(`⚠️ Employee data not found for ID: ${item.id}`);
+              continue;
+            } else if (dataRes[0]?.errorcode === 7042) {
+              console.warn(`🚫 Skipping ID ${item.id} due to invalid search value (errorcode 7042)`);
+              continue; 
+            }
+            
+            // get list labelname
+            // try {
+            //   const {data: responseUpdate} = await axios.get(
+            //     "https://people.zoho.com/people/api/forms/employee/components",
+            //     {
+            //       headers: { 
+            //         Authorization: `Zoho-oauthtoken ${accessToken}`,
+            //       }
+            //     }
+            //   );
+            //   console.log(responseUpdate?.response?.result);
+            // } catch (addError) {
+            //   console.warn(`⚠️ Error: `, addError?.response?.data?.response);
+            // }
+
+            const formData = new URLSearchParams();
+            formData.append('recordId', dataRes[0]?.recordId);
+            formData.append('inputData', JSON.stringify({ Work_location: item?.checkPoint }));
+            console.log("formData: ", formData.toString());
+
+            try {
+              const {data: responseUpdate} = await axios.post(
+                "https://people.zoho.com/api/forms/json/employee/updateRecord",
+                formData,
+                {
+                  headers: { 
+                    Authorization: `Zoho-oauthtoken ${accessToken}`,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                  }
+                }
+              );
+              console.log(responseUpdate); // Seharusnya: { status: 0, message: "Data updated successfully" }
+              const checkingSuccess = responseUpdate?.response?.message.includes("updated successfully");
+              console.log("checkingSuccess: ", checkingSuccess);
+              
+              if(checkingSuccess){
+                dataFormatting.result = {
+                  "First Name": dataRes[0]["First Name"],
+                  "Employee ID": dataRes[0]["Employee ID"],
+                  pkId: responseUpdate?.response?.result?.pkId,
+                  message: responseUpdate?.response?.result?.message,
+                }
+              }
+            } catch (addError) {
+              console.warn(`⚠️ Error: `, addError?.response?.data?.response);
+            }
+          } catch (error) {
+            // HENTIKAN looping jika 401 Unauthorized
+            if (error.response?.status === 401) {
+              error.name = "ZohoError";
+              return next(error);
+            }
+            // Untuk error lain, simpan di response dan lanjutkan loop
+            console.warn(`⚠️ Error processing ${item.id} on ${item.date}:`, error.message);
+            dataFormatting.attandance = {
+              errorcode: "FETCH_ATTENDANCE_ERROR",
+              message: error.message,
+            };
+          }
+          result.push(dataFormatting);
+        }
+        return res.json(result);
+      } catch (error) {
+        console.error('❌ General error in fetchEmployeesByIdWithAttandance:', error);
+        error.name = "ZohoError";
+        return next(error);
+      }
+    }
+
     static async fetchEmployeesFields(req, res, next) {
         let accessToken;
         if (req.headers.authorization) {
