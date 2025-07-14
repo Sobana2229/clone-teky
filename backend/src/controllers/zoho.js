@@ -258,7 +258,48 @@ class ControllerZoho {
           const matchedOrg = orgData?.data?.list?.find(
             (item) => item.orgName === body?.department
           );
-          orgId = matchedOrg.orgIndexCode;
+          orgId = matchedOrg ? matchedOrg.orgIndexCode : undefined;
+
+          if(!orgId){
+            try {
+              const formattingBodyAddNewOrganization = {
+                orgName: body?.department,
+                parentIndexCode: "1"
+              }
+              console.log("formattingBodyAddNewOrganization: ", formattingBodyAddNewOrganization);
+              
+              const pathUrlAddNewOrganization = "/artemis/api/resource/v1/org/single/add";
+              const signatureAddNewOrganization = generateSignatureHcp(pathUrlAddNewOrganization);
+              console.log('🔹 Signature:', signatureAddNewOrganization);
+
+              const headersHcpAddNewOrganization = {
+                'X-Ca-Key': appKey,
+                'X-Ca-Timestamp': timestamp,
+                'X-Ca-Signature': signatureAddNewOrganization,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              };
+              console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcpAddNewOrganization, null, 2));
+              const response = await axios.post(`${baseUrlHcp}${pathUrlAddNewOrganization}`, formattingBodyAddNewOrganization, { 
+                headers: headersHcpAddNewOrganization  // FIXED: 'headers' bukan 'headersHcp'
+              });
+              console.log("✅ SUCCESS:", response.data);
+              orgId = response.data?.data?.orgIndexCode
+            } catch (error) {
+              console.error('❗Error in zohoPeopleWebhook:', error);
+        
+              if (error.response) {
+                console.error("❌ API Error Response:", error.response.data);
+                console.error("❌ API Error Status:", error.response.status);
+              }
+              
+              return res.status(500).json({ 
+                success: false, 
+                error: error.message,
+                details: error.response?.data || null
+              });
+            }
+          }
         }
         console.log("organizations Id:", orgId);
         
@@ -304,19 +345,23 @@ class ControllerZoho {
               personCode: body?.employeeID,
               personFamilyName: body?.lastName,
               personGivenName: body?.firstName,
-              orgIndexCode: orgId,
             };
 
+            if (orgId) {
+              formattingBodyUpdate.orgIndexCode = orgId;
+            }
+
             // Tambahkan hanya jika ada datanya
-            let gender = '0';
+            let gender = 0;
             if (body?.gender) {
               const lowerGender = body.gender.toLowerCase();
               if (lowerGender === 'male') {
-                gender = '1';
+                gender = 1;
               } else if (lowerGender === 'female') {
-                gender = '2';
+                gender = 2;
               }
             }
+            formattingBodyUpdate.gender = gender;
 
             if (body?.aboutMe) {
               formattingBodyUpdate.remark = body.aboutMe;
@@ -357,7 +402,52 @@ class ControllerZoho {
               headers: headersHcpUpdate  // FIXED: 'headers' bukan 'headersHcp'
             });
             console.log("✅ SUCCESS:", response.data);
-            return res.status(200).json({ success: true, data: response.data });
+
+            try {
+              const formattingBodyUpdateCustomInformation = {
+                personId: personId,
+                list: [
+                    {
+                        id: "1",
+                        customFiledName: "Designation",
+                        customFieldType: 2,
+                        customFieldValue: body?.designation
+                    }
+                ]
+              }
+              console.log("formattingBodyUpdateCustomInformation: ", formattingBodyUpdateCustomInformation);
+              
+              const pathUrlUpdateCustomInformation = "/artemis/api/resource/v1/person/personId/customFieldsUpdate";
+              const signatureUpdateCustomInformation = generateSignatureHcp(pathUrlUpdateCustomInformation);
+              console.log('🔹 Signature:', signatureUpdateCustomInformation);
+
+              const headersHcpUpdateCustomInformation = {
+                'X-Ca-Key': appKey,
+                'X-Ca-Timestamp': timestamp,
+                'X-Ca-Signature': signatureUpdateCustomInformation,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              };
+              console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcpUpdateCustomInformation, null, 2));
+              const response = await axios.post(`${baseUrlHcp}${pathUrlUpdateCustomInformation}`, formattingBodyUpdateCustomInformation, { 
+                headers: headersHcpUpdateCustomInformation  // FIXED: 'headers' bukan 'headersHcp'
+              });
+              console.log("✅ SUCCESS:", response.data);
+              return res.status(200).json({ success: true, data: response.data });
+            } catch (error) {
+              console.error('❗Error in zohoPeopleWebhook:', error);
+        
+              if (error.response) {
+                console.error("❌ API Error Response:", error.response.data);
+                console.error("❌ API Error Status:", error.response.status);
+              }
+              
+              return res.status(500).json({ 
+                success: false, 
+                error: error.message,
+                details: error.response?.data || null
+              });
+            }
           } catch (error) {
             console.error('❗Error in zohoPeopleWebhook:', error);
         
