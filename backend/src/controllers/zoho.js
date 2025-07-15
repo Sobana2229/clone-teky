@@ -8,7 +8,7 @@ const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
 class ControllerZoho {
     static async auth(req, res, next) {
         try {
-            const { ZOHO_CLIENT_ID, ZOHO_REDIRECT_URI } = process.env;
+            const { ZOHO_CLIENT_ID, ZOHO_REDIRECT_URI, ZOHO_URL } = process.env;
             const scope = [
               "ZOHOPEOPLE.forms.ALL",  // Scope untuk forms
               "ZOHOPEOPLE.leave.ALL",  // Scope untuk leaves
@@ -18,7 +18,7 @@ class ControllerZoho {
               "ZOHOPEOPLE.payroll.READ" // Scope untuk payperiod
             ].join(",");
             
-            const url = `https://accounts.zoho.com/oauth/v2/auth`
+            const url = `${ZOHO_URL}/oauth/v2/auth`
                 + `?scope=${encodeURIComponent(scope)}`
                 + `&client_id=${ZOHO_CLIENT_ID}`
                 + `&response_type=code`
@@ -34,10 +34,10 @@ class ControllerZoho {
 
     static async zohoPeopleCallback(req, res, next) {
         const { code } = req.query;
-        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REDIRECT_URI } = process.env;
+        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REDIRECT_URI, ZOHO_URL } = process.env;
       
         try {
-          const tokenRes = await axios.post("https://accounts.zoho.com/oauth/v2/token", null, {
+          const tokenRes = await axios.post(`${ZOHO_URL}/oauth/v2/token`, null, {
             params: {
               grant_type: "authorization_code",
               client_id: ZOHO_CLIENT_ID,
@@ -795,14 +795,14 @@ class ControllerZoho {
         const token = await Token.findOne({
             order: [["createdAt", "DESC"]]
         })
-        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET } = process.env;
+        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_URL } = process.env;
 
         if (!token?.refresh_token) {
             return res.status(400).send("Missing refresh token in request body.");
         }
 
         try {
-            const refreshRes = await axios.post("https://accounts.zoho.com/oauth/v2/token", null, {
+            const refreshRes = await axios.post(`${ZOHO_URL}/oauth/v2/token`, null, {
             params: {
                 grant_type: "refresh_token",
                 client_id: ZOHO_CLIENT_ID,
