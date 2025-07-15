@@ -3,7 +3,7 @@ const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate, formatToISOWithOffset } = require("../../helper/globalHalper");
 const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
-
+const { BASE_URL_ZOHO_URL } = process.env;
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -518,7 +518,7 @@ class ControllerZoho {
       
         try {
           const dataRes = await axios.get(
-            "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+            `${BASE_URL_ZOHO_URL}/people/api/forms/P_EmployeeView/records`,
             { 
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
               params: params
@@ -566,7 +566,7 @@ class ControllerZoho {
           try {
             // 1) Fetch data employee
             const { data: dataRes } = await axios.get(
-              "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+              `${BASE_URL_ZOHO_URL}/people/api/forms/P_EmployeeView/records`,
               {
                 headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
                 params: { searchColumn: "EMPLOYEEID", searchValue: item.id },
@@ -593,7 +593,7 @@ class ControllerZoho {
             const checkOutDateTime = `${rawDate} ${item.checkOut}:00`;
             try {
               await axios.post(
-                "https://people.zoho.com/people/api/attendance",
+                `${BASE_URL_ZOHO_URL}/people/api/attendance`,
                 {},
                 {
                   headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
@@ -615,7 +615,7 @@ class ControllerZoho {
             const dateKey = `${year}-${month}-${day}`;
             const formattedDate = formatToOrgDate(item.date);
             const { data: attandaceRes } = await axios.get(
-              "https://people.zoho.com/people/api/attendance/getUserReport",
+              `${BASE_URL_ZOHO_URL}/people/api/attendance/getUserReport`,
               {
                 headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
                 params: {
@@ -683,7 +683,7 @@ class ControllerZoho {
           try {
             // 1) Fetch data employee
             const { data: dataRes } = await axios.get(
-              "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+              `${BASE_URL_ZOHO_URL}/people/api/forms/P_EmployeeView/records`,
               {
                 headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
                 params: { searchColumn: "EMPLOYEEID", searchValue: item.id },
@@ -701,7 +701,7 @@ class ControllerZoho {
             // get list labelname
             // try {
             //   const {data: responseUpdate} = await axios.get(
-            //     "https://people.zoho.com/people/api/forms/employee/components",
+            //     `${BASE_URL_ZOHO_URL}/people/api/forms/employee/components`,
             //     {
             //       headers: { 
             //         Authorization: `Zoho-oauthtoken ${accessToken}`,
@@ -720,7 +720,7 @@ class ControllerZoho {
 
             try {
               const {data: responseUpdate} = await axios.post(
-                "https://people.zoho.com/api/forms/json/employee/updateRecord",
+                `${BASE_URL_ZOHO_URL}/api/forms/json/employee/updateRecord`,
                 formData,
                 {
                   headers: { 
@@ -779,7 +779,7 @@ class ControllerZoho {
       
         try {
           const dataRes = await axios.get(
-            "https://people.zoho.com/people/api/forms/P_Employee/components",
+            `${BASE_URL_ZOHO_URL}/people/api/forms/P_Employee/components`,
             { 
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             }
@@ -829,8 +829,8 @@ class ControllerZoho {
       const { startDate, endDate } = req.query; 
       try {
         const { data } = await axios.get(
-          "https://people.zoho.com/api/v2/leavetracker/leaves/records", // all data
-          // "https://people.zoho.com/people/api/forms/leave/getDataByID", // by id
+          `${BASE_URL_ZOHO_URL}/api/v2/leavetracker/leaves/records`, // all data
+          // `${BASE_URL_ZOHO_URL}/people/api/forms/leave/getDataByID`, // by id
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // all data params
@@ -915,9 +915,9 @@ class ControllerZoho {
 
       try {
         const {data: rawResponse} = await axios.get(
-          // "https://people.zoho.com/people/api/attendance/getAttendanceEntries", // spesific date
-          // "https://people.zoho.com/api/attendance/fetchLatestAttEntries", // newest data
-          "https://people.zoho.com/people/api/attendance/getUserReport", // all report data
+          // `${BASE_URL_ZOHO_URL}/people/api/attendance/getAttendanceEntries`, // spesific date
+          // `${BASE_URL_ZOHO_URL}/api/attendance/fetchLatestAttEntries`, // newest data
+          `${BASE_URL_ZOHO_URL}/people/api/attendance/getUserReport`, // all report data
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             // getUserReport params
@@ -935,7 +935,7 @@ class ControllerZoho {
               : {})
           };
           const {data: dataRes} = await axios.get(
-            "https://people.zoho.com/people/api/forms/P_EmployeeView/records",
+            `${BASE_URL_ZOHO_URL}/people/api/forms/P_EmployeeView/records`,
             { 
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
               params: params
@@ -1302,7 +1302,7 @@ class ControllerZoho {
 
       try {
         const dataRes = await axios.get(
-          "https://people.zoho.com/people/api/timetracker/getpayrollreport",
+          `${BASE_URL_ZOHO_URL}/people/api/timetracker/getpayrollreport`,
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             params,
@@ -1329,7 +1329,7 @@ class ControllerZoho {
       const { startDate, endDate } = req.body;      
       try {
         const {data:payPeriod} = await axios.get(
-          "https://people.zoho.com/people/api/payperiod/settings",
+          `${BASE_URL_ZOHO_URL}/people/api/payperiod/settings`,
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
           }
@@ -1342,7 +1342,7 @@ class ControllerZoho {
         };
 
         const dataRes = await axios.get(
-          "https://people.zoho.com/people/api/v2/leavetracker/reports/lop",
+          `${BASE_URL_ZOHO_URL}/people/api/v2/leavetracker/reports/lop`,
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             params,
@@ -1378,7 +1378,7 @@ class ControllerZoho {
       }
       try {
         const dataRes = await axios.get(
-          "https://people.zoho.com/api/v3/organization",
+          `${BASE_URL_ZOHO_URL}/api/v3/organization`,
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             params: {
@@ -1413,7 +1413,7 @@ class ControllerZoho {
       }
       try {
         const {data: response} = await axios.get(
-          "https://people.zoho.com/api/forms/employee/getRecords",
+          `${BASE_URL_ZOHO_URL}/api/forms/employee/getRecords`,
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             params: {
@@ -1483,7 +1483,7 @@ class ControllerZoho {
       }
       try {
         const {data: response} = await axios.get(
-          "https://people.zoho.com/api/forms/employee/getRecords",
+          `${BASE_URL_ZOHO_URL}/api/forms/employee/getRecords`,
           { 
             headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
             params: {
@@ -1579,7 +1579,7 @@ class ControllerZoho {
         }
         try {
           const response = await axios.get(
-            `https://people.zoho.com/api/viewEmployeePhoto?filename=${id}`,
+            `${BASE_URL_ZOHO_URL}/api/viewEmployeePhoto?filename=${id}`,
             { 
               headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
               responseType: 'arraybuffer'
