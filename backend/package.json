@@ -19,7 +19,8 @@
     "express": "^5.1.0",
     "multer": "^2.0.0",
     "pg": "^8.15.6",
-    "sequelize": "^6.37.7"
+    "sequelize": "^6.37.7",
+    "sharp": "^0.34.3"
   },
   "devDependencies": {
     "install": "^0.13.0",

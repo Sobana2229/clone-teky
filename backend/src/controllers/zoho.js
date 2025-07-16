@@ -4,6 +4,7 @@ const { Token, ImageLogoOrganization } = require('../database/models');
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate, formatToISOWithOffset } = require("../../helper/globalHalper");
 const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
 const { BASE_URL_ZOHO_URL } = process.env;
+const sharp = require("sharp");
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -161,6 +162,14 @@ class ControllerZoho {
 
         const personId = response?.data?.data?.personId
         console.log("personId:", personId);
+        if(!personId){
+          const err = new Error("personId is required");
+          err.response = {
+            status: 400,
+            data: null
+          };
+          throw err;
+        }
         try {
           const pathUrlDelete = "/artemis/api/resource/v1/person/single/delete";
           const signatureDelete = generateSignatureHcp(pathUrlDelete);
@@ -339,6 +348,14 @@ class ControllerZoho {
 
           const personId = response?.data?.data?.personId
           console.log("personId:", personId);
+          if(!personId){
+            const err = new Error("personId is required");
+            err.response = {
+              status: 400,
+              data: null
+            };
+            throw err;
+          }
           try {
             const formattingBodyUpdate = {
               personId: personId,
@@ -432,8 +449,88 @@ class ControllerZoho {
               const response = await axios.post(`${baseUrlHcp}${pathUrlUpdateCustomInformation}`, formattingBodyUpdateCustomInformation, { 
                 headers: headersHcpUpdateCustomInformation  // FIXED: 'headers' bukan 'headersHcp'
               });
-              console.log("✅ SUCCESS:", response.data);
-              return res.status(200).json({ success: true, data: response.data });
+              console.log("✅ SUCCESS:", response.data);            
+              try {
+                const accessToken = await ControllerZoho.getAccessTokenFromRefreshToken()
+                const params = {
+                  sIndex: 0,
+                  rec_limit: 1,
+                  ...(body?.employeeID
+                    ? {
+                        searchColumn: "EMPLOYEEID",
+                        searchValue: body?.employeeID,
+                      }
+                    : {})
+                };
+                const {data: dataRes} = await axios.get(
+                  `${BASE_URL_ZOHO_URL}/people/api/forms/P_EmployeeView/records`,
+                  { 
+                    headers: { Authorization: `Zoho-oauthtoken ${accessToken}`},
+                    params: params
+                  }
+                );
+                const {data: photoRes} = await axios.get(dataRes[0]?.Photo, {
+                  responseType: "arraybuffer",
+                  headers: {
+                    Authorization: `Zoho-oauthtoken ${accessToken}`
+                  }
+                });
+                const resizedBuffer = await sharp(photoRes)
+                  .resize({ width: 300 })   // Ubah sesuai kebutuhan (width/height)
+                  .jpeg({ quality: 80 })    // Bisa juga set kualitas agar lebih kecil
+                  .toBuffer();
+                console.log("📉 Resized photo. New size:", resizedBuffer.length);
+
+                const base64Image = resizedBuffer.toString("base64");
+                console.log("🔁 Converted to base64. Length:", base64Image.length);
+
+                const formattingBodyImg = {
+                  personId: personId,
+                  faceData: base64Image,
+                }
+                console.log('formattingBodyImg:', formattingBodyImg);
+                const timestampImg = Date.now().toString();
+                const appKeyImg = process.env.OPEN_API_HCP_KEY;
+                const baseUrlHcpImg = process.env.OPEN_API_HCP_URL;
+                const pathUrlImg = "/artemis/api/resource/v1/person/face/update";
+
+                console.log('🔹 Base URL:', baseUrlHcpImg);
+                console.log('🔹 Path URL:', pathUrlImg);
+                console.log('🔹 Timestamp:', timestampImg);
+                console.log('🔹 App Key:', appKeyImg);
+
+                const signatureImg = generateSignatureHcp(pathUrlImg);
+                console.log('🔹 Signature:', signatureImg);
+
+                // Headers TANPA X-Ca-Signature-Headers (sesuai dengan code asli)
+                const headersHcpImg = {
+                  'X-Ca-Key': appKeyImg,
+                  'X-Ca-Timestamp': timestampImg,
+                  'X-Ca-Signature': signatureImg,
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json'
+                };
+                console.log('🔹 Headers HCP:\n', JSON.stringify(headersHcpImg, null, 2));
+                
+                // PERBAIKAN: gunakan 'headers' bukan 'headersHcpImg' dalam axios config
+                const {data: responseImg} = await axios.post(`${baseUrlHcpImg}${pathUrlImg}`, formattingBodyImg, { 
+                  headers: headersHcpImg  // FIXED: 'headers' bukan 'headersHcpImg'
+                });
+                console.log("✅ SUCCESS:", {responseImg});
+                return res.status(200).json({ success: true, data: {responseImg} });
+              } catch (error) {
+                console.error('❗Error in zohoPeopleWebhook:', error);
+                if (error.response) {
+                  console.error("❌ API Error Response:", error.response.data);
+                  console.error("❌ API Error Status:", error.response.status);
+                }
+                
+                return res.status(500).json({ 
+                  success: false, 
+                  error: error.message,
+                  details: error.response?.data || null
+                });
+              }
             } catch (error) {
               console.error('❗Error in zohoPeopleWebhook:', error);
         
@@ -791,30 +888,36 @@ class ControllerZoho {
         }
     }
 
+    static async getAccessTokenFromRefreshToken() {
+      const token = await Token.findOne({
+        order: [["createdAt", "DESC"]],
+      });
+      const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_URL } = process.env;
+
+      if (!token?.refresh_token) {
+        throw new Error("Missing refresh token in database.");
+      }
+
+      const refreshRes = await axios.post(`${ZOHO_URL}/oauth/v2/token`, null, {
+        params: {
+          grant_type: "refresh_token",
+          client_id: ZOHO_CLIENT_ID,
+          client_secret: ZOHO_CLIENT_SECRET,
+          refresh_token: token.refresh_token,
+        },
+      });
+
+      return refreshRes.data.access_token;
+    }
+
     static async refreshToken(req, res, next) {
-        const token = await Token.findOne({
-            order: [["createdAt", "DESC"]]
-        })
-        const { ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_URL } = process.env;
-
-        if (!token?.refresh_token) {
-            return res.status(400).send("Missing refresh token in request body.");
-        }
-
-        try {
-            const refreshRes = await axios.post(`${ZOHO_URL}/oauth/v2/token`, null, {
-            params: {
-                grant_type: "refresh_token",
-                client_id: ZOHO_CLIENT_ID,
-                client_secret: ZOHO_CLIENT_SECRET,
-                refresh_token: token?.refresh_token,
-            },
-            });
-            res.json({ access_token: refreshRes.data.access_token });
-        } catch (error) {
+      try {
+          const access_token = await ControllerZoho.getAccessTokenFromRefreshToken();
+          res.json({ access_token });
+      } catch (error) {
           error.name = "refreshTokenZohoError";
-          next(error)
-        }
+          next(error);
+      }
     }
 
     static async fetchZohoLeaves(req, res, next) {
