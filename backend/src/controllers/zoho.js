@@ -5,6 +5,9 @@ const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTo
 const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
 const { BASE_URL_ZOHO_URL } = process.env;
 const sharp = require("sharp");
+const dayjs = require('dayjs');
+const customParseFormat = require('dayjs/plugin/customParseFormat');
+dayjs.extend(customParseFormat);
 
 class ControllerZoho {
     static async auth(req, res, next) {
@@ -691,6 +694,13 @@ class ControllerZoho {
             const checkInDateTime = `${rawDate} ${item.checkIn}:00`;
             const checkOutDateTime = `${rawDate} ${item.checkOut}:00`;
             try {
+              console.log({
+                dateFormat: "dd/MM/yyyy HH:mm:ss",
+                checkIn: checkInDateTime,
+                checkOut: checkOutDateTime,
+                empId: item.id,
+              });
+
               const {data: attandance} = await axios.post(
                 `${BASE_URL_ZOHO_URL}/people/api/attendance`,
                 {},
@@ -705,7 +715,30 @@ class ControllerZoho {
                 }
               );
               console.log(attandance[0]);
+
               if(attandance[0]?.error == "differentTimeZone"){
+                let newCheckInDateTime;
+                let newCheckOutDateTime;
+                const format = "DD/MM/YYYY HH:mm:ss";
+                if(attandance[0]?.prevEntryTimeZone == "Asia/Kuching"){
+                  newCheckInDateTime = dayjs(checkInDateTime, format)
+                    .add(1, 'hour')
+                    .format(format);
+
+                  newCheckOutDateTime = dayjs(checkOutDateTime, format)
+                    .add(1, 'hour')
+                    .format(format);
+                }else{
+                  newCheckInDateTime = checkInDateTime;
+                  newCheckOutDateTime = checkOutDateTime;
+                }
+                console.log({
+                  dateFormat: "dd/MM/yyyy HH:mm:ss",
+                  checkIn: newCheckInDateTime,
+                  checkOut: newCheckOutDateTime,
+                  empId: item.id,
+                });
+
                 const {data: attandanceResend} = await axios.post(
                   `${BASE_URL_ZOHO_URL}/people/api/attendance`,
                   {},
@@ -713,8 +746,8 @@ class ControllerZoho {
                     headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
                     params: {
                       dateFormat: "dd/MM/yyyy HH:mm:ss",
-                      checkIn: checkInDateTime,
-                      checkOut: checkOutDateTime,
+                      checkIn: newCheckInDateTime,
+                      checkOut: newCheckOutDateTime,
                       empId: item.id,
                       timeZone: attandance[0]?.prevEntryTimeZone
                     },
