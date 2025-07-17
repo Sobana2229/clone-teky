@@ -54,6 +54,16 @@ const formatToISOWithOffset = (dateString) => {
   const isoWithOffset = adjustedDate.toISOString().replace(/\.\d{3}Z$/, '+08:00');
   return isoWithOffset;
 };
+
+const getUTCOffset =(timeZone) => {
+  const date = new Date();
+  const options = { timeZone, timeZoneName: 'short' };
+  const formatter = new Intl.DateTimeFormat('en-US', options);
+  const parts = formatter.formatToParts(date);
+  const timeZoneName = parts.find(p => p.type === 'timeZoneName').value;
+  const match = timeZoneName.match(/GMT([+-]\d+)/);
+  return match ? Number(match[1]) : null;
+}
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -61,5 +71,6 @@ module.exports = {
     compareNetTotalDays,
     getIdFromUrl,
     formatToOrgDate,
-    formatToISOWithOffset
+    formatToISOWithOffset, 
+    getUTCOffset
 }

@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 const { Token, ImageLogoOrganization } = require('../database/models');
-const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate, formatToISOWithOffset } = require("../../helper/globalHalper");
+const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, getIdFromUrl, formatToOrgDate, formatToISOWithOffset, getUTCOffset } = require("../../helper/globalHalper");
 const { generateSignatureHcp } = require("../../helper/generateSignatureHcp");
 const { BASE_URL_ZOHO_URL } = process.env;
 const sharp = require("sharp");
@@ -717,21 +717,22 @@ class ControllerZoho {
               console.log(attandance[0]);
 
               if(attandance[0]?.error == "differentTimeZone"){
-                let newCheckInDateTime;
-                let newCheckOutDateTime;
                 const format = "DD/MM/YYYY HH:mm:ss";
-                if(attandance[0]?.prevEntryTimeZone == "Asia/Kuching"){
-                  newCheckInDateTime = dayjs(checkInDateTime, format)
-                    .add(1, 'hour')
-                    .format(format);
+                const BASE_UTC = 7;
 
-                  newCheckOutDateTime = dayjs(checkOutDateTime, format)
-                    .add(1, 'hour')
-                    .format(format);
-                }else{
-                  newCheckInDateTime = checkInDateTime;
-                  newCheckOutDateTime = checkOutDateTime;
-                }
+                const checkUtc = getUTCOffset(attandance[0]?.prevEntryTimeZone);
+                console.log("checkUtc: ", checkUtc);
+
+                const offsetDiff = checkUtc !== null ? checkUtc - BASE_UTC : 0;
+
+                const newCheckInDateTime = dayjs(checkInDateTime, format)
+                  .add(offsetDiff, "hour")
+                  .format(format);
+
+                const newCheckOutDateTime = dayjs(checkOutDateTime, format)
+                  .add(offsetDiff, "hour")
+                  .format(format);
+
                 console.log({
                   dateFormat: "dd/MM/yyyy HH:mm:ss",
                   checkIn: newCheckInDateTime,
