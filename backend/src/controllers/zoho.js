@@ -663,25 +663,27 @@ class ControllerZoho {
           try {
             // 1) Fetch data employee
             const { data: dataRes } = await axios.get(
-              `${BASE_URL_ZOHO_URL}/people/api/forms/P_EmployeeView/records`,
+              `${BASE_URL_ZOHO_URL}/api/forms/employee/getRecords`,
               {
                 headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
                 params: { searchColumn: "EMPLOYEEID", searchValue: item.id },
               }
             );
+            const objy = dataRes?.response?.result?.[0];
+            const key = Object.keys(objy)[0];
             
-            if (!dataRes || dataRes.length === 0) {
+            if (!objy[key] || objy[key].length === 0) {
               console.warn(`⚠️ Employee data not found for ID: ${item.id}`);
               dataFormatting.employee = {
                 errorcode: "EMPLOYEE_NOT_FOUND",
                 message: `Data Not Found for employee ID: ${item.id}`,
               };
-            } else if (dataRes[0]?.errorcode === 7042) {
+            } else if (objy[key][0]?.errorcode === 7042) {
               console.warn(`🚫 Skipping ID ${item.id} due to invalid search value (errorcode 7042)`);
               continue; 
             }
             else {
-              dataFormatting.employee = dataRes[0];
+              dataFormatting.employee = objy[key][0];
             }
 
             // 2) Create attendance
@@ -689,7 +691,7 @@ class ControllerZoho {
             const checkInDateTime = `${rawDate} ${item.checkIn}:00`;
             const checkOutDateTime = `${rawDate} ${item.checkOut}:00`;
             try {
-              await axios.post(
+              const {data: attandance} = await axios.post(
                 `${BASE_URL_ZOHO_URL}/people/api/attendance`,
                 {},
                 {
@@ -702,6 +704,24 @@ class ControllerZoho {
                   },
                 }
               );
+              console.log(attandance[0]);
+              if(attandance[0]?.error == "differentTimeZone"){
+                const {data: attandanceResend} = await axios.post(
+                  `${BASE_URL_ZOHO_URL}/people/api/attendance`,
+                  {},
+                  {
+                    headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
+                    params: {
+                      dateFormat: "dd/MM/yyyy HH:mm:ss",
+                      checkIn: checkInDateTime,
+                      checkOut: checkOutDateTime,
+                      empId: item.id,
+                      timeZone: attandance[0]?.prevEntryTimeZone
+                    },
+                  }
+                );
+                console.log(attandanceResend);
+              }
               console.log(`✅ Attendance added for ${item.id} on ${item.date}`);
             } catch (addError) {
               console.warn(`⚠️ Failed to add attendance for ${item.id} on ${item.date}:`, addError.message);
