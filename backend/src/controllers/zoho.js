@@ -717,27 +717,13 @@ class ControllerZoho {
               console.log(attandance[0]);
 
               if(attandance[0]?.error == "differentTimeZone"){
-                const format = "DD/MM/YYYY HH:mm:ss";
-                const BASE_UTC = 7;
-
-                const checkUtc = getUTCOffset(attandance[0]?.prevEntryTimeZone);
-                console.log("checkUtc: ", checkUtc);
-
-                const offsetDiff = checkUtc !== null ? checkUtc - BASE_UTC : 0;
-
-                const newCheckInDateTime = dayjs(checkInDateTime, format)
-                  .add(offsetDiff, "hour")
-                  .format(format);
-
-                const newCheckOutDateTime = dayjs(checkOutDateTime, format)
-                  .add(offsetDiff, "hour")
-                  .format(format);
-
+                console.log("Resend for differentTimeZone: ", attandance[0]?.prevEntryTimeZone);
                 console.log({
                   dateFormat: "dd/MM/yyyy HH:mm:ss",
-                  checkIn: newCheckInDateTime,
-                  checkOut: newCheckOutDateTime,
+                  checkIn: checkInDateTime,
+                  checkOut: checkOutDateTime,
                   empId: item.id,
+                  timeZone: attandance[0]?.prevEntryTimeZone
                 });
 
                 const {data: attandanceResend} = await axios.post(
@@ -747,8 +733,8 @@ class ControllerZoho {
                     headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
                     params: {
                       dateFormat: "dd/MM/yyyy HH:mm:ss",
-                      checkIn: newCheckInDateTime,
-                      checkOut: newCheckOutDateTime,
+                      checkIn: checkInDateTime,
+                      checkOut: checkOutDateTime,
                       empId: item.id,
                       timeZone: attandance[0]?.prevEntryTimeZone
                     },
