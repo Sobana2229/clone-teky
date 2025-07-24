@@ -1,5 +1,4 @@
 require('dotenv').config({path: ['../.env']})
-const e = require('express');
 const { generateSignatureHcp } = require('../helper/generateSignatureHcp');
 const { formatToOrgDate } = require('../helper/globalHalper');
 const { Token } = require('../src/database/models');
@@ -607,8 +606,7 @@ const zohoPeopleCreateEmployeeAttandanceAndSeatingLocations = async () => {
 // scheduler
 let isRunning = false;
 // cron.schedule('59 59 23 * * *', async () => { // 23:59:59
-cron.schedule('*/5 * * * *', async () => { // 5 min
-// cron.schedule('*/10 * * * * *', async () => { // 10 sec
+cron.schedule('*/10 * * * * *', async () => { // 10 sec
   if (isRunning) {
     console.log('⚠️ BFI still processing... skip execute.');
     return;
@@ -622,4 +620,6 @@ cron.schedule('*/5 * * * *', async () => { // 5 min
   }
 });
 
-console.log('processing BFI on', Date.now());
+const now = dayjs();
+const formatted = now.format('DD/MM/YYYY [jam] HH:mm:ss');
+console.log('processing BFI on', formatted);
