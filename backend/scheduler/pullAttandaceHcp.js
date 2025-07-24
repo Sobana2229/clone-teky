@@ -604,11 +604,23 @@ const zohoPeopleCreateEmployeeAttandanceAndSeatingLocations = async () => {
     }
 }
 
-// zohoPeopleCreateEmployeeAttandanceAndSeatingLocations()\
 // scheduler
+let isRunning = false;
 // cron.schedule('59 59 23 * * *', () => {
-cron.schedule('*/10 * * * * *', () => {
-  console.log('Hello World');
+cron.schedule('*/10 * * * * *', async () => {
+  if (isRunning) {
+    console.log('⚠️ BFI still processing...');
+    return;
+  }
+
+  isRunning = true;
+  try {
+    console.log("hellow world");
+    
+    // await zohoPeopleCreateEmployeeAttandanceAndSeatingLocations();
+  } finally {
+    isRunning = false;
+  }
 });
 
 console.log('Cron job started...');
