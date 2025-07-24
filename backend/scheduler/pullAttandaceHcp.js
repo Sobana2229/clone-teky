@@ -5,6 +5,7 @@ const { formatToOrgDate } = require('../helper/globalHalper');
 const { Token } = require('../src/database/models');
 const axios = require("axios");
 const dayjs = require('dayjs');
+const cron = require('node-cron');
 const { BASE_URL_ZOHO_URL } = process.env;
 
 const formatAttendanceData = (records, startDate, endDate) => {
@@ -603,4 +604,11 @@ const zohoPeopleCreateEmployeeAttandanceAndSeatingLocations = async () => {
     }
 }
 
-zohoPeopleCreateEmployeeAttandanceAndSeatingLocations()
+// zohoPeopleCreateEmployeeAttandanceAndSeatingLocations()\
+// scheduler
+// cron.schedule('59 59 23 * * *', () => {
+cron.schedule('*/10 * * * * *', () => {
+  console.log('Hello World');
+});
+
+console.log('Cron job started...');
