@@ -605,21 +605,20 @@ const zohoPeopleCreateEmployeeAttandanceAndSeatingLocations = async () => {
 
 // scheduler
 let isRunning = false;
-// cron.schedule('59 59 23 * * *', async () => { // 23:59:59
-cron.schedule('*/10 * * * * *', async () => { // 10 sec
-  if (isRunning) {
-    console.log('⚠️ BFI still processing... skip execute.');
-    return;
-  }
+cron.schedule('59 59 23 * * *', async () => { // 23:59:59
+// cron.schedule('*/10 * * * * *', async () => { // 10 sec
+    const now = dayjs();
+    const formatted = now.format('DD/MM/YYYY [jam] HH:mm:ss');
+    console.log('processing BFI on', formatted);
+    if (isRunning) {
+        console.log('⚠️ BFI still processing... skip execute.');
+        return;
+    }
 
-  isRunning = true;
-  try {
-    await zohoPeopleCreateEmployeeAttandanceAndSeatingLocations();
-  } finally {
-    isRunning = false;
-  }
+    isRunning = true;
+    try {
+        await zohoPeopleCreateEmployeeAttandanceAndSeatingLocations();
+    } finally {
+        isRunning = false;
+    }
 });
-
-const now = dayjs();
-const formatted = now.format('DD/MM/YYYY [jam] HH:mm:ss');
-console.log('processing BFI on', formatted);
