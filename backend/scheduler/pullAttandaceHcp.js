@@ -620,5 +620,8 @@ cron.schedule('59 59 23 * * *', async () => { // 23:59:59
         await zohoPeopleCreateEmployeeAttandanceAndSeatingLocations();
     } finally {
         isRunning = false;
+        const now = dayjs();
+        const formatted = now.format('DD/MM/YYYY [jam] HH:mm:ss');
+        console.log('COMPLATE: processing BFI on', formatted);
     }
-});
+}, { timezone: "Asia/Jakarta" });
