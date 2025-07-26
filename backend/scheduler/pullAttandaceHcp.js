@@ -605,7 +605,7 @@ const zohoPeopleCreateEmployeeAttandanceAndSeatingLocations = async () => {
 
 // scheduler
 let isRunning = false;
-cron.schedule('59 59 23 * * *', async () => { // 23:59:59
+cron.schedule('0 5 * * *', async () => { // 05:00
 // cron.schedule('*/10 * * * * *', async () => { // 10 sec
     const now = dayjs();
     const formatted = now.format('DD/MM/YYYY [jam] HH:mm:ss');
@@ -624,4 +624,4 @@ cron.schedule('59 59 23 * * *', async () => { // 23:59:59
         const formatted = now.format('DD/MM/YYYY [jam] HH:mm:ss');
         console.log('COMPLATE: processing BFI on', formatted);
     }
-}, { timezone: "Asia/Jakarta" });
+});
