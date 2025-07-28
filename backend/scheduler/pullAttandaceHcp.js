@@ -440,10 +440,6 @@ const zohoPeopleSeatLocations = async (formdata, startTime, endTime) => {
                 }
             }
             console.log("🚪 All Door Index Codes:", doorList);
-            if(doorList?.length > 0){
-                
-            }
-            
         } catch (error) {
             console.error('❗Error:', error);
         }
@@ -486,7 +482,7 @@ const zohoPeopleSeatLocations = async (formdata, startTime, endTime) => {
                 if (employeeEvent.length > 0) {
                     formatingZohoSeatLocations.push({
                     id: element.employeeId,
-                    date: dayjs(startTime).format('DD/MM/YYYY'),
+                    date: dayjs(employeeEvent[0]?.eventTime).format('DD/MM/YYYY'),
                     checkPoint: `${employeeEvent[0]?.doorName} - ${employeeEvent[0]?.readerName}`
                     });
                 }
