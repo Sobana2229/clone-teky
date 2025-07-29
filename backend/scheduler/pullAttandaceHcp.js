@@ -23,10 +23,15 @@ const formatAttendanceData = (records, startDate, endDate) => {
         if (!checkInRaw || !checkOutRaw) {
             return null;
         }
+        console.log('id', record.personInfo.personCode, 'checkInRaw', checkInRaw, 'checkOutRaw', checkOutRaw);
 
         const formatTime = (iso) => {
             const date = new Date(iso);
-            return date.toTimeString().slice(0, 5);
+            return date.toLocaleTimeString('en-GB', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'Asia/Brunei', // Brunei Darussalam Time (BNT) = UTC+08:00
+            });
         };
         return {
             id,
