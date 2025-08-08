@@ -57,7 +57,7 @@ const tdPayrollStoreManagementStore = create((set, get) => ({
         },
       });
       
-      set({ availableDetailTamplate: response ?? null });
+      set({ availableDetailTamplate: response?.data ?? null });
     } catch (error) {
       set({ error: error?.response?.data?.data?.message, availableDetailTamplate: null });
     } finally {
@@ -69,7 +69,7 @@ const tdPayrollStoreManagementStore = create((set, get) => ({
     set({ loading: true, error: null });
     try {
       const {data: response} = await axios.put(`${baseUrl}/td-payroll/setting-tamplates/available-detail-tamplate`, body);
-      set({ success: response?.message ?? null });
+      set({ success: response?.data?.message ?? null });
     } catch (error) {
       set({ error: error?.response?.data?.data?.message, success: null });
     } finally {

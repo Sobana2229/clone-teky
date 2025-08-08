@@ -1,39 +1,37 @@
 require("dotenv").config();
 const { PayslipTemplateDetail } = require('../database/models');
 
-class ControllerTdPayroll {
-  static async uploadTamplatesImgSettings(req, res, next) {
+class ServiceSettingTamplates {
+  static async uploadTamplatesImgSettings(file) {
     try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No file uploaded" });
+      if (!file) {
+        return { message: "No file uploaded" };
       }
 
-      return res.status(200).json({
+      return {
         message: "Thumbnail uploaded successfully",
         filePath: "/template-thumbnail.jpg",
-      });
+      };
     } catch (error) {
-      next(error);
+      throw error;
     }
   }
 
-  static async availableDetailTamplate(req, res, next) {
+  static async availableDetailTamplate(name) {
     try {
-      const {name} = req.query;
       const data = await PayslipTemplateDetail.findOne({
           where: {
             name
           }
       });
-      return res.status(200).json(data);
+      return data
     } catch (error) {
-      next(error);
+      throw error;
     }
   }
 
-  static async createAvailableDetailTamplate(req, res, next) {
+  static async createAvailableDetailTamplate(name, setAvailableDetail, logo_scale) {
     try {
-      const { name, setAvailableDetail, logo_scale } = req.body;
       const attributes = PayslipTemplateDetail.rawAttributes;
       const booleanFields = Object.entries(attributes)
         .filter(([key, val]) => val.type.key === "BOOLEAN")
@@ -69,11 +67,11 @@ class ControllerTdPayroll {
         await PayslipTemplateDetail.create({ name, ...resultData });
       }
   
-      return res.status(200).json({ message: "Saved successfully" });
+      return { message: "Saved successfully" };
     } catch (error) {
-      next(error);
+      throw error;
     }
   }
 }
 
-module.exports = ControllerTdPayroll;
+module.exports = ServiceSettingTamplates;

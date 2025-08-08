@@ -1,4 +1,4 @@
-const { Response } = require("../helpers/response");
+const { Response } = require("../../helper/response");
 
 class MiddlewareError {
   static async error(err, _, res, __) {

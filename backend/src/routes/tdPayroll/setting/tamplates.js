@@ -1,11 +1,11 @@
 const route = require("express").Router();
-const ControllerTdPayroll = require("../../controllers/tdPayroll");
 const multer = require("multer");
 const path = require("path");
+const ControllerSettingTamplates = require("../../../controllers/tamplates");
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, "../../../public"));
+    cb(null, path.join(__dirname, "../../../../public"));
   },
   filename: function (req, file, cb) {
     cb(null, "template-thumbnail.jpg");
@@ -17,7 +17,7 @@ const upload = multer({ storage });
 route.put(
   "/upload-template-setting",
   upload.single("thumbnail"),
-  ControllerTdPayroll.uploadTamplatesImgSettings
+  ControllerSettingTamplates.uploadTamplatesImgSettings
 );
 
 route.get("/template-thumbnail", (req, res) => {
@@ -26,7 +26,7 @@ route.get("/template-thumbnail", (req, res) => {
   });
 });
 
-route.get("/available-detail-tamplate", ControllerTdPayroll.availableDetailTamplate);
-route.put("/available-detail-tamplate", ControllerTdPayroll.createAvailableDetailTamplate);
+route.get("/available-detail-tamplate", ControllerSettingTamplates.availableDetailTamplate);
+route.put("/available-detail-tamplate", ControllerSettingTamplates.createAvailableDetailTamplate);
 
 module.exports = route;
