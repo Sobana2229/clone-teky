@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import tdPayrollStoreManagementStore from "../../store/tdPayrollStoreManagement";
+import settingTemplateStoreManagements from "../../store/tdPayroll/setting/templates";
 import BonusLetterTamplates from "./pdfTamplates/bonusLetter/salaryRevisionLetter";
 import FinalSettlementTemplate from "./pdfTamplates/finalSettlementPayslip/finalSettlementTemplate";
 import ElegantTemplate from "./pdfTamplates/regularPayslips/elegantTemplate";
@@ -14,7 +14,7 @@ import SalaryRevisionLetter from "./pdfTamplates/salaryRevisionLetter/salaryRevi
 const baseUrl = import.meta.env.VITE_BASEURL;
 
 const PdfDocument = ({name = "", availableDetailTamplate, logoScale}) => {
-  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting } = tdPayrollStoreManagementStore();
+  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting } = settingTemplateStoreManagements();
   useEffect(() => {
     if(!imgTamplateSetting){
       fetchImgTamplateSetting()

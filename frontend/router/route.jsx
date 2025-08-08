@@ -20,17 +20,18 @@ import LeavesPages from "../src/view/pages/adminPortal/leavesPages";
 import DetailEmployeePages from "../src/view/pages/adminPortal/employee/detailEmployeePages";
 import EditTamplates from "../src/view/pages/adminPortal/settingPages/templates/editTamplates";
 import LossOfPayDetails from "../src/view/pages/adminPortal/lossOfPayDetails";
+import LoginPages from "../src/view/pages/auth/login";
 
 const isAuthenticated = () => {
-    // return sessionStorage.getItem("accessToken") && sessionStorage.getItem("refreshToken");
+    // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
+    return localStorage.getItem("accessToken");
 };
 const ProtectedRoute = ({ element }) => {
-    // return isAuthenticated() ? element : <Navigate to="/login" replace />;
-    return element;
+    return isAuthenticated() ? element : <Navigate to="/login" replace />;
 };
 
 const publicRoutes = [
-    // { path: "login", element: <AuthPages /> },
+    { path: "login", element: <LoginPages /> },
 ];
 
 const privateRoutes = [
@@ -52,7 +53,7 @@ const privateRoutes = [
     { path: "add-employees", element: <FormEmployees /> },
     { path: "los-leaves", element: <LossOfPayDetails /> },
     { path: "employees/:id", element: <DetailEmployeePages /> },
-    { path: "tamplates/:id", element: <EditTamplates /> },
+    { path: "templates/:id", element: <EditTamplates /> },
 ];
 
 const router = createBrowserRouter([

@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import Modal from "react-modal";
 import { useEffect, useState } from "react";
 import ElegantTemplate from "../../../../component/pdfTamplates/regularPayslips/elegantTemplate";
-import tdPayrollStoreManagementStore from "../../../../../store/tdPayrollStoreManagement";
+import settingTemplateStoreManagements from "../../../../../store/tdPayroll/setting/templates";
 import StandardTemplate from "../../../../component/pdfTamplates/regularPayslips/standardTemplate";
 import MiniTemplate from "../../../../component/pdfTamplates/regularPayslips/miniTemplate";
 import SimpleTemplate from "../../../../component/pdfTamplates/regularPayslips/simpleTemplate";
@@ -18,7 +18,7 @@ function RegularPayslips() {
     const [showModal, setShowModal] = useState(false);
     const [logoScale, setLogoScale] = useState({ value: 1, size: 'w-16 h-16' });
     const [currentTamplates, setCurrentTamplates] = useState("");
-    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
+    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = settingTemplateStoreManagements();
     useEffect(() => {
       if(!imgTamplateSetting){
         fetchImgTamplateSetting()
@@ -60,7 +60,7 @@ function RegularPayslips() {
                                         setCurrentTamplates(tamplatesName.split("_").join(" "))
                                     }}
                                     className="p-2 rounded-md bg-white text-black font-medium"><Eye/></button>
-                                    <Link to={"/tamplates/" + `${tamplatesName}-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link>
+                                    <Link to={"/templates/" + `${tamplatesName}-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link>
                                 </div>
                             </div>
                         </div>

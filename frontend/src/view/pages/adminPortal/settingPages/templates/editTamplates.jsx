@@ -2,14 +2,14 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { templateRegularPayslipsEdit, templateRegularPayslipsList } from "../../../../../../data/dummy";
 import PdfDocument from "../../../../component/pdfDocument";
 import { useEffect, useState } from "react";
-import tdPayrollStoreManagementStore from "../../../../../store/tdPayrollStoreManagement";
+import settingTemplateStoreManagements from "../../../../../store/tdPayroll/setting/templates";
 const baseUrl = import.meta.env.VITE_BASEURL;
 import { toast } from "react-toastify";
 import ImageScaleSwiper from "../../../../component/pdfTamplates/imageScaleSwiper";
 
 function EditTamplates() {
   const { id } = useParams();
-  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting, createAvailableDetailTamplate, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
+  const { imgTamplateSetting, loading, uploadImgTamplateSetting, fetchImgTamplateSetting, createAvailableDetailTamplate, fetchAvailableDetailTamplate, availableDetailTamplate } = settingTemplateStoreManagements();
   const [currentTamplates, setCurrentTamplates] = useState("");
   const [currentTamplatesId, setCurrentTamplatesId] = useState(null);
   const [thumbnailFile, setThumbnailFile] = useState(null);

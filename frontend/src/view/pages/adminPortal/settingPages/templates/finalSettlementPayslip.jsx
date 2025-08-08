@@ -3,7 +3,7 @@ import { templateFinalSettlementPayslipList } from "../../../../../../data/dummy
 import HeaderReusable from "../../../../component/setting/headerReusable";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import tdPayrollStoreManagementStore from "../../../../../store/tdPayrollStoreManagement";
+import settingTemplateStoreManagements from "../../../../../store/tdPayroll/setting/templates";
 import Modal from "react-modal";
 const baseUrl = import.meta.env.VITE_BASEURL;
 import FinalSettlementTemplate from "../../../../component/pdfTamplates/finalSettlementPayslip/finalSettlementTemplate";
@@ -12,7 +12,7 @@ function FinalSettlementPayslip() {
     const [showModal, setShowModal] = useState(false);
     const [logoScale, setLogoScale] = useState({ value: 1, size: 'w-16 h-16' });
     const [currentTamplates, setCurrentTamplates] = useState("");
-    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
+    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = settingTemplateStoreManagements();
     useEffect(() => {
       if(!imgTamplateSetting){
         fetchImgTamplateSetting()
@@ -55,7 +55,7 @@ function FinalSettlementPayslip() {
                                             setCurrentTamplates(tamplatesName.split("_").join(" "))
                                         }}
                                     className="p-2 rounded-md bg-white text-black font-medium"><Eye/></button>
-                                    <Link to={"/tamplates/" + `${tamplatesName}-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link>
+                                    <Link to={"/templates/" + `${tamplatesName}-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link>
                                 </div>
                             </div>
                         </div>

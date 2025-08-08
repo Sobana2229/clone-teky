@@ -5,14 +5,14 @@ import { bonusLetterTemplate } from "../../../../../../data/dummy";
 import Modal from "react-modal";
 import { useEffect, useState } from "react";
 import BonusLetterTamplates from "../../../../component/pdfTamplates/bonusLetter/salaryRevisionLetter";
-import tdPayrollStoreManagementStore from "../../../../../store/tdPayrollStoreManagement";
+import settingTemplateStoreManagements from "../../../../../store/tdPayroll/setting/templates";
 const baseUrl = import.meta.env.VITE_BASEURL;
 
 function BonusLetter() {
     const [showModal, setShowModal] = useState(false);
     const [logoScale, setLogoScale] = useState({ value: 1, size: 'w-16 h-16' });
     const [currentTamplates, setCurrentTamplates] = useState("");
-    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
+    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = settingTemplateStoreManagements();
     useEffect(() => {
       if(!imgTamplateSetting){
         fetchImgTamplateSetting()
@@ -53,7 +53,7 @@ function BonusLetter() {
                                     setShowModal(!showModal)
                                     setCurrentTamplates(tamplatesName.split("_").join(" "))
                                 }} className="p-2 rounded-md bg-white text-black font-medium"><Eye/></button>
-                                {/* <Link to={"/tamplates/" + `${tamplatesName} Bonus Letter-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link> */}
+                                {/* <Link to={"/templates/" + `${tamplatesName} Bonus Letter-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link> */}
                             </div>
                         </div>
                     </div>

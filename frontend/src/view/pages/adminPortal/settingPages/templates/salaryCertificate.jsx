@@ -5,14 +5,14 @@ import { salaryCertificateTemplate } from "../../../../../../data/dummy";
 import Modal from "react-modal";
 import { useEffect, useState } from "react";
 import SalaryCertificateTamplates from "../../../../component/pdfTamplates/salaryCertificate/finalSettlementTemplate";
-import tdPayrollStoreManagementStore from "../../../../../store/tdPayrollStoreManagement";
+import settingTemplateStoreManagements from "../../../../../store/tdPayroll/setting/templates";
 const baseUrl = import.meta.env.VITE_BASEURL;
 
 function SalaryCertificate() {
     const [showModal, setShowModal] = useState(false);
     const [logoScale, setLogoScale] = useState({ value: 1, size: 'w-16 h-16' });
     const [currentTamplates, setCurrentTamplates] = useState("");
-    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = tdPayrollStoreManagementStore();
+    const { imgTamplateSetting, fetchImgTamplateSetting, fetchAvailableDetailTamplate, availableDetailTamplate } = settingTemplateStoreManagements();
     useEffect(() => {
       if(!imgTamplateSetting){
         fetchImgTamplateSetting()
@@ -53,7 +53,7 @@ function SalaryCertificate() {
                                         setShowModal(!showModal)
                                         setCurrentTamplates(tamplatesName.split("_").join(" "))
                                     }} className="p-2 rounded-md bg-white text-black font-medium"><Eye/></button>
-                                    {/* <Link to={"/tamplates/" + `${tamplatesName} Salary Certificate-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link> */}
+                                    {/* <Link to={"/templates/" + `${tamplatesName} Salary Certificate-${idx}`} className="p-2 rounded-md bg-white text-black font-medium"><Pencil/></Link> */}
                                 </div>
                             </div>
                         </div>

@@ -39,6 +39,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   }, [location.pathname]);
 
   const logout = () => {
+    localStorage.clear();
+    navigate("/login") 
   };
 
   return (
@@ -89,8 +91,14 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           })}
         </div>
       </div>
-      <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-full h-[5%] flex items-center justify-center bg-[#181C2E] cursor-pointer">
-        <ArrowLeft className="text-white text-xl" />
+      <div className={`w-full flex flex-col items-center justify-center`}>
+        <button onClick={logout} className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md bg-gray-900 hover:bg-gray-950">
+          <DoorOpen size={25} />
+          {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
+        </button>
+        <div onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-full h-14 flex items-center justify-center bg-[#181C2E] cursor-pointer">
+          <ArrowLeft className="text-white text-xl" />
+        </div>
       </div>
     </div>
   );
