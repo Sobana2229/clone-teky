@@ -1,0 +1,102 @@
+const message = require("../constants/message")
+const ADMIN_ROLE_NAME = require("../constants/role")
+const { User, Role, Permission } = require('../database/models')
+const { verify } = require("../../helper/jwt")
+const { Throw } = require("../../helper/response")
+
+class MiddlewareAuth {
+  static async authentication(req, _, next) {
+    try {
+      const { authorization } = req.headers
+      const { uuid } = await verify(MiddlewareAuth.getToken(authorization))
+      if(!uuid) throw new Error()
+
+      const user = await User.findByPk(uuid, { include: [{model: Role, as: "role"}] })
+      if(!user || user?.otp || user?.status === "inactive" || user?.role?.status === "inactive") throw new Error()
+      req.auth = {
+        uuid: user.uuid,
+        roleUuid: user.roleUuid
+      }
+      next()
+    } catch (error) {
+      next(
+        new Throw()
+          .customCode(401)
+          .customMessage(message.invalid_token)
+          .build()
+      )
+    }
+  }
+
+  static getToken(authorization) {
+    try {
+      if(!authorization)
+        throw new Error()
+      const token = authorization.split(" ")
+      if((token.length !== 2) || (token?.[0] !== "Bearer") || (token?.[1] === "undefined"))
+        throw new Error()
+
+      return token[1]
+    } catch (error) {
+      throw new Throw()
+        .customCode(401)
+        .customMessage(message.invalid_token)
+        .build()
+    }
+  }
+
+  static casl(inputPath, inputPermission) {
+    return async (req, _, next) => {
+      try {
+        const role = await Role.findByPk(req.auth.roleUuid, {
+          include: [
+            {
+              model: Permission,
+              as: "permissions"
+            }
+          ]
+        })
+        if(!role) throw new Error()
+        if(role.name === ADMIN_ROLE_NAME) return next()
+
+        const hasFullAccess = role.permissions.some(
+          (permission) => permission.name === "Full Access" && permission.path === inputPath
+        )
+        if(hasFullAccess) return next()
+
+        const hasPermission = role.permissions.some(
+          (permission) => permission.name === inputPermission && permission.path === inputPath
+        )
+
+        if(!hasPermission) throw new Error()
+        
+        next()
+      } catch (error) {
+        next(
+          new Throw()
+            .customCode(403)
+            .customMessage(message.forbidden)
+            .build()
+        )
+      }
+    }
+  }
+  
+  static async adminOnly(req, _, next) {
+    try {
+      const role = await Role.findByPk(req.auth.roleUuid)
+      if(!role) throw new Error()
+      if(role.name === ADMIN_ROLE_NAME) return next()
+      throw new Error()
+    } catch (error) {
+      next(
+        new Throw()
+          .customCode(403)
+          .customMessage(message.forbidden)
+          .build()
+      )
+    }
+  }
+}
+
+module.exports = MiddlewareAuth

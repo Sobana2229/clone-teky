@@ -12,6 +12,18 @@ class ControllerAuth {
       next(error)
     }
   }
+
+  static async logout(req, res, next) {
+    try {
+      const { uuid } = req.auth
+      const response = await ServiceAuth.logout(uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 
 module.exports = ControllerAuth

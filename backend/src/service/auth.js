@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { User, Token, Role } = require('../database/models')
+const { User, UserToken, Role } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -34,13 +34,32 @@ class ServiceAuth {
       }
 
       const token = user.generateToken(remember)
-      if(token.refreshToken) {
-        await Token.create({ refresh_token: token.refreshToken })
+      const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: user.uuid }})
+      if (token.refreshToken) {
+        if (!checkRefreshTokenUser) {
+          await UserToken.create({ userUuid: user.uuid, refresh_token: token.refreshToken });
+        } else {
+          await UserToken.update(
+            { refresh_token: token.refreshToken },
+            { where: { userUuid: user.uuid } }
+          );
+        }
       }
 
       return token
     } catch (error) {
       throw error
+    }
+  }
+
+   static async logout(uuid) {
+    try {
+      if(uuid) {
+        await UserToken.destroy({ where: { userUuid: uuid }})
+      }
+      return true
+    } catch (error) {
+      return false
     }
   }
 }

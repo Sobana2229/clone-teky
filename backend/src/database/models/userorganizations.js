@@ -5,17 +5,16 @@ module.exports = (sequelize, DataTypes) => {
   class UserOrganizations extends Model {
     static associate(models) {
       UserOrganizations.belongsTo(models.Organizations, { foreignKey: 'organizationUuid' });
-      UserOrganizations.belongsTo(models.Users, { foreignKey: 'userUuid' });
-      UserOrganizations.belongsTo(models.Roles, { foreignKey: 'roleUuid' });
+      UserOrganizations.belongsTo(models.User, { foreignKey: 'userUuid' });
+      UserOrganizations.belongsTo(models.Role, { foreignKey: 'roleUuid' });
     }
   }
 
   UserOrganizations.init({
-    id: {
-      type: DataTypes.INTEGER,
+    uuid: {
+      type: DataTypes.UUID,
       primaryKey: true,
-      autoIncrement: true,
-      allowNull: false
+      defaultValue: DataTypes.UUIDV4
     },
     organizationUuid: {
       type: DataTypes.UUID,

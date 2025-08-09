@@ -4,10 +4,10 @@ const { Model } = require('sequelize');
 module.exports = (sequelize, DataTypes) => {
   class Organizations extends Model {
     static associate(models) {
-      Organizations.belongsTo(models.Countries, { foreignKey: 'countryId' });
-      Organizations.belongsTo(models.Industries, { foreignKey: 'industryUuid' });
-      Organizations.belongsTo(models.States, { foreignKey: 'stateId' });
-      Organizations.belongsTo(models.Cities, { foreignKey: 'cityId' });
+      Organizations.belongsTo(models.Country, { foreignKey: 'countryId' });
+      Organizations.belongsTo(models.Industry, { foreignKey: 'industryUuid' });
+      Organizations.belongsTo(models.State, { foreignKey: 'stateId' });
+      Organizations.belongsTo(models.City, { foreignKey: 'cityId' });
     }
   }
 
