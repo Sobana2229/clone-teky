@@ -219,3 +219,5 @@ export const benefitsDataElegantTemplate = [
       employerYTD: "₹50.00"
     }
 ];
+
+export const employeeGender = ["male", "female", "other"];

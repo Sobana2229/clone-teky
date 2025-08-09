@@ -21,6 +21,7 @@ import ZohoIntegrations from "./settingPages/zohoIntegrations";
 import DirectDeposit from "./settingPages/directDeposit";
 import BackupData from "./settingPages/backupData";
 import { useLocation } from "react-router-dom";
+import BrandingPages from "./settingPages/branding";
 
 function SettingPages() {
   const [activeIndex, setActiveIndex] = useState("Organisation Profile");
@@ -62,6 +63,7 @@ function SettingPages() {
       </div>
       <div className="flex-1 h-full">
         {activeIndex === "Organisation Profile" && <OrganisationProfile />}
+        {activeIndex === "Branding" && <BrandingPages />}
         {activeIndex === "Work Locations" && <WorkLocations />}
         {activeIndex === "Departments" && <Departments />}
         {activeIndex === "Designations" && <Designations />}
