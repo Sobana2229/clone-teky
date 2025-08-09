@@ -1,0 +1,106 @@
+Privacy Policy 
+Effective Date: Augest 01, 2025 
+Essa Garments Private Limited (“we,” “our,” or “us”) is committed to protecting the privacy 
+and data of our users, whether distributors or retailers, across all platforms of our mobile 
+application — Android, iOS. This Privacy Policy outlines what information we collect, how we 
+use it, and the rights you have in relation to your data. 
+1. Your Privacy Matters 
+We recognize the importance of privacy and aim to ensure transparent, ethical, and legal 
+data practices. Your trust is vital to us. 
+2. Table of Contents 
+1. Data We Collect 
+2. How We Use Your Data 
+3. How We Share Information 
+4. Your Choices & Obligations 
+5. Other Important Information 
+3. Introduction 
+This Privacy Policy applies to users of the Essa Trend B2B mobile app and outlines the 
+terms under which we handle your information. By using the app, you consent to the 
+practices described here. 
+4. Change 
+We may update this policy from time to time. Notifications about any substantial updates will 
+be shared through the app. Continuing to use the app after changes implies your agreement. 
+1. Data We Collect 
+1.1 Data You Provide To Us 
+We collect data directly from users, such as: 
+● Registration: Name, mobile number, email address. 
+● Profile: Business name, role (distributor or retailer), and optional additional details. 
+● Parties Information: Specific data relevant to your business operations with us. 
+1.2 Service Use 
+Information about how you interact with features like QR code scanning, scheme tracking, 
+and complaint submissions. 
+1.3 Cookies and Similar Technologies 
+We may utilize cookies and similar technologies within the Mobile App to enhance 
+functionality and gather analytics for performance improvements. These cookies are not 
+used for advertising or tracking purposes. 
+1.4 Device and Location Information 
+We may collect limited device-related information such as device type, operating system, 
+and general location data. This information is used strictly for performance optimization and 
+fraud prevention. Location data, if collected, is not gathered continuously and is never 
+shared with third parties. 
+1.5 Business Location and Provided Information 
+Retailer or distributor details, including registered address, may be collected to provide 
+location-specific features. 
+1.6 Other 
+No sensitive personal or financial data is collected unless explicitly provided for specific 
+features. 
+2. How We Use Your Data 
+2.1 Services 
+We use your data to provide and maintain core app features, including: 
+● Sending updates about loyalty programs 
+● Showing relevant schemes and offers 
+2.2 Our Promotion (Internal) 
+We may notify you about new features, services, or internal campaigns relevant to your use 
+of the app. 
+2.3 Marketing 
+We may use your data for limited promotional messaging, which you can opt out of at any 
+time. 
+2.4 Developing Services and Research 
+We analyze anonymized usage patterns to improve app features, conduct internal research, 
+and improve product offerings. Occasionally, we may invite you to participate in distributor or 
+retailer surveys. 
+2.5 Customer Support 
+Your data helps us respond to inquiries, complaints, and resolve technical issues. 
+2.6 Security and Investigations 
+Your information may be used to detect and prevent fraud, abuse, or unauthorized access to 
+services. 
+3. How We Share Information 
+3.1 Related Services 
+If linked services are provided by us (e.g., web dashboard), relevant data may be shared 
+between platforms under strict control. 
+3.2 Service Providers 
+We engage third-party service providers to support essential app functionalities such as 
+OTP verification (via email/SMS), media storage, image uploads, and cloud infrastructure. 
+These providers are granted access only to the minimum data necessary to perform their 
+specific functions and are bound by confidentiality obligations. 
+3.3 Legal Disclosures 
+We may disclose your personal data if required to do so by law, in response to valid legal 
+processes such as a court order, or upon request by government authorities acting within 
+their legal jurisdiction. 
+3.4 Change in Control or Business Transfer 
+In the event of a merger, acquisition, or sale of all or a portion of ESSA GARMENTS 
+PRIVATE LIMITED’s assets, user data may be part of the transferred assets. In such 
+circumstances, users will be informed in advance, and the new entity will continue to be 
+bound by this Privacy Policy or an equivalent standard of data protection. 
+4. Your Choices & Obligations 
+4.1 Data Retention 
+We retain your data as long as you maintain an active account. Upon closure, data will be 
+deleted securely within 90 days. 
+4.2 Rights to Access and Control Your Personal Data 
+You may request to view, edit, or delete your data anytime by contacting our support. 
+4.3 Account Closure 
+You can request account deletion through the app or via our support team. All associated 
+data will be deleted unless retention is required by law. 
+5. Other Important Information 
+5.1 Security 
+We use encryption, secure cloud storage, and controlled access to protect your data. 
+5.2 Lawful Bases for Processing 
+We process your data in accordance with the Information Technology Act, 2000, and other 
+Indian data protection regulations. 
+5.3 Direct Marketing and Do Not Track Signals 
+We offer opt-out options for promotional communications. We do not respond to Do Not 
+Track signals from browsers. 
+5.4 Contact Information 
+For any privacy concerns: 
+Email: admin@essagarments.com  
+Phone:  +919597907483 
