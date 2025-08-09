@@ -36,8 +36,8 @@ module.exports = {
   },
 
   async down (queryInterface, Sequelize) {
-    await queryInterface.bulkDelete('Countries', null, {});
-    await queryInterface.bulkDelete('States', null, {});
     await queryInterface.bulkDelete('Cities', null, {});
+    await queryInterface.bulkDelete('States', null, {});
+    await queryInterface.bulkDelete('Countries', null, {});
   }
 };

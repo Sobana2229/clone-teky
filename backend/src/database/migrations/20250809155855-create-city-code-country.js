@@ -89,8 +89,8 @@ module.exports = {
     });
   },
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('Countries');
-    await queryInterface.dropTable('States');
     await queryInterface.dropTable('Cities');
+    await queryInterface.dropTable('States');
+    await queryInterface.dropTable('Countries');
   }
 };

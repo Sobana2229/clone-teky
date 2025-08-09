@@ -1,0 +1,17 @@
+[
+  { "name": "Oil and Gas" },
+  { "name": "Petrochemicals" },
+  { "name": "Fisheries and Aquaculture" },
+  { "name": "Halal Food Processing" },
+  { "name": "Agriculture" },
+  { "name": "Forestry and Timber" },
+  { "name": "Tourism" },
+  { "name": "Financial Services" },
+  { "name": "Manufacturing" },
+  { "name": "Education and Training" },
+  { "name": "ICT and Digital Services" },
+  { "name": "Logistics and Transportation" },
+  { "name": "Renewable Energy" },
+  { "name": "Construction and Infrastructure" },
+  { "name": "Healthcare and Medical Services" }
+]
