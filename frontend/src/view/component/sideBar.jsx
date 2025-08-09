@@ -3,8 +3,10 @@ import { useState, useEffect } from "react";
 import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Folder, Gear, Heart, Money, PresentationChart, SignOut, Timer, Users } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
+import authStoreManagements from "../../store/tdPayroll/auth.js";
 
 function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
+  const { logout } = authStoreManagements();
   const navigate = useNavigate();
   const location = useLocation();
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -38,9 +40,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     }
   }, [location.pathname]);
 
-  const logout = () => {
-    localStorage.clear();
-    navigate("/login") 
+  const handleLogout = async () => {
+    const access_token = localStorage.getItem("accessToken");
+    const response = await logout(access_token);
+    if(response === "success logout"){
+      navigate("/login") 
+    }
   };
 
   return (
@@ -92,7 +97,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         </div>
       </div>
       <div className={`w-full flex flex-col items-center justify-center`}>
-        <button onClick={logout} className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md bg-gray-900 hover:bg-gray-950">
+        <button onClick={handleLogout} className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md bg-gray-900 hover:bg-gray-950">
           <DoorOpen size={25} />
           {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
         </button>

@@ -11,13 +11,31 @@ const authStoreManagements = create((set, get) => ({
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/auths", formData);
-            console.log(response?.data?.accessToken);
             localStorage.setItem("accessToken", response?.data?.accessToken);
             return "success login";
         } catch (error) {
-            console.log(error);
-            
             set({ error: error?.response?.data?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    logout: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/logout", {}, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            if (response?.message?.toLowerCase().includes("success")) {
+                localStorage.clear();
+                return "success logout";
+            }
+            return "logout failed";
+        } catch (error) {
+            set({ error: error?.response?.data?.data?.message || error.message });
+            return "error";
         } finally {
             set({ loading: false });
         }
