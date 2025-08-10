@@ -1,6 +1,6 @@
 import { useState } from "react";
 import authStoreManagements from "../../../store/tdPayroll/auth";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 function LoginPages() {
     const navigate = useNavigate();
@@ -28,8 +28,8 @@ function LoginPages() {
 
     return (
         <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
-            <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-                <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
+            <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md space-y-5">
+                <h2 className="text-2xl font-bold text-center text-gray-800">
                     Login
                 </h2>
                 
@@ -70,6 +70,10 @@ function LoginPages() {
                     >
                         Login
                     </button>
+                </div>
+
+                <div className="w-full flex items-center justify-center">
+                    <Link to="/register" className="underline">Register</Link>
                 </div>
             </div>
         </div>

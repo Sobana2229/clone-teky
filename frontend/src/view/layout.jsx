@@ -20,7 +20,7 @@ function Layout() {
   
   const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname) || matchPath("/templates/:id", location.pathname);
 
-  const isLoginPage = ["/login"].includes(location.pathname);
+  const isLoginPage = ["/login"].includes(location.pathname) || ["/register"].includes(location.pathname);
 
   if (isLoginPage) {
     return (

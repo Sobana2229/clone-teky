@@ -13,6 +13,9 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'roleUuid',
         as: 'role'
       })
+
+      User.belongsTo(models.Country, { foreignKey: 'countryId' });
+      User.belongsTo(models.State, { foreignKey: 'stateId' });
     }
     comparePassword(password) {
       return compare(password, this.password)
@@ -122,6 +125,20 @@ module.exports = (sequelize, DataTypes) => {
             args: [["active", "inactive"]],
             msg: "Status field only accepts 'active' or 'inactive"
           }
+        }
+      },
+      countryId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        validate: {
+          notNull: { msg: "Country is required" }
+        }
+      },
+      stateId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        validate: {
+          notNull: { msg: "State is required" }
         }
       },
     },

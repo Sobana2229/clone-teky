@@ -11,6 +11,8 @@ module.exports = {
       otp: null,
       roleUuid: "9f5d3e2c-4b0a-4c7e-90bd-1d2e9f6c7f3a",
       status: "active",
+      countryId: 33,
+      stateId: 1216,
       createdAt: new Date(),
       updatedAt: new Date()
     }])

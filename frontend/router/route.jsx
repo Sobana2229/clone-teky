@@ -21,6 +21,7 @@ import DetailEmployeePages from "../src/view/pages/adminPortal/employee/detailEm
 import EditTamplates from "../src/view/pages/adminPortal/settingPages/templates/editTamplates";
 import LossOfPayDetails from "../src/view/pages/adminPortal/lossOfPayDetails";
 import LoginPages from "../src/view/pages/auth/login";
+import RegisterPage from "../src/view/pages/auth/register";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -32,6 +33,7 @@ const ProtectedRoute = ({ element }) => {
 
 const publicRoutes = [
     { path: "login", element: <LoginPages /> },
+    { path: "register", element: <RegisterPage /> },
 ];
 
 const privateRoutes = [
