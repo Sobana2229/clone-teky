@@ -20,9 +20,11 @@ class ValidationUser extends ValidationIndex {
     return this
   }
 
-  withUsername() {
-    this.field.username = z.string({
-      message: "Please enter your username"
+  withAgreedToTerms() {
+    this.field.agreedToTerms = z.boolean({
+      required_error: "Please enter your agreedToTerms"
+    }).refine(val => val === true, {
+      message: "You must agree to the terms"
     })
     return this
   }
@@ -31,6 +33,27 @@ class ValidationUser extends ValidationIndex {
     this.field.email = z.string({
       message: "Please enter your email"
     })
+    return this
+  }
+
+  withType() {
+    this.field.type = z.string({
+      message: "Please enter your type"
+    })
+    return this
+  }
+
+  withCountry() {
+    this.field.country = z.number({
+      required_error: "Please enter your country"
+    }).int({ message: "Country must be an integer" })
+    return this
+  }
+
+  withState() {
+    this.field.state = z.number({
+      required_error: "Please enter your state"
+    }).int({ message: "State must be an integer" })
     return this
   }
 

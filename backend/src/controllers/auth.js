@@ -24,6 +24,28 @@ class ControllerAuth {
       next(error)
     }
   }
+
+  static async registerOtp(req, res, next) {
+    try {
+      const response = await ServiceAuth.registerOtp(req.body)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async submitRegister(req, res, next) {
+    try {
+      const response = await ServiceAuth.submitRegister(req.body)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 
 module.exports = ControllerAuth

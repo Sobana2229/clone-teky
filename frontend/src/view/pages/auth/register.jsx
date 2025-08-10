@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import configurationStoreManagements from '../../../store/tdPayroll/configuration';
 import Select from "react-select";
+import Modal from "react-modal";
+import FormModal from '../../component/formModal';
+import authStoreManagements from '../../../store/tdPayroll/auth';
 
 function RegisterPage() {
+    const navigation = useNavigate();
     const { phoneNumberData, fetchPhoneNumberData, fetchStateData, stateData } = configurationStoreManagements();
+    const { registerOtp, register, loading: authLoadinog } = authStoreManagements();
     const [formData, setFormData] = useState({
         companyName: '',
         email: '',
@@ -15,25 +20,23 @@ function RegisterPage() {
         state: '',
         agreedToTerms: false
     });
+    const [modalOtp, setModalOtp] = useState(false);
 
-    // Fetch country list saat pertama kali load
     useEffect(() => {
         if (phoneNumberData.length === 0) {
             fetchPhoneNumberData();
         }
     }, [phoneNumberData.length, fetchPhoneNumberData]);
 
-    // Handle ketika phone code dipilih
     const handlePhoneCodeSelect = async (selectedOption) => {
         if (selectedOption) {
             setFormData(prev => ({
                 ...prev,
-                phoneCode: selectedOption.label, // contoh: "+93"
-                country: selectedOption.value     // contoh: "Afghanistan"
+                phoneCode: selectedOption.label,
+                country: selectedOption.value
             }));
             await fetchStateData(selectedOption.value);
         } else {
-            // Kalau user clear selection
             setFormData(prev => ({
                 ...prev,
                 phoneCode: '',
@@ -42,7 +45,6 @@ function RegisterPage() {
         }
     };
 
-    // Handle input biasa
     const handleInputChange = async (e) => {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({
@@ -52,9 +54,32 @@ function RegisterPage() {
         name == 'country' && await fetchStateData(value);
     };
 
-    const handleSubmit = () => {
-        console.log('Form Data:', formData);
-        // Tambahkan logic submit ke API di sini
+    const handleSendOtp = async () => {
+        const response = await registerOtp(formData);
+        if(response){
+            setModalOtp(true);
+        }
+    };
+
+    const handleRegister = async (otp) => {
+        formData.otp = otp;
+        formData.type = "user";
+        formData.state = Number(formData.state);
+        const response = await register(formData);
+        if(response){
+            setModalOtp(false);
+            setFormData({
+                companyName: '',
+                email: '',
+                phoneNumber: '',
+                phoneCode: '',
+                password: '',
+                country: '',
+                state: '',
+                agreedToTerms: false
+            });
+            navigation("/login");
+        }
     };
 
     return (
@@ -153,7 +178,7 @@ function RegisterPage() {
                         >
                             <option value="">Select State</option>
                             {stateData?.map((state) => (
-                                <option key={state?.id} value={state?.name}>
+                                <option key={state?.id} value={state?.id}>
                                     {state?.name}
                                 </option>
                             ))}
@@ -188,7 +213,7 @@ function RegisterPage() {
 
                     {/* Submit Button */}
                     <button
-                        onClick={handleSubmit}
+                        onClick={handleSendOtp}
                         className="w-full bg-red-500 text-white py-3 rounded-lg font-semibold hover:bg-red-600 transition duration-200"
                     >
                         SIGN UP NOW
@@ -202,6 +227,28 @@ function RegisterPage() {
                     </Link>
                 </div>
             </div>
+
+            <Modal
+                isOpen={modalOtp}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                },
+                }}
+            >
+                <FormModal message={"OTP"} setShowModal={setModalOtp} submit={handleRegister} isloading={authLoadinog} />
+            </Modal>
         </div>
     );
 }

@@ -12,7 +12,9 @@ const authStoreManagements = create((set, get) => ({
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/auths", formData);
             localStorage.setItem("accessToken", response?.data?.accessToken);
-            return "success login";
+            if (response?.message?.toLowerCase().includes("success")) {
+                return "success login";
+            }
         } catch (error) {
             set({ error: error?.response?.data?.data?.message });
         } finally {
@@ -36,6 +38,39 @@ const authStoreManagements = create((set, get) => ({
         } catch (error) {
             set({ error: error?.response?.data?.data?.message || error.message });
             return "error";
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    registerOtp: async (formData) => {
+        set({ loading: true, error: null });
+        try {
+            const body = {
+                email: formData.email,
+                type: "user",
+                agreedToTerms: formData.agreedToTerms
+            }
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/registration-otp", body);
+            if (response?.message?.toLowerCase().includes("success")) {
+                return "success send otp";
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    register: async (formData) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/register", formData);
+            if (response?.message?.toLowerCase().includes("success")) {
+                return "success register";
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.data?.message });
         } finally {
             set({ loading: false });
         }

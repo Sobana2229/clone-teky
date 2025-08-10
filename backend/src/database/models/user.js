@@ -5,6 +5,7 @@ if(!process.env.NODE_ENV) {
 const { Model } = require("sequelize");
 const { encode, compare, generate8Chars } = require("../../../helper/crypto");
 const { sign } = require("../../../helper/jwt");
+const crypto = require('crypto');
 
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
@@ -36,6 +37,19 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         primaryKey: true,
         defaultValue: DataTypes.UUIDV4
+      },
+      name: {
+        type: DataTypes.STRING,
+        defaultValue: `user${crypto.randomBytes(3).toString('hex')}`,
+        allowNull: false,
+        validate: {
+          notNull: {
+            msg: "Please enter your name"
+          },
+          notEmpty: {
+            msg: "Please enter your name"
+          },
+        }
       },
       email: {
         type: DataTypes.STRING,

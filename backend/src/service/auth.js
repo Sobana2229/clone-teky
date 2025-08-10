@@ -2,13 +2,17 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { User, UserToken, Role } = require('../database/models')
+const mailer = require('../config/nodemailer')
+const { User, UserToken, Role, RegisterOtp, Organizations, sequelize } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
+const path = require('path')
+const fs = require('fs')
 
 class ServiceAuth {
   static async login(input) {
+    const transaction = await sequelize.transaction();
     try {
       new ValidationUser(input)
         .withEmail()
@@ -17,7 +21,7 @@ class ServiceAuth {
         .build()
 
       const { email, password, remember } = input
-      const user = await User.findOne({ where: { email, status: "active" }})
+      const user = await User.findOne({ where: { email, status: "active" }, transaction })
       if (!user) {
         throw new Throw()
           .customCode(401)
@@ -34,32 +38,144 @@ class ServiceAuth {
       }
 
       const token = user.generateToken(remember)
-      const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: user.uuid }})
+      const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: user.uuid }, transaction })
       if (token.refreshToken) {
         if (!checkRefreshTokenUser) {
-          await UserToken.create({ userUuid: user.uuid, refresh_token: token.refreshToken });
+          await UserToken.create({ userUuid: user.uuid, refresh_token: token.refreshToken }, { transaction });
         } else {
           await UserToken.update(
             { refresh_token: token.refreshToken },
-            { where: { userUuid: user.uuid } }
+            { where: { userUuid: user.uuid }, transaction }
           );
         }
       }
 
+      await transaction.commit();
       return token
     } catch (error) {
+      await transaction.rollback();
       throw error
     }
   }
 
-   static async logout(uuid) {
+  static async logout(uuid) {
+    const transaction = await sequelize.transaction();
     try {
       if(uuid) {
-        await UserToken.destroy({ where: { userUuid: uuid }})
+        await UserToken.destroy({ where: { userUuid: uuid }, transaction })
       }
+      await transaction.commit();
       return true
     } catch (error) {
+      await transaction.rollback();
       return false
+    }
+  }
+
+  static async registerOtp(input) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationUser(input)
+      .withEmail()
+      .withType()
+      .withAgreedToTerms()
+      .build()
+
+      const { email, type } = input
+      const user = await RegisterOtp.findOne({ where: { email }, transaction })
+      if(user){
+        throw new Throw()
+        .customCode(400)
+        .customMessage("Register OTP with this Email already exist")
+        .build()
+      }
+
+      const otp = generateOtp();
+      await RegisterOtp.create(
+        { email, otp, type }, 
+        { transaction }
+      );
+
+      const viewsPath = path.join(__dirname, '../views/nodemailer.html');
+      let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+      viewsTemplate = viewsTemplate.replace('{{otp}}', otp);
+      await mailer.sendMail({
+        from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+        to: `${email}`,
+        subject: "Tekydoct Payroll - OTP",
+        html: viewsTemplate
+      });
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async submitRegister(input) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationUser(input)
+        .withEmail()
+        .withType()
+        .withPassword()
+        .withCountry()
+        .withState()
+        .withPhoneNumber()
+        .withOtp()
+        .withAgreedToTerms()
+        .build();
+
+      const { email, type, password, country, state, phoneNumber, otp } = input;
+      const user = await User.findOne({
+        where: { email },
+        transaction
+      });
+      if (user) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`User with email ${email} already exist`)
+          .build();
+      }
+
+      const name = email.split('@')[0];
+      const registerOtp = await RegisterOtp.findOne({
+        where: { email, type },
+        transaction
+      });
+      if (!registerOtp) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Please request registration otp first`)
+          .build();
+      }
+
+      const isOtpValid = registerOtp.comparePassword(otp);
+      if (!isOtpValid) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Invalid OTP`)
+          .build();
+      }
+
+      await User.create({
+        name,
+        email,
+        password,
+        roleUuid: "b2fa62cf-c079-4ed5-911a-8a134a27b4df",
+        status: "active",
+        countryId: country,
+        stateId: state,
+      }, { transaction });
+
+      await registerOtp.prepareForDelete(transaction);
+      await registerOtp.destroy({ transaction });
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 }
