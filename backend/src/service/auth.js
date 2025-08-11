@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const mailer = require('../config/nodemailer')
-const { User, UserToken, Role, RegisterOtp, Organizations, sequelize } = require('../database/models')
+const { User, UserToken, Role, RegisterOtp, Organizations, sequelize, UserOrganizations } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -72,6 +72,27 @@ class ServiceAuth {
     }
   }
 
+  static async fetchMe(uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const user = await User.findByPk(uuid,{
+        attributes: ['name'],
+        include: [
+          {
+            model: Role,
+            as: "role",
+            attributes: ['name'],
+          },
+        ]
+      })
+      await transaction.commit();
+      return user
+    } catch (error) {
+      await transaction.rollback();
+      return false
+    }
+  }
+
   static async registerOtp(input) {
     const transaction = await sequelize.transaction();
     try {
@@ -83,17 +104,57 @@ class ServiceAuth {
 
       const { email, type } = input
       const user = await RegisterOtp.findOne({ where: { email }, transaction })
+
+      const otp = generateOtp();
       if(user){
+        await RegisterOtp.update(
+          { otp },
+          { where: { email }, transaction }
+        );
+      }else{
+        await RegisterOtp.create(
+          { email, otp, type }, 
+          { transaction }
+        );
+      }
+
+      const viewsPath = path.join(__dirname, '../views/nodemailer.html');
+      let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+      viewsTemplate = viewsTemplate.replace('{{otp}}', otp);
+      await mailer.sendMail({
+        from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+        to: `${email}`,
+        subject: "Tekydoct Payroll - OTP",
+        html: viewsTemplate
+      });
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async resendOtp(input) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationUser(input)
+      .withEmail()
+      .build()
+
+      const { email } = input
+      const user = await RegisterOtp.findOne({ where: { email }, transaction })
+      if(!user){
         throw new Throw()
         .customCode(400)
-        .customMessage("Register OTP with this Email already exist")
+        .customMessage("User didn't request a Register OTP")
         .build()
       }
 
       const otp = generateOtp();
-      await RegisterOtp.create(
-        { email, otp, type }, 
-        { transaction }
+      await RegisterOtp.update(
+        { otp },
+        { where: { email }, transaction }
       );
 
       const viewsPath = path.join(__dirname, '../views/nodemailer.html');
@@ -125,9 +186,20 @@ class ServiceAuth {
         .withPhoneNumber()
         .withOtp()
         .withAgreedToTerms()
+        .withCompanyName()
         .build();
 
-      const { email, type, password, country, state, phoneNumber, otp } = input;
+      const { 
+        email, 
+        type, 
+        password, 
+        country, 
+        state, 
+        phoneNumber, 
+        otp,
+        phoneCode,
+        companyName
+      } = input;
       const user = await User.findOne({
         where: { email },
         transaction
@@ -159,7 +231,7 @@ class ServiceAuth {
           .build();
       }
 
-      await User.create({
+      const newUser = await User.create({
         name,
         email,
         password,
@@ -167,6 +239,21 @@ class ServiceAuth {
         status: "active",
         countryId: country,
         stateId: state,
+        phoneNumber,
+        phoneCode,
+      }, { transaction });
+
+      const newOrganizations = await Organizations.create({
+        name: companyName,
+        countryId: country,
+        stateId: state,
+      }, { transaction });
+
+      await UserOrganizations.create({
+        organizationUuid: newOrganizations?.uuid,
+        userUuid: newUser?.uuid,
+        roleUuid: "b2fa62cf-c079-4ed5-911a-8a134a27b4df",
+        status: "active",
       }, { transaction });
 
       await registerOtp.prepareForDelete(transaction);

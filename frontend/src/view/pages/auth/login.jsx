@@ -1,6 +1,7 @@
 import { useState } from "react";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 function LoginPages() {
     const navigate = useNavigate();
@@ -22,6 +23,13 @@ function LoginPages() {
     const handleSubmit = async () => {
         const response = await login(formData)
         if(response){
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
             navigate("/")
         }
     };

@@ -5,11 +5,13 @@ import Select from "react-select";
 import Modal from "react-modal";
 import FormModal from '../../component/formModal';
 import authStoreManagements from '../../../store/tdPayroll/auth';
+import LoadingIcon from '../../component/loadingIcon';
+import { toast } from "react-toastify";
 
 function RegisterPage() {
     const navigation = useNavigate();
     const { phoneNumberData, fetchPhoneNumberData, fetchStateData, stateData } = configurationStoreManagements();
-    const { registerOtp, register, loading: authLoadinog } = authStoreManagements();
+    const { registerOtp, register, loading: authLoadinog, resendOtp } = authStoreManagements();
     const [formData, setFormData] = useState({
         companyName: '',
         email: '',
@@ -57,6 +59,14 @@ function RegisterPage() {
     const handleSendOtp = async () => {
         const response = await registerOtp(formData);
         if(response){
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+           
             setModalOtp(true);
         }
     };
@@ -67,6 +77,13 @@ function RegisterPage() {
         formData.state = Number(formData.state);
         const response = await register(formData);
         if(response){
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
             setModalOtp(false);
             setFormData({
                 companyName: '',
@@ -79,6 +96,19 @@ function RegisterPage() {
                 agreedToTerms: false
             });
             navigation("/login");
+        }
+    };
+
+    const handleResendOtp = async () => {
+        const response = await resendOtp(formData);
+        if(response){
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
         }
     };
 
@@ -214,9 +244,17 @@ function RegisterPage() {
                     {/* Submit Button */}
                     <button
                         onClick={handleSendOtp}
-                        className="w-full bg-red-500 text-white py-3 rounded-lg font-semibold hover:bg-red-600 transition duration-200"
+                        disabled={authLoadinog}
+                        className="w-full bg-red-500 text-white py-3 rounded-lg flex items-center justify-center font-semibold hover:bg-red-600 transition duration-200"
                     >
-                        SIGN UP NOW
+                        {authLoadinog ? (
+                                <div className="h-6 w-6 flex items-center justify-center"> 
+                                    <LoadingIcon color="white" /> 
+                                </div> 
+                            ) : (
+                                "SIGN UP NOW"
+                            )
+                        } 
                     </button>
                 </div>
 
@@ -247,7 +285,14 @@ function RegisterPage() {
                 },
                 }}
             >
-                <FormModal message={"OTP"} setShowModal={setModalOtp} submit={handleRegister} isloading={authLoadinog} />
+                <FormModal 
+                    message={"OTP"} 
+                    setShowModal={setModalOtp} 
+                    submit={handleRegister} 
+                    isLoading={authLoadinog} 
+                    isResendOtp={true} 
+                    resendOtp={handleResendOtp} 
+                />
             </Modal>
         </div>
     );

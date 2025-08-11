@@ -14,6 +14,8 @@ module.exports = {
       name: "Super Admin",
       countryId: 33,
       stateId: 1216,
+      phoneNumber: '1234567',
+      phoneCode: '+673',
       createdAt: new Date(),
       updatedAt: new Date()
     }])

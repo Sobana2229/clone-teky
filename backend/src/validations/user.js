@@ -13,6 +13,13 @@ class ValidationUser extends ValidationIndex {
     return this
   }
 
+  withCompanyName() {
+    this.field.companyName = z.string({
+      message: "Please enter your company name"
+    })
+    return this
+  }
+
   withPhoneNumber() {
     this.field.phoneNumber = z.string({
       message: "Please enter your phone number"

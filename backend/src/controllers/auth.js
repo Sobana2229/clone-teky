@@ -25,9 +25,32 @@ class ControllerAuth {
     }
   }
 
+  static async fetchMe(req, res, next) {
+    try {
+      const { uuid } = req.auth
+      const response = await ServiceAuth.fetchMe(uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async registerOtp(req, res, next) {
     try {
       const response = await ServiceAuth.registerOtp(req.body)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async resendOtp(req, res, next) {
+    try {
+      const response = await ServiceAuth.resendOtp(req.body)
       new Response(response)
         .customCode(200)
         .build(res)

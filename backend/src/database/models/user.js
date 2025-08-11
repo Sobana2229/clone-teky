@@ -155,6 +155,24 @@ module.exports = (sequelize, DataTypes) => {
           notNull: { msg: "State is required" }
         }
       },
+      phoneNumber: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        unique: {
+            msg: "Phone number already exists"
+        },
+        validate: {
+          notNull: {
+            msg: "Please enter your phone number"
+          },
+          notEmpty: {
+            msg: "Please enter your phone number"
+          }
+        }
+      },
+      phoneCode: {
+        type: DataTypes.STRING,
+      },
     },
     {
       sequelize,

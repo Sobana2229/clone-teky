@@ -94,11 +94,10 @@ module.exports = (sequelize, DataTypes) => {
   RegisterOtp.addHook("beforeCreate", async (user, _options) => {
     user.otp = encode(user.otp);
   });
-  RegisterOtp.addHook("beforeUpdate", (user, _options) => {
-    if(user.otp) {
-      user.otp = encode(user.otp);
+  RegisterOtp.addHook("beforeBulkUpdate", (user, _options) => {
+    if (user.attributes && user.attributes.otp) {
+      user.attributes.otp = encode(user.attributes.otp);
     }
-    _options.validate = false
   });
   return RegisterOtp;
 };

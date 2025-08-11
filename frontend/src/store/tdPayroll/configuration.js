@@ -14,7 +14,7 @@ const configurationStoreManagements = create((set, get) => ({
             const {data: response} = await axios.get(baseUrl + "/td-payroll/countries");
             set({ phoneNumberData: response?.data?.list  ?? [] });
         } catch (error) {
-            set({ error: error?.response?.data?.data?.message });
+            set({ error: error?.response?.data?.message });
         } finally {
             set({ loading: false });
         }
@@ -27,7 +27,7 @@ const configurationStoreManagements = create((set, get) => ({
             set({ stateData: response?.data  ?? [] });
             return response?.data?.list;
         } catch (error) {
-            set({ error: error?.response?.data?.data?.message });
+            set({ error: error?.response?.data?.message });
         } finally {
             set({ loading: false });
         }

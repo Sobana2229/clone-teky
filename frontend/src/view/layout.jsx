@@ -1,14 +1,74 @@
-import { Outlet, useLocation, matchPath, Navigate } from "react-router-dom";
+import { Outlet, useLocation, matchPath, Navigate, useNavigate } from "react-router-dom";
 import WildCard from "../view/wildCard";
 import HeaderBar from "./component/headerBar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import SideBar from "./component/sideBar";
 import ScrollToTop from "./component/scrollToTop";
+import authStoreManagements from "../store/tdPayroll/auth";
+import configurationStoreManagements from "../store/tdPayroll/configuration";
 
 function Layout() {
+  const navigate = useNavigate();
+  const {  error: authError, clearError: clearAuthError, fetchMe } = authStoreManagements();
+  const {  error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const isRootPath = location.pathname === "/";
+
+  const errorHandlers = (error, storeName) => {
+    const { pathname } = location
+    if (error == "access_token is not defined") {
+      localStorage.clear();
+      if(pathname == "/register" || pathname == "/login") return;
+      navigate("/login");
+      return
+    }
+    let formatting = [];
+    
+    if (Array.isArray(error)) {
+      error?.map(el => {
+        formatting.push(el?.message || el?.user || el);
+      });
+    } else if (error && typeof error === 'object') {
+      const errorMessage = error.message || error.user || error.error || error.msg;
+      if (errorMessage) {
+        formatting.push(errorMessage);
+      }
+    } else if (error) {
+      formatting.push(error == "access_token is not defined" ? "Please login again" : error);
+    }
+
+    const msg = formatting.join(", ");
+    if (!msg) return;
+    if(pathname == "/login" && msg === "You must login again.") return
+    toast.error(`${storeName}: ${msg}`, {
+      autoClose: 3000,
+      closeButton: false,
+      hideProgressBar: true,
+      position: "top-center",
+      theme: "colored"
+    });
+  };
+
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    fetchMe(access_token)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (authError) {
+      errorHandlers(authError, 'Auth');
+      clearAuthError();
+    }
+  }, [authError]);
+
+  useEffect(() => {
+    if (configurationError) {
+      errorHandlers(configurationError, 'Auth');
+      clearconfigurationError();
+    }
+  }, [configurationError]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

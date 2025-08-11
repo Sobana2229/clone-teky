@@ -21,8 +21,8 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       validate: {
-        notNull: { msg: "Organization name is required" },
-        notEmpty: { msg: "Organization name cannot be empty" }
+        notNull: { msg: "Organization company name is required" },
+        notEmpty: { msg: "Organization company name cannot be empty" }
       }
     },
     countryId: {
@@ -34,10 +34,6 @@ module.exports = (sequelize, DataTypes) => {
     },
     industryUuid: {
       type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "Industry is required" }
-      }
     },
     addressLine1: DataTypes.STRING,
     addressLine2: DataTypes.STRING,
@@ -51,10 +47,6 @@ module.exports = (sequelize, DataTypes) => {
     },
     cityId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "City is required" }
-      }
     },
     postalCode: DataTypes.STRING
   }, {
