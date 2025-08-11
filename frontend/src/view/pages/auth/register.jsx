@@ -7,6 +7,7 @@ import FormModal from '../../component/formModal';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import LoadingIcon from '../../component/loadingIcon';
 import { toast } from "react-toastify";
+import { CaretDownIcon } from '@phosphor-icons/react';
 
 function RegisterPage() {
     const navigation = useNavigate();
@@ -35,7 +36,7 @@ function RegisterPage() {
             setFormData(prev => ({
                 ...prev,
                 phoneCode: selectedOption.label,
-                country: selectedOption.value
+                country: Number(selectedOption.value)
             }));
             await fetchStateData(selectedOption.value);
         } else {
@@ -49,10 +50,17 @@ function RegisterPage() {
 
     const handleInputChange = async (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+        if(name == "country"){
+            setFormData(prev => ({
+                ...prev,
+                [name]: Number(value),
+            }));
+        }else{
+            setFormData(prev => ({
+                ...prev,
+                [name]: type === 'checkbox' ? checked : value
+            }));
+        }
         name == 'country' && await fetchStateData(value);
     };
 
@@ -95,7 +103,7 @@ function RegisterPage() {
                 state: '',
                 agreedToTerms: false
             });
-            navigation("/login");
+            navigation("/register-organization");
         }
     };
 
@@ -186,33 +194,41 @@ function RegisterPage() {
 
                     {/* Country and State */}
                     <div className="w-full flex gap-2">
-                        <select 
-                            name="country"
-                            value={formData.country}
-                            onChange={handleInputChange}
-                            className="w-1/2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
-                        >
-                            <option value="">Select Country</option>
-                            {phoneNumberData?.map((country) => (
-                                <option key={country?.id} value={country?.value}>
-                                    {country?.name}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="relative">
+                            <select 
+                                name="country"
+                                value={formData.country}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                                style={{ textOverflow: 'ellipsis' }}
+                            >
+                                <option value="" disabled hidden>Select Country</option>
+                                {phoneNumberData?.map((country) => (
+                                    <option key={country?.value} value={country?.value}>
+                                        {country?.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
+                        </div>
                         
-                        <select
-                            name="state"
-                            value={formData.state}
-                            onChange={handleInputChange}
-                            className="w-1/2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
-                        >
-                            <option value="">Select State</option>
-                            {stateData?.map((state) => (
-                                <option key={state?.id} value={state?.id}>
-                                    {state?.name}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="relative">
+                            <select
+                                name="state"
+                                value={formData.state}
+                                onChange={handleInputChange}
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                                style={{ textOverflow: 'ellipsis' }}
+                            >
+                                <option value="" disabled hidden>Select State</option>
+                                {stateData?.map((state) => (
+                                    <option key={state?.id} value={state?.id}>
+                                        {state?.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
+                        </div>
                     </div>
 
                     {/* Data Center Info */}
@@ -227,15 +243,15 @@ function RegisterPage() {
                             name="agreedToTerms"
                             checked={formData.agreedToTerms}
                             onChange={handleInputChange}
-                            className="mt-1 w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500"
+                            className="mt-1 w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                         />
                         <div className="text-sm text-gray-600">
                             I agree to the{' '}
-                            <a href="#" className="text-red-500 hover:underline">
+                            <a href="#" className="text-blue-500 hover:underline">
                                 Terms of Service
                             </a>{' '}
                             and{' '}
-                            <a href="#" className="text-red-500 hover:underline">
+                            <a href="#" className="text-blue-500 hover:underline">
                                 Privacy Policy
                             </a>
                         </div>
@@ -245,7 +261,7 @@ function RegisterPage() {
                     <button
                         onClick={handleSendOtp}
                         disabled={authLoadinog}
-                        className="w-full bg-red-500 text-white py-3 rounded-lg flex items-center justify-center font-semibold hover:bg-red-600 transition duration-200"
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg flex items-center justify-center font-semibold transition duration-200"
                     >
                         {authLoadinog ? (
                                 <div className="h-6 w-6 flex items-center justify-center"> 

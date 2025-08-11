@@ -7,11 +7,13 @@ import SideBar from "./component/sideBar";
 import ScrollToTop from "./component/scrollToTop";
 import authStoreManagements from "../store/tdPayroll/auth";
 import configurationStoreManagements from "../store/tdPayroll/configuration";
+import organizationStoreManagements from "../store/tdPayroll/organization";
 
 function Layout() {
   const navigate = useNavigate();
   const {  error: authError, clearError: clearAuthError, fetchMe } = authStoreManagements();
   const {  error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
+  const { error: organizationError, clearError: clearOrganizationError } = organizationStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const isRootPath = location.pathname === "/";
@@ -20,7 +22,7 @@ function Layout() {
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
-      if(pathname == "/register" || pathname == "/login") return;
+      if(pathname == "/register" || pathname == "/login" || pathname == "/register-organization") return;
       navigate("/login");
       return
     }
@@ -41,7 +43,7 @@ function Layout() {
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if(pathname == "/login" && msg === "You must login again.") return
+    if((pathname == "/register" || pathname == "/login" || pathname == "/register-organization") && msg === "You must login again.") return
     toast.error(`${storeName}: ${msg}`, {
       autoClose: 3000,
       closeButton: false,
@@ -52,9 +54,17 @@ function Layout() {
   };
 
   useEffect(() => {
-    const access_token = localStorage.getItem("accessToken");
-    fetchMe(access_token)
+    fetchUserLogin();
   }, [location.pathname])
+
+  const fetchUserLogin = async () => {
+    const access_token = localStorage.getItem("accessToken");
+    const response = await fetchMe(access_token);
+    console.log(response?.isRegisterDone, "?");
+    if(!response?.isRegisterDone && access_token){
+      navigate("/register-organization");
+    }
+  }
 
   useEffect(() => {
     if (authError) {
@@ -70,12 +80,19 @@ function Layout() {
     }
   }, [configurationError]);
 
+  useEffect(() => {
+    if (organizationError) {
+      errorHandlers(organizationError, 'Auth');
+      clearOrganizationError();
+    }
+  }, [organizationError]);
+
   if (isRootPath) {
     return <Navigate to="/employees" replace />;
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", "/los-leaves"
+    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", "/los-leaves", "/register-organization"
   ];
   
   const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname) || matchPath("/templates/:id", location.pathname);
@@ -101,7 +118,7 @@ function Layout() {
   return (
     <div className="w-full h-screen flex relative">
       <ScrollToTop />
-      {!location.pathname.includes("/templates") && (
+      {!location.pathname.includes("/templates") && location.pathname !== "/register-organization" && (
         <>
           <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />

@@ -1,7 +1,6 @@
 const { State } = require('../database/models')
 
 class ServiceState {
-
   static async get(countryId) {
     try {
       const state = await State.findAll({

@@ -7,6 +7,8 @@ const configurationStoreManagements = create((set, get) => ({
     error: null,
     phoneNumberData: [],
     stateData: [],
+    industry: [],
+    city: [],
 
     fetchPhoneNumberData: async () => {
         set({ loading: true, error: null });
@@ -25,7 +27,31 @@ const configurationStoreManagements = create((set, get) => ({
         try {
             const {data: response} = await axios.get(baseUrl + "/td-payroll/states/by-country/" + countryId);            
             set({ stateData: response?.data  ?? [] });
-            return response?.data?.list;
+            return response?.data  ?? [];
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    fetchCityData: async (stateId) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/city/by-state/" + stateId);
+            set({ city: response?.data  ?? [] });
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    fetchIndustryData: async () => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/industry");
+            set({ industry: response?.data?.list  ?? [] });
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {

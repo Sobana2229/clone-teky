@@ -48,7 +48,11 @@ module.exports = (sequelize, DataTypes) => {
     cityId: {
       type: DataTypes.INTEGER,
     },
-    postalCode: DataTypes.STRING
+    postalCode: DataTypes.STRING,
+    isFinancial: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false
+    },
   }, {
     sequelize,
     modelName: 'Organizations',

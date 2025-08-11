@@ -1,0 +1,75 @@
+const { z } = require('zod')
+const ValidationIndex = require('.')
+
+class ValidationOrganization extends ValidationIndex {
+  constructor(input = {}) {
+    super("Organizations", input)
+  }
+
+  withName() {
+    this.field.name = z.string({
+      message: "Please enter your company name"
+    }).min(1, { message: "Please enter your company name" });
+    return this
+  }
+
+  withAddressLine1() {
+    this.field.addressLine1 = z.string({
+      message: "Please enter your address line 1"
+    }).min(1, { message: "Please enter your address line 1" });
+    return this
+  }
+
+  withBusinessLocation() {
+    this.field.businessLocation = z.union([
+      z.number().int({ message: "business location must be an integer" }),
+      z.null()
+    ]).refine(val => val !== null, {
+      message: "Please enter your business location"
+    })
+    return this
+  }
+
+  withCity() {
+    this.field.city = z.union([
+      z.number().int({ message: "city must be an integer" }),
+      z.null()
+    ]).refine(val => val !== null, {
+      message: "Please enter your city"
+    })
+    return this
+  }
+
+  withHasRunPayroll() {
+    this.field.hasRunPayroll = z.string({
+      message: "Please select an option for payroll"
+    }).min(1, { message: "Please select an option for payroll" })
+    return this
+  }
+
+  withIndustry() {
+    this.field.industry = z.string({
+      required_error: "Please enter your industry"
+    }).min(1, { message: "Please enter your industry" });
+    return this
+  }
+
+  withPincode() {
+    this.field.pincode = z.string({
+      message: "Please enter your pincode"
+    }).min(1, { message: "Please enter your pincode" });
+    return this
+  }
+
+  withState() {
+    this.field.state = z.union([
+      z.number().int({ message: "state must be an integer" }),
+      z.null()
+    ]).refine(val => val !== null, {
+      message: "Please enter your state"
+    })
+    return this
+  }
+}
+
+module.exports = ValidationOrganization

@@ -173,6 +173,10 @@ module.exports = (sequelize, DataTypes) => {
       phoneCode: {
         type: DataTypes.STRING,
       },
+      isRegisterDone: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false
+      },
     },
     {
       sequelize,

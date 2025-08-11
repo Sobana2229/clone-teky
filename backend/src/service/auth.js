@@ -76,7 +76,7 @@ class ServiceAuth {
     const transaction = await sequelize.transaction();
     try {
       const user = await User.findByPk(uuid,{
-        attributes: ['name'],
+        attributes: ['name', 'isRegisterDone'],
         include: [
           {
             model: Role,
@@ -241,12 +241,14 @@ class ServiceAuth {
         stateId: state,
         phoneNumber,
         phoneCode,
+        isRegisterDone: false,
       }, { transaction });
 
       const newOrganizations = await Organizations.create({
         name: companyName,
         countryId: country,
         stateId: state,
+        isFinancial : false
       }, { transaction });
 
       await UserOrganizations.create({
@@ -259,7 +261,21 @@ class ServiceAuth {
       await registerOtp.prepareForDelete(transaction);
       await registerOtp.destroy({ transaction });
 
+      const token = newUser.generateToken()
+      const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: newUser.uuid }, transaction })
+      if (token.refreshToken) {
+        if (!checkRefreshTokenUser) {
+          await UserToken.create({ userUuid: newUser.uuid, refresh_token: token.refreshToken }, { transaction });
+        } else {
+          await UserToken.update(
+            { refresh_token: token.refreshToken },
+            { where: { userUuid: newUser.uuid }, transaction }
+          );
+        }
+      }
+
       await transaction.commit();
+      return token
     } catch (error) {
       await transaction.rollback();
       throw error;

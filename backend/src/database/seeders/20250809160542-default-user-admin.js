@@ -16,6 +16,7 @@ module.exports = {
       stateId: 1216,
       phoneNumber: '1234567',
       phoneCode: '+673',
+      isRegisterDone: true,
       createdAt: new Date(),
       updatedAt: new Date()
     }])

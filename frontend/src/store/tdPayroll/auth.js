@@ -66,6 +66,7 @@ const authStoreManagements = create((set, get) => ({
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/register", formData);
+            localStorage.setItem("accessToken", response?.data?.accessToken);
             if (response?.message?.toLowerCase().includes("success")) {
                 return "success register";
             }
@@ -99,9 +100,8 @@ const authStoreManagements = create((set, get) => ({
                 },
             });
             set({ user: response?.data ?? null });
+            return response?.data;
         } catch (error) {
-            console.log(error?.response?.data, ">>");
-            
             set({ error: error?.response?.data?.message || error.message });
             return "error";
         } finally {

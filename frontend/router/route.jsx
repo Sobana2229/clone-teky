@@ -35,7 +35,6 @@ const ProtectedRoute = ({ element }) => {
 const publicRoutes = [
     { path: "login", element: <LoginPages /> },
     { path: "register", element: <RegisterPage /> },
-    { path: "register-organization", element: <RegisterOrganizationPage /> },
 ];
 
 const privateRoutes = [
@@ -58,6 +57,7 @@ const privateRoutes = [
     { path: "los-leaves", element: <LossOfPayDetails /> },
     { path: "employees/:id", element: <DetailEmployeePages /> },
     { path: "templates/:id", element: <EditTamplates /> },
+    { path: "register-organization", element: <RegisterOrganizationPage /> },
 ];
 
 const router = createBrowserRouter([

@@ -2,7 +2,6 @@ const { Response } = require('../../helper/response')
 const ServiceState = require('../service/state')
 
 class ControllerState {
-
   static async get(req, res, next) {
     try {
       const { countryId } = req.params
