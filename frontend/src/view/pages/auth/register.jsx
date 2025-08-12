@@ -26,7 +26,7 @@ function RegisterPage() {
     const [modalOtp, setModalOtp] = useState(false);
 
     useEffect(() => {
-        if (phoneNumberData.length === 0) {
+        if (phoneNumberData?.length === 0) {
             fetchPhoneNumberData();
         }
     }, [phoneNumberData.length, fetchPhoneNumberData]);

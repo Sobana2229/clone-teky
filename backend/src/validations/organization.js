@@ -13,6 +13,13 @@ class ValidationOrganization extends ValidationIndex {
     return this
   }
 
+  withWorkLocationName(type) {
+    this.field.workLocationName = z.string({
+      message: `Please enter your work location name`
+    }).min(1, { message: `Please enter your work location name` });
+    return this
+  }
+
   withAddressLine1() {
     this.field.addressLine1 = z.string({
       message: "Please enter your address line 1"

@@ -8,7 +8,7 @@ import organizationStoreManagements from "../../../store/tdPayroll/organization"
 import { toast } from "react-toastify";
 
 function BasicDetails({cancel}) {
-  const { fetchSturctureOrganization, designationList, departementList, createSturctureOrganization } = organizationStoreManagements();
+  const { fetchSturctureOrganization, designationList, departementList, createSturctureOrganization, fetchWorkLocation, workLocation } = organizationStoreManagements();
   const [formData, setFormData] = useState({
     firstName: "",
     middleName: "",
@@ -31,6 +31,13 @@ function BasicDetails({cancel}) {
     if(designationList?.length === 0 || departementList?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchSturctureOrganization(access_token);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(workLocation?.length === 0) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchWorkLocation(access_token);
     }
   }, []);
 
@@ -64,18 +71,6 @@ function BasicDetails({cancel}) {
       console.log(error);
     }
   }
-
-  const workLocationOptions = [
-    { value: "head-office", label: "Head Office ( Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make,address 2,chennai,Tamil Nadu-600008 )" },
-    { value: "branch-1", label: "Branch Office 1" },
-    { value: "branch-2", label: "Branch Office 2" },
-    { value: "remote", label: "Remote Work" },
-    // Add more locations as needed
-  ];
-  const allLocationOptions = [
-    ...workLocationOptions,
-    { value: 'new-location', label: 'New Work Location' }
-  ];
 
   const CustomOptionDesignation = (props) => {
     const { data, innerRef, innerProps } = props;
@@ -139,6 +134,37 @@ function BasicDetails({cancel}) {
     );
   };
 
+  const CustomOptionWorkLocation = (props) => {
+    const { data, innerRef, innerProps } = props;
+    if (data.value === 'new-location') {
+      return (
+        <div
+          ref={innerRef}
+          {...innerProps}
+          className="flex items-center space-x-2 p-3 text-blue-600 hover:bg-blue-50 cursor-pointer border-t"
+          onClick={() => setModalWorkLocations(true)}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New Work Location</span>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        ref={innerRef}
+        {...innerProps}
+        className={`p-3 cursor-pointer ${
+          props.isSelected ? 'bg-blue-600 text-white' : props.isFocused ? 'bg-blue-50' : 'hover:bg-gray-50'
+        }`}
+      >
+        {data.label}
+      </div>
+    );
+  };
+
   const handleWorkLocationSelect = async (selectedOption) => {
     if(selectedOption.value == "new-location"){
       setModalWorkLocations(!modalWorkLocations);
@@ -178,11 +204,13 @@ function BasicDetails({cancel}) {
     const response = await createSturctureOrganization(formData, "designation", access_token);
     if(response){
       await fetchSturctureOrganization(access_token);
-      toast.success(response?.message, {
+      toast.success(response, {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,
-      });
+        position: "top-center",
+        theme: "colored"
+      })
       setModalDesignation(false);
     }
   }
@@ -193,11 +221,13 @@ function BasicDetails({cancel}) {
     const response = await createSturctureOrganization(formData, "departement", access_token);
     if(response){
       await fetchSturctureOrganization(access_token);
-      toast.success(response?.message, {
+      toast.success(response, {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,
-      });
+        position: "top-center",
+        theme: "colored"
+      })
       setModalDepartement(false);
     }
   }
@@ -301,7 +331,7 @@ function BasicDetails({cancel}) {
           <div className="w-1/2 flex flex-col items-start justify-center">
             <label htmlFor="">Work Location<span className="text-red-500">*</span></label>
             <Select
-              options={allLocationOptions}
+              options={workLocation}
               onChange={handleWorkLocationSelect}
               className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
               classNames={{
@@ -313,6 +343,7 @@ function BasicDetails({cancel}) {
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
               }}
+              components={{ Option: CustomOptionWorkLocation }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
                 if (option.value === "new-location") {
@@ -418,6 +449,7 @@ function BasicDetails({cancel}) {
         <FormModal
           setShowModal={setModalWorkLocations} 
           formFor={"worklocations"}
+          titleForm={"Work Locations"}
         />
       </Modal>
 

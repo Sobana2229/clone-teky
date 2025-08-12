@@ -38,7 +38,7 @@ function EmployeesPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      if (dataEmployees.length === 0) {
+      if (dataEmployees?.length === 0) {
         const token = localStorage.getItem("zoho_access_token");
         await fetchZohoEmployees(token);
         setSyncDate(Date.now());

@@ -32,6 +32,32 @@ class ControllerOrganization {
       next(error)
     }
   }
+
+  static async createWorkLocation(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      let response;
+      response = await ServiceOrganization.createWorkLocationName(req.body, organizationsUuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getWorkLocation(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      let response;
+      response = await ServiceOrganization.getWorkLocation(organizationsUuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }  
 }
 
 module.exports = ControllerOrganization

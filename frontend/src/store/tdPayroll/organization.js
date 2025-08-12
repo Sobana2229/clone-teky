@@ -7,6 +7,7 @@ const organizationStoreManagements = create((set, get) => ({
     error: null,
     designationList: [],
     departementList: [],
+    workLocation: [],
     
     organizationRegister: async (formData, access_token) => {
         set({ loading: true, error: null });
@@ -19,7 +20,6 @@ const organizationStoreManagements = create((set, get) => ({
             return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
-            return "error";
         } finally {
             set({ loading: false });
         }
@@ -45,12 +45,46 @@ const organizationStoreManagements = create((set, get) => ({
             set({ departementList: departementData || [] });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
-            return "error";
         } finally {
             set({ loading: false });
         }
     },
 
+    fetchWorkLocation: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/organization/work-location", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            const workLocationData = [
+                ...response?.data,
+                { value: 'new-location', label: 'New Work Location' }
+            ];
+            set({ workLocation: workLocationData || [] });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+    
+    creatWorkLocation: async (formData, access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/organization/work-location", formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
     createSturctureOrganization: async (formData, type, access_token) => {
         set({ loading: true, error: null });
         try {
@@ -62,7 +96,6 @@ const organizationStoreManagements = create((set, get) => ({
             return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
-            return "error";
         } finally {
             set({ loading: false });
         }

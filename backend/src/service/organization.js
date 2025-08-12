@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State } = require('../database/models')
 const { Throw } = require('../../helper/response')
 const ValidationOrganization = require('../validations/organization')
 
@@ -106,6 +106,34 @@ class ServiceOrganization {
     }
   }
 
+  static async createWorkLocationName(input, organizationsUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationOrganization(input)
+        .withWorkLocationName()
+        .withAddressLine1()
+        .withState()
+        .withCity()
+        .withPincode()
+        .build()
+        
+      const formData = {
+        ...input,
+        stateId: input.state,
+        cityId: input.city,
+        postalCode: input.pincode,
+        organizationUuid: organizationsUuid
+      };
+
+      await WorkLocation.create(formData, { transaction });
+      await transaction.commit();
+      return `success create Create Work Location`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
   static async getOrganizationalStructure(organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -136,6 +164,35 @@ class ServiceOrganization {
 
       await transaction.commit();
       return resultList;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getWorkLocation(organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const workLocationtData = await WorkLocation.findAll({
+        where: {
+          organizationUuid
+        },
+        include: [
+          {
+            model: City,
+          },
+          {
+            model: State,
+          }
+        ]
+      });
+      const formattedWorkLocationtData= workLocationtData.map(c => ({
+        value: c.uuid,
+        label: `${c.workLocationName}, ${c.addressLine1}, ${c.addressLine2}, ${c.City?.name}, ${c.State?.name}, ${c.postalCode}`,
+      }));
+
+      await transaction.commit();
+      return formattedWorkLocationtData;
     } catch (error) {
       await transaction.rollback();
       throw error;

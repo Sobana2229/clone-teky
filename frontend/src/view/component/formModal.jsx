@@ -53,40 +53,40 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
   return (
     <>
       <div className="w-full h-full flex items-center justify-center">
-        <div className={`w-[600px] bg-white rounded-lg shadow-lg space-y-5`}>
-          {formFor?.toLowerCase() !== 'worklocations' && (
-            <>
-              {/* close btn */}
-              {!isLoading && (
-                <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
-                  <button onClick={() => setShowModal(false)}>
-                    <X size={18} className="text-black font-bold" />
-                  </button>
-                  <div className="">
-                    <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+        <div className={`w-[600px] bg-white rounded-lg shadow-lg ${
+          formFor?.toLowerCase() !== 'worklocations' && "space-y-5"
+        }`}>
+          <>
+            {/* close btn */}
+            {!isLoading && (
+              <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
+                <button onClick={() => setShowModal(false)}>
+                  <X size={18} className="text-black font-bold" />
+                </button>
+                <div className="">
+                  <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                </div>
+              </div>
+            )}
+
+            {/* message */}
+            {message && (
+              <div className="w-full flex flex-col items-center justify-center px-10">
+                <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
+
+                {isLoading && (
+                  <div className="h-[200px] w-[200px] mt-10">
+                    <LoadingIcon color="blue" />
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* message */}
-              {message && (
-                <div className="w-full flex flex-col items-center justify-center px-10">
-                  <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
-
-                  {isLoading && (
-                    <div className="h-[200px] w-[200px] mt-10">
-                      <LoadingIcon color="blue" />
-                    </div>
-                  )}
-
-                  {subMessage && (
-                    <h1 className="text-sm font-medium w-full break-words text-center mt-5">{subMessage}</h1>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
+                {subMessage && (
+                  <h1 className="text-sm font-medium w-full break-words text-center mt-5">{subMessage}</h1>
+                )}
+              </div>
+            )}
+          </>
+          
           {/* form */}
           {formFor?.toLowerCase() === 'otp' ? (
             <div className="w-full flex items-center justify-center gap-3 px-10">

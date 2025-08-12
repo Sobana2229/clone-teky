@@ -22,7 +22,7 @@ function AttandancePage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if(dataAttandancePayroll.length === 0){
+    if(dataAttandancePayroll?.length === 0){
       const token = localStorage.getItem("zoho_access_token");
       fetchZohoAttandancePayroll(token, {
         startDate: startDate.format("DD-MMM-YYYY"),

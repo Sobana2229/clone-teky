@@ -19,7 +19,7 @@ function TimesheetPage() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    if(dataTimesheetPayroll.length === 0){
+    if(dataTimesheetPayroll?.length === 0){
       const token = localStorage.getItem("zoho_access_token");
       fetchZohoTimesheetPayroll(token, {
         startDate: startDate.format("YYYY-MM-DD"),

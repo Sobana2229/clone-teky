@@ -15,7 +15,7 @@ function LossOfPayDetails() {
   const endDate = startDate.endOf("month");
 
   useEffect(() => {
-    if(dataLossOfPayDetails.length === 0){
+    if(dataLossOfPayDetails?.length === 0){
       const token = localStorage.getItem("zoho_access_token");
       fetchLossOfPayDetails(token, {
         startDate: startDate.format("DD-MMM-YYYY"),

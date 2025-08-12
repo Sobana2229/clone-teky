@@ -31,13 +31,13 @@ function RegisterOrganizationPage() {
     });
 
     useEffect(() => {
-        if (dataCountry.length === 0) {
+        if (dataCountry?.length === 0) {
             fetchDataCountry();
         }
     }, [dataCountry.length, fetchDataCountry]);
 
     useEffect(() => {
-        if (industry.length === 0) {
+        if (industry?.length === 0) {
             fetchIndustryData();
         }
     }, [industry.length, fetchIndustryData]);

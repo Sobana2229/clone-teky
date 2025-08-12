@@ -15,7 +15,7 @@ function LeavesPages() {
   const endDate = startDate.endOf("month");
 
   useEffect(() => {
-    if(dataLeavesPayroll.length === 0){
+    if(dataLeavesPayroll?.length === 0){
       const token = localStorage.getItem("zoho_access_token");
       fetchZohoLeavesPayroll(token, {
         startDate: startDate.format("DD-MMM-YYYY"),

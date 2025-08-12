@@ -83,6 +83,18 @@ class ServiceAuth {
             as: "role",
             attributes: ['name'],
           },
+          {
+            model: UserOrganizations,
+            as: "organization",
+            attributes: ['organizationUuid'],
+            include: [
+              {
+                model: Organizations,
+                as: "organizationDetail",
+                attributes: ['countryId'],
+              },
+            ]
+          }
         ]
       })
       await transaction.commit();

@@ -37,7 +37,6 @@ const authStoreManagements = create((set, get) => ({
             return "logout failed";
         } catch (error) {
             set({ error: error?.response?.data?.data?.message || error.message });
-            return "error";
         } finally {
             set({ loading: false });
         }
@@ -103,7 +102,6 @@ const authStoreManagements = create((set, get) => ({
             return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
-            return "error";
         } finally {
             set({ loading: false });
         }
