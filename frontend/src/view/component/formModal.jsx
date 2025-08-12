@@ -63,7 +63,7 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
             <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
             {isLoading && 
               <div className="h-[200px] w-[200px] mt-10">
-                <LoadingIcon color="red" />
+                <LoadingIcon color="blue" />
               </div>
             }
             {subMessage && 
@@ -88,7 +88,7 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
           {submit && 
             <div className="w-full flex flex-col items-center justify-center pb-10">
               <button 
-                className="px-5 py-2 bg-[#E00038] text-white rounded-md flex items-center justify-center"
+                className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
                 onClick={() => submit(inputUser.join(''))} 
               >
                 Submit
