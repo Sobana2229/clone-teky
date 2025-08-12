@@ -1,6 +1,6 @@
 const message = require("../constants/message")
 const ADMIN_ROLE_NAME = require("../constants/role")
-const { User, Role, Permission } = require('../database/models')
+const { User, Role, Permission, UserOrganizations } = require('../database/models')
 const { verify } = require("../../helper/jwt")
 const { Throw } = require("../../helper/response")
 
@@ -11,12 +11,18 @@ class MiddlewareAuth {
       const { uuid } = await verify(MiddlewareAuth.getToken(authorization))
       if(!uuid) throw new Error()
 
-      const user = await User.findByPk(uuid, { include: [{model: Role, as: "role"}] })
+      const user = await User.findByPk(uuid, { include: [
+        {model: Role, as: "role"},
+        {model: UserOrganizations, as: "organization"}
+      ] })
+      
       if(!user || user?.otp || user?.status === "inactive" || user?.role?.status === "inactive") throw new Error()
       req.auth = {
         uuid: user.uuid,
-        roleUuid: user.roleUuid
+        roleUuid: user.roleUuid,
+        organizationsUuid: user?.organization?.organizationUuid
       }
+      
       next()
     } catch (error) {
       next(

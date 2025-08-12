@@ -1,7 +1,39 @@
+import { useEffect, useState } from "react";
 import { employeeGender } from "../../../../data/dummy";
 import ButtonReusable from "../buttonReusable";
+import Modal from "react-modal";
+import Select from "react-select";
+import FormModal from "../formModal";
+import organizationStoreManagements from "../../../store/tdPayroll/organization";
+import { toast } from "react-toastify";
 
-function BasicDetails({ formData, setFormData, submit, cancel }) {
+function BasicDetails({cancel}) {
+  const { fetchSturctureOrganization, designationList, departementList, createSturctureOrganization } = organizationStoreManagements();
+  const [formData, setFormData] = useState({
+    firstName: "",
+    middleName: "",
+    lastName: "",
+    employeeId: "",
+    dateOfJoining: "",
+    workEmail: "",
+    mobileNumber: "",
+    gender: "",
+    workLocation: "",
+    designation: "",
+    departement: "",
+    enablePortalAccess: false,
+  });
+  const [modalWorkLocations, setModalWorkLocations] = useState(false);
+  const [modalDesignation, setModalDesignation] = useState(false);
+  const [modalDepartement, setModalDepartement] = useState(false);
+
+  useEffect(() => {
+    if(designationList?.length === 0 || departementList?.length === 0) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchSturctureOrganization(access_token);
+    }
+  }, []);
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -10,157 +42,445 @@ function BasicDetails({ formData, setFormData, submit, cancel }) {
     }));
   };
 
+  const submitFormBasicDetails = () => {
+    try {
+      console.log(formData, "!@>#!@3");
+      // setStep(2)
+      // setFormData({
+      //     firstName: "",
+      //     middleName: "",
+      //     lastName: "",
+      //     employeeId: "",
+      //     dateOfJoining: "",
+      //     workEmail: "",
+      //     mobileNumber: "",
+      //     gender: "",
+      //     workLocation: "",
+      //     designation: "",
+      //     departement: "",
+      //     enablePortalAccess: false,
+      // });
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  const workLocationOptions = [
+    { value: "head-office", label: "Head Office ( Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make,address 2,chennai,Tamil Nadu-600008 )" },
+    { value: "branch-1", label: "Branch Office 1" },
+    { value: "branch-2", label: "Branch Office 2" },
+    { value: "remote", label: "Remote Work" },
+    // Add more locations as needed
+  ];
+  const allLocationOptions = [
+    ...workLocationOptions,
+    { value: 'new-location', label: 'New Work Location' }
+  ];
+
+  const CustomOptionDesignation = (props) => {
+    const { data, innerRef, innerProps } = props;
+    if (data.value === 'new-location') {
+      return (
+        <div
+          ref={innerRef}
+          {...innerProps}
+          className="flex items-center space-x-2 p-3 text-blue-600 hover:bg-blue-50 cursor-pointer border-t"
+          onClick={() => setModalDesignation(true)}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New Designation</span>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        ref={innerRef}
+        {...innerProps}
+        className={`p-3 cursor-pointer ${
+          props.isSelected ? 'bg-blue-600 text-white' : props.isFocused ? 'bg-blue-50' : 'hover:bg-gray-50'
+        }`}
+      >
+        {data.label}
+      </div>
+    );
+  };
+
+  const CustomOptionDepartement = (props) => {
+    const { data, innerRef, innerProps } = props;
+    if (data.value === 'new-location') {
+      return (
+        <div
+          ref={innerRef}
+          {...innerProps}
+          className="flex items-center space-x-2 p-3 text-blue-600 hover:bg-blue-50 cursor-pointer border-t"
+          onClick={() => setModalDepartement(true)}
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New Departement</span>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        ref={innerRef}
+        {...innerProps}
+        className={`p-3 cursor-pointer ${
+          props.isSelected ? 'bg-blue-600 text-white' : props.isFocused ? 'bg-blue-50' : 'hover:bg-gray-50'
+        }`}
+      >
+        {data.label}
+      </div>
+    );
+  };
+
+  const handleWorkLocationSelect = async (selectedOption) => {
+    if(selectedOption.value == "new-location"){
+      setModalWorkLocations(!modalWorkLocations);
+    }else{
+      setFormData(prev => ({
+        ...prev,
+        workLocation: selectedOption.value,
+      }));
+    }
+  };
+
+  const handleDepartementSelect = async (selectedOption) => {
+    if(selectedOption.value == "new-location"){
+      setModalDepartement(!modalDepartement);
+    }else{
+      setFormData(prev => ({
+        ...prev,
+        departement: selectedOption.value,
+      }));
+    }
+  };
+
+  const handleDesignationSelect = async (selectedOption) => {
+    if(selectedOption.value == "new-location"){
+      setModalDesignation(!modalDesignation);
+    }else{
+      setFormData(prev => ({
+        ...prev,
+        designation: selectedOption.value,
+      }));
+    }
+  };
+
+  const handleDesignationSubmit = async (name) => {
+    const formData = { name }
+    const access_token = localStorage.getItem("accessToken");
+    const response = await createSturctureOrganization(formData, "designation", access_token);
+    if(response){
+      await fetchSturctureOrganization(access_token);
+      toast.success(response?.message, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+      });
+      setModalDesignation(false);
+    }
+  }
+
+  const handleDepartementSubmit = async (name) => {
+    const formData = { name }
+    const access_token = localStorage.getItem("accessToken");
+    const response = await createSturctureOrganization(formData, "departement", access_token);
+    if(response){
+      await fetchSturctureOrganization(access_token);
+      toast.success(response?.message, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+      });
+      setModalDepartement(false);
+    }
+  }
   return (
-    <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
-      <div className="w-full space-y-3">
-        <label htmlFor="">Employee Name<span className="text-red-500">*</span></label>
-        <div className="w-full flex items-center justify-start space-x-3">
-          <input
-            type="text"
-            name="firstName"
-            placeholder="first name"
-            className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.firstName}
-            onChange={handleChange}
-          />
-          <input
-            type="text"
-            name="middleName"
-            placeholder="middle name"
-            className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.middleName}
-            onChange={handleChange}
-          />
-          <input
-            type="text"
-            name="lastName"
-            placeholder="last name"
-            className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.lastName}
-            onChange={handleChange}
-          />
+    <>
+      <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
+        <div className="w-full space-y-3">
+          <label htmlFor="">Employee Name<span className="text-red-500">*</span></label>
+          <div className="w-full flex items-center justify-start space-x-3">
+            <input
+              type="text"
+              name="firstName"
+              placeholder="first name"
+              className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.firstName}
+              onChange={handleChange}
+            />
+            <input
+              type="text"
+              name="middleName"
+              placeholder="middle name"
+              className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.middleName}
+              onChange={handleChange}
+            />
+            <input
+              type="text"
+              name="lastName"
+              placeholder="last name"
+              className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.lastName}
+              onChange={handleChange}
+            />
+          </div>
         </div>
-      </div>
 
-      <div className="w-full flex items-center justify-center space-x-3">
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Employee ID<span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            name="employeeId"
-            placeholder="employee id"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.employeeId}
-            onChange={handleChange}
-          />
+        <div className="w-full flex items-center justify-center space-x-3">
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Employee ID<span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              name="employeeId"
+              placeholder="employee id"
+              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.employeeId}
+              onChange={handleChange}
+            />
+          </div>
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Date of Joining<span className="text-red-500">*</span></label>
+            <input
+              type="date"
+              name="dateOfJoining"
+              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.dateOfJoining}
+              onChange={handleChange}
+            />
+          </div>
         </div>
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Date of Joining<span className="text-red-500">*</span></label>
-          <input
-            type="date"
-            name="dateOfJoining"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.dateOfJoining}
-            onChange={handleChange}
-          />
-        </div>
-      </div>
 
-      <div className="w-full flex items-center justify-center space-x-3">
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Work Email<span className="text-red-500">*</span></label>
-          <input
-            type="email"
-            name="workEmail"
-            placeholder="work email"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.workEmail}
-            onChange={handleChange}
-          />
+        <div className="w-full flex items-center justify-center space-x-3">
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Work Email<span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              name="workEmail"
+              placeholder="work email"
+              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.workEmail}
+              onChange={handleChange}
+            />
+          </div>
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Mobile Number<span className="text-red-500">*</span></label>
+            <input
+              type="text"
+              name="mobileNumber"
+              placeholder="mobile number"
+              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.mobileNumber}
+              onChange={handleChange}
+            />
+          </div>
         </div>
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Mobile Number<span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            name="mobileNumber"
-            placeholder="mobile number"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.mobileNumber}
-            onChange={handleChange}
-          />
-        </div>
-      </div>
 
-      <div className="w-full flex items-center justify-center space-x-3">
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Gender<span className="text-red-500">*</span></label>
-          <select
-            name="gender"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.gender}
-            onChange={handleChange}
-          >
-            <option value="" disabled hidden>Select Gender</option>
-            {employeeGender?.map((gender, idx) => (
-              <option key={idx} value={gender} className="capitalize">{gender}</option>
-            ))}
-          </select>
+        <div className="w-full flex items-center justify-center space-x-3">
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Gender<span className="text-red-500">*</span></label>
+            <select
+              name="gender"
+              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
+              value={formData.gender}
+              onChange={handleChange}
+            >
+              <option value="" disabled hidden>Select Gender</option>
+              {employeeGender?.map((gender, idx) => (
+                <option key={idx} value={gender} className="capitalize">{gender}</option>
+              ))}
+            </select>
+          </div>
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Work Location<span className="text-red-500">*</span></label>
+            <Select
+              options={allLocationOptions}
+              onChange={handleWorkLocationSelect}
+              className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+              classNames={{
+                control: () =>
+                  "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
+                valueContainer: () => "!px-2 !py-1",
+                indicatorsContainer: () => "!px-1",
+              }}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+              }}
+              menuPortalTarget={document.body}
+              filterOption={(option, rawInput) => {
+                if (option.value === "new-location") {
+                  return true;
+                }
+                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+              }}
+            />
+          </div>
         </div>
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Work Location<span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            name="workLocation"
-            placeholder="work location"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.workLocation}
-            onChange={handleChange}
-          />
-        </div>
-      </div>
 
-      <div className="w-full flex items-center justify-center space-x-3">
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Designation<span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            name="designation"
-            placeholder="designation"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.designation}
-            onChange={handleChange}
-          />
+        <div className="w-full flex items-center justify-center space-x-3">
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Designation<span className="text-red-500">*</span></label>
+            <Select
+              options={designationList}
+              onChange={handleDesignationSelect}
+              className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+              classNames={{
+                control: () =>
+                  "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
+                valueContainer: () => "!px-2 !py-1",
+                indicatorsContainer: () => "!px-1",
+              }}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+              }}
+              components={{ Option: CustomOptionDesignation }}
+              menuPortalTarget={document.body}
+              filterOption={(option, rawInput) => {
+                if (option.value === "new-location") {
+                  return true;
+                }
+                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+              }}
+            />
+          </div>
+          <div className="w-1/2 flex flex-col items-start justify-center">
+            <label htmlFor="">Departement<span className="text-red-500">*</span></label>
+            <Select
+              options={departementList}
+              onChange={handleDepartementSelect}
+              className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+              classNames={{
+                control: () =>
+                  "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
+                valueContainer: () => "!px-2 !py-1",
+                indicatorsContainer: () => "!px-1",
+              }}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+              }}
+              components={{ Option: CustomOptionDepartement }}
+              menuPortalTarget={document.body}
+              filterOption={(option, rawInput) => {
+                if (option.value === "new-location") {
+                  return true;
+                }
+                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+              }}
+            />
+          </div>
         </div>
-        <div className="w-1/2 flex flex-col items-start justify-center">
-          <label htmlFor="">Department<span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            name="department"
-            placeholder="department"
-            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-            value={formData.department}
-            onChange={handleChange}
-          />
-        </div>
-      </div>
 
-      <div className="w-full flex items-center justify-center space-x-3">
-        <div className="w-full flex space-x-2">
-          <input
-            type="checkbox"
-            name="enablePortalAccess"
-            checked={formData.enablePortalAccess}
-            onChange={handleChange}
-          />
-          <span className="capitalize">Enable Portal Access</span>
+        <div className="w-full flex items-center justify-center space-x-3">
+          <div className="w-full flex space-x-2">
+            <input
+              type="checkbox"
+              name="enablePortalAccess"
+              checked={formData.enablePortalAccess}
+              onChange={handleChange}
+            />
+            <span className="capitalize">Enable Portal Access</span>
+          </div>
+        </div>
+
+        <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
+          <ButtonReusable title={"save"} action={submitFormBasicDetails} />
+          <ButtonReusable title={"cancel"} action={cancel} isBLue={false} />
         </div>
       </div>
+      <Modal
+        isOpen={modalWorkLocations}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <FormModal
+          setShowModal={setModalWorkLocations} 
+          formFor={"worklocations"}
+        />
+      </Modal>
 
-      <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-        <ButtonReusable title={"save"} action={submit} />
-        <ButtonReusable title={"cancel"} action={cancel} isBLue={false} />
-      </div>
-    </div>
+      <Modal
+        isOpen={modalDesignation}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <FormModal
+          setShowModal={setModalDesignation} 
+          submit={handleDesignationSubmit}
+          isSingle={true}
+          label={"Designation"}
+          titleForm={"Designation"}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={modalDepartement}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <FormModal
+          setShowModal={setModalDepartement} 
+          submit={handleDepartementSubmit}
+          isSingle={true}
+          label={"Departement"}
+          titleForm={"Departement"}
+        />
+      </Modal>
+    </>
   );
 }
 export default BasicDetails;

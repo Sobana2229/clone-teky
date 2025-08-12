@@ -1,12 +1,14 @@
 import { X } from "@phosphor-icons/react"
 import LoadingIcon from "./loadingIcon"
 import { useState, useRef, useEffect } from "react";
+import FormWorkLocation from "./setting/Organisation/formWorkLocation";
 
-function FormModal({setShowModal, message, submit, isLoading=false, subMessage, isResendOtp, resendOtp}) {
+function FormModal({setShowModal, message, submit, isLoading=false, subMessage, isResendOtp, resendOtp, formFor, isSingle, label, titleForm, isUpdate=false}) {
   const [inputUser, setInputUser] = useState(['', '', '', '', '', '']); 
   const inputRefs = useRef([]);
   const [countdown, setCountdown] = useState(60);
   const [canResend, setCanResend] = useState(false);
+  const [inputUserSingle, setInputUserSingle] = useState(""); 
 
   useEffect(() => {
     if (isResendOtp && countdown > 0) {
@@ -51,48 +53,97 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
   return (
     <>
       <div className="w-full h-full flex items-center justify-center">
-        <div className="w-[600px] bg-white rounded-lg shadow-lg space-y-5">
-          {!isLoading &&
-            <div className="w-full h-16 flex items-center justify-between border-b px-5">
-              <button onClick={() => setShowModal(false)}>
-                <X size={18} className="text-[#E00038]" />
-              </button>
+        <div className={`w-[600px] bg-white rounded-lg shadow-lg space-y-5`}>
+          {formFor?.toLowerCase() !== 'worklocations' && (
+            <>
+              {/* close btn */}
+              {!isLoading && (
+                <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
+                  <button onClick={() => setShowModal(false)}>
+                    <X size={18} className="text-black font-bold" />
+                  </button>
+                  <div className="">
+                    <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                  </div>
+                </div>
+              )}
+
+              {/* message */}
+              {message && (
+                <div className="w-full flex flex-col items-center justify-center px-10">
+                  <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
+
+                  {isLoading && (
+                    <div className="h-[200px] w-[200px] mt-10">
+                      <LoadingIcon color="blue" />
+                    </div>
+                  )}
+
+                  {subMessage && (
+                    <h1 className="text-sm font-medium w-full break-words text-center mt-5">{subMessage}</h1>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* form */}
+          {formFor?.toLowerCase() === 'otp' ? (
+            <div className="w-full flex items-center justify-center gap-3 px-10">
+              {[...Array(6)].map((_, index) => (
+                <input 
+                  key={index}
+                  ref={(el) => inputRefs.current[index] = el}
+                  type="text" 
+                  className="w-12 h-12 text-center text-lg font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#E00038]" 
+                  value={inputUser[index]} 
+                  onChange={(e) => handleInputChange(e.target.value, index)}
+                  onKeyDown={(e) => handleKeyDown(e, index)}
+                  onPaste={handlePaste}
+                  maxLength={1}
+                /> 
+              ))}
             </div>
-          }
-          <div className="w-full flex flex-col items-center justify-center px-10">
-            <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
-            {isLoading && 
-              <div className="h-[200px] w-[200px] mt-10">
-                <LoadingIcon color="blue" />
-              </div>
-            }
-            {subMessage && 
-              <h1 className="text-sm font-medium w-full break-words text-center mt-5">{subMessage}</h1>
-            }
-          </div>
-          <div className="w-full flex items-center justify-center gap-3 px-10">
-            {[...Array(6)].map((_, index) => (
-              <input 
-                key={index}
-                ref={(el) => inputRefs.current[index] = el}
-                type="text" 
-                className="w-12 h-12 text-center text-lg font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#E00038]" 
-                value={inputUser[index]} 
-                onChange={(e) => handleInputChange(e.target.value, index)}
-                onKeyDown={(e) => handleKeyDown(e, index)}
-                onPaste={handlePaste}
-                maxLength={1}
-              /> 
-            ))}
-          </div>
+          ) : formFor?.toLowerCase() === 'worklocations' ?(
+            <FormWorkLocation setShowModal={setShowModal} />
+          ): (
+            <div className="w-full px-10">
+              <label className="block mb-1 text-sm font-medium capitalize">
+                {label} <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                className="w-full h-12 px-3 text-base font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+                value={inputUserSingle}
+                onChange={(e) => setInputUserSingle(e.target.value)}
+              />
+            </div>
+          )}
+          {/* btn */}
           {submit && 
-            <div className="w-full flex flex-col items-center justify-center pb-10">
-              <button 
-                className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
-                onClick={() => submit(inputUser.join(''))} 
-              >
-                Submit
-              </button>
+            <div className={`w-full flex flex-col justify-center items-center pb-5 px-10`}>
+              <div className="w-full flex space-x-5">
+                <button 
+                  className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
+                  onClick={() => {
+                    formFor?.toLowerCase() === 'otp' ? submit(inputUser.join('')) :
+                    submit(inputUserSingle)
+                  }} 
+                >
+                  Submit
+                </button>
+                
+                {(isSingle && label) && (
+                  <button 
+                    className="px-5 py-2 bg-white text-gray-700 border duration-300 ease-in-out transition-all border-gray-300 rounded-md hover:bg-gray-50"
+                    onClick={() => {
+                      setShowModal(false)
+                    }} 
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               {isResendOtp &&
                 <div className="w-full flex flex-col items-center justify-center mt-5 space-y-3">
                   {!canResend ? (

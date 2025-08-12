@@ -2,16 +2,16 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { Organizations, sequelize, UserOrganizations, User } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation } = require('../database/models')
 const { Throw } = require('../../helper/response')
 const ValidationOrganization = require('../validations/organization')
 
 class ServiceOrganization {
-  static async create(input, userUuid) {
+  static async createUser(input, userUuid) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationOrganization(input)
-        .withName()
+        .withName("Company")
         .withBusinessLocation()
         .withIndustry()
         .withAddressLine1()
@@ -71,6 +71,74 @@ class ServiceOrganization {
     } catch (error) {
       await transaction.rollback();
       throw error
+    }
+  }
+
+  static async createOrganizationalStructure(input, type, organizationsUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationOrganization(input)
+        .withName(type)
+        .build()
+        
+      if(type?.toLowerCase() === "departement") {
+        await Departement.create(
+          { 
+            name: input.name, 
+            organizationUuid: organizationsUuid 
+          }, 
+          { transaction }
+        )
+      }else{
+        await Designation.create(
+          { 
+            name: input.name, 
+            organizationUuid: organizationsUuid 
+          }, 
+          { transaction }
+        )
+      }
+      await transaction.commit();
+      return `success create ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async getOrganizationalStructure(organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const resultList = {};
+      const departementData = await Departement.findAll({
+        where: {
+          organizationUuid
+        },
+        transaction
+      });
+      
+      const designationData = await Designation.findAll({
+        where: {
+          organizationUuid
+        },
+        transaction
+      });
+      const formattedDepartementData= departementData.map(c => ({
+        value: c.uuid,
+        label: `${c.name}`,
+      }));
+      const formattedDesignationData= designationData.map(c => ({
+        value: c.uuid,
+        label: `${c.name}`,
+      }));
+      resultList.departement = formattedDepartementData;
+      resultList.designation = formattedDesignationData;
+
+      await transaction.commit();
+      return resultList;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 }

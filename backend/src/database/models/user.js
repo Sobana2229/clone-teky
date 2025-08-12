@@ -17,6 +17,10 @@ module.exports = (sequelize, DataTypes) => {
 
       User.belongsTo(models.Country, { foreignKey: 'countryId' });
       User.belongsTo(models.State, { foreignKey: 'stateId' });
+      User.hasOne(models.UserOrganizations, { 
+        foreignKey: 'userUuid',
+        as: 'organization'
+      });
     }
     comparePassword(password) {
       return compare(password, this.password)

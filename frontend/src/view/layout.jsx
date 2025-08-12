@@ -60,7 +60,6 @@ function Layout() {
   const fetchUserLogin = async () => {
     const access_token = localStorage.getItem("accessToken");
     const response = await fetchMe(access_token);
-    console.log(response?.isRegisterDone, "?");
     if(!response?.isRegisterDone && access_token){
       navigate("/register-organization");
     }

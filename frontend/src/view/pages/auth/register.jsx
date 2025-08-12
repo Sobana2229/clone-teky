@@ -308,6 +308,7 @@ function RegisterPage() {
                     isLoading={authLoadinog} 
                     isResendOtp={true} 
                     resendOtp={handleResendOtp} 
+                    formFor={"otp"} 
                 />
             </Modal>
         </div>

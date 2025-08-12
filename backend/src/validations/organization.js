@@ -6,10 +6,10 @@ class ValidationOrganization extends ValidationIndex {
     super("Organizations", input)
   }
 
-  withName() {
+  withName(type) {
     this.field.name = z.string({
-      message: "Please enter your company name"
-    }).min(1, { message: "Please enter your company name" });
+      message: `Please enter your ${type} name`
+    }).min(1, { message: `Please enter your ${type} name` });
     return this
   }
 

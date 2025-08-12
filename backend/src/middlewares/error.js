@@ -14,6 +14,11 @@ class MiddlewareError {
         message = err.message
         data = [err.message]
         break
+      case "ValidationError":
+        code = 400
+        message = err.message
+        data = [err.message]
+        break
       case "ZohoError":
         code = err?.response?.status
         message = err?.message

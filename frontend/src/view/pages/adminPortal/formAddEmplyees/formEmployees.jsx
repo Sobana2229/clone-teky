@@ -8,44 +8,8 @@ import PaymentInformations from "../../../component/formAddEmployees/paymentInfo
 
 function FormEmployees() {
     const navigate = useNavigate();
-    const [formData, setFormData] = useState({
-        firstName: "",
-        middleName: "",
-        lastName: "",
-        employeeId: "",
-        dateOfJoining: "",
-        workEmail: "",
-        mobileNumber: "",
-        gender: "",
-        workLocation: "",
-        designation: "",
-        department: "",
-        enablePortalAccess: false,
-    });
     const [step, setStep] = useState(1);
 
-    const submitFormBasicDetails = () => {
-        try {
-            console.log(formData, "!@>#!@3");
-            // setStep(2)
-            // setFormData({
-            //     firstName: "",
-            //     middleName: "",
-            //     lastName: "",
-            //     employeeId: "",
-            //     dateOfJoining: "",
-            //     workEmail: "",
-            //     mobileNumber: "",
-            //     gender: "",
-            //     workLocation: "",
-            //     designation: "",
-            //     department: "",
-            //     enablePortalAccess: false,
-            // });
-        } catch (error) {
-            console.log(error);
-        }
-    }
 
     const submitFormSalaryDetails = () => {
         try {
@@ -83,7 +47,7 @@ function FormEmployees() {
     }
 
     return (
-      <div className="w-full h-screen flex flex-col items-center justify-start pt-10">
+      <div className="w-full h-screen flex flex-col items-center justify-start pt-14">
         <h1>Add Employee</h1>
         <div className="flex w-full items-center justify-center space-x-2 mt-10 border-b pb-10">
             {formStepAddEmployees.map((el, idx) =>{
@@ -100,14 +64,7 @@ function FormEmployees() {
                 )
             })}
         </div>
-        {step === 1 && (
-            <BasicDetails
-                formData={formData}
-                setFormData={setFormData}
-                submit={submitFormBasicDetails}
-                cancel={cancelForm}
-            />
-        )}
+        {step === 1 && (<BasicDetails cancel={cancelForm} />)}
         {step === 2 && (<SalaryDetails submit={submitFormSalaryDetails} cancel={cancelForm} />)}
         {step === 3 && (<PersonalDetails submit={submitFormPersonalDetails} cancel={cancelForm} />)}
         {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} />)}
