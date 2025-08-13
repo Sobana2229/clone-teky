@@ -91,7 +91,7 @@ class ServiceAuth {
               {
                 model: Organizations,
                 as: "organizationDetail",
-                attributes: ['countryId'],
+                attributes: ['countryId', 'name'],
               },
             ]
           }

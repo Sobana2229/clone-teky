@@ -13,6 +13,13 @@ class ValidationUser extends ValidationIndex {
     return this
   }
 
+  withStepComplated() {
+    this.field.stepComplated = z.number({
+      required_error: "Please enter your Step Complated"
+    }).int({ message: "Step Complated must be an integer" })
+    return this
+  }
+
   withFirstName() {
     this.field.firstName = z.string({
       message: "Please enter your first name"

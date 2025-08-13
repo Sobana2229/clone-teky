@@ -8,7 +8,7 @@ import organizationStoreManagements from "../../../store/tdPayroll/setting/organ
 import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 
-function BasicDetails({cancel, setStep}) {
+function BasicDetails({cancel, setStep, step}) {
   const { fetchSturctureOrganization, designationList, departementList, createSturctureOrganization, fetchWorkLocation, workLocation } = organizationStoreManagements();
   const { creatEmployee, loading } = employeeStoreManagements();
   const [formData, setFormData] = useState({
@@ -24,6 +24,7 @@ function BasicDetails({cancel, setStep}) {
     designationUuid: "",
     departementUuid: "",
     isEnablePortalAccess: false,
+    stepComplated: Number(step)
   });
   const [modalWorkLocations, setModalWorkLocations] = useState(false);
   const [modalDesignation, setModalDesignation] = useState(false);
@@ -76,6 +77,7 @@ function BasicDetails({cancel, setStep}) {
         designationUuid: "",
         departementUuid: "",
         isEnablePortalAccess: false,
+        stepComplated: Number(step)
       });
     }
   }

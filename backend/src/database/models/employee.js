@@ -44,6 +44,10 @@ module.exports = (sequelize, DataTypes) => {
     joinDate: {
       type: DataTypes.DATE,
       allowNull: false,
+      validate: {
+        notNull: { msg: "Join Date is required" },
+        notEmpty: { msg: "Join Date cannot be empty" }
+      }
     },
     phoneNumber: {
       type: DataTypes.STRING,
@@ -202,6 +206,18 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
+    stepComplated: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your Step Complated"
+        },
+        notEmpty: {
+          msg: "Please enter your Step Complated"
+        }
+      },
+    }
   }, {
     sequelize,
     modelName: 'Employee',

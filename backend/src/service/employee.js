@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const mailer = require('../config/nodemailer')
-const { Role, sequelize, Employee } = require('../database/models')
+const { Role, sequelize, Employee, Designation, Departement } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -28,6 +28,22 @@ class ServiceEmployee {
       const totalPage = Math.ceil(limit ? totalData / limit : 1)
       const data = await Employee.findAll({
         ...options,
+        attributes: [
+          'uuid',
+          'employeeId', 
+          'email', 
+          'status',
+          'firstName',
+          'middleName',
+          'lastName',
+          'stepComplated',
+          'createdAt', 
+          'updatedAt'
+        ],
+        include: [
+          { model: Designation },
+          { model: Departement }
+        ],
         offset,
         limit
       })
@@ -56,6 +72,7 @@ class ServiceEmployee {
         .withDesignation()
         .withDepartement()
         .withEmail()
+        .withStepComplated()
         .withEmployeeId()
         .build()
 

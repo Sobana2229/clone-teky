@@ -1,7 +1,9 @@
 import { Bell, Gear, MagnifyingGlass, PintGlass, User, Wallet } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
+import authStoreManagements from "../../store/tdPayroll/auth";
 
 function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
+    const { user } = authStoreManagements();
     const navigate = useNavigate();
     const toggleProfiles = async () => {
     };
@@ -37,7 +39,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
                 </div>
                 <div className="w-fit flex items-center justify-center h-full space-x-5">
                     <div className="h-full flex items-center justify-center">
-                        <h1>Emmar Teach</h1>
+                        <h1>{user?.organization?.organizationDetail?.name}</h1>
                     </div>
                     <div className="h-full w-[1px] flex items-center justify-center">
                         <div className="h-1/2 w-full bg-gray-300"></div>

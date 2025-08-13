@@ -221,3 +221,11 @@ export const benefitsDataElegantTemplate = [
 ];
 
 export const employeeGender = ["male", "female", "other"];
+
+export const tableHeadEmployee = [
+    "action",
+    "EMPLOYEE NAME",
+    "WORK EMAIL",
+    "DEPARTMENT",
+    "EMPLOYEE STATUS",
+];

@@ -62,10 +62,10 @@ function FormEmployees() {
                 )
             })}
         </div>
-        {step === 1 && (<BasicDetails cancel={cancelForm} setStep={setStep} />)}
-        {step === 2 && (<SalaryDetails submit={submitFormSalaryDetails} cancel={cancelForm} setStep={setStep} />)}
-        {step === 3 && (<PersonalDetails submit={submitFormPersonalDetails} cancel={cancelForm} setStep={setStep} />)}
-        {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} setStep={setStep} />)}
+        {step === 1 && (<BasicDetails cancel={cancelForm} setStep={setStep} step={step} />)}
+        {step === 2 && (<SalaryDetails submit={submitFormSalaryDetails} cancel={cancelForm} setStep={setStep} step={step} />)}
+        {step === 3 && (<PersonalDetails submit={submitFormPersonalDetails} cancel={cancelForm} setStep={setStep} step={step} />)}
+        {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} setStep={setStep} step={step} />)}
       </div>
     );
 }

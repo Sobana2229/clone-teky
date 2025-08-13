@@ -6,25 +6,19 @@ const employeeStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     dataEmployees: [],
+    totalPage: null,
     
-    fetchEmployeeList: async (access_token) => {
+    fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/organization/structure", {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/auths/employee", {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params,
             });
-            const designationData = [
-                ...response?.data?.designation,
-                { value: 'new-location', label: 'New Designation' }
-            ];
-            const departementData = [
-                ...response?.data?.departement,
-                { value: 'new-location', label: 'New Departement' }
-            ];
-            set({ designationList: designationData || [] });
-            set({ departementList: departementData || [] });
+            set({ totalPage: response?.data?.totalPage || [] });
+            set({ dataEmployees: response?.data?.list || [] });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
