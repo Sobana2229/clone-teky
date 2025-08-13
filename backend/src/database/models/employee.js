@@ -1,0 +1,345 @@
+'use strict';
+const {
+  Model
+} = require('sequelize');
+const { encode } = require('../../../helper/crypto');
+module.exports = (sequelize, DataTypes) => {
+  class Employee extends Model {
+    /**
+     * Helper method for defining associations.
+     * This method is not a part of Sequelize lifecycle.
+     * The `models/index` file will call this method automatically.
+     */
+    static associate(models) {
+      Employee.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
+      Employee.belongsTo(models.WorkLocation, { foreignKey: 'workLocationUuid' });
+      Employee.belongsTo(models.Role, {
+        foreignKey: 'roleUuid',
+        as: 'role'
+      });
+      Employee.belongsTo(models.Departement, { foreignKey: 'departementUuid' });
+      Employee.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
+    }
+  }
+  Employee.init({
+    uuid: {
+      type: DataTypes.UUID,
+      primaryKey: true,
+      defaultValue: DataTypes.UUIDV4
+    },
+    firstName: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "First name is required" },
+        notEmpty: { msg: "First name cannot be empty" }
+      }
+    },
+    middleName: {
+      type: DataTypes.STRING,
+    },
+    lastName: {
+      type: DataTypes.STRING,
+    },
+    joinDate: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    phoneNumber: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your phone number"
+        },
+        notEmpty: {
+          msg: "Please enter your phone number"
+        }
+      }
+    },
+    gender: {
+      type: DataTypes.ENUM('male', 'female', 'other'),
+      defaultValue: 'other',
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your gender"
+        },
+        notEmpty: {
+          msg: "Please enter your gender"
+        },
+        isIn: {
+          args: [['male', 'female', 'other']],
+          msg: "Gender field only accepts 'male', 'female' or 'other'"
+        }
+      }
+    },
+    workLocationUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "Work Location is required" }
+      }
+    },
+    designationUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "Designation is required" }
+      }
+    },
+    departementUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "Departement is required" }
+      }
+    },
+    isEnablePortalAccess: {
+      type: DataTypes.BOOLEAN,
+    },
+    status: {
+      type: DataTypes.ENUM('active', 'inactive'),
+      defaultValue: 'active',
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your status"
+        },
+        notEmpty: {
+          msg: "Please enter your status"
+        },
+        isIn: {
+          args: [["active", "inactive"]],
+          msg: "Status field only accepts 'active' or 'inactive'"
+        }
+      }
+    },
+    employeeId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your employee ID"
+        },
+        notEmpty: {
+          msg: "Please enter your employee ID"
+        }
+      }
+    },
+    email: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your email"
+        },
+        notEmpty: {
+          msg: "Please enter your email"
+        },
+        isEmail: {
+          msg: "Please enter a valid email"
+        }
+      }
+    },
+    password: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your password"
+        },
+        notEmpty: {
+          msg: "Please enter your password"
+        },
+        len: {
+          args: [8],
+          msg: "Password must contain at least 8 characters"
+        },
+        hasLowerCase(password) {
+          if(!/[a-z]/.test(password)) {
+            throw new Error("Password must contain at least one lowercase letter")
+          }
+        },
+        hasUpperCase(password) {
+          if(!/[A-Z]/.test(password)) {
+            throw new Error("Password must contain at least one uppercase letter")
+          }
+        },
+        hasNumber(password) {
+          if(!/\d/.test(password)) {
+            throw new Error("Password must contain at least one number")
+          }
+        },
+        hasSpecialCharacter(password) {
+          if(!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+            throw new Error("Password must contain at least one special character")
+          }
+        }
+      }
+    },
+    roleUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your role"
+        },
+        notEmpty: {
+          msg: "Please enter your role"
+        }
+      },
+      references: {
+        model: 'Role',
+        key: 'uuid'
+      }
+    },
+    organizationUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "organizationUuid is required" },
+        isUUID: 4
+      }
+    },
+  }, {
+    sequelize,
+    modelName: 'Employee',
+  });
+
+  Employee.addHook("beforeCreate", async (employee, _options) => {
+    employee.password = encode(employee.password);
+  });
+
+  Employee.addHook("beforeUpdate", async (employee, _options) => {
+    if(employee.password) {
+      employee.password = encode(employee.password);
+    }
+    _options.validate = false
+  });
+
+  Employee.addHook('beforeCreate', async (employee) => {
+    const { ValidationError } = require('sequelize');
+    const existsEmail = await Employee.findOne({
+      where: {
+        organizationUuid: employee.organizationUuid,
+        email: employee.email
+      }
+    });
+
+    if (existsEmail) {
+      throw new ValidationError(`Email '${employee.email}' already exists in this organization`, [
+        {
+          message: `Email '${employee.email}' already exists in this organization`,
+          type: 'unique violation',
+          path: 'email',
+          value: employee.email
+        }
+      ]);
+    }
+
+    const existsEmployeeId = await Employee.findOne({
+      where: {
+        organizationUuid: employee.organizationUuid,
+        employeeId: employee.employeeId
+      }
+    });
+
+    if (existsEmployeeId) {
+      throw new ValidationError(`Employee ID '${employee.employeeId}' already exists in this organization`, [
+        {
+          message: `Employee ID '${employee.employeeId}' already exists in this organization`,
+          type: 'unique violation',
+          path: 'employeeId',
+          value: employee.employeeId
+        }
+      ]);
+    }
+
+    const existsPhone = await Employee.findOne({
+      where: {
+        organizationUuid: employee.organizationUuid,
+        phoneNumber: employee.phoneNumber
+      }
+    });
+
+    if (existsPhone) {
+      throw new ValidationError(`Phone number '${employee.phoneNumber}' already exists in this organization`, [
+        {
+          message: `Phone number '${employee.phoneNumber}' already exists in this organization`,
+          type: 'unique violation',
+          path: 'phoneNumber',
+          value: employee.phoneNumber
+        }
+      ]);
+    }
+  });
+
+  Employee.addHook('beforeUpdate', async (employee) => {
+    const { ValidationError } = require('sequelize');
+    if (employee.changed('email')) {
+      const existsEmail = await Employee.findOne({
+        where: {
+          organizationUuid: employee.organizationUuid,
+          email: employee.email,
+          uuid: { [sequelize.Sequelize.Op.ne]: employee.uuid }
+        }
+      });
+
+      if (existsEmail) {
+        throw new ValidationError(`Email '${employee.email}' already exists in this organization`, [
+          {
+            message: `Email '${employee.email}' already exists in this organization`,
+            type: 'unique violation',
+            path: 'email',
+            value: employee.email
+          }
+        ]);
+      }
+    }
+
+    if (employee.changed('employeeId')) {
+      const existsEmployeeId = await Employee.findOne({
+        where: {
+          organizationUuid: employee.organizationUuid,
+          employeeId: employee.employeeId,
+          uuid: { [sequelize.Sequelize.Op.ne]: employee.uuid }
+        }
+      });
+
+      if (existsEmployeeId) {
+        throw new ValidationError(`Employee ID '${employee.employeeId}' already exists in this organization`, [
+          {
+            message: `Employee ID '${employee.employeeId}' already exists in this organization`,
+            type: 'unique violation',
+            path: 'employeeId',
+            value: employee.employeeId
+          }
+        ]);
+      }
+    }
+
+    if (employee.changed('phoneNumber')) {
+      const existsPhone = await Employee.findOne({
+        where: {
+          organizationUuid: employee.organizationUuid,
+          phoneNumber: employee.phoneNumber,
+          uuid: { [sequelize.Sequelize.Op.ne]: employee.uuid }
+        }
+      });
+
+      if (existsPhone) {
+        throw new ValidationError(`Phone number '${employee.phoneNumber}' already exists in this organization`, [
+          {
+            message: `Phone number '${employee.phoneNumber}' already exists in this organization`,
+            type: 'unique violation',
+            path: 'phoneNumber',
+            value: employee.phoneNumber
+          }
+        ]);
+      }
+    }
+  });
+
+  return Employee;
+};

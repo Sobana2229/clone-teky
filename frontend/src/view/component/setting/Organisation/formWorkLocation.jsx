@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import configurationStoreManagements from "../../../../store/tdPayroll/configuration";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
-import organizationStoreManagements from "../../../../store/tdPayroll/organization";
+import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
 
 function FormWorkLocation({setShowModal}) {

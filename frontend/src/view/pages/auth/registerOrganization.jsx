@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import configurationStoreManagements from "../../../store/tdPayroll/configuration";
-import organizationStoreManagements from "../../../store/tdPayroll/organization";
+import organizationStoreManagements from "../../../store/tdPayroll/setting/organization";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 

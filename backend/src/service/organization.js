@@ -7,7 +7,7 @@ const { Throw } = require('../../helper/response')
 const ValidationOrganization = require('../validations/organization')
 
 class ServiceOrganization {
-  static async createUser(input, userUuid) {
+  static async createOrganization(input, userUuid) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationOrganization(input)

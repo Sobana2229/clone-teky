@@ -23,7 +23,7 @@ class ControllerOrganization {
       if(type){
         response = await ServiceOrganization.createOrganizationalStructure(req.body, type, organizationsUuid)
       }else{
-        response = await ServiceOrganization.createUser(req.body, uuid)
+        response = await ServiceOrganization.createOrganization(req.body, uuid)
       }
       new Response(response)
         .customCode(200)

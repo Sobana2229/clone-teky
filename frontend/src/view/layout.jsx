@@ -7,13 +7,15 @@ import SideBar from "./component/sideBar";
 import ScrollToTop from "./component/scrollToTop";
 import authStoreManagements from "../store/tdPayroll/auth";
 import configurationStoreManagements from "../store/tdPayroll/configuration";
-import organizationStoreManagements from "../store/tdPayroll/organization";
+import organizationStoreManagements from "../store/tdPayroll/setting/organization";
+import employeeStoreManagements from "../store/tdPayroll/employee";
 
 function Layout() {
   const navigate = useNavigate();
   const {  error: authError, clearError: clearAuthError, fetchMe } = authStoreManagements();
   const {  error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
   const { error: organizationError, clearError: clearOrganizationError } = organizationStoreManagements();
+  const { error: employeeError, clearError: clearEmployeeError } = employeeStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const isRootPath = location.pathname === "/";
@@ -85,6 +87,13 @@ function Layout() {
       clearOrganizationError();
     }
   }, [organizationError]);
+
+  useEffect(() => {
+    if (employeeError) {
+      errorHandlers(employeeError, 'Auth');
+      clearEmployeeError();
+    }
+  }, [employeeError]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

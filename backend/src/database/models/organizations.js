@@ -49,7 +49,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
-        notNull: { msg: "ity is required" }
+        notNull: { msg: "City is required" }
       }
     },
     postalCode: DataTypes.STRING,

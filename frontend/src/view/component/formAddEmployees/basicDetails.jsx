@@ -4,24 +4,26 @@ import ButtonReusable from "../buttonReusable";
 import Modal from "react-modal";
 import Select from "react-select";
 import FormModal from "../formModal";
-import organizationStoreManagements from "../../../store/tdPayroll/organization";
+import organizationStoreManagements from "../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
+import employeeStoreManagements from "../../../store/tdPayroll/employee";
 
-function BasicDetails({cancel}) {
+function BasicDetails({cancel, setStep}) {
   const { fetchSturctureOrganization, designationList, departementList, createSturctureOrganization, fetchWorkLocation, workLocation } = organizationStoreManagements();
+  const { creatEmployee, loading } = employeeStoreManagements();
   const [formData, setFormData] = useState({
     firstName: "",
     middleName: "",
     lastName: "",
     employeeId: "",
-    dateOfJoining: "",
-    workEmail: "",
-    mobileNumber: "",
+    joinDate: "",
+    email: "",
+    phoneNumber: "",
     gender: "",
-    workLocation: "",
-    designation: "",
-    departement: "",
-    enablePortalAccess: false,
+    workLocationUuid: "",
+    designationUuid: "",
+    departementUuid: "",
+    isEnablePortalAccess: false,
   });
   const [modalWorkLocations, setModalWorkLocations] = useState(false);
   const [modalDesignation, setModalDesignation] = useState(false);
@@ -49,26 +51,32 @@ function BasicDetails({cancel}) {
     }));
   };
 
-  const submitFormBasicDetails = () => {
-    try {
-      console.log(formData, "!@>#!@3");
-      // setStep(2)
-      // setFormData({
-      //     firstName: "",
-      //     middleName: "",
-      //     lastName: "",
-      //     employeeId: "",
-      //     dateOfJoining: "",
-      //     workEmail: "",
-      //     mobileNumber: "",
-      //     gender: "",
-      //     workLocation: "",
-      //     designation: "",
-      //     departement: "",
-      //     enablePortalAccess: false,
-      // });
-    } catch (error) {
-      console.log(error);
+  const submitFormBasicDetails = async () => {
+    const access_token = localStorage.getItem("accessToken");
+    const response = await creatEmployee(formData, access_token)
+    if(response){
+      toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+      })
+      setStep(2)
+      setFormData({
+        firstName: "",
+        middleName: "",
+        lastName: "",
+        employeeId: "",
+        joinDate: "",
+        email: "",
+        phoneNumber: "",
+        gender: "",
+        workLocationUuid: "",
+        designationUuid: "",
+        departementUuid: "",
+        isEnablePortalAccess: false,
+      });
     }
   }
 
@@ -171,7 +179,7 @@ function BasicDetails({cancel}) {
     }else{
       setFormData(prev => ({
         ...prev,
-        workLocation: selectedOption.value,
+        workLocationUuid: selectedOption.value,
       }));
     }
   };
@@ -182,7 +190,7 @@ function BasicDetails({cancel}) {
     }else{
       setFormData(prev => ({
         ...prev,
-        departement: selectedOption.value,
+        departementUuid: selectedOption.value,
       }));
     }
   };
@@ -193,7 +201,7 @@ function BasicDetails({cancel}) {
     }else{
       setFormData(prev => ({
         ...prev,
-        designation: selectedOption.value,
+        designationUuid: selectedOption.value,
       }));
     }
   };
@@ -280,9 +288,9 @@ function BasicDetails({cancel}) {
             <label htmlFor="">Date of Joining<span className="text-red-500">*</span></label>
             <input
               type="date"
-              name="dateOfJoining"
+              name="joinDate"
               className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-              value={formData.dateOfJoining}
+              value={formData.joinDate}
               onChange={handleChange}
             />
           </div>
@@ -293,10 +301,10 @@ function BasicDetails({cancel}) {
             <label htmlFor="">Work Email<span className="text-red-500">*</span></label>
             <input
               type="text"
-              name="workEmail"
+              name="email"
               placeholder="work email"
               className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-              value={formData.workEmail}
+              value={formData.email}
               onChange={handleChange}
             />
           </div>
@@ -304,10 +312,10 @@ function BasicDetails({cancel}) {
             <label htmlFor="">Mobile Number<span className="text-red-500">*</span></label>
             <input
               type="text"
-              name="mobileNumber"
+              name="phoneNumber"
               placeholder="mobile number"
               className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
-              value={formData.mobileNumber}
+              value={formData.phoneNumber}
               onChange={handleChange}
             />
           </div>
@@ -412,8 +420,8 @@ function BasicDetails({cancel}) {
           <div className="w-full flex space-x-2">
             <input
               type="checkbox"
-              name="enablePortalAccess"
-              checked={formData.enablePortalAccess}
+              name="isEnablePortalAccess"
+              checked={formData.isEnablePortalAccess}
               onChange={handleChange}
             />
             <span className="capitalize">Enable Portal Access</span>
@@ -421,8 +429,8 @@ function BasicDetails({cancel}) {
         </div>
 
         <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-          <ButtonReusable title={"save"} action={submitFormBasicDetails} />
-          <ButtonReusable title={"cancel"} action={cancel} isBLue={false} />
+          <ButtonReusable title={"save"} action={submitFormBasicDetails} isLoading={loading} />
+          {!loading && <ButtonReusable title={"cancel"} action={cancel} isBLue={false} />}
         </div>
       </div>
       <Modal

@@ -130,7 +130,7 @@ class ServiceAuth {
         );
       }
 
-      const viewsPath = path.join(__dirname, '../views/nodemailer.html');
+      const viewsPath = path.join(__dirname, '../views/sendOtp.html');
       let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
       viewsTemplate = viewsTemplate.replace('{{otp}}', otp);
       await mailer.sendMail({
@@ -169,7 +169,7 @@ class ServiceAuth {
         { where: { email }, transaction }
       );
 
-      const viewsPath = path.join(__dirname, '../views/nodemailer.html');
+      const viewsPath = path.join(__dirname, '../views/sendOtp.html');
       let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
       viewsTemplate = viewsTemplate.replace('{{otp}}', otp);
       await mailer.sendMail({

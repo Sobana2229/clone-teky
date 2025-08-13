@@ -85,6 +85,7 @@ const organizationStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
+    
     createSturctureOrganization: async (formData, type, access_token) => {
         set({ loading: true, error: null });
         try {

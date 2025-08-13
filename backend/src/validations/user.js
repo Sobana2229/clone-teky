@@ -13,6 +13,69 @@ class ValidationUser extends ValidationIndex {
     return this
   }
 
+  withFirstName() {
+    this.field.firstName = z.string({
+      message: "Please enter your first name"
+    })
+    return this
+  }
+
+  withMiddleName() {
+    this.field.middleName = z.string({
+      message: "Please enter your middle name"
+    })
+    return this
+  }
+
+  withLastName() {
+    this.field.lastName = z.string({
+      message: "Please enter your last name"
+    })
+    return this
+  }
+
+  withJoinDate() {
+    this.field.joinDate = z.string({
+      message: "Please enter your join date"
+    })
+    return this
+  }
+
+  withGender() {
+    this.field.gender = z.string({
+      message: "Please enter your gender"
+    })
+    return this
+  }
+
+  withWorkLocation() {
+    this.field.workLocationUuid = z.string({
+      message: "Please enter your work location"
+    }).uuid("work location is not valid")
+    return this
+  }
+
+  withDesignation() {
+    this.field.designationUuid = z.string({
+      message: "Please enter your designation"
+    }).uuid("designation is not valid")
+    return this
+  }
+
+  withDepartement() {
+    this.field.departementUuid = z.string({
+      message: "Please enter your departement"
+    }).uuid("departement is not valid")
+    return this
+  }
+
+  withEmployeeId() {
+    this.field.employeeId = z.string({
+      message: "Please enter your employee id"
+    })
+    return this
+  }
+
   withCompanyName() {
     this.field.companyName = z.string({
       message: "Please enter your company name"
