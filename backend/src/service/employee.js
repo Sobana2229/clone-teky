@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const mailer = require('../config/nodemailer')
-const { Role, sequelize, Employee, Designation, Departement } = require('../database/models')
+const { Role, sequelize, Employee, Designation, Departement, EmployeeOrganizationInvitation, Organizations } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -58,7 +58,7 @@ class ServiceEmployee {
     }
   }
 
-  static async create(input, organizationsUuid, uuid) {
+  static async create(input, organizationsUuid) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationUser(input)
@@ -77,6 +77,7 @@ class ServiceEmployee {
         .build()
 
       const defaultRole = await Role.findOne({ where: { name: "DEFAULT" }, transaction });
+      const organization = await Organizations.findByPk(organizationsUuid, { transaction });
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
       const formData = {
         ...input,
@@ -86,14 +87,20 @@ class ServiceEmployee {
         roleUuid: defaultRole?.uuid,
         organizationUuid: organizationsUuid,
       };
-      await Employee.create(formData, { transaction });
-
+      const newEmployee = await Employee.create(formData, { transaction });
+      
       if(input?.isEnablePortalAccess){
-        const invitationCode = sign({ uuid }, '24h', process.env.JWT_SECRET)
+        const invitaion = await EmployeeOrganizationInvitation.create({
+          organizationUuid: organizationsUuid,
+          employeeUuid: newEmployee?.uuid,
+        }, { transaction });
+        
+        const invitationCode = sign({ uuid: invitaion?.uuid }, '24h', process.env.JWT_SECRET)
         const linkFormat = `${baseUrl}/invite-employee/${invitationCode}`
         const viewsPath = path.join(__dirname, '../views/inviteEmployee.html');
         let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
         viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
+        viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
         await mailer.sendMail({
           from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
           to: `${formData?.email}`,
@@ -107,6 +114,43 @@ class ServiceEmployee {
     } catch (error) {
       await transaction.rollback();
       throw error
+    }
+  }
+
+  static async invitationValidation(uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employee = await Employee.findByPk(uuid, {
+        include: [
+          {
+            model: Role,
+            as: 'role'
+          },
+        ],
+        transaction
+      });
+      if (!employee) {
+        throw new Error("Employee not found");
+      }
+      
+      if(employee?.Role?.name === "DEFAULT"){
+        const standardEmployeeRole = await Role.findOne({ 
+          where: { name: "STANDARD_EMPLOYEE" },
+          transaction 
+        });
+        if (!standardEmployeeRole) {
+          throw new Error("Role not found");
+        }
+  
+        employee.roleUuid = standardEmployeeRole.uuid;
+        await employee.save({ transaction });
+      }
+
+      await transaction.commit();
+      return "Success";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 }

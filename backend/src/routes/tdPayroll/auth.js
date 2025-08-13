@@ -11,6 +11,4 @@ route.post('/register', ControllerAuth.submitRegister)
 route.post('/registration-otp', ControllerAuth.registerOtp)
 route.post('/registration-resend-otp', ControllerAuth.resendOtp)
 
-route.use('/employee', MiddlewareAuth.authentication, RouteEmployee)
-
 module.exports = route

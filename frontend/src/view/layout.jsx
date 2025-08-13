@@ -24,7 +24,7 @@ function Layout() {
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
-      if(pathname == "/register" || pathname == "/login" || pathname == "/register-organization") return;
+      if(pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee")) return;
       navigate("/login");
       return
     }
@@ -45,7 +45,7 @@ function Layout() {
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if((pathname == "/register" || pathname == "/login" || pathname == "/register-organization") && msg === "You must login again.") return
+    if((pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee")) && msg === "You must login again.") return
     toast.error(`${storeName}: ${msg}`, {
       autoClose: 3000,
       closeButton: false,
@@ -61,10 +61,10 @@ function Layout() {
 
   const fetchUserLogin = async () => {
     const access_token = localStorage.getItem("accessToken");
-    const response = await fetchMe(access_token);
-    if(!response?.isRegisterDone && access_token){
-      navigate("/register-organization");
-    }
+    // const response = await fetchMe(access_token);
+    // if(!response?.isRegisterDone && access_token){
+    //   navigate("/register-organization");
+    // }
   }
 
   useEffect(() => {
@@ -100,10 +100,10 @@ function Layout() {
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", "/los-leaves", "/register-organization"
+    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", "/los-leaves", "/register-organization", "/invite-employee"
   ];
   
-  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname) || matchPath("/templates/:id", location.pathname);
+  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname) || matchPath("/templates/:id", location.pathname) || matchPath("/invite-employee/:token", location.pathname);
 
   const isLoginPage = ["/login"].includes(location.pathname) || ["/register"].includes(location.pathname);
 
@@ -126,7 +126,7 @@ function Layout() {
   return (
     <div className="w-full h-screen flex relative">
       <ScrollToTop />
-      {!location.pathname.includes("/templates") && location.pathname !== "/register-organization" && (
+      {!location.pathname.includes("/templates") && location.pathname !== "/register-organization" && !location.pathname.includes("/invite-employee") && (
         <>
           <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />

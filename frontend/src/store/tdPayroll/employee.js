@@ -11,7 +11,7 @@ const employeeStoreManagements = create((set, get) => ({
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/auths/employee", {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee", {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
@@ -29,12 +29,29 @@ const employeeStoreManagements = create((set, get) => ({
     creatEmployee: async (formData, access_token) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/employee/create", formData, {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/employee/create", formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    checkValidationToken: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/invitation-validation", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            console.log(response, ">>>");
+            
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

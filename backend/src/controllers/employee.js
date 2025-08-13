@@ -24,8 +24,8 @@ class ControllerEmployee {
 
   static async create(req, res, next) {
     try {
-      const { uuid, organizationsUuid } = req.auth
-      const response = await ServiceEmployee.create(req.body, organizationsUuid, uuid)
+      const { organizationsUuid } = req.auth
+      const response = await ServiceEmployee.create(req.body, organizationsUuid)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -34,10 +34,10 @@ class ControllerEmployee {
     }
   }
 
-  static async findOneValidation(req, res, next) {
+  static async invitationValidation(req, res, next) {
     try {
-      const { accessToken } = req.qeury
-      const response = await ServiceEmployee.create(req.body, organizationsUuid, uuid)
+      const { uuid } = req.auth
+      const response = await ServiceEmployee.invitationValidation(uuid)
       new Response(response)
         .customCode(200)
         .build(res)

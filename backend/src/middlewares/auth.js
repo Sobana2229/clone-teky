@@ -1,6 +1,6 @@
 const message = require("../constants/message")
 const ADMIN_ROLE_NAME = require("../constants/role")
-const { User, Role, Permission, UserOrganizations } = require('../database/models')
+const { User, Role, Permission, UserOrganizations, Employee, Organizations, EmployeeOrganizationInvitation } = require('../database/models')
 const { verify } = require("../../helper/jwt")
 const { Throw } = require("../../helper/response")
 
@@ -9,20 +9,38 @@ class MiddlewareAuth {
     try {
       const { authorization } = req.headers
       const { uuid } = await verify(MiddlewareAuth.getToken(authorization))
-      if(!uuid) throw new Error()
+      if (!uuid) throw new Error()
 
-      const user = await User.findByPk(uuid, { include: [
-        {model: Role, as: "role"},
-        {model: UserOrganizations, as: "organization"}
-      ] })
-      
-      if(!user || user?.otp || user?.status === "inactive" || user?.role?.status === "inactive") throw new Error()
-      req.auth = {
-        uuid: user.uuid,
-        roleUuid: user.roleUuid,
-        organizationsUuid: user?.organization?.organizationUuid
+      let account = await User.findByPk(uuid, {
+        include: [
+          { model: Role, as: "role" },
+          { model: UserOrganizations, as: "organization" }
+        ]
+      })
+
+      if (!account) {
+        const checkToken = await EmployeeOrganizationInvitation.findByPk(uuid, {
+          include: [
+            {
+              model: Employee,
+            }
+          ]
+        });
+        if (!checkToken) throw new Error()
+        account = checkToken?.Employee
       }
-      
+
+      if (!account || account?.otp || account?.status === "inactive" || account?.role?.status === "inactive") {
+        throw new Error()
+      }
+
+      req.auth = {
+        uuid: account.uuid,
+        roleUuid: account.roleUuid,
+        organizationsUuid: account?.organization?.organizationUuid,
+        type: account instanceof User ? "user" : "employee"
+      }
+
       next()
     } catch (error) {
       next(
@@ -33,6 +51,7 @@ class MiddlewareAuth {
       )
     }
   }
+
 
   static getToken(authorization) {
     try {

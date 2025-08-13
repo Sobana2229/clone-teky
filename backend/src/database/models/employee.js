@@ -228,7 +228,7 @@ module.exports = (sequelize, DataTypes) => {
   });
 
   Employee.addHook("beforeUpdate", async (employee, _options) => {
-    if(employee.password) {
+    if(employee.changed('password') && employee.password) {
       employee.password = encode(employee.password);
     }
     _options.validate = false
