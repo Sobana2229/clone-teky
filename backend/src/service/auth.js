@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const mailer = require('../config/nodemailer')
-const { User, UserToken, Role, RegisterOtp, Organizations, sequelize, UserOrganizations } = require('../database/models')
+const { User, UserToken, Role, RegisterOtp, Organizations, sequelize, UserOrganizations, Employee, WorkLocation, Designation, Departement } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -21,22 +21,40 @@ class ServiceAuth {
         .build()
 
       const { email, password, remember } = input
-      const user = await User.findOne({ where: { email, status: "active" }, transaction })
+      const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
+      const foundEmployee = await Employee.findOne({ where: { email, status: "active" }, transaction });
+      if (!foundUser && !foundEmployee) {
+        throw new Throw()
+          .customCode(401)
+          .customMessage("Please check your email or password, try again.")
+          .build();
+      }
+      
+      let user = null;
+      let userType = null;
+      if (foundUser) {
+        const userPasswordCorrect = foundUser.comparePassword(password);
+        if (userPasswordCorrect) {
+          user = foundUser;
+          userType = "User";
+        }
+      }
+      
+      if (foundEmployee && !user) {
+        const employeePasswordCorrect = foundEmployee.comparePassword(password);        
+        if (employeePasswordCorrect) {
+          user = foundEmployee;
+          userType = "Employee";
+        }
+      }
+      
       if (!user) {
         throw new Throw()
           .customCode(401)
           .customMessage("Please check your email or password, try again.")
-          .build()
+          .build();
       }
-
-      const isPasswordCorrect = user.comparePassword(password)
-      if (!isPasswordCorrect) {
-        throw new Throw()
-          .customCode(401)
-          .customMessage("Please check your email or password, try again.")
-          .build()
-      }
-
+      
       const token = user.generateToken(remember)
       const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: user.uuid }, transaction })
       if (token.refreshToken) {
@@ -75,7 +93,7 @@ class ServiceAuth {
   static async fetchMe(uuid) {
     const transaction = await sequelize.transaction();
     try {
-      const user = await User.findByPk(uuid,{
+      let user = await User.findByPk(uuid,{
         attributes: ['name', 'isRegisterDone'],
         include: [
           {
@@ -96,7 +114,20 @@ class ServiceAuth {
             ]
           }
         ]
-      })
+      });
+
+      if(!user){
+        user = await Employee.findByPk(uuid,{
+          attributes: { exclude: ['password', 'workLocationUuid', 'designationUuid', 'departementUuid', 'roleUuid'] },
+          include: [
+            {model: WorkLocation},
+            {model: Designation},
+            {model: Departement},
+            { model: Role, as: 'role' },
+            { model: Organizations, as: 'organizationDetail' }
+          ]
+        })
+      }
       await transaction.commit();
       return user
     } catch (error) {

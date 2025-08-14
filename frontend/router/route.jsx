@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate, useNavigate } from "react-router-dom";
 import WildCard from "../src/view/wildCard";
 import Layout from "../src/view/layout";
 import EmployeesPage from "../src/view/pages/adminPortal/employeesPage";
@@ -24,13 +24,65 @@ import LoginPages from "../src/view/pages/auth/login";
 import RegisterPage from "../src/view/pages/auth/register";
 import RegisterOrganizationPage from "../src/view/pages/auth/registerOrganization";
 import EmployeeInvitationValidation from "../src/view/pages/auth/EmployeeInvitationValidation";
+import HomeEmployeePortal from "../src/view/pages/employee-portal/homeEmployeePortal";
+import { useEffect, useState } from "react";
+import authStoreManagements from "../src/store/tdPayroll/auth";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
     return localStorage.getItem("accessToken");
 };
-const ProtectedRoute = ({ element }) => {
-    return isAuthenticated() ? element : <Navigate to="/login" replace />;
+
+const ProtectedRoute = ({ element, requiresPortalAccess = false }) => {
+    const navigate = useNavigate();
+    const { fetchMe, user } = authStoreManagements();
+    const [isValidating, setIsValidating] = useState(true);
+
+    useEffect(() => {
+        const validateAccess = async () => {
+            if (!isAuthenticated()) {
+                navigate("/login");
+                return;
+            }
+
+            const access_token = localStorage.getItem("accessToken");
+            if (access_token && !user) {
+                const response = await fetchMe(access_token);
+                if (requiresPortalAccess && !response?.isEnablePortalAccess) {
+                    navigate("/employees");
+                    return;
+                }
+                if (response?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname)) {
+                    navigate("/employee-portal");
+                    return;
+                }
+            } else if (user) {
+                if (requiresPortalAccess && !user?.isEnablePortalAccess) {
+                    navigate("/employees");
+                    return;
+                }
+                if (user?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname)) {
+                    navigate("/employee-portal");
+                    return;
+                }
+            }
+            
+            setIsValidating(false);
+        };
+
+        validateAccess();
+    }, []);
+
+    if (isValidating) {
+        return <div>Loading...</div>;
+    }
+
+    return element;
+};
+
+const isPublicRoute = (pathname) => {
+    const publicPaths = ["/login", "/register", "/register-organization"];
+    return publicPaths.some(path => pathname.includes(path)) || pathname.includes("/invite-employee");
 };
 
 const publicRoutes = [
@@ -39,7 +91,7 @@ const publicRoutes = [
     { path: "invite-employee/:token", element: <EmployeeInvitationValidation /> },
 ];
 
-const privateRoutes = [
+const adminRoutes = [
     { path: "employees", element: <EmployeesPage /> },
     { path: "timesheet", element: <TimesheetPage /> },
     { path: "attandance", element: <AttandancePage /> },
@@ -62,15 +114,23 @@ const privateRoutes = [
     { path: "register-organization", element: <RegisterOrganizationPage /> },
 ];
 
+const employeePortalRoutes = [
+    { path: "employee-portal", element: <HomeEmployeePortal /> },
+];
+
 const router = createBrowserRouter([
     {
         path: "/",
         element: <Layout />,
         children: [
             ...publicRoutes,
-            ...privateRoutes.map(route => ({
+            ...adminRoutes.map(route => ({
                 path: route.path,
-                element: <ProtectedRoute element={route.element} />,
+                element: <ProtectedRoute element={route.element} requiresPortalAccess={false} />,
+            })),
+            ...employeePortalRoutes.map(route => ({
+                path: route.path,
+                element: <ProtectedRoute element={route.element} requiresPortalAccess={true} />,
             })),
             { path: "*", element: <WildCard /> },
         ],

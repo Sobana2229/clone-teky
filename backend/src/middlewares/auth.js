@@ -19,20 +19,18 @@ class MiddlewareAuth {
       })
 
       if (!account) {
-        const checkToken = await EmployeeOrganizationInvitation.findByPk(uuid, {
+        account = await Employee.findByPk(uuid, {
           include: [
-            {
-              model: Employee,
-            }
+            { model: Role, as: "role" },
+            { model: Organizations, as: "organizationDetail" }
           ]
         });
-        if (!checkToken) throw new Error()
-        account = checkToken?.Employee
       }
+      if (!account) throw new Error()
 
-      if (!account || account?.otp || account?.status === "inactive" || account?.role?.status === "inactive") {
-        throw new Error()
-      }
+      // if (!account || account?.otp || account?.status === "inactive" || account?.role?.status === "inactive") {
+      //   throw new Error()
+      // }
 
       req.auth = {
         uuid: account.uuid,
@@ -52,6 +50,36 @@ class MiddlewareAuth {
     }
   }
 
+  static async authenticationInviteEmployee(req, _, next) {
+    try {
+      const { authorization } = req.headers
+      const { uuid } = await verify(MiddlewareAuth.getToken(authorization))
+      if (!uuid) throw new Error()
+      const checkToken = await EmployeeOrganizationInvitation.findByPk(uuid, {
+        include: [
+          {
+            model: Employee,
+          }
+        ]
+      });
+      if (!checkToken) throw new Error()
+      const account = checkToken?.Employee
+      req.auth = {
+        uuid: account.uuid,
+        roleUuid: account.roleUuid,
+        organizationsUuid: account?.organization?.organizationUuid,
+      }
+
+      next()
+    } catch (error) {
+      next(
+        new Throw()
+          .customCode(401)
+          .customMessage(message.invalid_token)
+          .build()
+      )
+    }
+  }
 
   static getToken(authorization) {
     try {

@@ -6,31 +6,38 @@ import { SideBarApprovals } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 
 function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
-  const { logout } = authStoreManagements();
+  const { logout, user } = authStoreManagements();
   const navigate = useNavigate();
   const location = useLocation();
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
+  const sidebarAdminPortal = [
+    { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
+    { title: "Employees", to: "/employees", icon: <Users size={20} />},
+    { title: "Timesheet Payroll", to: "/timesheet", icon: <Timer size={20} />},
+    { title: "Attandance Payroll", to: "/attandance", icon: <AddressBook size={20} />},
+    { title: "Leaves Payroll", to: "/leaves", icon: <SignOut size={20} />},
+    { title: "Loss of Pay details", to: "/los-leaves", icon: <DoorOpen size={20} />},
+    { title: "Pay Runs", to: "/pay-runs", icon: <Money size={20} />},
+    { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
+    { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
+    { title: "Loan", to: "/loan", icon: <CurrencyDollar size={20} />},
+    { title: "Giving", to: "/giving", icon: <Heart size={20} />},
+    { title: "Documents", to: "/documents", icon: <Folder size={20} />},
+    { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
+    { title: "Settings", to: "/setting", icon: <Gear size={20} />},
+  ];
+  const sidebarEmployeePortal = [
+    { title: "Dashboard", to: "/employee-portal/dashboard", icon: <ChartDonut size={20} />},
+  ];
 
   useEffect(() => {
-    const allMenuItems = [
-      { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
-      { title: "Employees", to: "/employees", icon: <Users size={20} />},
-      { title: "Timesheet Payroll", to: "/timesheet", icon: <Timer size={20} />},
-      { title: "Attandance Payroll", to: "/attandance", icon: <AddressBook size={20} />},
-      { title: "Leaves Payroll", to: "/leaves", icon: <SignOut size={20} />},
-      { title: "Loss of Pay details", to: "/los-leaves", icon: <DoorOpen size={20} />},
-      { title: "Pay Runs", to: "/pay-runs", icon: <Money size={20} />},
-      { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
-      { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
-      { title: "Loan", to: "/loan", icon: <CurrencyDollar size={20} />},
-      { title: "Giving", to: "/giving", icon: <Heart size={20} />},
-      { title: "Documents", to: "/documents", icon: <Folder size={20} />},
-      { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
-      { title: "Settings", to: "/setting", icon: <Gear size={20} />},
-    ];
-    setMenuItems(allMenuItems);
-  }, []);
+    if(location.pathname.includes("/employee-portal")) {
+      setMenuItems(sidebarEmployeePortal);
+    }else{
+      setMenuItems(sidebarAdminPortal);
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if(location.pathname === "/setting"){

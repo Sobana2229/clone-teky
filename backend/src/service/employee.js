@@ -77,7 +77,6 @@ class ServiceEmployee {
         .build()
 
       const defaultRole = await Role.findOne({ where: { name: "DEFAULT" }, transaction });
-      const organization = await Organizations.findByPk(organizationsUuid, { transaction });
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
       const formData = {
         ...input,
@@ -90,6 +89,7 @@ class ServiceEmployee {
       const newEmployee = await Employee.create(formData, { transaction });
       
       if(input?.isEnablePortalAccess){
+        const organization = await Organizations.findByPk(organizationsUuid, { transaction });
         const invitaion = await EmployeeOrganizationInvitation.create({
           organizationUuid: organizationsUuid,
           employeeUuid: newEmployee?.uuid,
@@ -101,6 +101,8 @@ class ServiceEmployee {
         let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
         viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
         viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+        viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+        viewsTemplate = viewsTemplate.replace('{{password}}', code);
         await mailer.sendMail({
           from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
           to: `${formData?.email}`,
@@ -133,7 +135,7 @@ class ServiceEmployee {
         throw new Error("Employee not found");
       }
       
-      if(employee?.Role?.name === "DEFAULT"){
+      if(employee?.role?.name === "DEFAULT"){
         const standardEmployeeRole = await Role.findOne({ 
           where: { name: "STANDARD_EMPLOYEE" },
           transaction 

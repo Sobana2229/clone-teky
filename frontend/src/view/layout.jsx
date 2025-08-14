@@ -12,12 +12,13 @@ import employeeStoreManagements from "../store/tdPayroll/employee";
 
 function Layout() {
   const navigate = useNavigate();
-  const {  error: authError, clearError: clearAuthError, fetchMe } = authStoreManagements();
-  const {  error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
+  const { error: authError, clearError: clearAuthError, fetchMe, user } = authStoreManagements();
+  const { error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
   const { error: organizationError, clearError: clearOrganizationError } = organizationStoreManagements();
   const { error: employeeError, clearError: clearEmployeeError } = employeeStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [userValidated, setUserValidated] = useState(false);
   const isRootPath = location.pathname === "/";
 
   const errorHandlers = (error, storeName) => {
@@ -55,15 +56,65 @@ function Layout() {
     });
   };
 
+  const isPublicPath = (pathname) => {
+    const publicPaths = ["/login", "/register", "/register-organization"];
+    return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee");
+  };
+
+  const isEmployeePortalPath = (pathname) => {
+    return pathname.includes("/employee-portal");
+  };
+
+  const validatePortalAccess = async (currentPath) => {
+    if (isPublicPath(currentPath)) return;
+    const access_token = localStorage.getItem("accessToken");
+    if (!access_token) {
+      navigate("/login");
+      return;
+    }
+    const response = await fetchMe(access_token);
+    if (!response) return;
+
+    const hasPortalAccess = response?.isEnablePortalAccess;
+    if (hasPortalAccess) {
+      if (!isEmployeePortalPath(currentPath)) {
+        navigate("/employee-portal");
+        return;
+      }
+    } else {
+      if (isEmployeePortalPath(currentPath)) {
+        navigate("/employees");
+        return;
+      }
+    }
+  };
+
   useEffect(() => {
-    fetchUserLogin();
+    if(!user && !userValidated){
+      fetchUserLogin();
+    } else if (user) {
+      validatePortalAccess(location.pathname);
+    }
   }, [location.pathname])
 
   const fetchUserLogin = async () => {
     const access_token = localStorage.getItem("accessToken");
-    const response = await fetchMe(access_token);
-    if(!response?.isRegisterDone && access_token){
-      navigate("/register-organization");
+    if(access_token){
+      const response = await fetchMe(access_token);
+      setUserValidated(true);
+      if(!response){
+        navigate("/login");
+        return;
+      }
+      
+      if (response?.isEnablePortalAccess) {
+        navigate("/employee-portal");
+        return;
+      }
+      if (response && !response?.isRegisterDone) {
+        navigate("/register-organization");
+        return;
+      }
     }
   }
 
@@ -76,21 +127,21 @@ function Layout() {
 
   useEffect(() => {
     if (configurationError) {
-      errorHandlers(configurationError, 'Auth');
+      errorHandlers(configurationError, 'Configuration');
       clearconfigurationError();
     }
   }, [configurationError]);
 
   useEffect(() => {
     if (organizationError) {
-      errorHandlers(organizationError, 'Auth');
+      errorHandlers(organizationError, 'Organization');
       clearOrganizationError();
     }
   }, [organizationError]);
 
   useEffect(() => {
     if (employeeError) {
-      errorHandlers(employeeError, 'Auth');
+      errorHandlers(employeeError, 'Employee');
       clearEmployeeError();
     }
   }, [employeeError]);
@@ -100,12 +151,19 @@ function Layout() {
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", "/los-leaves", "/register-organization", "/invite-employee"
+    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", 
+    "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", 
+    "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", 
+    "/los-leaves", "/register-organization", "/invite-employee", "/employee-portal"
   ];
   
-  const isValidPath = validPaths.includes(location.pathname) || matchPath("/add-employees/:id", location.pathname) || matchPath("/employees/:id", location.pathname) || matchPath("/templates/:id", location.pathname) || matchPath("/invite-employee/:token", location.pathname);
+  const isValidPath = validPaths.includes(location.pathname) || 
+    matchPath("/add-employees/:id", location.pathname) || 
+    matchPath("/employees/:id", location.pathname) || 
+    matchPath("/templates/:id", location.pathname) || 
+    matchPath("/invite-employee/:token", location.pathname);
 
-  const isLoginPage = ["/login"].includes(location.pathname) || ["/register"].includes(location.pathname);
+  const isLoginPage = ["/login", "/register"].includes(location.pathname);
 
   if (isLoginPage) {
     return (
@@ -126,7 +184,9 @@ function Layout() {
   return (
     <div className="w-full h-screen flex relative">
       <ScrollToTop />
-      {!location.pathname.includes("/templates") && location.pathname !== "/register-organization" && !location.pathname.includes("/invite-employee") && (
+      {!location.pathname.includes("/templates") && 
+       location.pathname !== "/register-organization" && 
+       !location.pathname.includes("/invite-employee") && (
         <>
           <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />

@@ -2,7 +2,8 @@
 const {
   Model
 } = require('sequelize');
-const { encode } = require('../../../helper/crypto');
+const { encode, compare } = require("../../../helper/crypto");
+const { sign } = require("../../../helper/jwt");
 module.exports = (sequelize, DataTypes) => {
   class Employee extends Model {
     /**
@@ -19,6 +20,19 @@ module.exports = (sequelize, DataTypes) => {
       });
       Employee.belongsTo(models.Departement, { foreignKey: 'departementUuid' });
       Employee.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
+    }
+
+    comparePassword(password) {
+      return compare(password, this.password)
+    }
+
+    generateToken(remember = false) {
+      const accessToken = sign({ uuid: this.uuid }, "8h")
+      const refreshToken = sign({ uuid: this.uuid }, '72h', process.env.JWT_REFRESH_SECRET)
+      return {
+        accessToken,
+        ...(remember && { refreshToken })
+      }
     }
   }
   Employee.init({
