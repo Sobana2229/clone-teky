@@ -12,6 +12,7 @@ export const SideBarSettings = [
     { title: "Designations"},
     { title: "Statutory Components"},
     { title: "Salary Components"},
+    { title: "Employee Portal"},
     { title: "Taxes"},
     { title: "Pay Schedule"},
     { title: "Leave And Attendance"},

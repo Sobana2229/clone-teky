@@ -22,6 +22,7 @@ import DirectDeposit from "./settingPages/directDeposit";
 import BackupData from "./settingPages/backupData";
 import { useLocation } from "react-router-dom";
 import BrandingPages from "./settingPages/branding";
+import EmployeePortalComponents from "./settingPages/employeePortal";
 
 function SettingPages() {
   const [activeIndex, setActiveIndex] = useState("Organisation Profile");
@@ -69,6 +70,7 @@ function SettingPages() {
         {activeIndex === "Designations" && <Designations />}
         {activeIndex === "Statutory Components" && <StatutoryComponents />}
         {activeIndex === "Salary Components" && <SalaryComponents />}
+        {activeIndex === "Employee Portal" && <EmployeePortalComponents />}
         {activeIndex === "Taxes" && <Taxes />}
         {activeIndex === "Pay Schedule" && <PaySchedule />}
         {activeIndex === "Leave And Attendance" && <LeaveAndAttendance />}

@@ -5,8 +5,21 @@ class ControllerOrganization {
   static async get(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      let response;
-      response = await ServiceOrganization.getOrganizationalStructure(organizationsUuid);
+      const { type } = req.params;
+      const response = await ServiceOrganization.get(organizationsUuid, type);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getSetting(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type } = req.params;
+      const response = await ServiceOrganization.getSetting(organizationsUuid, type);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -21,7 +34,7 @@ class ControllerOrganization {
       const { type } = req.params;
       let response;
       if(type){
-        response = await ServiceOrganization.createOrganizationalStructure(req.body, type, organizationsUuid)
+        response = await ServiceOrganization.createOrganizationSetting(req.body, type, organizationsUuid)
       }else{
         response = await ServiceOrganization.createOrganization(req.body, uuid)
       }
@@ -32,32 +45,6 @@ class ControllerOrganization {
       next(error)
     }
   }
-
-  static async createWorkLocation(req, res, next) {
-    try {
-      const { organizationsUuid } = req.auth
-      let response;
-      response = await ServiceOrganization.createWorkLocationName(req.body, organizationsUuid)
-      new Response(response)
-        .customCode(200)
-        .build(res)
-    } catch (error) {
-      next(error)
-    }
-  }
-
-  static async getWorkLocation(req, res, next) {
-    try {
-      const { organizationsUuid } = req.auth
-      let response;
-      response = await ServiceOrganization.getWorkLocation(organizationsUuid)
-      new Response(response)
-        .customCode(200)
-        .build(res)
-    } catch (error) {
-      next(error)
-    }
-  }  
 }
 
 module.exports = ControllerOrganization

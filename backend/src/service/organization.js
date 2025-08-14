@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal } = require('../database/models')
 const { Throw } = require('../../helper/response')
 const ValidationOrganization = require('../validations/organization')
 
@@ -74,39 +74,76 @@ class ServiceOrganization {
     }
   }
 
-  static async createOrganizationalStructure(input, type, organizationsUuid) {
+  static async createOrganizationSetting(input, type, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
-      new ValidationOrganization(input)
-        .withName(type)
-        .build()
-        
-      if(type?.toLowerCase() === "departement") {
-        await Departement.create(
-          { 
-            name: input.name, 
-            organizationUuid: organizationsUuid 
-          }, 
-          { transaction }
-        )
-      }else{
-        await Designation.create(
-          { 
-            name: input.name, 
-            organizationUuid: organizationsUuid 
-          }, 
-          { transaction }
-        )
-      }
+      let data;
+      if(type.toLowerCase() == "departement"){
+        data = this.createDepartement(input, type, organizationUuid);
+      };
+      if(type.toLowerCase() == "designation"){
+        data = this.createDesignation(input, type, organizationUuid);
+      };
+      if(type.toLowerCase() == "work-location"){
+        data = this.createWorkLocationName(input, type, organizationUuid);
+      };
+       if(type.toLowerCase() == "employee-portal"){
+        data = this.createEmployeePortal(input, type, organizationUuid);
+      };
+      
       await transaction.commit();
-      return `success create ${type?.toUpperCase()}`;
+      return data;
     } catch (error) {
       await transaction.rollback();
       throw error
     }
   }
 
-  static async createWorkLocationName(input, organizationsUuid) {
+  static async createDepartement(input, type, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationOrganization(input)
+        .withName(type)
+        .build()
+      
+      await Departement.create(
+        { 
+          name: input.name, 
+          organizationUuid: organizationUuid 
+        }, 
+        { transaction }
+      )
+      await transaction.commit();
+      return `success create ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async createDesignation(input, type, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationOrganization(input)
+        .withName(type)
+        .build()
+        
+      await Designation.create(
+        { 
+          name: input.name, 
+          organizationUuid: organizationUuid 
+        }, 
+        { transaction }
+      )
+      await transaction.commit();
+      return `success create ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async createWorkLocationName(input, type, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationOrganization(input)
@@ -122,55 +159,175 @@ class ServiceOrganization {
         stateId: input.state,
         cityId: input.city,
         postalCode: input.pincode,
-        organizationUuid: organizationsUuid
+        organizationUuid: organizationUuid
       };
 
       await WorkLocation.create(formData, { transaction });
       await transaction.commit();
-      return `success create Create Work Location`;
+      return `success create ${
+        type.split("-")
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
+          .join(" ")
+      }`;
     } catch (error) {
       await transaction.rollback();
       throw error
     }
   }
 
-  static async getOrganizationalStructure(organizationUuid) {
+  static async createEmployeePortal(input, type, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
-      const resultList = {};
-      const departementData = await Departement.findAll({
-        where: {
-          organizationUuid
-        },
+      const employeePortalOrg = await EmployeePortal.findOne({
+        where: { organizationUuid },
         transaction
       });
-      
-      const designationData = await Designation.findAll({
-        where: {
-          organizationUuid
-        },
-        transaction
-      });
-      const formattedDepartementData= departementData.map(c => ({
-        value: c.uuid,
-        label: `${c.name}`,
-      }));
-      const formattedDesignationData= designationData.map(c => ({
-        value: c.uuid,
-        label: `${c.name}`,
-      }));
-      resultList.departement = formattedDepartementData;
-      resultList.designation = formattedDesignationData;
+
+      let action = "create";
+      if (employeePortalOrg) {
+        await EmployeePortal.update(
+          {
+            isEnable: input.isEnable ?? false
+          },
+          {
+            where: { organizationUuid },
+            transaction
+          }
+        );
+        action = "update";
+      } else {
+        await EmployeePortal.create(
+          {
+            isEnable: input.isEnable ?? false,
+            organizationUuid
+          },
+          { transaction }
+        );
+      }
 
       await transaction.commit();
-      return resultList;
+      return `success ${action} ${type?.toUpperCase()}`;
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
   }
 
-  static async getWorkLocation(organizationUuid) {
+  // GET
+  static async get(organizationUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      let data;
+      if(type.toLowerCase() == "departement"){
+        data = this.getDepartement(organizationUuid);
+      };
+      if(type.toLowerCase() == "designation"){
+        data = this.getDesignation(organizationUuid);
+      };
+      if(type.toLowerCase() == "work-location"){
+        data = this.getWorkLocation(organizationUuid);
+      };
+      if(type.toLowerCase() == "employee-portal"){
+        data = this.getEmployeePortal(organizationUuid);
+      };
+
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getSetting(organizationUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      let data;
+      if(type.toLowerCase() == "departement"){
+        data = this.getDepartement(organizationUuid, true);
+      };
+      if(type.toLowerCase() == "designation"){
+        data = this.getDesignation(organizationUuid, true);
+      };
+      if(type.toLowerCase() == "employee-portal"){
+        data = this.getEmployeePortal(organizationUuid, true);
+      };
+      if(type.toLowerCase() == "work-location"){
+        data = this.getWorkLocation(organizationUuid, true);
+      };
+
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getDepartement(organizationUuid, isSetting = false) {
+    const transaction = await sequelize.transaction();
+    try {
+      const departementData = await Departement.findAll({
+        where: { organizationUuid },
+        transaction
+      });
+      await transaction.commit();
+
+      if (!isSetting) {
+        return departementData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+        }));
+      }
+      return departementData;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getDesignation(organizationUuid, isSetting = false) {
+    const transaction = await sequelize.transaction();
+    try {
+      const designationData = await Designation.findAll({
+        where: {
+          organizationUuid
+        },
+        transaction
+      });
+      await transaction.commit();
+
+      if (!isSetting) {
+        return designationData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+        }));
+      }
+      return designationData;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getEmployeePortal(organizationUuid, isSetting = false) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employeePortalStatus = await EmployeePortal.findOne({
+        where: {
+          organizationUuid
+        },
+        transaction
+      });
+      await transaction.commit();
+      return employeePortalStatus;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getWorkLocation(organizationUuid, isSetting = false) {
     const transaction = await sequelize.transaction();
     try {
       const workLocationtData = await WorkLocation.findAll({
@@ -186,13 +343,15 @@ class ServiceOrganization {
           }
         ]
       });
-      const formattedWorkLocationtData= workLocationtData.map(c => ({
-        value: c.uuid,
-        label: `${c.workLocationName}, ${c.addressLine1}, ${c.addressLine2}, ${c.City?.name}, ${c.State?.name}, ${c.postalCode}`,
-      }));
-
       await transaction.commit();
-      return formattedWorkLocationtData;
+
+      if (!isSetting) {
+        return workLocationtData.map(c => ({
+          value: c.uuid,
+          label: `${c.workLocationName}, ${c.addressLine1}, ${c.addressLine2}, ${c.City?.name}, ${c.State?.name}, ${c.postalCode}`,
+        }));
+      }
+      return workLocationtData;
     } catch (error) {
       await transaction.rollback();
       throw error;

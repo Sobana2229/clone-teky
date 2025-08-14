@@ -6,7 +6,7 @@ import organizationStoreManagements from "../../../../store/tdPayroll/setting/or
 import { toast } from "react-toastify";
 
 function FormWorkLocation({setShowModal}) {
-  const { creatWorkLocation, fetchWorkLocation } = organizationStoreManagements();
+  const { createOrganizationSetting, fetchOrganizationSetting } = organizationStoreManagements();
   const { user } = authStoreManagements();
   const { 
     fetchStateData,
@@ -76,9 +76,9 @@ function FormWorkLocation({setShowModal}) {
       state: Number(formData.state),
       city: Number(formData.city)
     }
-    const response = await creatWorkLocation(body, access_token);
+    const response = await createOrganizationSetting(body, "work-location", access_token);
     if(response){
-      await fetchWorkLocation(access_token);
+      await fetchOrganizationSetting("work-location", access_token);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,

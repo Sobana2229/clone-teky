@@ -9,7 +9,13 @@ import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 
 function BasicDetails({cancel, setStep, step}) {
-  const { fetchSturctureOrganization, designationList, departementList, createSturctureOrganization, fetchWorkLocation, workLocation } = organizationStoreManagements();
+  const { 
+    designationList, 
+    departementList, 
+    createOrganizationSetting, 
+    fetchOrganizationSetting, 
+    workLocation 
+  } = organizationStoreManagements();
   const { creatEmployee, loading } = employeeStoreManagements();
   const [formData, setFormData] = useState({
     firstName: "",
@@ -33,14 +39,14 @@ function BasicDetails({cancel, setStep, step}) {
   useEffect(() => {
     if(designationList?.length === 0 || departementList?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
-      fetchSturctureOrganization(access_token);
+      fetchOrganizationSetting("designation", access_token);
     }
   }, []);
 
   useEffect(() => {
     if(workLocation?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
-      fetchWorkLocation(access_token);
+      fetchOrganizationSetting("work-location", access_token);
     }
   }, []);
 
@@ -211,9 +217,9 @@ function BasicDetails({cancel, setStep, step}) {
   const handleDesignationSubmit = async (name) => {
     const formData = { name }
     const access_token = localStorage.getItem("accessToken");
-    const response = await createSturctureOrganization(formData, "designation", access_token);
+    const response = await createOrganizationSetting(formData, "designation", access_token);
     if(response){
-      await fetchSturctureOrganization(access_token);
+      await fetchOrganizationSetting("designation", access_token);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,
@@ -228,9 +234,9 @@ function BasicDetails({cancel, setStep, step}) {
   const handleDepartementSubmit = async (name) => {
     const formData = { name }
     const access_token = localStorage.getItem("accessToken");
-    const response = await createSturctureOrganization(formData, "departement", access_token);
+    const response = await createOrganizationSetting(formData, "departement", access_token);
     if(response){
-      await fetchSturctureOrganization(access_token);
+      await fetchOrganizationSetting("departement", access_token);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,

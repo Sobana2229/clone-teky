@@ -8,6 +8,7 @@ const organizationStoreManagements = create((set, get) => ({
     designationList: [],
     departementList: [],
     workLocation: [],
+    isEnabled: false,
     
     organizationRegister: async (formData, access_token) => {
         set({ loading: true, error: null });
@@ -24,45 +25,20 @@ const organizationStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
-
-    fetchSturctureOrganization: async (access_token) => {
+    
+    fetchOrganizationSetting: async (type, access_token, isSetting=false) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/organization/structure", {
+            const url = isSetting ? "/td-payroll/organization/setting/"+ type : "/td-payroll/organization/"+ type;
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            const designationData = [
-                ...response?.data?.designation,
-                { value: 'new-location', label: 'New Designation' }
-            ];
-            const departementData = [
-                ...response?.data?.departement,
-                { value: 'new-location', label: 'New Departement' }
-            ];
-            set({ designationList: designationData || [] });
-            set({ departementList: departementData || [] });
-        } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
-        } finally {
-            set({ loading: false });
-        }
-    },
-
-    fetchWorkLocation: async (access_token) => {
-        set({ loading: true, error: null });
-        try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/organization/work-location", {
-                headers: {
-                    Authorization: `Bearer ${access_token}`
-                },
-            });
-            const workLocationData = [
-                ...response?.data,
-                { value: 'new-location', label: 'New Work Location' }
-            ];
-            set({ workLocation: workLocationData || [] });
+            set({ isEnabled: response?.data?.isEnable || false });
+            set({ designationList: response?.data || [] });
+            set({ departementList: response?.data || [] });
+            set({ workLocation: response?.data || [] });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
@@ -70,23 +46,7 @@ const organizationStoreManagements = create((set, get) => ({
         }
     },
     
-    creatWorkLocation: async (formData, access_token) => {
-        set({ loading: true, error: null });
-        try {
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/organization/work-location", formData, {
-                headers: {
-                    Authorization: `Bearer ${access_token}`
-                },
-            });
-            return response?.data;
-        } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
-        } finally {
-            set({ loading: false });
-        }
-    },
-    
-    createSturctureOrganization: async (formData, type, access_token) => {
+    createOrganizationSetting: async (formData, type, access_token) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/organization/" + type, formData, {
