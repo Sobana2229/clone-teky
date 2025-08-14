@@ -220,7 +220,7 @@ function RegisterPage() {
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
                                 style={{ textOverflow: 'ellipsis' }}
                             >
-                                <option value="" disabled hidden>Select State</option>
+                                <option value="" disabled hidden>Select District</option>
                                 {stateData?.map((state) => (
                                     <option key={state?.id} value={state?.id}>
                                         {state?.name}
