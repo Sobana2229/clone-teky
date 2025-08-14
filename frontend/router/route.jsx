@@ -23,13 +23,13 @@ import LossOfPayDetails from "../src/view/pages/adminPortal/lossOfPayDetails";
 import LoginPages from "../src/view/pages/auth/login";
 import RegisterPage from "../src/view/pages/auth/register";
 import RegisterOrganizationPage from "../src/view/pages/auth/registerOrganization";
-import EmployeeInvitationValidation from "../src/view/pages/auth/EmployeeInvitationValidation";
 import HomeEmployeePortal from "../src/view/pages/employee-portal/homeEmployeePortal";
 import { useEffect, useState } from "react";
 import authStoreManagements from "../src/store/tdPayroll/auth";
 import SalaryDetailEmployeePortal from "../src/view/pages/employee-portal/salaryDetailEmployeePortal";
 import InvestmentsEmployeePortal from "../src/view/pages/employee-portal/investmentsEmployeePortal";
 import DocumentEmployeePortal from "../src/view/pages/employee-portal/documentEmployeePortal";
+import EmployeeInvitationValidation from "../src/view/pages/auth/employeeInvitationValidation";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
