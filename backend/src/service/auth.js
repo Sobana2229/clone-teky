@@ -3,7 +3,20 @@ if(!process.env.NODE_ENV) {
 }
 
 const mailer = require('../config/nodemailer')
-const { User, UserToken, Role, RegisterOtp, Organizations, sequelize, UserOrganizations, Employee, WorkLocation, Designation, Departement } = require('../database/models')
+const { 
+  User, 
+  UserToken, 
+  Role, 
+  RegisterOtp, 
+  Organizations, 
+  sequelize, 
+  UserOrganizations, 
+  Employee, 
+  WorkLocation, 
+  Designation, 
+  Departement, 
+  EmployeePortal 
+} = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -22,7 +35,17 @@ class ServiceAuth {
 
       const { email, password, remember } = input
       const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
-      const foundEmployee = await Employee.findOne({ where: { email, status: "active" }, transaction });
+      const foundEmployee = await Employee.findOne({ 
+        where: { email, status: "active" }, 
+        include: [
+          {model: WorkLocation},
+          {model: Designation},
+          {model: Departement},
+          { model: Role, as: 'role' },
+          { model: Organizations, as: 'organizationDetail' }
+        ],
+        transaction 
+      });
       if (!foundUser && !foundEmployee) {
         throw new Throw()
           .customCode(401)
@@ -41,10 +64,29 @@ class ServiceAuth {
       }
       
       if (foundEmployee && !user) {
-        const employeePasswordCorrect = foundEmployee.comparePassword(password);        
+        const employeePasswordCorrect = await foundEmployee.comparePassword(password);
         if (employeePasswordCorrect) {
           user = foundEmployee;
           userType = "Employee";
+        }        
+        const statusEmployeePortal = await EmployeePortal.findOne({ 
+          where: { 
+            organizationUuid: foundEmployee?.organizationDetail?.uuid,
+          }, 
+          transaction 
+        });
+
+        if (
+          foundEmployee?.role?.name === "DEFAULT" ||
+          (
+            (!foundEmployee?.isEnablePortalAccess || !statusEmployeePortal?.isEnable) ||
+            (foundEmployee?.status !== "active" || foundEmployee?.role?.status !== "active")
+          )
+        ) {
+          const err = new Error("Please contact your organization to enable Employee Portal access before proceeding");
+          err.name = "Custom";
+          err.code = 400;
+          throw err;
         }
       }
       

@@ -35,7 +35,7 @@ class MiddlewareAuth {
       req.auth = {
         uuid: account.uuid,
         roleUuid: account.roleUuid,
-        organizationsUuid: account?.organization?.organizationUuid,
+        organizationsUuid: account instanceof User ? account?.organization?.organizationUuid : account?.organizationDetail?.uuid,
         type: account instanceof User ? "user" : "employee"
       }
 

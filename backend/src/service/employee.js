@@ -3,7 +3,16 @@ if(!process.env.NODE_ENV) {
 }
 
 const mailer = require('../config/nodemailer')
-const { Role, sequelize, Employee, Designation, Departement, EmployeeOrganizationInvitation, Organizations } = require('../database/models')
+const { 
+  Role, 
+  sequelize, 
+  Employee, 
+  Designation, 
+  Departement, 
+  EmployeeOrganizationInvitation, 
+  Organizations, 
+  EmployeePortal 
+} = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
@@ -76,6 +85,19 @@ class ServiceEmployee {
         .withEmployeeId()
         .build()
 
+      const checkStatusEnablePortal = await EmployeePortal.findOne({ 
+        where: { 
+          organizationUuid: organizationsUuid,
+        }, 
+        transaction 
+      });
+      if(input?.isEnablePortalAccess && !checkStatusEnablePortal?.isEnable){
+        const err = new Error("Please Enable Employee Portal Access First");
+        err.name = "Custom";
+        err.code = 400;
+        throw err;
+      }
+      
       const defaultRole = await Role.findOne({ where: { name: "DEFAULT" }, transaction });
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
       const formData = {
