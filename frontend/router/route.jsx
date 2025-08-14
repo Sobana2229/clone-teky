@@ -73,9 +73,9 @@ const ProtectedRoute = ({ element, requiresPortalAccess = false }) => {
         validateAccess();
     }, []);
 
-    if (isValidating) {
-        return <div>Loading...</div>;
-    }
+    // if (isValidating) {
+    //     return <div>Loading...</div>;
+    // }
 
     return element;
 };

@@ -36,9 +36,50 @@ const organizationStoreManagements = create((set, get) => ({
                 },
             });
             set({ isEnabled: response?.data?.isEnable || false });
-            set({ designationList: response?.data || [] });
-            set({ departementList: response?.data || [] });
-            set({ workLocation: response?.data || [] });
+
+            if(!isSetting){
+                switch(type) {    
+                    case 'designation':
+                        const designationData = [
+                            ...response?.data,
+                            { value: 'create-new-data', label: 'New Designation' }
+                        ];
+                        set({ designationList: designationData || [] });
+                        break;
+                    case 'departement':
+                        const departementData = [
+                            ...response?.data,
+                            { value: 'create-new-data', label: 'New Departement' }
+                        ];
+                        set({ departementList: departementData || [] });
+                        break;
+                    case 'work-location':
+                        const workLocationData = [
+                            ...response?.data,
+                            { value: 'create-new-data', label: 'New Work Location' }
+                        ];
+                        set({ workLocation: workLocationData || [] });
+                        break;
+                    default:
+                        break;
+                }
+            } else {
+                switch(type) {
+                    case 'designation':
+                        set({ designationList: response?.data || [] });
+                        break;
+                    case 'departement':
+                        set({ departementList: response?.data || [] });
+                        break;
+                    case 'work-location':
+                        set({ workLocation: response?.data || [] });
+                        break;
+                    case 'employee-portal':
+                        break;
+                    default:
+                        break;
+                }
+            }
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

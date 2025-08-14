@@ -23,11 +23,13 @@ const { sign } = require('../../helper/jwt')
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
-  static async list(pagination, filter) {
+  static async list(pagination, filter, organizationsUuid) {
     try {
       const { page, limit, offset } = pagination
       const options = {
-        where: {},
+        where: {
+          organizationUuid: organizationsUuid,
+        },
         order: [['createdAt', 'DESC']],
       }
 

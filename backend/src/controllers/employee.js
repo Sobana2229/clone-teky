@@ -6,6 +6,7 @@ class ControllerEmployee {
   static async list(req, res, next) {
     try {
       const {limit, page, status} = req.query
+      const { organizationsUuid } = req.auth
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
@@ -13,7 +14,7 @@ class ControllerEmployee {
         })
         .build()
 
-      const response = await ServiceEmployee.list(pagination, { status })
+      const response = await ServiceEmployee.list(pagination, { status }, organizationsUuid)
       new Response(response)
         .customCode(200)
         .build(res)

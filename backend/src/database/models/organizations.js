@@ -47,10 +47,6 @@ module.exports = (sequelize, DataTypes) => {
     },
     cityId: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "City is required" }
-      }
     },
     postalCode: DataTypes.STRING,
     isFinancial: {

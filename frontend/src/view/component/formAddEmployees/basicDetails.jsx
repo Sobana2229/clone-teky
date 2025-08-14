@@ -37,9 +37,16 @@ function BasicDetails({cancel, setStep, step}) {
   const [modalDepartement, setModalDepartement] = useState(false);
 
   useEffect(() => {
-    if(designationList?.length === 0 || departementList?.length === 0) {
+    if(designationList?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchOrganizationSetting("designation", access_token);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(departementList?.length === 0) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchOrganizationSetting("departement", access_token);
     }
   }, []);
 
@@ -90,7 +97,7 @@ function BasicDetails({cancel, setStep, step}) {
 
   const CustomOptionDesignation = (props) => {
     const { data, innerRef, innerProps } = props;
-    if (data.value === 'new-location') {
+    if (data.value === 'create-new-data') {
       return (
         <div
           ref={innerRef}
@@ -121,7 +128,7 @@ function BasicDetails({cancel, setStep, step}) {
 
   const CustomOptionDepartement = (props) => {
     const { data, innerRef, innerProps } = props;
-    if (data.value === 'new-location') {
+    if (data.value === 'create-new-data') {
       return (
         <div
           ref={innerRef}
@@ -152,7 +159,7 @@ function BasicDetails({cancel, setStep, step}) {
 
   const CustomOptionWorkLocation = (props) => {
     const { data, innerRef, innerProps } = props;
-    if (data.value === 'new-location') {
+    if (data.value === 'create-new-data') {
       return (
         <div
           ref={innerRef}
@@ -182,7 +189,7 @@ function BasicDetails({cancel, setStep, step}) {
   };
 
   const handleWorkLocationSelect = async (selectedOption) => {
-    if(selectedOption.value == "new-location"){
+    if(selectedOption.value == "create-new-data"){
       setModalWorkLocations(!modalWorkLocations);
     }else{
       setFormData(prev => ({
@@ -193,7 +200,7 @@ function BasicDetails({cancel, setStep, step}) {
   };
 
   const handleDepartementSelect = async (selectedOption) => {
-    if(selectedOption.value == "new-location"){
+    if(selectedOption.value == "create-new-data"){
       setModalDepartement(!modalDepartement);
     }else{
       setFormData(prev => ({
@@ -204,7 +211,7 @@ function BasicDetails({cancel, setStep, step}) {
   };
 
   const handleDesignationSelect = async (selectedOption) => {
-    if(selectedOption.value == "new-location"){
+    if(selectedOption.value == "create-new-data"){
       setModalDesignation(!modalDesignation);
     }else{
       setFormData(prev => ({
@@ -362,7 +369,7 @@ function BasicDetails({cancel, setStep, step}) {
               components={{ Option: CustomOptionWorkLocation }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
-                if (option.value === "new-location") {
+                if (option.value === "create-new-data") {
                   return true;
                 }
                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
@@ -390,7 +397,7 @@ function BasicDetails({cancel, setStep, step}) {
               components={{ Option: CustomOptionDesignation }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
-                if (option.value === "new-location") {
+                if (option.value === "create-new-data") {
                   return true;
                 }
                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
@@ -415,7 +422,7 @@ function BasicDetails({cancel, setStep, step}) {
               components={{ Option: CustomOptionDepartement }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
-                if (option.value === "new-location") {
+                if (option.value === "create-new-data") {
                   return true;
                 }
                 return option.label.toLowerCase().includes(rawInput.toLowerCase());

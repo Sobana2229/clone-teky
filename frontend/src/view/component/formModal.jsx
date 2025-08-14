@@ -64,7 +64,9 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
                   <X size={18} className="text-black font-bold" />
                 </button>
                 <div className="">
-                  <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                  {formFor !== "otp" && (
+                    <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                  )}
                 </div>
               </div>
             )}
@@ -72,15 +74,17 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
             {/* message */}
             {message && (
               <div className="w-full flex flex-col items-center justify-center px-10">
-                <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
+                {!isLoading && (
+                  <h1 className="text-xl font-medium w-full break-words text-center">{message}</h1>
+                )}
 
                 {isLoading && (
-                  <div className="h-[200px] w-[200px] mt-10">
+                  <div className="h-[200px] w-[200px] my-10">
                     <LoadingIcon color="blue" />
                   </div>
                 )}
 
-                {subMessage && (
+                {(subMessage && !isLoading) && (
                   <h1 className="text-sm font-medium w-full break-words text-center mt-5">{subMessage}</h1>
                 )}
               </div>
@@ -88,41 +92,43 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
           </>
           
           {/* form */}
-          {formFor?.toLowerCase() === 'otp' ? (
-            <div className="w-full flex items-center justify-center gap-3 px-10">
-              {[...Array(6)].map((_, index) => (
-                <input 
-                  key={index}
-                  ref={(el) => inputRefs.current[index] = el}
-                  type="text" 
-                  className="w-12 h-12 text-center text-lg font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#E00038]" 
-                  value={inputUser[index]} 
-                  onChange={(e) => handleInputChange(e.target.value, index)}
-                  onKeyDown={(e) => handleKeyDown(e, index)}
-                  onPaste={handlePaste}
-                  maxLength={1}
-                /> 
-              ))}
-            </div>
-          ) : formFor?.toLowerCase() === 'worklocations' ?(
-            <FormWorkLocation setShowModal={setShowModal} />
-          ): (
-            <div className="w-full px-10">
-              <label className="block mb-1 text-sm font-medium capitalize">
-                {label} <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                className="w-full h-12 px-3 text-base font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
-                value={inputUserSingle}
-                onChange={(e) => setInputUserSingle(e.target.value)}
-              />
-            </div>
+          {!isLoading && (
+            formFor?.toLowerCase() === 'otp' ? (
+              <div className="w-full flex items-center justify-center gap-3 px-10">
+                {[...Array(6)].map((_, index) => (
+                  <input 
+                    key={index}
+                    ref={(el) => inputRefs.current[index] = el}
+                    type="text" 
+                    className="w-12 h-12 text-center text-lg font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#E00038]" 
+                    value={inputUser[index]} 
+                    onChange={(e) => handleInputChange(e.target.value, index)}
+                    onKeyDown={(e) => handleKeyDown(e, index)}
+                    onPaste={handlePaste}
+                    maxLength={1}
+                  /> 
+                ))}
+              </div>
+            ) : formFor?.toLowerCase() === 'worklocations' ?(
+              <FormWorkLocation setShowModal={setShowModal} />
+            ): (
+              <div className="w-full px-10">
+                <label className="block mb-1 text-sm font-medium capitalize">
+                  {label} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="w-full h-12 px-3 text-base font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+                  value={inputUserSingle}
+                  onChange={(e) => setInputUserSingle(e.target.value)}
+                />
+              </div>
+            )
           )}
           {/* btn */}
-          {submit && 
+          {(submit && !isLoading) && 
             <div className={`w-full flex flex-col justify-center items-center pb-5 px-10`}>
-              <div className="w-full flex space-x-5">
+              <div className={`w-full flex ${formFor == "otp" && "justify-center"} space-x-5`}>
                 <button 
                   className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
                   onClick={() => {
@@ -157,6 +163,7 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
                         resendOtp();
                         setCountdown(60);
                         setCanResend(false);
+                        setInputUser(['', '', '', '', '', '']);
                       }} 
                     > 
                       Resend OTP 
