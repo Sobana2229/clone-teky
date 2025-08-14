@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Folder, Gear, Heart, Money, PresentationChart, SignOut, Timer, Users } from "@phosphor-icons/react";
+import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, Users } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
@@ -28,7 +28,10 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Settings", to: "/setting", icon: <Gear size={20} />},
   ];
   const sidebarEmployeePortal = [
-    { title: "Dashboard", to: "/employee-portal/dashboard", icon: <ChartDonut size={20} />},
+    { title: "Home", to: "/employee-portal", icon: <HouseIcon size={20} />},
+    { title: "Salary Details", to: "/employee-portal/salary-Detail", icon: <MoneyIcon size={20} />},
+    { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
+    { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
   ];
 
   useEffect(() => {
@@ -57,7 +60,18 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
 
   return (
     <div className={`${isSidebarOpen ? "w-[16.9%]" : "w-fit"} h-screen bg-[#21263B] flex flex-col items-center justify-between pt-14`}>
-      <div className="w-full h-[80%]">
+      <div className="w-full h-[80%] space-y-5">
+        {location.pathname.includes("/employee-portal") && (
+          <div className="w-full flex flex-col items-center justify-center">
+            <div className="w-40 h-40 rounded-full bg-yellow-300">
+              {/* img */}
+            </div>
+            <div className="w-full flex flex-col items-center justify-center space-y-2">
+              <h1 className="text-white text-lg font-medium">{user?.firstName}{user?.middleName}{user?.lastName}</h1>
+             <Link to="/#" className="text-white text-sm font-medium">View My Profiles</Link>
+            </div>
+          </div>
+        )}
         <div className="w-full h-full flex flex-col px-3 space-y-3">
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
             const isActive = location.pathname === to;

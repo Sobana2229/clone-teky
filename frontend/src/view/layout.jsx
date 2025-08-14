@@ -161,7 +161,8 @@ function Layout() {
     matchPath("/add-employees/:id", location.pathname) || 
     matchPath("/employees/:id", location.pathname) || 
     matchPath("/templates/:id", location.pathname) || 
-    matchPath("/invite-employee/:token", location.pathname);
+    matchPath("/invite-employee/:token", location.pathname) || 
+    location.pathname.startsWith("/employee-portal");
 
   const isLoginPage = ["/login", "/register"].includes(location.pathname);
 

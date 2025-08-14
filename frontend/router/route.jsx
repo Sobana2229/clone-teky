@@ -27,6 +27,9 @@ import EmployeeInvitationValidation from "../src/view/pages/auth/EmployeeInvitat
 import HomeEmployeePortal from "../src/view/pages/employee-portal/homeEmployeePortal";
 import { useEffect, useState } from "react";
 import authStoreManagements from "../src/store/tdPayroll/auth";
+import SalaryDetailEmployeePortal from "../src/view/pages/employee-portal/salaryDetailEmployeePortal";
+import InvestmentsEmployeePortal from "../src/view/pages/employee-portal/investmentsEmployeePortal";
+import DocumentEmployeePortal from "../src/view/pages/employee-portal/documentEmployeePortal";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -116,6 +119,9 @@ const adminRoutes = [
 
 const employeePortalRoutes = [
     { path: "employee-portal", element: <HomeEmployeePortal /> },
+    { path: "employee-portal/salary-Detail", element: <SalaryDetailEmployeePortal /> },
+    { path: "employee-portal/investment", element: <InvestmentsEmployeePortal /> },
+    { path: "employee-portal/document", element: <DocumentEmployeePortal /> },
 ];
 
 const router = createBrowserRouter([

@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 function HomeEmployeePortal() {
     return (
         <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
-            employee portal
+            Home
         </div>
     );
 }
