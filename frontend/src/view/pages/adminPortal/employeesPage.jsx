@@ -134,21 +134,28 @@ function EmployeesPage() {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
-                      {tableHeadEmployee?.map((el, idx) => {
-                        return (
-                          <>
-                            {el == "action" ? (
-                              <th scope="col" className="px-6 py-3 w-8">
-                                <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
-                              </th>
-                            ) : (
-                              <th key={idx} scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                {el}
-                              </th>
-                            )}
-                          </>
-                        );
-                      })}
+                      {tableHeadEmployee?.map((el, idx) =>
+                        el === "action" ? (
+                          <th
+                            key={`head-${idx}`}
+                            scope="col"
+                            className="px-6 py-3 w-8"
+                          >
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 rounded border-gray-300"
+                            />
+                          </th>
+                        ) : (
+                          <th
+                            key={`head-${idx}`}
+                            scope="col"
+                            className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                          >
+                            {el}
+                          </th>
+                        )
+                      )}
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
