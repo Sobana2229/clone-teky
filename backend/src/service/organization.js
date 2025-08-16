@@ -79,16 +79,16 @@ class ServiceOrganization {
     try {
       let data;
       if(type.toLowerCase() == "departement"){
-        data = this.createDepartement(input, type, organizationUuid);
+        data = this.serviceDepartement(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "designation"){
-        data = this.createDesignation(input, type, organizationUuid);
+        data = this.serviceDesignation(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "work-location"){
-        data = this.createWorkLocationName(input, type, organizationUuid);
+        data = this.serviceWorkLocationName(input, type, organizationUuid);
       };
        if(type.toLowerCase() == "employee-portal"){
-        data = this.createEmployeePortal(input, type, organizationUuid);
+        data = this.serviceEmployeePortal(input, type, organizationUuid);
       };
       
       await transaction.commit();
@@ -104,16 +104,16 @@ class ServiceOrganization {
     try {
       let data;
       if(type.toLowerCase() == "departement"){
-        data = this.createDepartement(input, type, organizationUuid, uuid);
+        data = this.serviceDepartement(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "designation"){
-        data = this.createDesignation(input, type, organizationUuid, uuid);
+        data = this.serviceDesignation(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "work-location"){
-        data = this.createWorkLocationName(input, type, organizationUuid, uuid);
+        data = this.serviceWorkLocationName(input, type, organizationUuid, uuid);
       };
        if(type.toLowerCase() == "employee-portal"){
-        data = this.createEmployeePortal(input, type, organizationUuid, uuid);
+        data = this.serviceEmployeePortal(input, type, organizationUuid, uuid);
       };
       
       await transaction.commit();
@@ -129,16 +129,16 @@ class ServiceOrganization {
     try {
       let data;
       if(type.toLowerCase() == "departement"){
-        data = this.createDepartement(input, type, organizationUuid, uuid, true);
+        data = this.serviceDepartement(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "designation"){
-        data = this.createDesignation(input, type, organizationUuid, uuid, true);
+        data = this.serviceDesignation(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "work-location"){
-        data = this.createWorkLocationName(input, type, organizationUuid, uuid, true);
+        data = this.serviceWorkLocationName(input, type, organizationUuid, uuid, true);
       };
        if(type.toLowerCase() == "employee-portal"){
-        data = this.createEmployeePortal(input, type, organizationUuid, uuid, true);
+        data = this.serviceEmployeePortal(input, type, organizationUuid, uuid, true);
       };
       
       await transaction.commit();
@@ -149,7 +149,7 @@ class ServiceOrganization {
     }
   }
 
-  static async createDepartement(input, type, organizationUuid, uuid, isDelete=false) {
+  static async serviceDepartement(input, type, organizationUuid, uuid, isDelete=false) {
     const transaction = await sequelize.transaction();
     try {
       if (isDelete) {
@@ -195,7 +195,7 @@ class ServiceOrganization {
     }
   }
 
-  static async createDesignation(input, type, organizationUuid, uuid, isDelete=false) {
+  static async serviceDesignation(input, type, organizationUuid, uuid, isDelete=false) {
     const transaction = await sequelize.transaction();
     try {
       if (isDelete) {
@@ -236,7 +236,7 @@ class ServiceOrganization {
     }
   }
 
-  static async createWorkLocationName(input, type, organizationUuid, uuid, isDelete=false) {
+  static async serviceWorkLocationName(input, type, organizationUuid, uuid, isDelete=false) {
     const transaction = await sequelize.transaction();
     try {
       if (isDelete) {
@@ -291,7 +291,7 @@ class ServiceOrganization {
     }
   }
 
-  static async createEmployeePortal(input, type, organizationUuid) {
+  static async serviceEmployeePortal(input, type, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
       const employeePortalOrg = await EmployeePortal.findOne({

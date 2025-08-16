@@ -7,6 +7,7 @@ import FormModal from "../formModal";
 import organizationStoreManagements from "../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
+import CustomOption from "../customOption";
 
 function BasicDetails({cancel, setStep, step}) {
   const { 
@@ -94,99 +95,6 @@ function BasicDetails({cancel, setStep, step}) {
       });
     }
   }
-
-  const CustomOptionDesignation = (props) => {
-    const { data, innerRef, innerProps } = props;
-    if (data.value === 'create-new-data') {
-      return (
-        <div
-          ref={innerRef}
-          {...innerProps}
-          className="flex items-center space-x-2 p-3 text-blue-600 hover:bg-blue-50 cursor-pointer border-t"
-          onClick={() => setModalDesignation(true)}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          <span>New Designation</span>
-        </div>
-      );
-    }
-
-    return (
-      <div
-        ref={innerRef}
-        {...innerProps}
-        className={`p-3 cursor-pointer ${
-          props.isSelected ? 'bg-blue-600 text-white' : props.isFocused ? 'bg-blue-50' : 'hover:bg-gray-50'
-        }`}
-      >
-        {data.label}
-      </div>
-    );
-  };
-
-  const CustomOptionDepartement = (props) => {
-    const { data, innerRef, innerProps } = props;
-    if (data.value === 'create-new-data') {
-      return (
-        <div
-          ref={innerRef}
-          {...innerProps}
-          className="flex items-center space-x-2 p-3 text-blue-600 hover:bg-blue-50 cursor-pointer border-t"
-          onClick={() => setModalDepartement(true)}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          <span>New Departement</span>
-        </div>
-      );
-    }
-
-    return (
-      <div
-        ref={innerRef}
-        {...innerProps}
-        className={`p-3 cursor-pointer ${
-          props.isSelected ? 'bg-blue-600 text-white' : props.isFocused ? 'bg-blue-50' : 'hover:bg-gray-50'
-        }`}
-      >
-        {data.label}
-      </div>
-    );
-  };
-
-  const CustomOptionWorkLocation = (props) => {
-    const { data, innerRef, innerProps } = props;
-    if (data.value === 'create-new-data') {
-      return (
-        <div
-          ref={innerRef}
-          {...innerProps}
-          className="flex items-center space-x-2 p-3 text-blue-600 hover:bg-blue-50 cursor-pointer border-t"
-          onClick={() => setModalWorkLocations(true)}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          <span>New Work Location</span>
-        </div>
-      );
-    }
-
-    return (
-      <div
-        ref={innerRef}
-        {...innerProps}
-        className={`p-3 cursor-pointer ${
-          props.isSelected ? 'bg-blue-600 text-white' : props.isFocused ? 'bg-blue-50' : 'hover:bg-gray-50'
-        }`}
-      >
-        {data.label}
-      </div>
-    );
-  };
 
   const handleWorkLocationSelect = async (selectedOption) => {
     if(selectedOption.value == "create-new-data"){
@@ -349,7 +257,15 @@ function BasicDetails({cancel, setStep, step}) {
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
               }}
-              components={{ Option: CustomOptionWorkLocation }}
+              components={{ 
+                Option: (props) => (
+                  <CustomOption 
+                    props={props} 
+                    onCreateNew={() => setModalWorkLocations(true)}
+                    createNewLabel="New Work Location"
+                  />
+                )
+              }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
                 if (option.value === "create-new-data") {
@@ -380,7 +296,15 @@ function BasicDetails({cancel, setStep, step}) {
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
               }}
-              components={{ Option: CustomOptionDesignation }}
+              components={{ 
+                Option: (props) => (
+                  <CustomOption 
+                    props={props} 
+                    onCreateNew={() => setModalDesignation(true)}
+                    createNewLabel="New Designation"
+                  />
+                )
+              }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
                 if (option.value === "create-new-data") {
@@ -405,7 +329,15 @@ function BasicDetails({cancel, setStep, step}) {
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
               }}
-              components={{ Option: CustomOptionDepartement }}
+              components={{ 
+                Option: (props) => (
+                  <CustomOption 
+                    props={props} 
+                    onCreateNew={() => setModalDepartement(true)}
+                    createNewLabel="New Departement"
+                  />
+                )
+              }}
               menuPortalTarget={document.body}
               filterOption={(option, rawInput) => {
                 if (option.value === "create-new-data") {
