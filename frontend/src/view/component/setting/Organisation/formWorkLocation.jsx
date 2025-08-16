@@ -5,8 +5,8 @@ import authStoreManagements from "../../../../store/tdPayroll/auth";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
 
-function FormWorkLocation({setShowModal}) {
-  const { createOrganizationSetting, fetchOrganizationSetting } = organizationStoreManagements();
+function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {  
+  const { createOrganizationSetting, fetchOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
   const { user } = authStoreManagements();
   const { 
     fetchStateData,
@@ -14,7 +14,6 @@ function FormWorkLocation({setShowModal}) {
     fetchCityData,
     city 
   } = configurationStoreManagements();
-  
   const [formData, setFormData] = useState({
     workLocationName: "",
     addressLine1: "",
@@ -23,6 +22,24 @@ function FormWorkLocation({setShowModal}) {
     city: "",
     pincode: ""
   });
+
+  useEffect(() => {
+    if (data && uuid) {
+      setFormData(data);
+      if (data.state) {
+        fetchCityData(data.state);
+      }
+    } else if (!uuid) {
+      setFormData({
+        workLocationName: "",
+        addressLine1: "",
+        addressLine2: "",
+        state: "",
+        city: "",
+        pincode: ""
+      });
+    }
+  }, [data, uuid]);
 
   useEffect(() => {
     if (stateData?.length === 0) {
@@ -76,22 +93,46 @@ function FormWorkLocation({setShowModal}) {
       state: Number(formData.state),
       city: Number(formData.city)
     }
-    const response = await createOrganizationSetting(body, "work-location", access_token);
-    if(response){
-      await fetchOrganizationSetting("work-location", access_token);
-      toast.success(response, {
+    
+    let response;
+    try {
+      if (uuid) {
+        response = await updateOrganizationSetting(body, "work-location", access_token, uuid);
+      } else {
+        response = await createOrganizationSetting(body, "work-location", access_token);
+      }  
+      
+      if(response) {
+        if (onUpdateSuccess) {
+          await onUpdateSuccess();
+        } else {
+          await fetchOrganizationSetting("work-location", access_token);
+        }
+        toast.success(typeof response === 'string' ? response : "Data saved successfully", {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          theme: "colored"
+        });
+        if (setUuid) {
+          setUuid("");
+        }
+        setClose(false);
+      }
+    } catch (error) {
+      toast.error("Failed to save data", {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,
         position: "top-center",
         theme: "colored"
-      })
-      setShowModal(false);
+      });
     }
   };
 
   const handleCancel = () => {
-    setShowModal(false);
+    setClose(false);
   };
 
   return (
@@ -194,7 +235,7 @@ function FormWorkLocation({setShowModal}) {
             >
               Save
             </button>
-            {setShowModal && (
+            {setClose && (
               <button
                 type="button"
                 onClick={handleCancel}

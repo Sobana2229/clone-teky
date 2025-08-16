@@ -54,6 +54,11 @@ module.exports = (sequelize, DataTypes) => {
       }
     },
     postalCode: DataTypes.STRING,
+    isAddressFilled: DataTypes.BOOLEAN,
+    status: {
+      type: DataTypes.ENUM('active', 'inactive'),
+      defaultValue: 'active',
+    },
   }, {
     sequelize,
     modelName: 'WorkLocation',

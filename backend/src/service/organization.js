@@ -188,7 +188,7 @@ class ServiceOrganization {
         )
       }
       await transaction.commit();
-      return `success create ${type?.toUpperCase()}`;
+      return `success ${uuid ? "update" : "create"} ${type?.toUpperCase()}`;
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -229,16 +229,36 @@ class ServiceOrganization {
         )
       }
       await transaction.commit();
-      return `success create ${type?.toUpperCase()}`;
+      return `success ${uuid ? "update" : "create"} ${type?.toUpperCase()}`;
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
   }
 
-  static async createWorkLocationName(input, type, organizationUuid) {
+  static async createWorkLocationName(input, type, organizationUuid, uuid, isDelete=false) {
     const transaction = await sequelize.transaction();
     try {
+      if (isDelete) {
+        const checking = await WorkLocation.findOne({
+          where: { uuid },
+          transaction,
+        })
+        if(checking?.isAddressFilled){
+          const err = new Error("The work location marked as the filing address cannot be deleted.");
+          err.name = "Custom";
+          err.code = 400;
+          throw err;
+        }
+        await WorkLocation.destroy({
+          where: { uuid },
+          transaction,
+        });
+
+        await transaction.commit();
+        return `success delete ${type?.toUpperCase()}`;
+      }
+      
       new ValidationOrganization(input)
         .withWorkLocationName()
         .withAddressLine1()
@@ -254,14 +274,17 @@ class ServiceOrganization {
         postalCode: input.pincode,
         organizationUuid: organizationUuid
       };
-
-      await WorkLocation.create(formData, { transaction });
+      
+      if(uuid){
+        await WorkLocation.update(
+          formData, 
+          { where: { uuid }, transaction }
+        )
+      }else{
+        await WorkLocation.create(formData, { transaction });
+      }
       await transaction.commit();
-      return `success create ${
-        type.split("-")
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1)) 
-          .join(" ")
-      }`;
+      return `success ${uuid ? "update" : "create"} ${type?.toUpperCase()}`;
     } catch (error) {
       await transaction.rollback();
       throw error
@@ -346,7 +369,7 @@ class ServiceOrganization {
         data = this.getEmployeePortal(organizationUuid, true);
       };
       if(type.toLowerCase() == "work-location"){
-        data = this.getWorkLocation(organizationUuid, true);
+        data = this.getWorkLocation({organizationUuid, isSetting: true, pagination, uuid});
       };
 
       await transaction.commit();
@@ -502,33 +525,67 @@ class ServiceOrganization {
     }
   }
 
-  static async getWorkLocation({organizationUuid, isSetting = false}) {
+  static async getWorkLocation({organizationUuid, isSetting = false, pagination, uuid}) {
     const transaction = await sequelize.transaction();
     try {
-      const workLocationtData = await WorkLocation.findAll({
-        where: {
-          organizationUuid
-        },
-        include: [
-          {
-            model: City,
-          },
-          {
-            model: State,
-          }
-        ]
-      });
-      await transaction.commit();
-
+      if(uuid){
+        const workLocationData = await WorkLocation.findByPk(uuid);
+        return workLocationData;
+      }
       if (!isSetting) {
-        return workLocationtData.map(c => ({
+        const workLocationData = await WorkLocation.findAll({
+          where: { organizationUuid },
+          include: [{model: City},{model: State}],
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        await transaction.commit();
+        return workLocationData.map(c => ({
           value: c.uuid,
           label: `${c.workLocationName}, ${c.addressLine1}, ${c.addressLine2}, ${c.City?.name}, ${c.State?.name}, ${c.postalCode}`,
         }));
       }
-      return workLocationtData;
+
+      const { page, limit, offset } = pagination;
+      const workLocationData = await WorkLocation.findAll({
+        where: { organizationUuid },
+        include: [{model: City},{model: State}],
+        offset,
+        limit,
+        order: [['createdAt', 'ASC']],
+        transaction
+      });
+      const employeesPerDept = await Employee.findAll({
+        attributes: [
+          'workLocationUuid',
+          [sequelize.fn('COUNT', sequelize.col('uuid')), 'totalEmployee']
+        ],
+        where: { organizationUuid },
+        group: ['workLocationUuid'],
+        raw: true,
+        transaction
+      });
+      const employeeMap = Object.fromEntries(
+        employeesPerDept.map(e => [e.workLocationUuid, parseInt(e.totalEmployee, 10)])
+      );
+      const mergedData = workLocationData.map(d => ({
+        ...d.get({ plain: true }),
+        totalEmployee: employeeMap[d.uuid] || 0
+      }));
+
+      const totalData = await WorkLocation.count({
+        where: { organizationUuid },
+        transaction
+      });
+      const totalPage = Math.ceil(limit ? totalData / limit : 1);
+      await transaction.commit();
+
+      return new List(mergedData)
+        .customPage(page)
+        .customTotalData(totalData)
+        .customTotalPage(totalPage)
+        .build();
     } catch (error) {
-      await transaction.rollback();
       throw error;
     }
   }

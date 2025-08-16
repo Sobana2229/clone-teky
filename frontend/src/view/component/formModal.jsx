@@ -131,7 +131,7 @@ function FormModal({
                 ))}
               </div>
             ) : formFor?.toLowerCase() === 'worklocations' ?(
-              <FormWorkLocation setShowModal={setShowModal} isSetting={isSetting} />
+              <FormWorkLocation setClose={setShowModal} isSetting={isSetting} />
             ) : formFor?.toLowerCase() === 'departement' ?(
               <FormDepartment setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : (

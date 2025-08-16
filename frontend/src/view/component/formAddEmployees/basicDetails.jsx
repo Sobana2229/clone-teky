@@ -355,6 +355,9 @@ function BasicDetails({cancel, setStep, step}) {
                 if (option.value === "create-new-data") {
                   return true;
                 }
+                if (!option.label || typeof option.label !== 'string') {
+                  return false;
+                }
                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
               }}
             />
