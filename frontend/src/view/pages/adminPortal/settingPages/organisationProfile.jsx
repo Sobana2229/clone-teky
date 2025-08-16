@@ -135,7 +135,7 @@ function OrganisationProfile() {
                                                 />
                                                 <button 
                                                     type="button" 
-                                                    className="absolute top-0 right-0 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
+                                                    className="absolute top-0 right-0 bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
                                                     onClick={() => {
                                                         setLogoPreview(null);
                                                         setFormData({...formData, logo: null});
@@ -173,7 +173,7 @@ function OrganisationProfile() {
                             {/* Organisation Name */}
                             <div className="flex flex-col space-y-2">
                                 <label htmlFor="organisationName" className="block text-base font-light">
-                                    Organisation Name<span className="text-red-500">*</span>
+                                    Organisation Name<span className="text-blue-500">*</span>
                                 </label>
                                 <p className="text-gray-600 text-sm font-light">This is your registered business name which will appear in all the forms and payslips.</p>
                                 <input
@@ -191,7 +191,7 @@ function OrganisationProfile() {
                             <div className="flex flex-wrap gap-4">
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="businessLocation" className="block text-base font-light">
-                                        Business Location<span className="text-red-500">*</span>
+                                        Business Location<span className="text-blue-500">*</span>
                                     </label>
                                     <input
                                         disabled
@@ -205,7 +205,7 @@ function OrganisationProfile() {
                                 </div>
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="industry" className="block text-base font-light">
-                                        Industry<span className="text-red-500">*</span>
+                                        Industry<span className="text-blue-500">*</span>
                                     </label>
                                     <input
                                         disabled
@@ -223,7 +223,7 @@ function OrganisationProfile() {
                             <div className="flex flex-wrap gap-4">
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="dateFormat" className="block text-base font-light">
-                                        Date Format<span className="text-red-500">*</span>
+                                        Date Format<span className="text-blue-500">*</span>
                                     </label>
                                     <input
                                         disabled
@@ -255,7 +255,7 @@ function OrganisationProfile() {
                         {/* Organisation Address */}
                         <div className="space-y-2">
                             <label className="block text-base font-light">
-                                Organisation Address<span className="text-red-500">*</span>
+                                Organisation Address<span className="text-blue-500">*</span>
                             </label>
                             <p className="text-gray-600 text-sm font-light">This will be considered as the address of your primary work location.</p>
                             <div className="space-y-4">
@@ -336,7 +336,7 @@ function OrganisationProfile() {
                                     </div>
                                     <div className="w-full flex space-x-5">
                                         <div className="flex items-center justify-center">
-                                            <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+                                            <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center">
                                                 <Star className="text-2xl text-orange-400" />
                                             </div>
                                         </div>
@@ -390,7 +390,7 @@ function OrganisationProfile() {
                         >
                             Save
                         </button>
-                        <p className="text-red-500 text-sm">* indicates mandatory fields</p>
+                        <p className="text-blue-500 text-sm">* indicates mandatory fields</p>
                     </div>
                 </div>
             </div>

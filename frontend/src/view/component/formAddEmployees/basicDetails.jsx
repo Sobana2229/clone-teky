@@ -149,7 +149,7 @@ function BasicDetails({cancel, setStep, step}) {
     <>
       <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
         <div className="w-full space-y-3">
-          <label htmlFor="">Employee Name<span className="text-red-500">*</span></label>
+          <label htmlFor="">Employee Name<span className="text-blue-500">*</span></label>
           <div className="w-full flex items-center justify-start space-x-3">
             <input
               type="text"
@@ -180,7 +180,7 @@ function BasicDetails({cancel, setStep, step}) {
 
         <div className="w-full flex items-center justify-center space-x-3">
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Employee ID<span className="text-red-500">*</span></label>
+            <label htmlFor="">Employee ID<span className="text-blue-500">*</span></label>
             <input
               type="text"
               name="employeeId"
@@ -191,7 +191,7 @@ function BasicDetails({cancel, setStep, step}) {
             />
           </div>
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Date of Joining<span className="text-red-500">*</span></label>
+            <label htmlFor="">Date of Joining<span className="text-blue-500">*</span></label>
             <input
               type="date"
               name="joinDate"
@@ -204,7 +204,7 @@ function BasicDetails({cancel, setStep, step}) {
 
         <div className="w-full flex items-center justify-center space-x-3">
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Work Email<span className="text-red-500">*</span></label>
+            <label htmlFor="">Work Email<span className="text-blue-500">*</span></label>
             <input
               type="text"
               name="email"
@@ -215,7 +215,7 @@ function BasicDetails({cancel, setStep, step}) {
             />
           </div>
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Mobile Number<span className="text-red-500">*</span></label>
+            <label htmlFor="">Mobile Number<span className="text-blue-500">*</span></label>
             <input
               type="text"
               name="phoneNumber"
@@ -229,7 +229,7 @@ function BasicDetails({cancel, setStep, step}) {
 
         <div className="w-full flex items-center justify-center space-x-3">
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Gender<span className="text-red-500">*</span></label>
+            <label htmlFor="">Gender<span className="text-blue-500">*</span></label>
             <select
               name="gender"
               className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2"
@@ -243,7 +243,7 @@ function BasicDetails({cancel, setStep, step}) {
             </select>
           </div>
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Work Location<span className="text-red-500">*</span></label>
+            <label htmlFor="">Work Location<span className="text-blue-500">*</span></label>
             <Select
               options={workLocationOptions}
               onChange={handleWorkLocationSelect}
@@ -282,7 +282,7 @@ function BasicDetails({cancel, setStep, step}) {
 
         <div className="w-full flex items-center justify-center space-x-3">
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Designation<span className="text-red-500">*</span></label>
+            <label htmlFor="">Designation<span className="text-blue-500">*</span></label>
             <Select
               options={designationOptions}
               onChange={handleDesignationSelect}
@@ -315,7 +315,7 @@ function BasicDetails({cancel, setStep, step}) {
             />
           </div>
           <div className="w-1/2 flex flex-col items-start justify-center">
-            <label htmlFor="">Departement<span className="text-red-500">*</span></label>
+            <label htmlFor="">Departement<span className="text-blue-500">*</span></label>
             <Select
               options={departementOptions}
               onChange={handleDepartementSelect}

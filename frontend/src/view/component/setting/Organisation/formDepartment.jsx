@@ -56,7 +56,7 @@ function FormDepartment({ setShowModal, isSetting=false, data=null, setIsUpdate,
         {/* Department Name */}
         <div className="flex-1">
           <label className="block text-sm font-medium mb-1">
-            Department Name <span className="text-red-500">*</span>
+            Department Name <span className="text-blue-500">*</span>
           </label>
           <input
             type="text"
@@ -116,7 +116,7 @@ function FormDepartment({ setShowModal, isSetting=false, data=null, setIsUpdate,
               </button>
             )}
           </div>
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-blue-500">
             * indicates mandatory fields
           </p>
         </div>

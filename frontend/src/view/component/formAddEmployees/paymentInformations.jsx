@@ -26,7 +26,7 @@ function PaymentInformations({submit, cancel}) {
     return (
         <>
         <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
-            <h1 className="font-semibold text-left w-full border-b pb-5">How would you like to pay this employee?<span className="text-red-500">*</span></h1>
+            <h1 className="font-semibold text-left w-full border-b pb-5">How would you like to pay this employee?<span className="text-blue-500">*</span></h1>
             {/* Payment Method Options */}
             <div className="w-full space-y-5">
             {/* Bank Transfer Option */}
@@ -65,7 +65,7 @@ function PaymentInformations({submit, cancel}) {
                 {/* Account Holder Name */}
                 <div className="w-full">
                     <label className="block mb-2 font-medium">
-                    Account Holder Name<span className="text-red-500">*</span>
+                    Account Holder Name<span className="text-blue-500">*</span>
                     </label>
                     <input
                     type="text"
@@ -80,7 +80,7 @@ function PaymentInformations({submit, cancel}) {
                 {/* Bank Name */}
                 <div className="w-full">
                     <label className="block mb-2 font-medium">
-                    Bank Name<span className="text-red-500">*</span>
+                    Bank Name<span className="text-blue-500">*</span>
                     </label>
                     <input
                     type="text"
@@ -96,7 +96,7 @@ function PaymentInformations({submit, cancel}) {
                 <div className="w-full grid grid-cols-2 gap-4">
                     <div>
                     <label className="block mb-2 font-medium">
-                        Account Number<span className="text-red-500">*</span>
+                        Account Number<span className="text-blue-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -109,7 +109,7 @@ function PaymentInformations({submit, cancel}) {
                     </div>
                     <div>
                     <label className="block mb-2 font-medium">
-                        Re-enter Account Number<span className="text-red-500">*</span>
+                        Re-enter Account Number<span className="text-blue-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -126,7 +126,7 @@ function PaymentInformations({submit, cancel}) {
                 <div className="w-full grid grid-cols-2 gap-4">
                     <div>
                     <label className="block mb-2 font-medium">
-                        IFSC<span className="text-red-500">*</span>
+                        IFSC<span className="text-blue-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -139,7 +139,7 @@ function PaymentInformations({submit, cancel}) {
                     </div>
                     <div>
                     <label className="block mb-2 font-medium">
-                        Account Type<span className="text-red-500">*</span>
+                        Account Type<span className="text-blue-500">*</span>
                     </label>
                     <div className="flex items-center space-x-6 mt-3">
                         <label className="flex items-center space-x-2">

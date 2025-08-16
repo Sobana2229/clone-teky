@@ -64,7 +64,69 @@ function RegisterPage() {
         name == 'country' && await fetchStateData(value);
     };
 
+    const validateForm = (formData) => {
+        const errors = {};
+        if (!formData.companyName?.trim()) {
+            errors.companyName = "Company name is required";
+        }
+        if (!formData.email?.trim()) {
+            errors.email = "Please enter your email";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+            errors.email = "Please enter a valid email";
+        }
+        if (!formData.phoneNumber?.trim()) {
+            errors.phoneNumber = "Please enter your phone number";
+        }
+        if (!formData.phoneCode?.trim()) {
+            errors.phoneCode = "Please select phone code";
+        }
+        if (!formData.password?.trim()) {
+            errors.password = "Please enter your password";
+        } else if (formData.password.length < 8) {
+            errors.password = "Password must contain at least 8 characters";
+        } else {
+            if (!/[a-z]/.test(formData.password)) {
+                errors.password = "Password must contain at least one lowercase letter";
+            }
+            else if (!/[A-Z]/.test(formData.password)) {
+                errors.password = "Password must contain at least one uppercase letter";
+            }
+            else if (!/\d/.test(formData.password)) {
+                errors.password = "Password must contain at least one number";
+            }
+            else if (!/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)) {
+                errors.password = "Password must contain at least one special character";
+            }
+        }
+        if (!formData.country) {
+            errors.country = "Please select your country";
+        }
+        if (!formData.state) {
+            errors.state = "Please select your state";
+        }
+        if (!formData.agreedToTerms) {
+            errors.agreedToTerms = "Please agree to terms and conditions";
+        }
+        return {
+            isValid: Object.keys(errors).length === 0,
+            errors
+        };
+    };
+
     const handleSendOtp = async () => {
+        const validation = validateForm(formData);    
+        if (!validation.isValid) {
+            const firstError = Object.values(validation.errors)[0];
+            toast.error(firstError, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            return;
+        }
+
         const response = await registerOtp(formData);
         if(response){
             toast.success(response, {
@@ -136,7 +198,7 @@ function RegisterPage() {
                             placeholder="Company name"
                             value={formData.companyName}
                             onChange={handleInputChange}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                         />
                     </div>
 
@@ -148,7 +210,7 @@ function RegisterPage() {
                             placeholder="Email Address"
                             value={formData.email}
                             onChange={handleInputChange}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                         />
                     </div>
 
@@ -157,7 +219,7 @@ function RegisterPage() {
                         <Select
                             options={phoneNumberData}
                             onChange={handlePhoneCodeSelect}
-                            className='w-28 focus:ring-2 focus:ring-red-500'
+                            className='w-28 focus:ring-2 focus:ring-blue-500'
                             classNames={{
                                 control: () =>
                                     "!rounded-none !rounded-l-lg !border !border-gray-300 !bg-gray-50 !shadow-none !h-full",
@@ -188,7 +250,7 @@ function RegisterPage() {
                             placeholder="Password"
                             value={formData.password}
                             onChange={handleInputChange}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                         />
                     </div>
 
@@ -199,7 +261,7 @@ function RegisterPage() {
                                 name="country"
                                 value={formData.country}
                                 onChange={handleInputChange}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                                 style={{ textOverflow: 'ellipsis' }}
                             >
                                 <option value="" disabled hidden>Select Country</option>
@@ -217,7 +279,7 @@ function RegisterPage() {
                                 name="state"
                                 value={formData.state}
                                 onChange={handleInputChange}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none"
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                                 style={{ textOverflow: 'ellipsis' }}
                             >
                                 <option value="" disabled hidden>Select District</option>

@@ -7,7 +7,7 @@ function SalaryDetails({submit, cancel}) {
         <div className="w-full flex flex-col justify-center items-center border-2 shadow-lg rounded-lg p-5">
             <div className="w-full flex items-center justify-start">
                 <div className="w-[70%] flex items-center justify-between">
-                    <label htmlFor="">Annual CTC<span className="text-red-500">*</span></label>
+                    <label htmlFor="">Annual CTC<span className="text-blue-500">*</span></label>
                     <div className="flex items-center justify-center">
                         <div className="flex items-center justify-center">
                             <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-y-2 border-l-2">

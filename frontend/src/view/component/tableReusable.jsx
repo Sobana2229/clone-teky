@@ -167,10 +167,10 @@ function TableReusable({data, tableFor, isTableFull=false}) {
                                         <span className="text-green-500">{el.overtimeOrDeviation?.overtime}</span>
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
-                                        <span className="text-red-500">{el.overtimeOrDeviation?.deviation}</span>
+                                        <span className="text-blue-500">{el.overtimeOrDeviation?.deviation}</span>
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500 border-l-[1px]">
-                                        <span className={el.overtimeOrDeviation?.netTotal?.compare === "red" ? "text-red-500" : "text-green-500"}>{el.overtimeOrDeviation?.netTotal?.formating}</span>
+                                        <span className={el.overtimeOrDeviation?.netTotal?.compare === "red" ? "text-blue-500" : "text-green-500"}>{el.overtimeOrDeviation?.netTotal?.formating}</span>
                                     </td>
                                 </tr>
                             ))}
@@ -258,10 +258,10 @@ function TableReusable({data, tableFor, isTableFull=false}) {
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-green-500 font-medium">
                                         {data?.formatTotalSumHour?.overtimeOrDeviation?.overtime}
                                     </td>
-                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-red-500 font-medium">
+                                    <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-blue-500 font-medium">
                                         {data?.formatTotalSumHour?.overtimeOrDeviation?.deviation}
                                     </td>
-                                    <td className={`px-2 py-4 whitespace-nowrap text-center text-sm ${data?.formatTotalSumHour?.overtimeOrDeviation?.netTotal?.compare === "red" ? "text-red-500" : "text-green-500"} font-medium`}>
+                                    <td className={`px-2 py-4 whitespace-nowrap text-center text-sm ${data?.formatTotalSumHour?.overtimeOrDeviation?.netTotal?.compare === "red" ? "text-blue-500" : "text-green-500"} font-medium`}>
                                         {data?.formatTotalSumHour?.overtimeOrDeviation?.netTotal?.formating}
                                     </td>
                                 </tr>
@@ -402,10 +402,10 @@ function TableReusable({data, tableFor, isTableFull=false}) {
                                         <span className="text-green-500">{el.overtimeOrDeviation?.overtime}</span>
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500">
-                                        <span className="text-red-500">{el.overtimeOrDeviation?.deviation}</span>
+                                        <span className="text-blue-500">{el.overtimeOrDeviation?.deviation}</span>
                                     </td>
                                     <td className="px-2 py-4 whitespace-nowrap text-center text-sm text-gray-500">
-                                        <span className={el.overtimeOrDeviation?.result?.compare === "red" ? "text-red-500" : "text-green-500"}>{el.overtimeOrDeviation?.result?.formating}</span>
+                                        <span className={el.overtimeOrDeviation?.result?.compare === "red" ? "text-blue-500" : "text-green-500"}>{el.overtimeOrDeviation?.result?.formating}</span>
                                     </td>
                                 </tr>
                             ))}

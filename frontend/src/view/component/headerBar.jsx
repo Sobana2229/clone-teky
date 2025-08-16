@@ -55,7 +55,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
                             <Gear className="text-xl" />
                         </button>
                     </div>
-                    <div className="h-8 w-8 rounded-full bg-red-500"></div>
+                    <div className="h-8 w-8 rounded-full bg-blue-500"></div>
                 </div>
             </div>
         </div>

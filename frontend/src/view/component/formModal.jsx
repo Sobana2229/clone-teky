@@ -137,7 +137,7 @@ function FormModal({
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">
-                  {label} <span className="text-red-500">*</span>
+                  {label} <span className="text-blue-500">*</span>
                 </label>
                 <input
                   type="text"
