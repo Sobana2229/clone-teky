@@ -112,15 +112,52 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     {dataTable?.map((el, idx) => (
                         <tr key={idx} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                {el?.["Designation Name"]}
+                                {el?.name}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
                                 {el?.totalEmployee}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
-                                <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
+                            <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px] relative">
+                                <button
+                                    onClick={() =>
+                                    setOpenMenu(openMenu === el.uuid ? null : el.uuid)
+                                    }
+                                    className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center"
+                                >
                                     <DotsThree className="text-xl" />
                                 </button>
+
+                                {openMenu === el.uuid && (
+                                    <div
+                                        ref={menuRef}
+                                        className="absolute right-6 top-10 w-32 rounded-md shadow-lg bg-white text-blue-500 z-50"
+                                    >
+                                    <ul className="py-1 text-sm">
+                                        <li>
+                                            <button
+                                                className="block w-full px-4 py-2 text-left duration-300 ease-in-out transition-all hover:bg-blue-500 hover:text-white"
+                                                onClick={() =>{
+                                                    handleEdit(el?.uuid);
+                                                    setOpenMenu(null);
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button
+                                                className="block w-full px-4 py-2 text-left duration-300 ease-in-out transition-all hover:bg-blue-500 hover:text-white"
+                                                onClick={() => {
+                                                    handleDelete(el?.uuid);
+                                                    setOpenMenu(null);
+                                                }}
+                                            >
+                                                Delete
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                                )}
                             </td>
                         </tr>
                     ))}

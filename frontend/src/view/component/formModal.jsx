@@ -4,7 +4,27 @@ import { useState, useRef, useEffect } from "react";
 import FormWorkLocation from "./setting/Organisation/formWorkLocation";
 import FormDepartment from "./setting/Organisation/formDepartment";
 
-function FormModal({setShowModal, message, submit, isLoading=false, subMessage, isResendOtp, resendOtp, formFor, isSingle, label, titleForm, setIsUpdate, isUpdate=false, isSetting=false, data=null, setTempUuid, tempUuid}) {
+function FormModal({
+  setShowModal, 
+  message, 
+  submit,
+  isLoading=false,
+  subMessage,
+  isResendOtp,
+  resendOtp,
+  formFor,
+  isSingle,
+  label,
+  titleForm,
+  setIsUpdate,
+  submitEdit,
+  isUpdate=false,
+  isSetting=false,
+  data=null,
+  setData,
+  setTempUuid,
+  tempUuid
+}) {
   const [inputUser, setInputUser] = useState(['', '', '', '', '', '']); 
   const inputRefs = useRef([]);
   const [countdown, setCountdown] = useState(60);
@@ -122,8 +142,13 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
                 <input
                   type="text"
                   className="w-full h-12 px-3 text-base font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
-                  value={inputUserSingle}
-                  onChange={(e) => setInputUserSingle(e.target.value)}
+                  value={isUpdate ? data?.name : inputUserSingle}
+                  onChange={(e) => {
+                    isUpdate ? setData({
+                      name: e.target.value
+                    }) :
+                    setInputUserSingle(e.target.value)
+                  }}
                 />
               </div>
             )
@@ -135,9 +160,14 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
                 <button 
                   className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
                   onClick={() => {
-                    formFor?.toLowerCase() === 'otp' ? submit(inputUser.join('')) :
-                    submit(inputUserSingle)
-                  }} 
+                    if (formFor?.toLowerCase() === 'otp') {
+                      submit(inputUser.join(''));
+                    } else if (isUpdate) {
+                      submitEdit();
+                    } else {
+                      submit(inputUserSingle);
+                    }
+                  }}
                 >
                   Submit
                 </button>

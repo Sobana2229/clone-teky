@@ -195,20 +195,39 @@ class ServiceOrganization {
     }
   }
 
-  static async createDesignation(input, type, organizationUuid) {
+  static async createDesignation(input, type, organizationUuid, uuid, isDelete=false) {
     const transaction = await sequelize.transaction();
     try {
+      if (isDelete) {
+        await Designation.destroy({
+          where: { uuid },
+          transaction,
+        });
+
+        await transaction.commit();
+        return `success delete ${type?.toUpperCase()}`;
+      }
+      
       new ValidationOrganization(input)
         .withName(type)
         .build()
-        
-      await Designation.create(
-        { 
-          name: input.name, 
-          organizationUuid: organizationUuid 
-        }, 
-        { transaction }
-      )
+      
+      if(uuid){
+        await Designation.update(
+          { 
+            name: input.name, 
+          }, 
+          { where: { uuid }, transaction }
+        )
+      }else{
+        await Designation.create(
+          { 
+            name: input.name, 
+            organizationUuid: organizationUuid 
+          }, 
+          { transaction }
+        )
+      }
       await transaction.commit();
       return `success create ${type?.toUpperCase()}`;
     } catch (error) {
@@ -321,7 +340,7 @@ class ServiceOrganization {
         data = this.getDepartement({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "designation"){
-        data = this.getDesignation(organizationUuid, true);
+        data = this.getDesignation({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "employee-portal"){
         data = this.getEmployeePortal(organizationUuid, true);
@@ -402,24 +421,64 @@ class ServiceOrganization {
     }
   }
 
-  static async getDesignation({organizationUuid, isSetting = false}) {
+  static async getDesignation({organizationUuid, isSetting = false, pagination, uuid}) {
     const transaction = await sequelize.transaction();
     try {
-      const designationData = await Designation.findAll({
-        where: {
-          organizationUuid
-        },
-        transaction
-      });
-      await transaction.commit();
-
+      if(uuid){
+        const designationData = await Designation.findByPk(uuid);
+        return designationData;
+      }
       if (!isSetting) {
+        const designationData = await Designation.findAll({
+          where: { organizationUuid },
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        await transaction.commit();
         return designationData.map(c => ({
           value: c.uuid,
           label: c.name,
         }));
       }
-      return designationData;
+
+      const { page, limit, offset } = pagination;
+      const designationData = await Designation.findAll({
+        where: { organizationUuid },
+        offset,
+        limit,
+        order: [['createdAt', 'DESC']],
+        transaction
+      });
+      const employeesPerDept = await Employee.findAll({
+        attributes: [
+          'designationUuid',
+          [sequelize.fn('COUNT', sequelize.col('uuid')), 'totalEmployee']
+        ],
+        where: { organizationUuid },
+        group: ['designationUuid'],
+        raw: true,
+        transaction
+      });
+      const employeeMap = Object.fromEntries(
+        employeesPerDept.map(e => [e.designationUuid, parseInt(e.totalEmployee, 10)])
+      );
+      const mergedData = designationData.map(d => ({
+        ...d.get({ plain: true }),
+        totalEmployee: employeeMap[d.uuid] || 0
+      }));
+
+      const totalData = await Designation.count({
+        where: { organizationUuid },
+        transaction
+      });
+      const totalPage = Math.ceil(limit ? totalData / limit : 1);
+      await transaction.commit();
+
+      return new List(mergedData)
+        .customPage(page)
+        .customTotalData(totalData)
+        .customTotalPage(totalPage)
+        .build();
     } catch (error) {
       await transaction.rollback();
       throw error;

@@ -29,7 +29,7 @@ function Departments() {
         }
     }, [pathname]);
 
-    const handleCreate = async () => {
+    const handleShowModal = async () => {
         setFormData({
             name: "",
             departmentCode: "",
@@ -72,7 +72,7 @@ function Departments() {
 
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative">
-            <HeaderReusable title="Departments" isAddData={true} addDataTitle="New Departments" isDonwload={true} needIconAddData={true} handleCreate={handleCreate} />
+            <HeaderReusable title="Departments" isAddData={true} addDataTitle="New Departments" isDonwload={true} needIconAddData={true} handleShowModal={handleShowModal} />
             <TableReusable dataHeaders={dapartementHeaders} dataTable={departementList?.list} tableFor="Departments" handleEdit={handleEdit} handleDelete={handleDelete} />
             <div className="w-full absolute bottom-5 flex items-center justify-end">
                 <PaginationPages totalPages={departementList?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
