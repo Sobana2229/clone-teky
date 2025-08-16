@@ -10,11 +10,11 @@ import employeeStoreManagements from "../../../store/tdPayroll/employee";
 
 function BasicDetails({cancel, setStep, step}) {
   const { 
-    designationList, 
-    departementList, 
+    designationOptions, 
+    departementOptions, 
     createOrganizationSetting, 
     fetchOrganizationSetting, 
-    workLocation 
+    workLocationOptions 
   } = organizationStoreManagements();
   const { creatEmployee, loading } = employeeStoreManagements();
   const [formData, setFormData] = useState({
@@ -37,21 +37,21 @@ function BasicDetails({cancel, setStep, step}) {
   const [modalDepartement, setModalDepartement] = useState(false);
 
   useEffect(() => {
-    if(designationList?.length === 0) {
+    if(designationOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchOrganizationSetting("designation", access_token);
     }
   }, []);
 
   useEffect(() => {
-    if(departementList?.length === 0) {
+    if(departementOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchOrganizationSetting("departement", access_token);
     }
   }, []);
 
   useEffect(() => {
-    if(workLocation?.length === 0) {
+    if(workLocationOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchOrganizationSetting("work-location", access_token);
     }
@@ -237,23 +237,6 @@ function BasicDetails({cancel, setStep, step}) {
       setModalDesignation(false);
     }
   }
-
-  const handleDepartementSubmit = async (name) => {
-    const formData = { name }
-    const access_token = localStorage.getItem("accessToken");
-    const response = await createOrganizationSetting(formData, "departement", access_token);
-    if(response){
-      await fetchOrganizationSetting("departement", access_token);
-      toast.success(response, {
-        autoClose: 3000,
-        closeButton: false,
-        hideProgressBar: true,
-        position: "top-center",
-        theme: "colored"
-      })
-      setModalDepartement(false);
-    }
-  }
   return (
     <>
       <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
@@ -354,7 +337,7 @@ function BasicDetails({cancel, setStep, step}) {
           <div className="w-1/2 flex flex-col items-start justify-center">
             <label htmlFor="">Work Location<span className="text-red-500">*</span></label>
             <Select
-              options={workLocation}
+              options={workLocationOptions}
               onChange={handleWorkLocationSelect}
               className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
               classNames={{
@@ -382,7 +365,7 @@ function BasicDetails({cancel, setStep, step}) {
           <div className="w-1/2 flex flex-col items-start justify-center">
             <label htmlFor="">Designation<span className="text-red-500">*</span></label>
             <Select
-              options={designationList}
+              options={designationOptions}
               onChange={handleDesignationSelect}
               className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
               classNames={{
@@ -407,7 +390,7 @@ function BasicDetails({cancel, setStep, step}) {
           <div className="w-1/2 flex flex-col items-start justify-center">
             <label htmlFor="">Departement<span className="text-red-500">*</span></label>
             <Select
-              options={departementList}
+              options={departementOptions}
               onChange={handleDepartementSelect}
               className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
               classNames={{
@@ -529,10 +512,8 @@ function BasicDetails({cancel, setStep, step}) {
         }}>
         <FormModal
           setShowModal={setModalDepartement} 
-          submit={handleDepartementSubmit}
-          isSingle={true}
-          label={"Departement"}
           titleForm={"Departement"}
+          formFor={"departement"}
         />
       </Modal>
     </>

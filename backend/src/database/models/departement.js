@@ -36,6 +36,12 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
+    departmentCode: {
+      type: DataTypes.STRING,
+    },
+    description: {
+      type: DataTypes.STRING,
+    },
   }, {
     sequelize,
     modelName: 'Departement',

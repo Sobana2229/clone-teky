@@ -7,7 +7,10 @@ const organizationStoreManagements = create((set, get) => ({
     error: null,
     designationList: [],
     departementList: [],
-    workLocation: [],
+    workLocationList: [],
+    designationOptions: [],
+    departementOptions: [],
+    workLocationOptions: [],
     isEnabled: false,
     
     organizationRegister: async (formData, access_token) => {
@@ -26,17 +29,19 @@ const organizationStoreManagements = create((set, get) => ({
         }
     },
     
-    fetchOrganizationSetting: async (type, access_token, isSetting=false) => {
+    fetchOrganizationSetting: async (type, access_token, isSetting=false, uuid) => {
         set({ loading: true, error: null });
         try {
-            const url = isSetting ? "/td-payroll/organization/setting/"+ type : "/td-payroll/organization/"+ type;
+            const url = isSetting
+                ? `/td-payroll/organization/setting/${type}`
+                : `/td-payroll/organization/${type}${uuid ? `/${uuid}` : ""}`;
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
+            if(uuid) return response?.data;
             set({ isEnabled: response?.data?.isEnable || false });
-
             if(!isSetting){
                 switch(type) {    
                     case 'designation':
@@ -44,21 +49,21 @@ const organizationStoreManagements = create((set, get) => ({
                             ...response?.data,
                             { value: 'create-new-data', label: 'New Designation' }
                         ];
-                        set({ designationList: designationData || [] });
+                        set({ designationOptions: designationData || [] });
                         break;
                     case 'departement':
                         const departementData = [
                             ...response?.data,
                             { value: 'create-new-data', label: 'New Departement' }
                         ];
-                        set({ departementList: departementData || [] });
+                        set({ departementOptions: departementData || [] });
                         break;
                     case 'work-location':
                         const workLocationData = [
                             ...response?.data,
                             { value: 'create-new-data', label: 'New Work Location' }
                         ];
-                        set({ workLocation: workLocationData || [] });
+                        set({ workLocationOptions: workLocationData || [] });
                         break;
                     default:
                         break;
@@ -72,7 +77,7 @@ const organizationStoreManagements = create((set, get) => ({
                         set({ departementList: response?.data || [] });
                         break;
                     case 'work-location':
-                        set({ workLocation: response?.data || [] });
+                        set({ workLocationList: response?.data || [] });
                         break;
                     case 'employee-portal':
                         break;
@@ -91,6 +96,38 @@ const organizationStoreManagements = create((set, get) => ({
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/organization/" + type, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateOrganizationSetting: async (formData, type, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.put(baseUrl + `/td-payroll/organization/${type}${uuid ? `/${uuid}` : ""}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    deleteOrganizationSetting: async (type, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.delete(baseUrl + `/td-payroll/organization/${type}${uuid ? `/${uuid}` : ""}`, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

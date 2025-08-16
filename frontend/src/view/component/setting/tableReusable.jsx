@@ -1,202 +1,254 @@
 import { DotsThree, Lock, Pencil, Triangle } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
 
-function TableReusable({ dataHeaders = [], dataTable = [], tableFor }) {
-  return (
-    <div className="w-full overflow-x-auto">
-        {tableFor === "Departments" ? (
-            <table className="w-full table-auto">
-                <thead>
-                    <tr>
-                        {dataHeaders?.map((el, idx) => (
-                        <th
-                            key={idx}
-                            scope="col"
-                            className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                        >
-                            {el}
-                        </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                {dataTable?.map((el, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            {el?.Department}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.["Department.ID"]}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.totalEmployee}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
-                            <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
-                                <DotsThree className="text-xl" />
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        ) : tableFor === "Designations" ? (
-            <table className="w-full table-auto">
-                <thead>
-                    <tr>
-                        {dataHeaders?.map((el, idx) => (
-                        <th
-                            key={idx}
-                            scope="col"
-                            className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                        >
-                            {el}
-                        </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                {dataTable?.map((el, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            {el?.["Designation Name"]}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
-                            {el?.totalEmployee}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
-                            <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
-                                <DotsThree className="text-xl" />
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        ) : tableFor === "UserSettings" ? (
-            <table className="w-full table-auto">
-                <thead>
-                    <tr>
-                        {dataHeaders?.map((el, idx) => (
-                        <th
-                            key={idx}
-                            scope="col"
-                            className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                        >
-                            <div className="flex items-center justify-start space-x-3">
-                                <p>{el}</p>
-                                {el && (
-                                    <Triangle weight="fill" className="text-[10px]" />
+function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete }) {
+    const [openMenu, setOpenMenu] = useState(null);
+    const menuRef = useRef(null);
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+        if (menuRef.current && !menuRef.current.contains(event.target)) {
+            setOpenMenu(null);
+        }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+
+    return (
+        <div className="w-full overflow-x-auto h-[85%]">
+            {tableFor === "Departments" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={el?.uuid} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                {el?.name}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
+                                {el?.departmentCode}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
+                                {el?.totalEmployee}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px] relative">
+                                <button
+                                    onClick={() =>
+                                    setOpenMenu(openMenu === el.uuid ? null : el.uuid)
+                                    }
+                                    className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center"
+                                >
+                                    <DotsThree className="text-xl" />
+                                </button>
+
+                                {openMenu === el.uuid && (
+                                    <div
+                                        ref={menuRef}
+                                        className="absolute right-6 top-10 w-32 rounded-md shadow-lg bg-white text-blue-500 z-50"
+                                    >
+                                    <ul className="py-1 text-sm">
+                                        <li>
+                                            <button
+                                                className="block w-full px-4 py-2 text-left duration-300 ease-in-out transition-all hover:bg-blue-500 hover:text-white"
+                                                onClick={() =>{
+                                                    handleEdit(el?.uuid);
+                                                    setOpenMenu(null);
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button
+                                                className="block w-full px-4 py-2 text-left duration-300 ease-in-out transition-all hover:bg-blue-500 hover:text-white"
+                                                onClick={() => {
+                                                    handleDelete(el?.uuid);
+                                                    setOpenMenu(null);
+                                                }}
+                                            >
+                                                Delete
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
                                 )}
-                            </div>
-                        </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                {dataTable?.map((el, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px] flex items-center justify-start space-x-4">
-                            <div className="w-14 h-14 rounded-full object-cover overflow-hidden">
-                                <img className="w-full h-full" src={el?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${el?.photo}?accessToken=${token}`} alt="user_profiles" />
-                            </div>
-                            <div className="flex flex-col items-start justify-start space-y-2">
-                                <h1 className="text-blue-500 text-lg font-normal">{el?.firstName}</h1>
-                                <p className="text-black text-sm font-normal">{el?.email}</p>
-                            </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize">
-                            {el?.role}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-green-500 border-b-[1px] uppercase">
-                            {el?.status}
-                        </td>
-                        <td className="text-sm text-black border-b-[1px]">
-                            <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
-                                <DotsThree className="text-xl" />
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        ) : tableFor === "RoleSettings" ? (
-            <table className="w-full table-auto">
-                <thead>
-                    <tr>
-                        {dataHeaders?.map((el, idx) => (
-                        <th
-                            key={idx}
-                            scope="col"
-                            className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                        >
-                            <div className="flex items-center justify-start space-x-3">
-                                <p>{el}</p>
-                                {el && (
-                                    <Triangle weight="fill" className="text-[10px]" />
-                                )}
-                            </div>
-                        </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                {dataTable?.map((el, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize flex items-center justify-start space-x-2">
-                            <p className="text-blue-500">
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "Designations" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                {el?.["Designation Name"]}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px]">
+                                {el?.totalEmployee}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap flex items-center justify-end text-sm text-black border-b-[1px]">
+                                <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
+                                    <DotsThree className="text-xl" />
+                                </button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "UserSettings" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                <div className="flex items-center justify-start space-x-3">
+                                    <p>{el}</p>
+                                    {el && (
+                                        <Triangle weight="fill" className="text-[10px]" />
+                                    )}
+                                </div>
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px] flex items-center justify-start space-x-4">
+                                <div className="w-14 h-14 rounded-full object-cover overflow-hidden">
+                                    <img className="w-full h-full" src={el?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${el?.photo}?accessToken=${token}`} alt="user_profiles" />
+                                </div>
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <h1 className="text-blue-500 text-lg font-normal">{el?.firstName}</h1>
+                                    <p className="text-black text-sm font-normal">{el?.email}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize">
                                 {el?.role}
-                            </p>
-                            <Lock className="text-lg" weight="fill" />
-                        </td>
-                        <td className="text-sm text-black border-b-[1px]">
-                            <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
-                                <DotsThree className="text-xl" />
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        ) : tableFor === "EmailTemplates" ? (
-            <table className="w-full table-auto">
-                <thead>
-                    <tr>
-                        {dataHeaders?.map((el, idx) => (
-                        <th
-                            key={idx}
-                            scope="col"
-                            className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                        >
-                            {el}
-                        </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                {dataTable?.map((el, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                            <div className="flex flex-col items-start justify-start space-y-2">
-                                <h1 className="text-blue-500 text-lg font-normal">{el?.type?.title}</h1>
-                                <p className="text-black text-sm font-normal">{el?.type?.des}</p>
-                            </div>
-                        </td>
-                        <td className="text-black border-b-[1px]">
-                            <button className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50">
-                                <Pencil className="text-sm" />
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
-        ) : (
-            <h1>What's table for?</h1>
-        )}
-    </div>
-  );
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-green-500 border-b-[1px] uppercase">
+                                {el?.status}
+                            </td>
+                            <td className="text-sm text-black border-b-[1px]">
+                                <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
+                                    <DotsThree className="text-xl" />
+                                </button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "RoleSettings" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                <div className="flex items-center justify-start space-x-3">
+                                    <p>{el}</p>
+                                    {el && (
+                                        <Triangle weight="fill" className="text-[10px]" />
+                                    )}
+                                </div>
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize flex items-center justify-start space-x-2">
+                                <p className="text-blue-500">
+                                    {el?.role}
+                                </p>
+                                <Lock className="text-lg" weight="fill" />
+                            </td>
+                            <td className="text-sm text-black border-b-[1px]">
+                                <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
+                                    <DotsThree className="text-xl" />
+                                </button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "EmailTemplates" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <h1 className="text-blue-500 text-lg font-normal">{el?.type?.title}</h1>
+                                    <p className="text-black text-sm font-normal">{el?.type?.des}</p>
+                                </div>
+                            </td>
+                            <td className="text-black border-b-[1px]">
+                                <button className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50">
+                                    <Pencil className="text-sm" />
+                                </button>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : (
+                <h1>What's table for?</h1>
+            )}
+        </div>
+    );
 }
 
 export default TableReusable;

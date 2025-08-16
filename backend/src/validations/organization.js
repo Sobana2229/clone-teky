@@ -13,6 +13,20 @@ class ValidationOrganization extends ValidationIndex {
     return this
   }
 
+  withDepartmentCode() {
+    this.field.departmentCode = z.string({
+      message: `Please enter your Department Code`
+    }).min(1, { message: `Please enter your Department Code` });
+    return this
+  }
+
+  withDescription() {
+    this.field.description = z.string({
+      message: `Please enter your Department Description`
+    }).max(250, { message: "Department Description must not exceed 250 characters" });
+    return this
+  }
+
   withWorkLocationName(type) {
     this.field.workLocationName = z.string({
       message: `Please enter your work location name`

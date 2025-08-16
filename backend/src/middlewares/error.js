@@ -29,6 +29,15 @@ class MiddlewareError {
         message = err?.response?.status === 400 ? err?.response?.data?.error_description : err?.message
         data = err
         break
+      case "SequelizeForeignKeyConstraintError":
+        code = 409;
+        message = "Cannot delete this record because it is still referenced by another table.";
+        data = [{
+          table: err?.parent?.table,
+          constraint: err?.parent?.constraint,
+          detail: err?.parent?.detail
+        }];
+        break;
       case "SequelizeDatabaseError":
         code = 400
         message = err.message

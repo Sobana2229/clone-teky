@@ -2,8 +2,9 @@ import { X } from "@phosphor-icons/react"
 import LoadingIcon from "./loadingIcon"
 import { useState, useRef, useEffect } from "react";
 import FormWorkLocation from "./setting/Organisation/formWorkLocation";
+import FormDepartment from "./setting/Organisation/formDepartment";
 
-function FormModal({setShowModal, message, submit, isLoading=false, subMessage, isResendOtp, resendOtp, formFor, isSingle, label, titleForm, isUpdate=false}) {
+function FormModal({setShowModal, message, submit, isLoading=false, subMessage, isResendOtp, resendOtp, formFor, isSingle, label, titleForm, setIsUpdate, isUpdate=false, isSetting=false, data=null, setTempUuid, tempUuid}) {
   const [inputUser, setInputUser] = useState(['', '', '', '', '', '']); 
   const inputRefs = useRef([]);
   const [countdown, setCountdown] = useState(60);
@@ -110,8 +111,10 @@ function FormModal({setShowModal, message, submit, isLoading=false, subMessage, 
                 ))}
               </div>
             ) : formFor?.toLowerCase() === 'worklocations' ?(
-              <FormWorkLocation setShowModal={setShowModal} />
-            ): (
+              <FormWorkLocation setShowModal={setShowModal} isSetting={isSetting} />
+            ) : formFor?.toLowerCase() === 'departement' ?(
+              <FormDepartment setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+            ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">
                   {label} <span className="text-red-500">*</span>

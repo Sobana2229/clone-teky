@@ -1,7 +1,7 @@
 import { Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleCreate}) {
     return (
         <>
             {!isTabsNotTittle ? (
@@ -10,7 +10,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                         <h1 className="capitalize text-xl font-normal">{title}</h1>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (
-                                <button className="capitalize bg-[#3F8DFB] py-2 px-4 text-white text-base rounded-md flex space-x-2 items-center justify-center">
+                                <button onClick={handleCreate} className="capitalize bg-[#3F8DFB] py-2 px-4 text-white text-base rounded-md flex space-x-2 items-center justify-center">
                                     {needIconAddData && (
                                         <Plus />
                                     )}
