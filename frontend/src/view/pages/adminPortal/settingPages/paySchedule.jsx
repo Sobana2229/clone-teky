@@ -75,7 +75,7 @@ function PaySchedule() {
                                             <tbody>
                                                 <tr className="">
                                                     <td className="w-48 p-2">Pay Frequency</td>
-                                                    <td className="p-2 font-semibold">{payScheduleData?.salaryCalculation == "actual" ? "Every month" : `Every ${payScheduleData?.orgWorkingDays}`}</td>
+                                                    <td className="p-2 font-semibold">{payScheduleData?.salaryCalculation == "actual" ? "Every month" : `Every ${payScheduleData?.orgWorkingDays} of working days`}</td>
                                                 </tr>
                                                 <tr className="">
                                                     <td className="w-48 p-2">Working Days</td>

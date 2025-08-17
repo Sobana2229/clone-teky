@@ -19,7 +19,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const dayNumbers = Array.from({ length: 28 }, (_, i) => i + 1);
     const [showFirstPayroll, setShowFirstPayroll] = useState(false);
-
+    const [isEditMode, setIsEditMode] = useState(false);
     const parseMonthString = (monthStr) => {
         if (!monthStr) return { monthIndex: 0, year: new Date().getFullYear() };
         const [monthName, year] = monthStr.split('-');
@@ -31,6 +31,42 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         const { monthIndex, year } = parseMonthString(monthStr);
         return new Date(year, monthIndex + 1, 0).getDate();
     };
+
+    useEffect(() => {
+        setShowFirstPayroll(false);
+        setStartMonth("");
+        setPayDate("");
+        if (payOn !== "day") {
+            setPayDay(null);
+        }
+    }, [payOn]);
+
+    useEffect(() => {
+        if (dataPaySchedule) {
+            setStartMonth(dataPaySchedule.startMonth || "");
+            setPayDate(dataPaySchedule.payDate);
+        }
+    }, [isEditMode]);
+
+    useEffect(() => {
+        if (dataPaySchedule) {
+            setIsEditMode(true);
+            setWorkDays(dataPaySchedule.workDays || []);
+            setSalaryCalculation(dataPaySchedule.salaryCalculation || "actual");
+            setOrgWorkingDays(dataPaySchedule.orgWorkingDays);
+            setPayOn(dataPaySchedule.payOn || "lastWorkingDay");
+            setPayDay(dataPaySchedule.payDay);
+            setShowFirstPayroll(dataPaySchedule.startMonth ? true : false);
+            if (dataPaySchedule.payDate) {
+                const payDateParts = dataPaySchedule.payDate.split('/');
+                if (payDateParts.length === 3) {
+                    const month = parseInt(payDateParts[1], 10) - 1;
+                    const year = parseInt(payDateParts[2], 10);
+                    setCurrentMonth(new Date(year, month));
+                }
+            }
+        }
+    }, [dataPaySchedule]);
 
     useEffect(() => {
         if (!startMonth) {
@@ -67,19 +103,10 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                 setCurrentMonth(new Date(nextYear, adjustedMonthIndex));
             }
         }
-    }, [startMonth, salaryCalculation, payOn, payDay]);
+    }, [startMonth, salaryCalculation, payOn, payDay, dataPaySchedule]);
 
     useEffect(() => {
-        setShowFirstPayroll(false);
-        setStartMonth("");
-        setPayDate("");
-        if (payOn !== "day") {
-            setPayDay(null);
-        }
-    }, [payOn]);
-
-    useEffect(() => {
-        setShowFirstPayroll(!!startMonth);
+        setShowFirstPayroll(!!startMonth); 
     }, [startMonth]);
 
     const toggleWorkDay = (day) => {
@@ -186,9 +213,14 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         };
 
         const access_token = localStorage.getItem("accessToken");
-        const response = await createPaySchedule(formData, access_token);
+        const response = isEditMode 
+            ? await updatePaySchedule(formData, access_token)
+            : await createPaySchedule(formData, access_token);
         if(response){
-            toast.success(response, {
+            const message = isEditMode 
+                ? response || "Pay schedule updated successfully!"
+                : response || "Pay schedule created successfully!";
+            toast.success(message, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -210,6 +242,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         setPayDate(null);
         setCurrentMonth(new Date());
         setShowFirstPayroll(false);
+        setIsEditMode(false);
         handleCancelForm();
     };
 
@@ -283,12 +316,14 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                 Organisation working days -
                                 <div className="relative">
                                     <select 
-                                        value={orgWorkingDays}
+                                        value={orgWorkingDays || ""}
                                         onChange={(e) => setOrgWorkingDays(e.target.value)}
                                         disabled={salaryCalculation !== "organization"}
                                         className="appearance-none bg-white border border-gray-300 rounded px-3 py-1 text-sm text-gray-700 pr-8 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                                     >
-                                        <option value="" hidden>Select</option>
+                                        {!isEditMode && (
+                                            <option value="" hidden>Select</option>
+                                        )}
                                         {orgWorkingDaysOptions.map(opt => (
                                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                                         ))}
@@ -337,12 +372,14 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                 day
                                 <div className="relative">
                                     <select 
-                                        value={payDay}
+                                        value={payDay || ""}
                                         onChange={(e) => setPayDay(e.target.value)}
                                         disabled={payOn !== "day"}
                                         className="appearance-none bg-white border border-gray-300 rounded px-3 py-1 text-sm text-gray-700 pr-8 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
                                     >
-                                        <option value="" hidden>Select</option>
+                                        {!isEditMode && (
+                                            <option value="" hidden>Select</option>
+                                        )}
                                         {dayNumbers.map(num => (
                                             <option key={num} value={num.toString()}>{num}</option>
                                         ))}
@@ -372,7 +409,9 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                 onChange={(e) => setStartMonth(e.target.value)}
                                 className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                             >
-                                <option value="" hidden>Select</option>
+                                {!isEditMode && (
+                                    <option value="" hidden>Select</option>
+                                )}
                                 {monthNames.map((el, idx) => {
                                     const year = new Date().getFullYear();
                                     return (
@@ -448,7 +487,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                 <div className="relative">
                                     <input
                                     type="text"
-                                    value={payDate}
+                                    value={payDate || ""}
                                     className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                     placeholder="dd/mm/yyyy"
                                     readOnly
@@ -537,7 +576,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                             disabled={loading}
                             className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500"
                         >
-                            Save
+                            {isEditMode ? 'Update' : 'Save'}
                         </button>
                     </div>
                 </div>

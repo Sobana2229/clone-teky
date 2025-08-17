@@ -39,10 +39,10 @@ const payScheduleStoreManagements = create((set, get) => ({
         }
     },
 
-    updatePaySchedule: async (formData, type, access_token, uuid) => {
+    updatePaySchedule: async (formData, access_token) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.put(baseUrl + `/td-payroll/organization/${type}${uuid ? `/${uuid}` : ""}`, formData, {
+            const {data: response} = await axios.put(baseUrl + "/td-payroll/pay-schedule", formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
