@@ -1,0 +1,549 @@
+import { useState, useEffect } from "react";
+import { CaretLeft, CaretRight, CaretDown, Info } from "@phosphor-icons/react";
+import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySchedule";
+import { monthNames, weekDays } from "../../../../data/dummy";
+import { toast } from "react-toastify";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+dayjs.extend(customParseFormat);
+
+function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
+    const { createPaySchedule, updatePaySchedule, fetchPaySchedule, loading } = payScheduleStoreManagements();
+    const [workDays, setWorkDays] = useState([]);
+    const [salaryCalculation, setSalaryCalculation] = useState("actual");
+    const [orgWorkingDays, setOrgWorkingDays] = useState(null);
+    const [payOn, setPayOn] = useState("lastWorkingDay");
+    const [payDay, setPayDay] = useState(null);
+    const [startMonth, setStartMonth] = useState("");
+    const [payDate, setPayDate] = useState(null);
+    const [currentMonth, setCurrentMonth] = useState(new Date());
+    const dayNumbers = Array.from({ length: 28 }, (_, i) => i + 1);
+    const [showFirstPayroll, setShowFirstPayroll] = useState(false);
+
+    const parseMonthString = (monthStr) => {
+        if (!monthStr) return { monthIndex: 0, year: new Date().getFullYear() };
+        const [monthName, year] = monthStr.split('-');
+        const monthIndex = monthNames.indexOf(monthName);
+        return { monthIndex, year: parseInt(year) };
+    };
+
+    const getLastDayOfMonth = (monthStr) => {
+        const { monthIndex, year } = parseMonthString(monthStr);
+        return new Date(year, monthIndex + 1, 0).getDate();
+    };
+
+    useEffect(() => {
+        if (!startMonth) {
+            setPayDate("");
+            return;
+        }
+
+        const { monthIndex, year } = parseMonthString(startMonth);
+        if (salaryCalculation === "actual") {
+            const lastDay = getLastDayOfMonth(startMonth);
+            const newPayDate = `${lastDay.toString().padStart(2, '0')}/${(monthIndex + 1).toString().padStart(2, '0')}/${year}`;
+            setPayDate(newPayDate);
+            setCurrentMonth(new Date(year, monthIndex));
+            
+        } else if (salaryCalculation === "organization" || salaryCalculation === "standard") {
+            const nextMonthIndex = monthIndex + 1;
+            const nextYear = nextMonthIndex > 11 ? year + 1 : year;
+            const adjustedMonthIndex = nextMonthIndex > 11 ? 0 : nextMonthIndex;
+            let newPayDate = "";
+            if (payOn === "lastWorkingDay") {
+                const nextMonthStr = `${['January', 'February', 'March', 'April', 'May', 'June',
+                                      'July', 'August', 'September', 'October', 'November', 'December'][adjustedMonthIndex]}-${nextYear}`;
+                const lastDay = getLastDayOfMonth(nextMonthStr);
+                newPayDate = `${lastDay.toString().padStart(2, '0')}/${(adjustedMonthIndex + 1).toString().padStart(2, '0')}/${nextYear}`;
+            } else if (payOn === "day" && payDay) {
+                const day = parseInt(payDay);
+                if (!isNaN(day) && day >= 1 && day <= 31) {
+                    newPayDate = `${day.toString().padStart(2, '0')}/${(adjustedMonthIndex + 1).toString().padStart(2, '0')}/${nextYear}`;
+                }
+            }
+
+            if (newPayDate) {
+                setPayDate(newPayDate);
+                setCurrentMonth(new Date(nextYear, adjustedMonthIndex));
+            }
+        }
+    }, [startMonth, salaryCalculation, payOn, payDay]);
+
+    useEffect(() => {
+        setShowFirstPayroll(false);
+        setStartMonth("");
+        setPayDate("");
+        if (payOn !== "day") {
+            setPayDay(null);
+        }
+    }, [payOn]);
+
+    useEffect(() => {
+        setShowFirstPayroll(!!startMonth);
+    }, [startMonth]);
+
+    const toggleWorkDay = (day) => {
+        setWorkDays(prev => 
+            prev.includes(day) 
+                ? prev.filter(d => d !== day)
+                : [...prev, day]
+        );
+    };
+
+    const formatMonth = (date) => {
+        return date.toLocaleString('default', { month: 'long', year: 'numeric' });
+    };
+
+    const getDaysInMonth = (date) => {
+        return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    };
+
+    const getFirstDayOfMonth = (date) => {
+        return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+    };
+
+    const getSelectedDay = () => {
+        if (!payDate) return null;
+        const parts = payDate.split('/');
+        if (parts.length === 3) {
+            return parseInt(parts[0], 10);
+        }
+        return null;
+    };
+
+    const isPayDateInCurrentCalendarMonth = () => {
+        if (!payDate) return false;
+        const parts = payDate.split('/');
+        if (parts.length === 3) {
+            const payDay = parseInt(parts[0], 10);
+            const payMonth = parseInt(parts[1], 10) - 1;
+            const payYear = parseInt(parts[2], 10);            
+            return payMonth === currentMonth.getMonth() && 
+                   payYear === currentMonth.getFullYear();
+        }
+        return false;
+    };
+
+    const generateCalendarDays = () => {
+        const daysInMonth = getDaysInMonth(currentMonth);
+        const firstDay = getFirstDayOfMonth(currentMonth);
+        const days = [];
+        const prevMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1);
+        const daysInPrevMonth = getDaysInMonth(prevMonth);
+        
+        for (let i = firstDay - 1; i >= 0; i--) {
+            days.push({
+                day: daysInPrevMonth - i,
+                isCurrentMonth: false,
+                isNextMonth: false
+            });
+        }
+        
+        for (let day = 1; day <= daysInMonth; day++) {
+            days.push({
+                day,
+                isCurrentMonth: true,
+                isNextMonth: false
+            });
+        }
+        
+        const totalCells = Math.ceil(days.length / 7) * 7;
+        let nextMonthDay = 1;
+        while (days.length < totalCells) {
+            days.push({
+                day: nextMonthDay++,
+                isCurrentMonth: false,
+                isNextMonth: true
+            });
+        }
+
+        return days;
+    };
+
+    const navigateMonth = (direction) => {
+        setCurrentMonth(prev => {
+            const newMonth = new Date(prev);
+            newMonth.setMonth(prev.getMonth() + direction);
+            return newMonth;
+        });
+    };
+
+    const orgWorkingDaysOptions = Array.from({ length: 11 }, (_, i) => {
+        const val = 20 + i;
+        return { value: val, label: val.toString() };
+    });
+
+    const handleSubmit = async () => {
+        const postgresDate = dayjs(payDate, "DD/MM/YYYY").format("YYYY-MM-DD");
+        const formData = {
+            workDays: workDays,
+            salaryCalculation: salaryCalculation,
+            orgWorkingDays: orgWorkingDays ? Number(orgWorkingDays) : null,
+            payOn: payOn,
+            payDay: payDay ? Number(payDay) : null,
+            startMonth: startMonth,
+            payDate: postgresDate,
+        };
+
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createPaySchedule(formData, access_token);
+        if(response){
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+            handleCancel();
+            await fetchPaySchedule(access_token);
+        }
+    };
+
+    const handleCancel = () => {
+        setWorkDays([]);
+        setSalaryCalculation("actual");
+        setOrgWorkingDays(null);
+        setPayOn("lastWorkingDay");
+        setPayDay(null);
+        setStartMonth("");
+        setPayDate(null);
+        setCurrentMonth(new Date());
+        setShowFirstPayroll(false);
+        handleCancelForm();
+    };
+
+    const selectedDay = getSelectedDay();
+    const isPayDateCurrentMonth = isPayDateInCurrentCalendarMonth();
+
+    return (
+        <div className="w-full h-full flex-col flex items-start justify-start px-4 pt-4">
+            <div className="space-y-8">
+                {/* Work Week Selection */}
+                <div className="">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Select your work week <span className="text-red-500">*</span>
+                    </label>
+                    <p className="text-sm text-gray-500 mb-4">The days worked in a calendar week</p>
+                    
+                    <div className="grid grid-cols-7 gap-2">
+                        {weekDays.map((day) => (
+                            <button
+                                key={day}
+                                type="button"
+                                onClick={() => toggleWorkDay(day)}
+                                className={`py-2 px-3 text-sm font-medium rounded-md border transition-colors ${
+                                    workDays.includes(day)
+                                        ? 'bg-blue-600 text-white border-blue-600'
+                                        : 'bg-gray-50 text-gray-700 border-gray-300 hover:bg-gray-100'
+                                }`}
+                            >
+                                {day}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Salary Calculation */}
+                <div className="">
+                    <div className="flex items-center gap-2 mb-4">
+                        <label className="text-sm font-medium text-gray-700">
+                            Calculate monthly salary based on <span className="text-red-500">*</span>
+                        </label>
+                        <Info className="w-4 h-4 text-gray-400" />
+                    </div>
+                    
+                    <div className="space-y-3">
+                        <div className="flex items-center">
+                            <input
+                                type="radio"
+                                id="actual"
+                                name="salaryCalculation"
+                                value="actual"
+                                checked={salaryCalculation === "actual"}
+                                onChange={(e) => setSalaryCalculation(e.target.value)}
+                                className="mr-3 text-blue-600 focus:ring-blue-500"
+                            />
+                            <label htmlFor="actual" className="text-sm text-gray-700">
+                                Actual days in a month
+                            </label>
+                        </div>
+                        
+                        <div className="flex items-center">
+                            <input
+                                type="radio"
+                                id="organization"
+                                name="salaryCalculation"
+                                value="organization"
+                                checked={salaryCalculation === "organization"}
+                                onChange={(e) => setSalaryCalculation(e.target.value)}
+                                className="mr-3 text-blue-600 focus:ring-blue-500"
+                            />
+                            <label htmlFor="organization" className="text-sm text-gray-700 flex items-center gap-2">
+                                Organisation working days -
+                                <div className="relative">
+                                    <select 
+                                        value={orgWorkingDays}
+                                        onChange={(e) => setOrgWorkingDays(e.target.value)}
+                                        disabled={salaryCalculation !== "organization"}
+                                        className="appearance-none bg-white border border-gray-300 rounded px-3 py-1 text-sm text-gray-700 pr-8 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                    >
+                                        <option value="" hidden>Select</option>
+                                        {orgWorkingDaysOptions.map(opt => (
+                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        ))}
+                                    </select>
+                                    <CaretDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                </div>
+                                <span className="text-sm text-gray-700">days per month</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Pay On */}
+                <div className="">
+                    <label className="block text-sm font-medium text-gray-700 mb-4">
+                        Pay on <span className="text-red-500">*</span>
+                    </label>
+                    
+                    <div className="space-y-3">
+                        <div className="flex items-center">
+                            <input
+                                type="radio"
+                                id="lastWorkingDay"
+                                name="payOn"
+                                value="lastWorkingDay"
+                                checked={payOn === "lastWorkingDay"}
+                                onChange={(e) => setPayOn(e.target.value)}
+                                className="mr-3 text-blue-600 focus:ring-blue-500"
+                            />
+                            <label htmlFor="lastWorkingDay" className="text-sm text-gray-700">
+                                the last working day of every month
+                            </label>
+                        </div>
+                        
+                        <div className="flex items-center">
+                            <input
+                                type="radio"
+                                id="specificDay"
+                                name="payOn"
+                                value="day"
+                                checked={payOn === "day"}
+                                onChange={(e) => setPayOn(e.target.value)}
+                                className="mr-3 text-blue-600 focus:ring-blue-500"
+                            />
+                            <label htmlFor="specificDay" className="text-sm text-gray-700 flex items-center gap-2">
+                                day
+                                <div className="relative">
+                                    <select 
+                                        value={payDay}
+                                        onChange={(e) => setPayDay(e.target.value)}
+                                        disabled={payOn !== "day"}
+                                        className="appearance-none bg-white border border-gray-300 rounded px-3 py-1 text-sm text-gray-700 pr-8 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                    >
+                                        <option value="" hidden>Select</option>
+                                        {dayNumbers.map(num => (
+                                            <option key={num} value={num.toString()}>{num}</option>
+                                        ))}
+                                    </select>
+                                    <CaretDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                </div>
+                                <span className="text-sm text-gray-700">of every month</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <p className="text-xs text-gray-500 mt-3">
+                        Note: When payday falls on a non-working day or a holiday, employees will get paid on the previous working day.
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {/* Start Payroll */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Start your first payroll from <span className="text-red-500">*</span>
+                        </label>
+                        
+                        <div className="relative mb-6">
+                            <select 
+                                value={startMonth}
+                                onChange={(e) => setStartMonth(e.target.value)}
+                                className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                <option value="" hidden>Select</option>
+                                {monthNames.map((el, idx) => {
+                                    const year = new Date().getFullYear();
+                                    return (
+                                        <option key={idx} value={`${el}-${year}`}>
+                                            {el}-{year}
+                                        </option>
+                                    );
+                                })}
+                            </select>
+                            <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                        </div>
+
+                        {showFirstPayroll && (
+                            <>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Select a pay date for your first payroll <span className="text-red-500">*</span>
+                                </label>
+                                <p className="text-sm text-gray-500 mb-4">Pay Period: {startMonth}</p>
+
+                                {salaryCalculation === "actual" ? (
+                                <div className="relative">
+                                    <select
+                                    value={payDate}
+                                    onChange={(e) => setPayDate(e.target.value)}
+                                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    >
+                                    {(() => {
+                                        const { monthIndex, year } = parseMonthString(startMonth);
+                                        const currentMonthLastDay = getLastDayOfMonth(startMonth);
+                                        const nextMonthIndex = monthIndex + 1;
+                                        const nextYear = nextMonthIndex > 11 ? year + 1 : year;
+                                        const adjustedMonthIndex = nextMonthIndex > 11 ? 0 : nextMonthIndex;
+                                        const nextMonthStr = `${
+                                        [
+                                            "January",
+                                            "February",
+                                            "March",
+                                            "April",
+                                            "May",
+                                            "June",
+                                            "July",
+                                            "August",
+                                            "September",
+                                            "October",
+                                            "November",
+                                            "December",
+                                        ][adjustedMonthIndex]
+                                        }-${nextYear}`;
+                                        const nextMonthLastDay = getLastDayOfMonth(nextMonthStr);
+
+                                        const currentMonthDate = `${currentMonthLastDay
+                                        .toString()
+                                        .padStart(2, "0")}/${(monthIndex + 1)
+                                        .toString()
+                                        .padStart(2, "0")}/${year}`;
+                                        const nextMonthDate = `${nextMonthLastDay
+                                        .toString()
+                                        .padStart(2, "0")}/${(adjustedMonthIndex + 1)
+                                        .toString()
+                                        .padStart(2, "0")}/${nextYear}`;
+
+                                        return (
+                                        <>
+                                            <option value={currentMonthDate}>{currentMonthDate}</option>
+                                            <option value={nextMonthDate}>{nextMonthDate}</option>
+                                        </>
+                                        );
+                                    })()}
+                                    </select>
+                                    <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                </div>
+                                ) : (
+                                <div className="relative">
+                                    <input
+                                    type="text"
+                                    value={payDate}
+                                    className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="dd/mm/yyyy"
+                                    readOnly
+                                    />
+                                    <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    {/* Calendar */}
+                    {showFirstPayroll && (
+                        <div className="bg-white">
+                            <div className="flex items-center justify-between mb-4">
+                                <button 
+                                    type="button"
+                                    onClick={() => navigateMonth(-1)}
+                                    className="p-1 hover:bg-gray-100 rounded"
+                                >
+                                    <CaretLeft className="w-5 h-5 text-gray-600" />
+                                </button>
+                                <h3 className="text-lg font-medium text-gray-900">
+                                    {formatMonth(currentMonth)}
+                                </h3>
+                                <button 
+                                    type="button"
+                                    onClick={() => navigateMonth(1)}
+                                    className="p-1 hover:bg-gray-100 rounded"
+                                >
+                                    <CaretRight className="w-5 h-5 text-gray-600" />
+                                </button>
+                            </div>
+                            
+                            {/* Calendar Header */}
+                            <div className="grid grid-cols-7 gap-1 mb-2">
+                                {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(day => (
+                                    <div key={day} className="text-xs font-medium text-gray-500 text-center py-2">
+                                        {day}
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            {/* Calendar Days */}
+                            <div className="grid grid-cols-7 gap-1">
+                                {generateCalendarDays().map((dayObj, index) => {
+                                    const isSelectedDay = dayObj.day === selectedDay && 
+                                                        dayObj.isCurrentMonth && 
+                                                        isPayDateCurrentMonth;
+                                    
+                                    return (
+                                        <div
+                                            key={index}
+                                            className={`h-8 text-sm rounded flex items-center justify-center transition-colors ${
+                                                isSelectedDay
+                                                    ? 'bg-green-500 text-white font-medium'
+                                                    : dayObj.isCurrentMonth
+                                                    ? 'text-gray-700'
+                                                    : 'text-gray-300'
+                                            }`}
+                                        >
+                                            {dayObj.day}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
+                    <p className="text-sm text-red-500">All fields are mandatory</p>
+                    <div className="flex gap-3">
+                        <button 
+                            type="button"
+                            onClick={handleCancel}
+                            disabled={loading}
+                            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                            Cancel
+                        </button>
+                        <button 
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={loading}
+                            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500"
+                        >
+                            Save
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default FormPaySchedule;

@@ -7,6 +7,7 @@ const RouteIndustry = require('./tdPayroll/configuration/industry')
 const RouteCity = require('./tdPayroll/configuration/city')
 const RouteOrganization = require('./tdPayroll/setting/organization');
 const RouteEmployee = require('./tdPayroll/userAndRole/employee');
+const RoutePaySchedule = require('./tdPayroll/setting/paySchedule');
 
 const MiddlewareAuth = require("../middlewares/auth");
 const ControllerEmployee = require("../controllers/employee");
@@ -19,6 +20,7 @@ route.use('/city', RouteCity)
 route.use('/auths', RouteAuth)
 route.get('/invitation-validation', MiddlewareAuth.authenticationInviteEmployee, ControllerEmployee.invitationValidation);
 route.use('/organization', MiddlewareAuth.authentication, RouteOrganization)
+route.use('/pay-schedule', MiddlewareAuth.authentication, RoutePaySchedule)
 route.use('/employee', MiddlewareAuth.authentication, RouteEmployee)
 route.use('/setting-templates', RouteTdPayrollTamplates)
 

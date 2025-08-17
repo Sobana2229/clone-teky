@@ -9,6 +9,7 @@ import authStoreManagements from "../store/tdPayroll/auth";
 import configurationStoreManagements from "../store/tdPayroll/configuration";
 import organizationStoreManagements from "../store/tdPayroll/setting/organization";
 import employeeStoreManagements from "../store/tdPayroll/employee";
+import payScheduleStoreManagements from "../store/tdPayroll/setting/paySchedule";
 
 function Layout() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ function Layout() {
   const { error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
   const { error: organizationError, clearError: clearOrganizationError } = organizationStoreManagements();
   const { error: employeeError, clearError: clearEmployeeError } = employeeStoreManagements();
+  const { error: payScheduleError, clearError: clearPayScheduleError } = payScheduleStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -145,6 +147,13 @@ function Layout() {
       clearEmployeeError();
     }
   }, [employeeError]);
+
+  useEffect(() => {
+    if (payScheduleError) {
+      errorHandlers(payScheduleError, 'PaySchedule');
+      clearPayScheduleError();
+    }
+  }, [payScheduleError]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;
