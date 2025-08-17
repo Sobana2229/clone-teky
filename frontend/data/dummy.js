@@ -233,3 +233,61 @@ export const tableHeadEmployee = [
 export const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export const weekDays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+export const moduleLeaveAndAttendance = [
+    {
+        id: 'leaveTypes',
+        title: 'Leave Types',
+        description: '',
+        status: 'completed',
+        buttons: [
+            { text: 'Configure Now', type: 'primary' },
+            { text: 'Mark as Completed', type: 'secondary' }
+        ]
+    },
+    {
+        id: 'holiday',
+        title: 'Holiday Management',
+        
+        // complated
+        // description: '',
+        // status: 'completed',
+
+        // uncompleted
+        description: 'Configure holiday schedules and manage public holidays for your organization.',
+        status: 'pending',
+        buttons: [
+            { text: 'Configure Now', type: 'primary' },
+            { text: 'Mark as Completed', type: 'secondary' }
+        ]
+    },
+    {
+        id: 'attendance',
+        title: 'Attendance Management',
+        description: 'Customize work shift times, total checked-in hours, workday duration, and attendance regularisation.',
+        status: 'pending',
+        buttons: [
+            { text: 'Configure Now', type: 'primary' },
+            { text: 'Do It Later', type: 'secondary' }
+        ]
+    },
+    {
+        id: 'preferences',
+        title: 'Setup Preferences',
+        description: 'Define the attendance cycle, report generation day, and choose to include leave encashment details for pay runs.',
+        status: 'pending',
+        buttons: [
+            { text: 'Configure Now', type: 'primary' }
+        ]
+    },
+    {
+        id: 'balance',
+        title: 'Employee Leave Balance',
+        description: 'Upload your employees\' leave balances from your previous records to continue from where you left off.',
+        status: 'pending',
+        buttons: [
+            { text: 'Import', type: 'primary' },
+            { text: 'Do It Later', type: 'secondary' }
+        ]
+    }
+];
