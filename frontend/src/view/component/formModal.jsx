@@ -3,7 +3,7 @@ import LoadingIcon from "./loadingIcon"
 import { useState, useRef, useEffect } from "react";
 import FormWorkLocation from "./setting/Organisation/formWorkLocation";
 import FormDepartment from "./setting/Organisation/formDepartment";
-import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFileleaveAndAttendance";
+import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFileLeaveAndAttendance";
 
 function FormModal({
   setShowModal, 
