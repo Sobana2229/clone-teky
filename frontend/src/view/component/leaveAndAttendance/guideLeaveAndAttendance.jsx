@@ -22,7 +22,7 @@ function GuideLeaveAndAttendance({handleConfiguration}) {
     const totalModules = moduleLeaveAndAttendance.length;
 
     return (
-        <div className="max-w-4xl mx-auto scale-75">
+        <div className="max-w-4xl mx-auto scale-[85%]">
             {/* Progress Header */}
             <div className="text-center mb-8">
                 <div className="flex justify-center items-center mb-4">

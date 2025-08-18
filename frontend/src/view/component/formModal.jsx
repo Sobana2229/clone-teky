@@ -3,6 +3,7 @@ import LoadingIcon from "./loadingIcon"
 import { useState, useRef, useEffect } from "react";
 import FormWorkLocation from "./setting/Organisation/formWorkLocation";
 import FormDepartment from "./setting/Organisation/formDepartment";
+import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFileleaveAndAttendance";
 
 function FormModal({
   setShowModal, 
@@ -23,7 +24,8 @@ function FormModal({
   data=null,
   setData,
   setTempUuid,
-  tempUuid
+  tempUuid,
+  isExportFile
 }) {
   const [inputUser, setInputUser] = useState(['', '', '', '', '', '']); 
   const inputRefs = useRef([]);
@@ -81,12 +83,21 @@ function FormModal({
             {/* close btn */}
             {!isLoading && (
               <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
-                <button onClick={() => setShowModal(false)}>
-                  <X size={18} className="text-black font-bold" />
-                </button>
+                {!isExportFile && (
+                  <>
+                    <button onClick={() => setShowModal(false)}>
+                      <X size={18} className="text-black font-bold" />
+                    </button>
+                    <div className="">
+                      {formFor !== "otp" && (
+                        <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                      )}
+                    </div>
+                  </>
+                )}
                 <div className="">
                   {formFor !== "otp" && (
-                    <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                    <h1 className="text-lg font-medium">Export Report as {titleForm}</h1>
                   )}
                 </div>
               </div>
@@ -132,8 +143,10 @@ function FormModal({
               </div>
             ) : formFor?.toLowerCase() === 'worklocations' ?(
               <FormWorkLocation setClose={setShowModal} isSetting={isSetting} />
-            ) : formFor?.toLowerCase() === 'departement' ?(
+            ) : formFor?.toLowerCase() === 'departement' ? (
               <FormDepartment setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+            ) : isExportFile ? (
+              <FormExportFileLeaveAndAttendance setShowModal={setShowModal} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">

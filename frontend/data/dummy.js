@@ -291,3 +291,26 @@ export const moduleLeaveAndAttendance = [
         ]
     }
 ];
+
+export const holidayLeaveAndAttandanceHeaders = ["Holiday Name", "Date", "Description", ""]
+
+export const holidayLeaveAndAttandanceDummy = [
+    {
+        uuid: "120893aksdjaksjd",
+        name: "idul fitri",
+        date: "19/08/2025",
+        description: "descirpsioon",
+    }
+]
+
+export const fileOptions = ["Import", "CSV", "XLS", "XLSX"];
+
+export const LeaveAndAttandanceLocations = [
+    { value: "all", label: "All Locations" },
+    { value: "head-office", label: "Head Office" },
+    { value: "branch-1", label: "Branch 1" },
+    { value: "branch-2", label: "Branch 2" },
+    { value: "warehouse", label: "Warehouse" },
+    { value: "warehouseA", label: "WarehouseA" },
+    { value: "warehousBe", label: "WarehouseB" },
+];
