@@ -165,11 +165,11 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
           </label>
           
           {/* Selected Locations Display */}
-          <div onClick={() => setShowDropdown(true)} className={`border rounded ${formData.workLocation.length === 0 ? "h-9" : "h-fit"} bg-white flex flex-wrap items-start gap-2 p-2`}>
-            {formData.workLocation.length === 0 ? (
+          <div onClick={() => setShowDropdown(true)} className={`border rounded ${formData.workLocation?.length === 0 ? "h-9" : "h-fit"} bg-white flex flex-wrap items-start gap-2 p-2`}>
+            {formData.workLocation?.length === 0 ? (
               <div className="text-gray-400 text-sm w-full h-full flex items-center justify-start px-5">Select work locations...</div>
             ) : (
-              formData.workLocation.map((locationValue) => (
+              formData.workLocation?.map((locationValue) => (
                 <span
                   key={locationValue}
                   className="bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm flex items-center gap-1"
