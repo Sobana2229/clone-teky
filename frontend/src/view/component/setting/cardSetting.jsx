@@ -27,7 +27,7 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
       <div className=" bg-white w-full rounded-md border-[1px] shadow-md space-y-4">
         <div className="w-full h-fit p-5 space-y-5">
             <div className="w-full flex items-center justify-between">
-                <h1 className="font-bold text-lg">{data?.isAddressFilled ? "Head Office" : "Regional Office"}</h1>
+                <h1 className="font-bold text-lg">{data?.workLocationName}</h1>
                 <div className="flex items-center justify-center space-x-2">
                     <button onClick={() => {
                         handleEdit(data?.uuid)

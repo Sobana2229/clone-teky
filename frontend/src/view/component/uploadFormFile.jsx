@@ -132,7 +132,8 @@ function UploadFormFile({handleShowForm, sampleFile}) {
           Download a{" "}
           <a 
             href={`/sample/${sampleFile === "designation" ? "sample_designation.csv" 
-              : sampleFile === "departement" ? "sample_department.csv" : "invalid_sample"}`}
+              : sampleFile === "departement" ? "sample_department.csv" 
+              : sampleFile === "work-location" ? "sample_work_location.csv" : "invalid_sample"}`}
             download 
             className="text-blue-600 underline cursor-pointer"
           >

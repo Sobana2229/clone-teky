@@ -10,6 +10,7 @@ import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
 import FormWorkLocation from "../../../component/setting/Organisation/formWorkLocation";
+import UploadFormFile from "../../../component/uploadFormFile";
 
 function WorkLocations() {
     const {pathname} = useLocation();
@@ -25,6 +26,7 @@ function WorkLocations() {
         city: "",
         pincode: ""
     });
+    const [showUploadFile, setShowUploadFile] = useState(false);
 
     useEffect(() => {
         if(workLocationList.length === 0){
@@ -116,6 +118,9 @@ function WorkLocations() {
         }
     };
 
+    const handleShowUploadForm = () => {
+        setShowUploadFile(!showUploadFile);
+    }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
             <HeaderReusable title={
@@ -124,32 +129,39 @@ function WorkLocations() {
                     : isCreate 
                     ? "Add Work Location" 
                     : "Work Locations"
-            } isAddData={true} addDataTitle="add work locations" isDonwload={true} needIconAddData={true} handleShowModal={showCreateForm} />
-            <div className="w-full grid grid-cols-3 items-start justify-start p-5 gap-5">
-                {isUpdate ? (
-                    <FormWorkLocation 
-                        setClose={handleCloseForm}
-                        isSetting={true} 
-                        data={formData} 
-                        uuid={tempUuid} 
-                        setUuid={setTempUuid}
-                        onUpdateSuccess={handleRefreshData}
-                    />
-                ) : isCreate ? (
-                    <FormWorkLocation 
-                        setClose={handleCloseForm}
-                        formFor={"worklocations"}
-                        titleForm={"Work Locations"}
-                        onUpdateSuccess={handleRefreshData}
-                    />
-                ) : (
-                    workLocationList?.list?.map((el, idx) => {
-                        return (
-                            <CardSetting key={el?.uuid} data={el} cardFor="workLocations" handleEdit={handleEdit} handleActionPopUp={handleActionPopUp} />     
-                        )
-                    })
-                )}
-            </div>
+            } isAddData={true} addDataTitle="add work locations" isDonwload={true} needIconAddData={true} handleShowModal={showCreateForm} handleShowUploadForm={handleShowUploadForm} showUploadFile={showUploadFile} />
+
+            {showUploadFile ? (
+                <div className='w-full flex items-start justify-start p-5'>
+                    <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={"work-location"} />     
+                </div>
+            ) : (
+                <div className="w-full grid grid-cols-3 items-start justify-start p-5 gap-5">
+                    {isUpdate ? (
+                        <FormWorkLocation 
+                            setClose={handleCloseForm}
+                            isSetting={true} 
+                            data={formData} 
+                            uuid={tempUuid} 
+                            setUuid={setTempUuid}
+                            onUpdateSuccess={handleRefreshData}
+                        />
+                    ) : isCreate ? (
+                        <FormWorkLocation 
+                            setClose={handleCloseForm}
+                            formFor={"worklocations"}
+                            titleForm={"Work Locations"}
+                            onUpdateSuccess={handleRefreshData}
+                        />
+                    ) : (
+                        workLocationList?.list?.map((el, idx) => {
+                            return (
+                                <CardSetting key={el?.uuid} data={el} cardFor="workLocations" handleEdit={handleEdit} handleActionPopUp={handleActionPopUp} />     
+                            )
+                        })
+                    )}
+                </div>
+            )}
         </div>
     );
 }

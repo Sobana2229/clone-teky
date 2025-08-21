@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -601,7 +601,6 @@ class ServiceOrganization {
           .customMessage("CSV Empty")
           .build();
       }
-
       if (type === "designation") {
         const firstRowKeys = Object.keys(csvData[0]);
         if (!firstRowKeys.includes("Designation Name")) {
@@ -657,6 +656,101 @@ class ServiceOrganization {
         }
 
         await Departement.bulkCreate(departmentsToCreate, { transaction });
+      }
+      if (type === "work-location") {
+        const firstRowKeys = Object.keys(csvData[0]);
+        const requiredColumns = ["Worklocation Name", "Worklocation City", "Worklocation StateCode"];
+        const missingColumns = requiredColumns.filter(col => !firstRowKeys.includes(col));
+        
+        if (missingColumns.length > 0) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(
+              `CSV validation failed. Required columns ${missingColumns.map(col => `"${col}"`).join(", ")} are missing. Found columns: ${firstRowKeys.join(", ")}`
+            )
+            .build();
+        }
+        const dataOrganizations = await Organizations.findByPk(organizationsUuid, {
+          include: [
+            {
+              model: Country,
+              attributes: ['name']
+            }
+          ],
+          transaction
+        });
+        
+        if (!dataOrganizations) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Organization not found")
+            .build();
+        }
+        const listState = await State.findAll({
+          where: {
+            country_id: dataOrganizations.countryId
+          },
+          transaction,
+        });
+
+        const workLocationsToCreate = [];
+        const validationErrors = [];
+        for (let i = 0; i < csvData.length; i++) {
+          const element = csvData[i];
+          const rowNumber = i + 1;
+          if (!element["Worklocation Name"] || !element["Worklocation Name"].trim()) {
+            validationErrors.push(`Row ${rowNumber}: Worklocation Name is required`);
+            continue;
+          }
+          const targetState = listState.filter(
+            (state) => state.name === element["Worklocation City"]
+          );
+
+          if (!targetState[0]) {
+            validationErrors.push(`Row ${rowNumber}: State "${element["Worklocation City"]}" not found in ${dataOrganizations.Country.name}`);
+            continue;
+          }
+          const listCity = await City.findAll({
+            where: {
+              state_id: targetState[0].id
+            },
+            transaction,
+          });
+          const targetCity = listCity.filter(
+            (city) => city.name === element["Worklocation StateCode"]
+          );
+
+          if (!targetCity[0]) {
+            validationErrors.push(`Row ${rowNumber}: City "${element["Worklocation StateCode"]}" not found in state "${element["Worklocation City"]}", ${dataOrganizations.Country.name}`);
+            continue;
+          }
+          const workLocationData = {
+            workLocationName: element["Worklocation Name"].trim(),
+            addressLine1: element["Worklocation AddressLine1"] ? element["Worklocation AddressLine1"].trim() : null,
+            addressLine2: element["Worklocation AddressLine2"] ? element["Worklocation AddressLine2"].trim() : null,
+            organizationUuid: organizationsUuid,
+            stateId: targetState[0].id,
+            cityId: targetCity[0].id,
+            postalCode: element["Worklocation PostalCode"] ? element["Worklocation PostalCode"].trim() : null,
+            status: "active"
+          };
+          workLocationsToCreate.push(workLocationData);
+        }
+
+        if (validationErrors.length > 0) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`CSV validation failed:\n${validationErrors.join('\n')}`)
+            .build();
+        }
+
+        if (workLocationsToCreate.length === 0) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("No valid work location data found in CSV")
+            .build();
+        }
+        await WorkLocation.bulkCreate(workLocationsToCreate, { transaction });
       }
       
       await transaction.commit();
