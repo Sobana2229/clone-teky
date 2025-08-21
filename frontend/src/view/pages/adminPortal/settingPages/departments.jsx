@@ -8,6 +8,7 @@ import PaginationPages from "../../../component/paginations";
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
+import UploadFormFile from "../../../component/uploadFormFile";
 
 function Departments() {
     const {pathname} = useLocation();
@@ -21,6 +22,7 @@ function Departments() {
         departmentCode: "",
         description: "",
     });
+    const [showUploadFile, setShowUploadFile] = useState(false);
 
     useEffect(() => {
         if(departementList.length === 0){
@@ -70,13 +72,25 @@ function Departments() {
         }
     }
 
+    const handleShowUploadForm = () => {
+        setShowUploadFile(!showUploadFile);
+    }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative">
-            <HeaderReusable title="Departments" isAddData={true} addDataTitle="New Departments" isDonwload={true} needIconAddData={true} handleShowModal={handleShowModal} />
-            <TableReusable dataHeaders={dapartementHeaders} dataTable={departementList?.list} tableFor="Departments" handleEdit={handleEdit} handleDelete={handleDelete} />
-            <div className="w-full absolute bottom-5 flex items-center justify-end">
-                <PaginationPages totalPages={departementList?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
-            </div>
+            <HeaderReusable title="Departments" isAddData={true} addDataTitle="New Departments" isDonwload={true} needIconAddData={true} handleShowModal={handleShowModal} handleShowUploadForm={handleShowUploadForm} showUploadFile={showUploadFile} />
+
+            {showUploadFile ? (
+                <div className='w-full flex items-start justify-start p-5'>
+                    <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={"departement"} />     
+                </div>
+            ) : (
+                <>
+                    <TableReusable dataHeaders={dapartementHeaders} dataTable={departementList?.list} tableFor="Departments" handleEdit={handleEdit} handleDelete={handleDelete} />
+                    <div className="w-full absolute bottom-5 flex items-center justify-end">
+                        <PaginationPages totalPages={departementList?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                    </div>
+                </>
+            )}
 
             <Modal
                 isOpen={modalDepartement}

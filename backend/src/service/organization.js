@@ -594,15 +594,15 @@ class ServiceOrganization {
   static async uploadFile(req, type, organizationsUuid) {
     const transaction = await sequelize.transaction();
     try {
-      const { csvData, fileName } = await parseCSVFromRequest(req);      
-      if (type === "designation") {
-        if (!csvData || csvData.length === 0) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage("CSV Empty")
-            .build();
-        }
+      const { csvData, fileName } = await parseCSVFromRequest(req);
+      if (!csvData || csvData.length === 0) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("CSV Empty")
+          .build();
+      }
 
+      if (type === "designation") {
         const firstRowKeys = Object.keys(csvData[0]);
         if (!firstRowKeys.includes("Designation Name")) {
           throw new Throw()
@@ -628,6 +628,35 @@ class ServiceOrganization {
           designationsToCreate, 
           { transaction }
         );
+      }
+      if (type === "departement") {
+        const firstRowKeys = Object.keys(csvData[0]);
+        if (!firstRowKeys.includes("Department Name") || !firstRowKeys.includes("Department Code")) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(
+              `CSV validation failed. Required columns "Department Name" and "Department Code" are missing. Found columns: ${firstRowKeys.join(", ")}`
+            )
+            .build();
+        }
+
+        const departmentsToCreate = csvData
+          .filter(row => row["Department Name"] && row["Department Name"].trim())
+          .map(row => ({
+            name: row["Department Name"].trim(),
+            departmentCode: row["Department Code"] ? row["Department Code"].trim() : null,
+            organizationUuid: organizationsUuid,
+            description: row["Description"] ? row["Description"].trim() : null,
+          }));
+
+        if (departmentsToCreate.length === 0) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("No valid department data found in CSV")
+            .build();
+        }
+
+        await Departement.bulkCreate(departmentsToCreate, { transaction });
       }
       
       await transaction.commit();

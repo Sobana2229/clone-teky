@@ -131,7 +131,8 @@ function UploadFormFile({handleShowForm, sampleFile}) {
         <p className="text-sm text-gray-600 mb-4">
           Download a{" "}
           <a 
-            href={`/sample/${sampleFile === "designation" ? "sample_designation.csv" : "invalid_sample"}`}
+            href={`/sample/${sampleFile === "designation" ? "sample_designation.csv" 
+              : sampleFile === "departement" ? "sample_department.csv" : "invalid_sample"}`}
             download 
             className="text-blue-600 underline cursor-pointer"
           >
