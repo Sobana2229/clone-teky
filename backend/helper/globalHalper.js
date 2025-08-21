@@ -1,3 +1,7 @@
+const Busboy = require('busboy');
+const csv = require('csv-parser');
+const { Readable } = require('stream');
+
 const parseTimeToMinutes = (timeStr) => {
     if (!timeStr || timeStr === '-' || timeStr === '00:00') return 0;
     const [h, m] = timeStr.split(':').map(Number);
@@ -64,6 +68,38 @@ const getUTCOffset =(timeZone) => {
   const match = timeZoneName.match(/GMT([+-]\d+)/);
   return match ? Number(match[1]) : null;
 }
+
+const parseCSVFromRequest = (req) => {
+  return new Promise((resolve, reject) => {
+    const busboy = Busboy({ headers: req.headers });
+    let csvData = [];
+    let fileName = '';
+    
+    busboy.on('file', (fieldname, file, info) => {
+      fileName = info.filename;
+      console.log(`Receiving file: ${fileName}`);
+      
+      file
+        .pipe(csv())
+        .on('data', (row) => {
+          csvData.push(row);
+        })
+        .on('end', () => {
+          resolve({ csvData, fileName });
+        })
+        .on('error', (error) => {
+          reject(error);
+        });
+    });
+    
+    busboy.on('error', (error) => {
+      reject(error);
+    });
+    
+    req.pipe(busboy);
+  });
+}
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -72,5 +108,6 @@ module.exports = {
     getIdFromUrl,
     formatToOrgDate,
     formatToISOWithOffset, 
-    getUTCOffset
+    getUTCOffset,
+    parseCSVFromRequest
 }

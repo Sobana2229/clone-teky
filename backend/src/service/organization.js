@@ -3,8 +3,9 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee } = require('../database/models')
-const { Throw, List } = require('../../helper/response')
-const ValidationOrganization = require('../validations/organization')
+const { Throw, List } = require('../../helper/response');
+const ValidationOrganization = require('../validations/organization');
+const { parseCSVFromRequest } = require('../../helper/globalHalper');
 
 class ServiceOrganization {
   static async createOrganization(input, userUuid) {
@@ -586,6 +587,53 @@ class ServiceOrganization {
         .customTotalPage(totalPage)
         .build();
     } catch (error) {
+      throw error;
+    }
+  }
+
+  static async uploadFile(req, type, organizationsUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { csvData, fileName } = await parseCSVFromRequest(req);      
+      if (type === "designation") {
+        if (!csvData || csvData.length === 0) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("CSV Empty")
+            .build();
+        }
+
+        const firstRowKeys = Object.keys(csvData[0]);
+        if (!firstRowKeys.includes("Designation Name")) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(`CSV validation failed. Required column "Designation Name" is missing. Found columns: ${firstRowKeys.join(", ")}`)
+            .build();
+        }
+        const designationsToCreate = csvData
+          .filter(row => row['Designation Name'] && row['Designation Name'].trim())
+          .map(row => ({
+            name: row['Designation Name'].trim(),
+            organizationUuid: organizationsUuid
+          }));
+        
+        if (designationsToCreate.length === 0) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(`No valid designation data found in CSV`)
+            .build();
+        }
+        
+        await Designation.bulkCreate(
+          designationsToCreate, 
+          { transaction }
+        );
+      }
+      
+      await transaction.commit();
+      return "File uploaded and processed successfully";
+    } catch (error) {
+      await transaction.rollback();
       throw error;
     }
   }

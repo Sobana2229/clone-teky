@@ -1,7 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { ArrowDownIcon, UploadIcon, FileIcon, XIcon } from '@phosphor-icons/react';
+import organizationStoreManagements from '../../store/tdPayroll/setting/organization';
+import { toast } from "react-toastify";
 
-function UploadFormFile({handleShowForm}) {
+function UploadFormFile({handleShowForm, sampleFile}) {
+  const { uploadFileOrganization, loading, fetchOrganizationSetting } = organizationStoreManagements();
   const [formData, setFormData] = useState({
     file: null,
     characterEncoding: 'UTF-8 (Unicode)',
@@ -73,18 +76,32 @@ function UploadFormFile({handleShowForm}) {
     }
   };
 
-  const handleNext = () => {
-    console.log('Form Data:', formData);
+  const handleUpload = async () => {
+    if (!formData.file) return;
     const formDataObj = new FormData();
-    if (formData.file) {
-      formDataObj.append('file', formData.file);
-    }
+    formDataObj.append('file', formData.file);
     formDataObj.append('characterEncoding', formData.characterEncoding);
     formDataObj.append('fileName', formData.fileName);
-    
-    console.log('FormData entries:');
-    for (let [key, value] of formDataObj.entries()) {
-      console.log(key, value);
+    const access_token = localStorage.getItem("accessToken");
+    const response = await uploadFileOrganization(formDataObj, access_token, sampleFile);
+    if(response){
+      toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+      })
+      setFormData({
+        file: null,
+        characterEncoding: 'UTF-8 (Unicode)',
+        fileName: ''
+      });
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      await fetchOrganizationSetting(sampleFile, access_token, true);
+      handleShowForm();
     }
   };
 
@@ -112,7 +129,15 @@ function UploadFormFile({handleShowForm}) {
     <div className="w-fit bg-white">
       <div className="mb-6">
         <p className="text-sm text-gray-600 mb-4">
-          Download a <span className="text-blue-600 underline cursor-pointer">sample file</span> and compare it with your import file to ensure that the file is ready to import.
+          Download a{" "}
+          <a 
+            href={`/sample/${sampleFile === "designation" ? "sample_designation.csv" : "invalid_sample"}`}
+            download 
+            className="text-blue-600 underline cursor-pointer"
+          >
+            sample file
+          </a>{" "}
+          and compare it with your import file to ensure that the file is ready to import.
         </p>
         
         {/* File Upload Area */}
@@ -148,6 +173,7 @@ function UploadFormFile({handleShowForm}) {
               <button
                 onClick={handleRemoveFile}
                 className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
+                disabled={loading}
               >
                 <XIcon size={16} />
                 Remove file
@@ -169,6 +195,7 @@ function UploadFormFile({handleShowForm}) {
               <button
                 onClick={handleClickUpload}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
+                disabled={loading}
               >
                 Choose File
               </button>
@@ -178,7 +205,7 @@ function UploadFormFile({handleShowForm}) {
       </div>
 
       {/* Character Encoding */}
-      <div className="mb-6">
+      {/* <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">
           Character Encoding*
         </label>
@@ -187,6 +214,7 @@ function UploadFormFile({handleShowForm}) {
             value={formData.characterEncoding}
             onChange={handleEncodingChange}
             className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 appearance-none bg-white"
+            disabled={loading}
           >
             <option value="UTF-8 (Unicode)">UTF-8 (Unicode)</option>
             <option value="ASCII">ASCII</option>
@@ -198,7 +226,7 @@ function UploadFormFile({handleShowForm}) {
             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" 
           />
         </div>
-      </div>
+      </div> */}
 
       {/* Action Buttons */}
       <div className="flex items-center justify-between">
@@ -206,21 +234,21 @@ function UploadFormFile({handleShowForm}) {
           <button
             onClick={handleCancel}
             className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 transition-colors"
+            disabled={loading}
           >
             Cancel
           </button>
           <button
-            onClick={handleNext}
+            onClick={handleUpload}
             className="px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-            disabled={!formData.file}
+            disabled={!formData.file || loading}
           >
-            Next
+            {loading ? 'Uploading...' : 'Upload'}
           </button>
         </div>
         
         <div className="flex items-center">
           <span className="text-sm text-red-500">* indicates mandatory fields</span>
-         
         </div>
       </div>
     </div>    

@@ -8,6 +8,7 @@ import PaginationPages from "../../../component/paginations";
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
+import UploadFormFile from "../../../component/uploadFormFile";
 
 function Designations() {
     const {pathname} = useLocation();
@@ -19,6 +20,7 @@ function Designations() {
     const [formData, setFormData] = useState({
         name: "",
     });
+    const [showUploadFile, setShowUploadFile] = useState(false);
 
     useEffect(() => {
         if(designationList.length === 0){
@@ -98,13 +100,26 @@ function Designations() {
             })
         }
     };
+
+    const handleShowUploadForm = () => {
+        setShowUploadFile(!showUploadFile);
+    }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Designations" isAddData={true} addDataTitle="New Designations" isDonwload={true} needIconAddData={true} handleShowModal={handleShowModal} />
-            <TableReusable dataHeaders={designationsHeaders} dataTable={designationList?.list} tableFor="Designations" handleEdit={handleEdit} handleDelete={handleDelete} />
-            <div className="w-full absolute bottom-5 flex items-center justify-end">
-                <PaginationPages totalPages={designationList?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
-            </div>
+            <HeaderReusable title="Designations" isAddData={true} addDataTitle="New Designations" isDonwload={true} needIconAddData={true} handleShowModal={handleShowModal} handleShowUploadForm={handleShowUploadForm} showUploadFile={showUploadFile} />
+
+            {showUploadFile ? (
+                <div className='w-full flex items-start justify-start p-5'>
+                    <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={"designation"} />     
+                </div>
+            ) : (
+                <>
+                    <TableReusable dataHeaders={designationsHeaders} dataTable={designationList?.list} tableFor="Designations" handleEdit={handleEdit} handleDelete={handleDelete} />
+                    <div className="w-full absolute bottom-5 flex items-center justify-end">
+                        <PaginationPages totalPages={designationList?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                    </div>
+                </>
+            )}
 
             <Modal
                 isOpen={modalDesignation}

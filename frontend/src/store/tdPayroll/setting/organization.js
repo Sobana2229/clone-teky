@@ -140,6 +140,27 @@ const organizationStoreManagements = create((set, get) => ({
         }
     },
 
+    uploadFileOrganization: async (formData, access_token, type) => {
+        set({ loading: true, error: null });
+        try {
+            const { data: response } = await axios.post(
+                baseUrl + `/td-payroll/organization/upload-file/${type}`, 
+                formData,
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`,
+                        'Content-Type': 'multipart/form-data'
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }
