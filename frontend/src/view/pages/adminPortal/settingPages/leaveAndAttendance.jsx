@@ -7,7 +7,7 @@ import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
 import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formLeaveAndAttendance';
-import UploadFormLeaveAndAttendance from '../../../component/leaveAndAttendance/uploadFormLeaveAndAttendance';
+import UploadFormFile from '../../../component/uploadFormFile';
 
 function LeaveAndAttendance() {
     const [sectionActive, setSectionActive] = useState("");
@@ -61,7 +61,7 @@ function LeaveAndAttendance() {
                     <HeaderLeaveAndAttendance section={sectionActive} handleConfiguration={handleConfiguration} handleShowForm={handleShowForm} activeForm={formSection} handleOption={handleFileAction} showFormUpload={showUploadFile} />
                     {showUploadFile ? (
                         <div className='w-full flex items-start justify-start p-5'>
-                            <UploadFormLeaveAndAttendance handleShowForm={handleShowUploadForm} />     
+                            <UploadFormFile handleShowForm={handleShowUploadForm} />     
                         </div>
                     ) : !formSection ? (
                         <TableReusable dataHeaders={holidayLeaveAndAttandanceHeaders} dataTable={holidayLeaveAndAttandanceDummy} tableFor={sectionActive} handleEdit={handleEdit} />

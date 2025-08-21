@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { ArrowDownIcon, UploadIcon, FileIcon, XIcon } from '@phosphor-icons/react';
 
-function UploadFormLeaveAndAttendance({handleShowForm}) {
+function UploadFormFile({handleShowForm}) {
   const [formData, setFormData] = useState({
     file: null,
     characterEncoding: 'UTF-8 (Unicode)',
@@ -227,4 +227,4 @@ function UploadFormLeaveAndAttendance({handleShowForm}) {
   );
 }
 
-export default UploadFormLeaveAndAttendance;
+export default UploadFormFile;
