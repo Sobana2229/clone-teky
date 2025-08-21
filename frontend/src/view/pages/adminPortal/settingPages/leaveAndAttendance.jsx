@@ -8,7 +8,6 @@ import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
 import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formLeaveAndAttendance';
 import UploadFormLeaveAndAttendance from '../../../component/leaveAndAttendance/uploadFormLeaveAndAttendance';
-import FormExportFileLeaveAndAttendance from '../../../component/leaveAndAttendance/formExportFileLeaveAndAttendance';
 
 function LeaveAndAttendance() {
     const [sectionActive, setSectionActive] = useState("");
@@ -69,7 +68,7 @@ function LeaveAndAttendance() {
                     ) : null}
                     
                     <div className="w-full flex items-start justify-start">
-                        {formSection === "holiday" && <FormExportFileLeaveAndAttendance handleShowForm={handleShowForm} section={sectionActive} />}
+                        {formSection === "holiday" && <FormLeaveAndAttendance handleShowForm={handleShowForm} section={sectionActive} />}
                     </div>
                 </>
             )}
