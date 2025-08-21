@@ -95,6 +95,19 @@ class ControllerLeaveAndAttendance {
       next(error)
     }
   }
+
+  static async uploadFile(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type } = req.params;
+      let response = await ServiceLeaveAndAttendance.uploadFile(req, type, organizationsUuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 
 module.exports = ControllerLeaveAndAttendance

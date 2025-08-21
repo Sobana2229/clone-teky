@@ -2,9 +2,11 @@ import React, { useState, useRef } from 'react';
 import { ArrowDownIcon, UploadIcon, FileIcon, XIcon } from '@phosphor-icons/react';
 import organizationStoreManagements from '../../store/tdPayroll/setting/organization';
 import { toast } from "react-toastify";
+import leaveAndAttendanceStoreManagements from '../../store/tdPayroll/setting/leaveAndAttendance';
 
 function UploadFormFile({handleShowForm, sampleFile}) {
-  const { uploadFileOrganization, loading, fetchOrganizationSetting } = organizationStoreManagements();
+  const { uploadFileOrganization, loading: loadingOrganization, fetchOrganizationSetting } = organizationStoreManagements();
+  const { uploadFileLeaveAndAttendance, loading: loadingLeaveAndAttendance, fetchLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     file: null,
     characterEncoding: 'UTF-8 (Unicode)',
@@ -83,7 +85,12 @@ function UploadFormFile({handleShowForm, sampleFile}) {
     formDataObj.append('characterEncoding', formData.characterEncoding);
     formDataObj.append('fileName', formData.fileName);
     const access_token = localStorage.getItem("accessToken");
-    const response = await uploadFileOrganization(formDataObj, access_token, sampleFile);
+    let response;
+    if(sampleFile === "holiday"){
+      response = await uploadFileLeaveAndAttendance(formDataObj, access_token, sampleFile);
+    }else{
+      response = await uploadFileOrganization(formDataObj, access_token, sampleFile);
+    }
     if(response){
       toast.success(response, {
         autoClose: 3000,
@@ -100,7 +107,11 @@ function UploadFormFile({handleShowForm, sampleFile}) {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-      await fetchOrganizationSetting(sampleFile, access_token, true);
+      if(sampleFile === "holiday"){
+        await fetchLeaveAndAttendance(access_token, sampleFile, 1);
+      }else{
+        await fetchOrganizationSetting(sampleFile, access_token, true);
+      }
       handleShowForm();
     }
   };
@@ -133,7 +144,8 @@ function UploadFormFile({handleShowForm, sampleFile}) {
           <a 
             href={`/sample/${sampleFile === "designation" ? "sample_designation.csv" 
               : sampleFile === "departement" ? "sample_department.csv" 
-              : sampleFile === "work-location" ? "sample_work_location.csv" : "invalid_sample"}`}
+              : sampleFile === "work-location" ? "sample_work_location.csv" 
+              : sampleFile === "holiday" ? "sample_holidays.csv" : "invalid_sample"}`}
             download 
             className="text-blue-600 underline cursor-pointer"
           >
@@ -175,7 +187,7 @@ function UploadFormFile({handleShowForm, sampleFile}) {
               <button
                 onClick={handleRemoveFile}
                 className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
-                disabled={loading}
+                disabled={loadingLeaveAndAttendance || loadingOrganization}
               >
                 <XIcon size={16} />
                 Remove file
@@ -197,7 +209,7 @@ function UploadFormFile({handleShowForm, sampleFile}) {
               <button
                 onClick={handleClickUpload}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
-                disabled={loading}
+                disabled={loadingLeaveAndAttendance || loadingOrganization}
               >
                 Choose File
               </button>
@@ -236,16 +248,16 @@ function UploadFormFile({handleShowForm, sampleFile}) {
           <button
             onClick={handleCancel}
             className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 transition-colors"
-            disabled={loading}
+            disabled={loadingLeaveAndAttendance || loadingOrganization}
           >
             Cancel
           </button>
           <button
             onClick={handleUpload}
             className="px-6 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-            disabled={!formData.file || loading}
+            disabled={!formData.file || loadingLeaveAndAttendance || loadingOrganization}
           >
-            {loading ? 'Uploading...' : 'Upload'}
+            {(loadingLeaveAndAttendance || loadingOrganization) ? 'Uploading...' : 'Upload'}
           </button>
         </div>
         

@@ -84,7 +84,7 @@ function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm,
                   <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
                     <DotsThree className="text-xl" />
                     {showOption && (
-                      <div className="w-[150px] mt-2 h-fit absolute right-0 top-full rounded-md border flex flex-col justify-start items-start bg-white p-1">
+                      <div className="w-[150px] mt-2 h-fit absolute right-0 top-full rounded-md border flex flex-col justify-start items-start bg-white p-1 z-50">
                         {fileOptions?.map((option, index) => (
                           <React.Fragment key={index}>
                             <button

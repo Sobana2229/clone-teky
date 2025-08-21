@@ -6,6 +6,7 @@ const { WorkLocation, sequelize, City, State, Holiday } = require('../database/m
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
+const { parseCSVFromRequest } = require('../../helper/globalHalper');
 
 class ServiceLeaveAndAttendance {
   static async list(pagination, organizationsUuid, type) {
@@ -221,6 +222,79 @@ class ServiceLeaveAndAttendance {
         value: c.uuid,
         label: `${c.workLocationName}`,
       }));
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async uploadFile(req, type, organizationsUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { csvData, fileName } = await parseCSVFromRequest(req);
+      if (!csvData || csvData.length === 0) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("CSV Empty")
+          .build();
+      }
+      if (type === "holiday") {
+        const holidayDataArray = [];
+        for (const row of csvData) {
+          const { Name, 'From Date': fromDate, 'To Date': toDate, Description, 'Applicable Worklocations': applicableWorklocations } = row;
+          let workLocationList = [];
+          if (applicableWorklocations.toLowerCase() === "all") {
+            const allWorklocations = await WorkLocation.findAll({
+              where: { organizationUuid: organizationsUuid },
+              transaction
+            });
+            allWorklocations.forEach(item => {
+              workLocationList.push(item.uuid);
+            });
+          } else {
+            const workLocationArray = applicableWorklocations.split(',');
+            for (const locationName of workLocationArray) {
+              const trimmedName = locationName.trim();
+              const workLocation = await WorkLocation.findOne({
+                where: { 
+                  organizationUuid: organizationsUuid, 
+                  workLocationName: trimmedName 
+                },
+                transaction
+              });
+              
+              if (workLocation) {
+                workLocationList.push(workLocation.uuid);
+              } else {
+                throw new Throw()
+                  .customCode(404)
+                  .customMessage(`Work location '${trimmedName}' not found`)
+                  .build();
+              }
+            }
+          }
+          const parseDate = (dateString) => {
+            if (!dateString) return null;
+            const [day, month, year] = dateString.split('/');
+            return new Date(year, month - 1, day);
+          };
+
+          const body = {
+            organizationUuid: organizationsUuid,
+            holidayName: Name,
+            startDate: parseDate(fromDate),
+            endDate: parseDate(toDate) || parseDate(fromDate),
+            description: Description || null,
+            workLocation: workLocationList
+          };
+          
+          holidayDataArray.push(body);
+        }
+        await Holiday.bulkCreate(holidayDataArray, { transaction });
+      }
+
+      await transaction.commit();
+      return "File uploaded and processed successfully";
     } catch (error) {
       await transaction.rollback();
       throw error;

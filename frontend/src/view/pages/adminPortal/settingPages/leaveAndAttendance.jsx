@@ -114,7 +114,7 @@ function LeaveAndAttendance() {
                     <HeaderLeaveAndAttendance section={sectionActive} handleConfiguration={handleConfiguration} handleShowForm={handleShowForm} activeForm={formSection} handleOption={handleFileAction} showFormUpload={showUploadFile} />
                     {showUploadFile ? (
                         <div className='w-full flex items-start justify-start p-5'>
-                            <UploadFormFile handleShowForm={handleShowUploadForm} />     
+                            <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={sectionActive} />     
                         </div>
                     ) : !formSection ? (
                         <>
