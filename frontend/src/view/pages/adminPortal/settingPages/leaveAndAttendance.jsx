@@ -45,11 +45,13 @@ function LeaveAndAttendance() {
     }
 
     const handleShowForm = (section) => {
-       if(section === formSection) {
+        if(section === formSection) {
             setFormSection("")
+            resetFormState();
             return;
         }
-        setShowUploadFile(false)
+        resetFormState();
+        setShowUploadFile(false);
         setFormSection(section);
     }
 
@@ -97,6 +99,12 @@ function LeaveAndAttendance() {
         }
     }
     
+    const resetFormState = () => {
+        setIsUpdate(false);
+        setTempData({});
+        setTempUuid(null);
+    }
+
     return (
         <div className={`w-full h-full flex-col flex items-center ${sectionActive ? "justify-start" : "justify-center"} relative`}>
             {!sectionActive ? (

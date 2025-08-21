@@ -32,7 +32,7 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ workLocationOptions: response?.data || [] });
+            return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

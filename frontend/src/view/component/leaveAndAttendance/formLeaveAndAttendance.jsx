@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { LeaveAndAttandanceLocations } from "../../../../data/dummy";
 import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
 import { toast } from "react-toastify";
 
-function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpdate=false}) {
+function FormLeaveAndAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
   const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     holidayName: "",
@@ -30,11 +29,19 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
   }, [showDropdown]);
 
   useEffect(() => {
-    setFormData(data);
+    if (data) {
+      setFormData({
+        holidayName: data.holidayName || "",
+        startDate: data.startDate || "",
+        endDate: data.endDate || "",
+        description: data.description || "",
+        workLocation: Array.isArray(data.workLocation) ? data.workLocation : [],
+      });
+    }
   }, [data]);
 
   useEffect(() => {
-    if(workLocationOptions?.length === 0) {
+    if(!Array.isArray(workLocationOptions) || workLocationOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchWorkLocationOptions(access_token);
     }
@@ -50,7 +57,9 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
 
   const handleLocationSelect = (locationValue) => {
     setFormData((prev) => {
-      let newLocations = [...prev.workLocation];
+      const currentWorkLocation = Array.isArray(prev?.workLocation) ? prev.workLocation : [];
+      let newLocations = [...currentWorkLocation];
+      
       if (locationValue === "all") {
         newLocations = ["all"];
       } else {
@@ -73,7 +82,7 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
   const removeLocation = (locationValue) => {
     setFormData((prev) => ({
       ...prev,
-      workLocation: prev.workLocation.filter(loc => loc !== locationValue),
+      workLocation: Array.isArray(prev.workLocation) ? prev.workLocation.filter(loc => loc !== locationValue) : [],
     }));
   };
 
@@ -165,8 +174,8 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
           </label>
           
           {/* Selected Locations Display */}
-          <div onClick={() => setShowDropdown(true)} className={`border rounded ${formData.workLocation?.length === 0 ? "h-9" : "h-fit"} bg-white flex flex-wrap items-start gap-2 p-2`}>
-            {formData.workLocation?.length === 0 ? (
+          <div onClick={() => setShowDropdown(true)} className={`border rounded ${!Array.isArray(formData.workLocation) || formData.workLocation?.length === 0 ? "h-9" : "h-fit"} bg-white flex flex-wrap items-start gap-2 p-2`}>
+            {!Array.isArray(formData.workLocation) || formData.workLocation?.length === 0 ? (
               <div className="text-gray-400 text-sm w-full h-full flex items-center justify-start px-5">Select work locations...</div>
             ) : (
               formData.workLocation?.map((locationValue) => (
@@ -188,14 +197,14 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
           </div>
 
           {/* Dropdown Options */}
-          {showDropdown && (
+          {showDropdown && Array.isArray(workLocationOptions) && (
             <div className="absolute top-full left-0 max-h-[150px] w-full overflow-y-auto bg-white border z-10">
-              {workLocationOptions?.map((location) => (
+              {workLocationOptions.map((location) => (
                 <div
                   key={location.value}
                   onClick={() => handleLocationSelect(location.value)}
                   className={`px-3 py-2 hover:bg-blue-50 hover:text-black cursor-pointer text-sm ${
-                    formData.workLocation.includes(location.value)
+                    Array.isArray(formData.workLocation) && formData.workLocation?.includes(location.value)
                       ? "bg-blue-500 text-white"
                       : "text-gray-700"
                   }`}
@@ -203,6 +212,13 @@ function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpda
                   {location.label}
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Loading state for dropdown */}
+          {showDropdown && !Array.isArray(workLocationOptions) && (
+            <div className="absolute top-full left-0 w-full bg-white border z-10 p-3">
+              <div className="text-gray-500 text-sm">Loading locations...</div>
             </div>
           )}
         </div>
