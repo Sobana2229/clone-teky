@@ -8,6 +8,7 @@ import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
 import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formLeaveAndAttendance';
 import UploadFormLeaveAndAttendance from '../../../component/leaveAndAttendance/uploadFormLeaveAndAttendance';
+import FormExportFileLeaveAndAttendance from '../../../component/leaveAndAttendance/formExportFileLeaveAndAttendance';
 
 function LeaveAndAttendance() {
     const [sectionActive, setSectionActive] = useState("");
