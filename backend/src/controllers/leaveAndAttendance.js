@@ -1,0 +1,100 @@
+const { Request } = require("../../helper/request");
+const { Response } = require("../../helper/response");
+const ServiceLeaveAndAttendance = require("../service/leaveAndAttendance");
+
+class ControllerLeaveAndAttendance {
+  static async list(req, res, next) {
+    try {
+      const {limit, page} = req.query
+      const { organizationsUuid } = req.auth
+      const pagination = new Request(req.query)
+        .generateLimitPageOffset({
+          limit,
+          page
+        })
+        .build()
+      const { type } = req.params;
+      const response = await ServiceLeaveAndAttendance.list(pagination, organizationsUuid, type);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async findOne(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response = await ServiceLeaveAndAttendance.findOne(uuid, organizationsUuid, type);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async create(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type } = req.params;
+      let response;
+      if(type === "holiday"){
+        response = await ServiceLeaveAndAttendance.createHoliday(req?.body, organizationsUuid, type);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async update(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(type === "holiday"){
+        response = await ServiceLeaveAndAttendance.updateHoliday(req?.body, organizationsUuid, type, uuid);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async delete(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(type === "holiday"){
+        response = await ServiceLeaveAndAttendance.deleteHoliday(organizationsUuid, type, uuid);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getWorkLocation(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const response = await ServiceLeaveAndAttendance.getWorkLocation(organizationsUuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+module.exports = ControllerLeaveAndAttendance

@@ -1,5 +1,5 @@
 import { ArrowDown, CalendarBlankIcon, CaretLeftIcon, DotsThree, Funnel, X } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { fileOptions, LeaveAndAttandanceLocations } from "../../../../data/dummy";
 
 function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm, activeForm, handleOption, showFormUpload}) {
@@ -81,23 +81,24 @@ function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm,
                     </button>
                   </div>
                   
-                  <button onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
+                  <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
                     <DotsThree className="text-xl" />
                     {showOption && (
                       <div className="w-[150px] mt-2 h-fit absolute right-0 top-full rounded-md border flex flex-col justify-start items-start bg-white p-1">
                         {fileOptions?.map((option, index) => (
-                          <>
-                            <button onClick={() => {
-                              handleOption(option);
-                            }} key={index} className="p-2 w-full text-sm font-light text-black hover:bg-gray-100 flex items-center justify-start">
+                          <React.Fragment key={index}>
+                            <button
+                              onClick={() => handleOption(option)}
+                              className="p-2 w-full text-sm font-light text-black hover:bg-gray-100 flex items-center justify-start"
+                            >
                               {index === 0 ? option : `Export as ${option}`}
                             </button>
                             {index === 0 && <div className="w-full h-[1px] bg-gray-300 px-2"></div>}
-                          </>
+                          </React.Fragment>
                         ))}
                       </div>
                     )}
-                  </button>
+                  </div>
                   
                   <button onClick={() => setShowFilter(!showFilter)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border">
                     <Funnel className="text-xl" />

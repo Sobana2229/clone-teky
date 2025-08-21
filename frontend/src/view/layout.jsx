@@ -10,6 +10,7 @@ import configurationStoreManagements from "../store/tdPayroll/configuration";
 import organizationStoreManagements from "../store/tdPayroll/setting/organization";
 import employeeStoreManagements from "../store/tdPayroll/employee";
 import payScheduleStoreManagements from "../store/tdPayroll/setting/paySchedule";
+import leaveAndAttendanceStoreManagements from "../store/tdPayroll/setting/leaveAndAttendance";
 
 function Layout() {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ function Layout() {
   const { error: organizationError, clearError: clearOrganizationError } = organizationStoreManagements();
   const { error: employeeError, clearError: clearEmployeeError } = employeeStoreManagements();
   const { error: payScheduleError, clearError: clearPayScheduleError } = payScheduleStoreManagements();
+  const { error: leaveAndAttendanceError, clearError: clearLeaveAndAttendanceError } = leaveAndAttendanceStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -154,6 +156,13 @@ function Layout() {
       clearPayScheduleError();
     }
   }, [payScheduleError]);
+
+  useEffect(() => {
+    if (leaveAndAttendanceError) {
+      errorHandlers(leaveAndAttendanceError, 'LeaveAndAttendance');
+      clearLeaveAndAttendanceError();
+    }
+  }, [leaveAndAttendanceError]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

@@ -2,6 +2,7 @@ import { DotsThree, Lock, Pencil, Triangle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
+import dayjs from "dayjs";
 
 function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete }) {
     const [openMenu, setOpenMenu] = useState(null);
@@ -301,12 +302,12 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                         <tr key={idx} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.name}</p>
+                                    <p className="text-black text-sm font-normal">{el?.holidayName}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.date}</p>
+                                    <p className="text-black text-sm font-normal">{dayjs(el?.startDate).format('DD/MM/YYYY')}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
@@ -315,11 +316,34 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
                             <td className="text-black border-b-[1px]">
-                                <button onClick={() => {
-                                    handleEdit(el?.uuid)}
-                                } className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50">
-                                    <Pencil className="text-sm" />
-                                </button>
+                                <div className="relative" ref={openMenu === el?.uuid ? menuRef : null}>
+                                    <button 
+                                    onClick={() => setOpenMenu(openMenu === el?.uuid ? null : el?.uuid)}
+                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                    >
+                                        <Pencil size={16} className="text-gray-600" />
+                                    </button>
+
+                                    {openMenu === el?.uuid && (
+                                        <div className="absolute right-32 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                            <button
+                                                onClick={() => handleDelete(el?.uuid)}
+                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                            >
+                                                Delete
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    handleEdit(el?.uuid);
+                                                    setOpenMenu(null);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                            >
+                                                Edit
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                             </td>
                         </tr>
                     ))}

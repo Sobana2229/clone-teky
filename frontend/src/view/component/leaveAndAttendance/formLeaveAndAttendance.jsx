@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { LeaveAndAttandanceLocations } from "../../../../data/dummy";
+import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
+import { toast } from "react-toastify";
 
-function FormLeaveAndAttendance({handleShowForm, section}) {
+function FormLeaveAndAttendance({handleShowForm, section, data, tempUuid, isUpdate=false}) {
+  const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     holidayName: "",
     startDate: "",
@@ -25,6 +28,17 @@ function FormLeaveAndAttendance({handleShowForm, section}) {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [showDropdown]);
+
+  useEffect(() => {
+    setFormData(data);
+  }, [data]);
+
+  useEffect(() => {
+    if(workLocationOptions?.length === 0) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchWorkLocationOptions(access_token);
+    }
+  }, []);  
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -64,12 +78,30 @@ function FormLeaveAndAttendance({handleShowForm, section}) {
   };
 
   const getLocationLabel = (value) => {
-    const location = LeaveAndAttandanceLocations.find(loc => loc.value === value);
+    if (!Array.isArray(workLocationOptions)) return value;
+    const location = workLocationOptions && workLocationOptions?.find(loc => loc.value === value);
     return location ? location.label : value;
   };
 
-  const handleSubmit = () => {
-    console.log("Form Data:", formData);
+  const handleSubmit = async () => {
+    const access_token = localStorage.getItem("accessToken");
+    let response;
+    if(isUpdate){
+      response = await updateLeaveAndAttendance(formData, access_token, "holiday", tempUuid);
+    }else{
+      response = await createLeaveAndAttendance(formData, access_token, "holiday");
+    }
+    if(response){
+      await fetchLeaveAndAttendance(access_token, "holiday", 1);
+      toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+      })
+      handleShowForm();
+    }
   };
 
   return (
@@ -157,8 +189,8 @@ function FormLeaveAndAttendance({handleShowForm, section}) {
 
           {/* Dropdown Options */}
           {showDropdown && (
-            <div className="absolute top-full left-0 h-[150px] w-full overflow-y-scroll bg-white border z-10">
-              {LeaveAndAttandanceLocations.map((location) => (
+            <div className="absolute top-full left-0 max-h-[150px] w-full overflow-y-auto bg-white border z-10">
+              {workLocationOptions?.map((location) => (
                 <div
                   key={location.value}
                   onClick={() => handleLocationSelect(location.value)}
@@ -180,6 +212,7 @@ function FormLeaveAndAttendance({handleShowForm, section}) {
           <div className="flex space-x-3">
             <button
               type="button"
+              disabled={loading}
               onClick={handleSubmit}
               className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
             >
@@ -187,6 +220,7 @@ function FormLeaveAndAttendance({handleShowForm, section}) {
             </button>
             <button
               type="button"
+              disabled={loading}
               onClick={() => {
                 setFormData({
                   holidayName: "",

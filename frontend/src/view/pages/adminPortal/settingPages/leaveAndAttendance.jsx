@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
@@ -8,14 +8,33 @@ import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
 import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formLeaveAndAttendance';
 import UploadFormFile from '../../../component/uploadFormFile';
+import leaveAndAttendanceStoreManagements from '../../../../store/tdPayroll/setting/leaveAndAttendance';
+import dayjs from "dayjs";
+import PaginationPages from '../../../component/paginations';
 
 function LeaveAndAttendance() {
+    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
     const [formSection, setFormSection] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [showUploadFile, setShowUploadFile] = useState(false);
     const [showExportFile, setShowExportFile] = useState(false);
     const [ExportTypeFile, setExportTypeFile] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [tempData, setTempData] = useState({});
+    const [tempUuid, setTempUuid] = useState(null);
+
+    useEffect(() => {
+        if(holidayData?.length === 0) {
+            const access_token = localStorage.getItem("accessToken");
+            fetchLeaveAndAttendance(access_token, "holiday", currentPage);
+        }
+    }, []);
+
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        fetchLeaveAndAttendance(access_token, "holiday", currentPage);
+    }, [currentPage]);
 
     const handleConfiguration = (section) => {
         if(section === sectionActive) {
@@ -34,8 +53,19 @@ function LeaveAndAttendance() {
         setFormSection(section);
     }
 
-    const handleEdit = (uuid) => {
-        console.log(uuid);
+    const handleEdit = async (uuid) => {        
+        const access_token = localStorage.getItem("accessToken");
+        const response = await fetchOneLeaveAndAttendance(access_token, "holiday", uuid);
+        const formData = {
+            holidayName: response?.holidayName,
+            startDate: dayjs(response?.startDate).format('YYYY-MM-DD'),
+            endDate: dayjs(response?.endDate).format('YYYY-MM-DD'),
+            description: response?.description,
+            workLocation: response?.workLocation,
+        }
+        setTempUuid(uuid);
+        setTempData(formData);
+        setIsUpdate(true);
         setFormSection(sectionActive);
     }
 
@@ -51,9 +81,24 @@ function LeaveAndAttendance() {
     const handleShowUploadForm = () => {
         setShowUploadFile(false)
     }
+
+    const handleDelete = async (uuid) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await deleteLeaveAndAttendance(access_token, "holiday", uuid)
+        if(response){
+            await fetchLeaveAndAttendance(access_token, "holiday", 1);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+        }
+    }
     
     return (
-        <div className={`w-full h-full flex-col flex items-center ${sectionActive ? "justify-start" : "justify-center"}`}>
+        <div className={`w-full h-full flex-col flex items-center ${sectionActive ? "justify-start" : "justify-center"} relative`}>
             {!sectionActive ? (
                 <GuideLeaveAndAttendance handleConfiguration={handleConfiguration} />
             ) : (
@@ -64,11 +109,16 @@ function LeaveAndAttendance() {
                             <UploadFormFile handleShowForm={handleShowUploadForm} />     
                         </div>
                     ) : !formSection ? (
-                        <TableReusable dataHeaders={holidayLeaveAndAttandanceHeaders} dataTable={holidayLeaveAndAttandanceDummy} tableFor={sectionActive} handleEdit={handleEdit} />
+                        <>
+                            <TableReusable dataHeaders={holidayLeaveAndAttandanceHeaders} dataTable={holidayData?.list} tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
+                            <div className="w-full absolute bottom-5 flex items-center justify-end">
+                                <PaginationPages totalPages={holidayData?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                            </div>
+                        </>
                     ) : null}
                     
                     <div className="w-full flex items-start justify-start">
-                        {formSection === "holiday" && <FormLeaveAndAttendance handleShowForm={handleShowForm} section={sectionActive} />}
+                        {formSection === "holiday" && <FormLeaveAndAttendance handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     </div>
                 </>
             )}
