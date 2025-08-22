@@ -1,10 +1,54 @@
+import { useState } from "react";
+import HeaderReusable from "../../../component/setting/headerReusable";
+import CompanyForm from "../../../component/setting/tax/companyForm";
+import IndividualForm from "../../../component/setting/tax/individualForm";
+
 function Taxes() {
+    const [activeTax, setActiveTax] = useState("company");
+
     return (
-     <div className="w-full h-full flex items-center justify-center">
-      <h1>Taxes</h1>
-     </div>
+        <div className="w-full h-full overflow-y-scroll flex-col flex items-start justify-start">
+            <HeaderReusable title="Tax Details" />
+            
+            <div className="w-[700px] flex items-start justify-start">
+                 <div className="w-full p-5 space-y-5">
+                    <h2 className="text-lg font-semibold mb-5 text-gray-800">
+                        Organisation Tax Details
+                    </h2>
+
+                    {/* Organization Type */}
+                    <div className="mb-5">
+                        <div className="flex space-x-6">
+                            <label className="flex items-center">
+                                <input
+                                    type="radio"
+                                    name="organizationType"
+                                    value="company"
+                                    checked={activeTax === "company"}
+                                    onChange={(e) => setActiveTax(e.target.value)}
+                                    className="mr-2 text-blue-600"
+                                />
+                                Company
+                            </label>
+                            <label className="flex items-center">
+                                <input
+                                    type="radio"
+                                    name="organizationType"
+                                    value="individual"
+                                    checked={activeTax === "individual"}
+                                    onChange={(e) => setActiveTax(e.target.value)}
+                                    className="mr-2 text-blue-600"
+                                />
+                                Individual Employee
+                            </label>
+                        </div>
+                    </div>
+
+                    {activeTax === "company" ? <CompanyForm /> : <IndividualForm />}
+                </div>
+            </div>
+        </div>
     );
 }
 
 export default Taxes;
-  

@@ -5,7 +5,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
     return (
         <>
             {(!isTabsNotTittle && !showUploadFile) ? (
-                <div className={`w-full flex ${needTabs ? " flex-col h-fit pt-3 space-y-3" : "h-16 items-center justify-between"} px-6 border-b`}>
+                <div className={`w-full flex ${needTabs ? " flex-col h-fit pt-3 space-y-3" : "h-16 items-center justify-between"} px-6 border-b`} style={{ minHeight: needTabs ? 64 : 64 }}>
                     <div className="w-full flex items-center justify-between">
                         <h1 className="capitalize text-xl font-normal">{title}</h1>
                         <div className="h-full flex items-center justify-center space-x-4">
