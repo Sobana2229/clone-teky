@@ -1,8 +1,9 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country } = require('../database/models')
+const path = require("path");
+const fs = require("fs");
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -122,6 +123,45 @@ class ServiceOrganization {
     } catch (error) {
       await transaction.rollback();
       throw error
+    }
+  }
+
+  static async updateOrganization(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationOrganization(input)
+        .withName("Company")
+        .withIndustry()
+        .withAddressLine1()
+        .withCityUpdate()
+        .withStateUpdate()
+        .withPincode()
+        .build()  
+
+      const organizationDetail = await Organizations.findByPk(organizationUuid, {transaction});
+      if (!organizationDetail) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Organization not found`)
+          .build();
+      }
+
+      const body = {
+        name: input?.name,
+        industryUuid: input?.industry,
+        addressLine1: input?.addressLine1,
+        addressLine2: input?.addressLine2,
+        stateId: input?.state,
+        cityId: input?.city,
+        postalCode: input?.pincode,
+      }
+      
+      await organizationDetail.update(body, { transaction });
+      await transaction.commit();
+      return "success update Organizations";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 
@@ -331,6 +371,50 @@ class ServiceOrganization {
   }
 
   // GET
+  static async getDetail(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const user = await User.findByPk(uuid, {
+        attributes: ["email"],
+        transaction,
+        raw: true,
+      });
+
+      const organizationDetail = await Organizations.findByPk(organizationUuid, {
+        include: [{ model: Country }, { model: State }, { model: City }, { model: Industry }],
+        transaction,
+      });
+
+      if (!organizationDetail) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Organization not found`)
+          .build();
+      }
+      await transaction.commit();
+
+      const orgData = organizationDetail.get({ plain: true });
+      const extensions = ['.png', '.jpg', '.jpeg', '.ico'];
+      let foundPath = null;
+      for (const ext of extensions) {
+        const checkPath = path.join(__dirname, "../../public/uploads", organizationUuid, `profiles${ext}`);
+        if (fs.existsSync(checkPath)) {
+          foundPath = `/uploads/${organizationUuid}/profiles${ext}`;
+          break;
+        }
+      }
+
+      return {
+        ...orgData,
+        user,
+        profileImagePath: foundPath,
+      };
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async get(organizationUuid, {type}) {
     const transaction = await sequelize.transaction();
     try {

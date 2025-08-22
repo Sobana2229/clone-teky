@@ -1,13 +1,44 @@
 const { Request } = require("../../helper/request");
 const { Response } = require("../../helper/response")
 const ServiceOrganization = require("../service/organization")
+const path = require("path");
 
 class ControllerOrganization {
   static async get(req, res, next) {
     try {
-      const { organizationsUuid } = req.auth
+      const { organizationsUuid, uuid } = req.auth
       const { type } = req.params;
-      const response = await ServiceOrganization.get(organizationsUuid, {type});
+      let response;
+      if(type){
+        response = await ServiceOrganization.get(organizationsUuid, {type});
+      }else{
+        response = await ServiceOrganization.getDetail(organizationsUuid, uuid);  
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async update(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      let logoPath = null;
+      if (req.file) {
+        logoPath = `/uploads/${organizationsUuid}/profiles${path.extname(req.file.originalname)}`;
+      }
+      
+      const updateData = {
+        ...req.body,
+        ...(logoPath && { logoPath })
+      };
+      
+      let response = await ServiceOrganization.updateOrganization(
+        updateData, 
+        organizationsUuid
+      );
       new Response(response)
         .customCode(200)
         .build(res)

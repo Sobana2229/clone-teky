@@ -27,7 +27,10 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
       <div className=" bg-white w-full rounded-md border-[1px] shadow-md space-y-4">
         <div className="w-full h-fit p-5 space-y-5">
             <div className="w-full flex items-center justify-between">
-                <h1 className="font-bold text-lg">{data?.workLocationName}</h1>
+                <h1 className="font-bold text-lg">
+                    {cardFor === "workLocations" ? data?.workLocationName :
+                    cardFor === "organisationProfile" ? data?.name :  ""}
+                </h1>
                 <div className="flex items-center justify-center space-x-2">
                     <button onClick={() => {
                         handleEdit(data?.uuid)
@@ -35,12 +38,12 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
                         <Pencil className="text-base" />
                     </button>
                     <div className="relative" ref={menuRef}>
-                        <button
+                        {/* <button
                             onClick={() => setMenuOpen(!menuOpen)}
                             className="h-9 w-9 flex items-center justify-center rounded-full bg-[#F5F5F5]"
                         >
                             <DotsThree className="text-lg" />
-                        </button>
+                        </button> */}
 
                         {/* Dropdown menu */}
                         {menuOpen && (
@@ -62,7 +65,7 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
                     </div>
                 </div>
             </div>
-            {(cardFor === "organisationProfile" || cardFor === "workLocations") ? (
+           {cardFor === "workLocations" ? (
                 <> 
                     {data && (
                         <div className="w-full flex flex-col space-y-3">        
@@ -76,7 +79,21 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
                         </div>
                     )}
                 </>
-            ) : (
+                ) : cardFor === "organisationProfile" ? (
+                <> 
+                    {data && (
+                        <div className="w-full flex flex-col space-y-3">        
+                            <p className="text-sm font-normal">{data?.addressLine1}</p>
+                            <p className="text-sm font-normal">{data?.addressLine2}</p>
+                            <div className="w-full flex items-center justify-start space-x-2">
+                                <p className="text-sm font-normal">{data?.city}</p>
+                                <p className="text-sm font-normal">{data?.state}</p>
+                                <p className="text-sm font-normal">{data?.pincode}</p>
+                            </div>
+                        </div>
+                    )}
+                </>
+                ) : (
                 <div className="w-full flex flex-col space-y-3">
                     <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
                     <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>

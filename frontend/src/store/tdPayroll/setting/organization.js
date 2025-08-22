@@ -12,11 +12,44 @@ const organizationStoreManagements = create((set, get) => ({
     departementOptions: [],
     workLocationOptions: [],
     isEnabled: false,
+    organizationDetail: null,
     
     organizationRegister: async (formData, access_token) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/organization", formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    fetchoOganizationDetail: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/organization", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });            
+            set({ organizationDetail: response?.data || null });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateOganizationDetail: async (formData, access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.put(baseUrl + "/td-payroll/organization", formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

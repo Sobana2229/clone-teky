@@ -1,26 +1,53 @@
 import { useEffect, useState } from "react";
 import { dummyLoops, tabOrganisationProfiles } from "../../../../../data/dummy";
 import HeaderReusable from "../../../component/setting/headerReusable";
-import { ArrowRight, EnvelopeSimple, Info, Star, UploadSimple } from "@phosphor-icons/react";
+import { ArrowRight, CaretDownIcon, EnvelopeSimple, Info, Star, UploadSimple } from "@phosphor-icons/react";
 import CardSetting from "../../../component/setting/cardSetting";
-import zohoStore from "../../../../store/zohoStoreManagement";
 import { useLocation } from "react-router-dom";
 import { formatNicknameFromEmail } from "../../../../../helper/globalHelper";
 import { toast } from "react-toastify";
+import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 const baseUrl = import.meta.env.VITE_BASEURL;
+import dayjs from "dayjs";
+import configurationStoreManagements from "../../../../store/tdPayroll/configuration";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
+import LoadingIcon from "../../../component/loadingIcon";
 
 function OrganisationProfile() {
-    const { fetchZohoOrganisationProfile, dataOrganisationProfile, loading, uploadLogoOrganization, logoOrganizationId, error } = zohoStore();
+    const { loading, fetchoOganizationDetail, organizationDetail, updateOganizationDetail } = organizationStoreManagements();
+    const { user } = authStoreManagements();
+    const { 
+        fetchStateData,
+        stateData,
+        fetchCityData,
+        fetchIndustryData,
+        industry,
+        city 
+    } = configurationStoreManagements();
     const {pathname} = useLocation();
     const [activeTab, setActiveTab] = useState(tabOrganisationProfiles[0]);
     const [formData, setFormData] = useState({
-        organisationName: "",
+        name: "",
         businessLocation: "",
         industry: "",
         dateFormat: "",
         fieldSeparator: "",
-        address1: "",
-        address2: "",
+        addressLine1: "",
+        addressLine2: "",
+        state: "",
+        city: "",
+        pincode: "",
+        logo: null,
+        contactMailId: ""
+    });
+    const [cardData, setCardData] = useState({
+        name: "",
+        businessLocation: "",
+        industry: "",
+        dateFormat: "",
+        fieldSeparator: "",
+        addressLine1: "",
+        addressLine2: "",
         state: "",
         city: "",
         pincode: "",
@@ -28,50 +55,90 @@ function OrganisationProfile() {
         contactMailId: ""
     });
     const [logoPreview, setLogoPreview] = useState(null);
+    const [separatorOptions] = useState([
+        { value: "-", label: "-", format: "DD-MM-YYYY" },
+        { value: ".", label: ".", format: "DD.MM.YYYY" },
+        { value: "/", label: "/", format: "DD/MM/YYYY" }
+    ]);
+    const [existingLogo, setExistingLogo] = useState(null);
 
     useEffect(() => {
-        if(!dataOrganisationProfile){
-          const token = localStorage.getItem("zoho_access_token");
-          fetchZohoOrganisationProfile(token);
+        if (!organizationDetail) {
+            const token = localStorage.getItem("accessToken");
+            fetchoOganizationDetail(token);
         }
-    }, [pathname]);
+    }, [pathname, organizationDetail, fetchoOganizationDetail]);
 
     useEffect(() => {
-        if (dataOrganisationProfile) {
-          setFormData(prev => ({
-            ...prev,
-            organisationName: dataOrganisationProfile.Company || "",
-            businessLocation: dataOrganisationProfile.Address?.Country || "",
-            industry: "",
-            dateFormat: dataOrganisationProfile.DateFormat?.replace(/-/g, "/") || "",
-            fieldSeparator: "",
-            address1: dataOrganisationProfile.Address?.AddressLine1 || "",
-            address2: dataOrganisationProfile.Address?.AddressLine2 || "",
-            state: dataOrganisationProfile.Address?.State || "",
-            city: dataOrganisationProfile.Address?.City || "",
-            pincode: dataOrganisationProfile.Address?.PostalCode || "",
-            contactMailId: dataOrganisationProfile?.ContactMailId || "",
-            logo: null
-          }));
-        }
-    }, [dataOrganisationProfile]);
+        const fetchStateList = async () => {
+            const countryId = user?.organization?.organizationDetail?.countryId;
+            if (countryId) {
+                await fetchStateData(countryId);
+            }
+        };
 
-    useEffect(() => {
-        if(logoOrganizationId){
-            setLogoPreview(true)
+        if (stateData?.length === 0 && user?.organization?.organizationDetail?.countryId) {
+            fetchStateList();
         }
-    }, [logoOrganizationId]);
-
-    useEffect(() => {
-        if(error){
-            toast.error("Logo uploaded successfully", {
-                autoClose: 3000,
-                closeButton: false,
-                hideProgressBar: true,
-            })
-        }
-    }, [error]);
+    }, [stateData?.length, user?.organization?.organizationDetail?.countryId, fetchStateData]);
     
+    useEffect(() => {
+        if (organizationDetail) {
+            const currentSeparator = formData.fieldSeparator || "-";
+            
+            setFormData(prev => ({
+                ...prev,
+                name: organizationDetail?.name || "",
+                businessLocation: organizationDetail?.Country?.name || "",
+                industry: organizationDetail?.Industry?.uuid,
+                dateFormat: organizationDetail?.createdAt 
+                    ? formatDateBySeparator(organizationDetail.createdAt, currentSeparator)
+                    : "",
+                fieldSeparator: currentSeparator,
+                addressLine1: organizationDetail.addressLine1 || "",
+                addressLine2: organizationDetail.addressLine2 || "",
+                state: organizationDetail.State?.id || "",
+                city: organizationDetail.City?.id || "",
+                pincode: organizationDetail.postalCode || "",
+                contactMailId: organizationDetail?.user?.email || "",
+            }));
+            
+            setCardData(prev => ({
+                ...prev,
+                name: organizationDetail?.name || "",
+                businessLocation: organizationDetail?.Country?.name || "",
+                industry: organizationDetail?.Industry?.name,
+                dateFormat: organizationDetail?.createdAt 
+                    ? formatDateBySeparator(organizationDetail.createdAt, currentSeparator)
+                    : "",
+                fieldSeparator: currentSeparator,
+                addressLine1: organizationDetail.addressLine1 || "",
+                addressLine2: organizationDetail.addressLine2 || "",
+                state: organizationDetail.State?.name || "",
+                city: organizationDetail.City?.name || "",
+                pincode: organizationDetail.postalCode || "",
+                contactMailId: "",
+            }));
+
+            if (organizationDetail.State?.id && (!city || city.length === 0)) {
+                fetchCityData(organizationDetail.State.id);
+            }
+        }
+    }, [organizationDetail]);
+
+    useEffect(() => {
+        if (organizationDetail) {
+            setExistingLogo(organizationDetail?.profileImagePath || null);
+        }
+    }, [organizationDetail]);
+
+    useEffect(() => {
+        if (industry?.length === 0) {
+            const token = localStorage.getItem("accessToken");
+            fetchIndustryData(token);
+        }
+    }, [pathname, industry]);    
+
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setFormData({
@@ -101,17 +168,82 @@ function OrganisationProfile() {
     const handleSubmit = async () => {
         const data = new FormData();
         if (formData.logo) {
-            data.append('image', formData.logo);
+            data.append("logo", formData.logo);
         }
-        const token = localStorage.getItem("zoho_access_token");
-        const response = await uploadLogoOrganization(token, data);
+        data.append("name", formData.name);
+        data.append("industry", formData.industry);
+        data.append("addressLine1", formData.addressLine1);
+        data.append("addressLine2", formData.addressLine2 || "");
+        data.append("city", formData.city ? Number(formData.city) : "");
+        data.append("state", formData.state ? Number(formData.state) : "");
+        data.append("pincode", formData.pincode || "");
+        const token = localStorage.getItem("accessToken");
+        const response = await updateOganizationDetail(data, token);
         if(response){
-            toast.success(response?.message, {
+            await fetchoOganizationDetail(token);
+            toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
-            })
+                position: "top-center",
+                theme: "colored"
+            });
         }
+    };
+
+    const handleStateSelect = async (e) => {
+        const value = e.target.value;
+        if (value) {
+            setFormData(prev => ({
+                ...prev,
+                state: value,
+                city: ""
+            }));
+        await fetchCityData(value);
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                state: '',
+                city: ''
+            }));
+        }
+    };
+
+    const handleCitySelect = (e) => {
+        const value = e.target.value;
+        setFormData(prev => ({
+            ...prev,
+            city: value
+        }));
+    };
+
+    const getDateFormat = (separator) => {
+        const option = separatorOptions.find(opt => opt.value === separator);
+        return option ? option.format : "DD-MM-YYYY";
+    };
+
+    const formatDateBySeparator = (date, separator) => {
+        if (!date) return "";
+        return dayjs(date).format(getDateFormat(separator));
+    };
+
+    const handleFieldSeparatorChange = (e) => {
+        const newSeparator = e.target.value;
+        const newDateFormat = organizationDetail?.createdAt 
+            ? formatDateBySeparator(organizationDetail.createdAt, newSeparator)
+            : "";
+        
+        setFormData(prev => ({
+            ...prev,
+            fieldSeparator: newSeparator,
+            dateFormat: newDateFormat
+        }));
+        
+        setCardData(prev => ({
+            ...prev,
+            fieldSeparator: newSeparator,
+            dateFormat: newDateFormat
+        }));
     };
 
     return (
@@ -126,10 +258,10 @@ function OrganisationProfile() {
                                 <label className="block text-base font-light">Organisation Logo</label>
                                 <div className="flex items-start">
                                     <div className="border border-dashed border-gray-300 rounded p-4 w-56 h-24 flex items-center justify-center relative">
-                                        {logoPreview ? (
+                                        {logoPreview || existingLogo ? (
                                             <div className="relative w-full h-full">
                                                 <img 
-                                                    src={formData?.logo ? logoPreview : `${baseUrl}/zoho/show-logo-organization/${logoOrganizationId}`}
+                                                    src={logoPreview || `${baseUrl}${existingLogo}`}
                                                     alt="Logo Preview" 
                                                     className="w-full h-full object-contain"
                                                 />
@@ -138,6 +270,7 @@ function OrganisationProfile() {
                                                     className="absolute top-0 right-0 bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
                                                     onClick={() => {
                                                         setLogoPreview(null);
+                                                        setExistingLogo(null);
                                                         setFormData({...formData, logo: null});
                                                     }}
                                                 >
@@ -172,16 +305,16 @@ function OrganisationProfile() {
 
                             {/* Organisation Name */}
                             <div className="flex flex-col space-y-2">
-                                <label htmlFor="organisationName" className="block text-base font-light">
+                                <label htmlFor="name" className="block text-base font-light">
                                     Organisation Name<span className="text-blue-500">*</span>
                                 </label>
                                 <p className="text-gray-600 text-sm font-light">This is your registered business name which will appear in all the forms and payslips.</p>
                                 <input
-                                    disabled
                                     type="text"
-                                    id="organisationName"
-                                    name="organisationName"
-                                    value={formData.organisationName}
+                                    id="name"
+                                    name="name"
+                                    placeholder="Organisation Name..."
+                                    value={formData.name}
                                     onChange={handleInputChange}
                                     className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                 />
@@ -194,10 +327,11 @@ function OrganisationProfile() {
                                         Business Location<span className="text-blue-500">*</span>
                                     </label>
                                     <input
-                                        disabled
                                         type="text"
+                                        disabled
                                         id="businessLocation"
                                         name="businessLocation"
+                                        placeholder="Business Location..."
                                         value={formData.businessLocation}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
@@ -207,15 +341,19 @@ function OrganisationProfile() {
                                     <label htmlFor="industry" className="block text-base font-light">
                                         Industry<span className="text-blue-500">*</span>
                                     </label>
-                                    <input
-                                        disabled
-                                        type="text"
+                                    <select 
+                                        name="industry" 
                                         id="industry"
-                                        name="industry"
                                         value={formData.industry}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    />
+                                    >
+                                        {industry?.map(el => {
+                                            return (
+                                                <option value={el.uuid} key={el.uuid}>{el.name}</option>
+                                            )
+                                        })}
+                                    </select>
                                 </div>
                             </div>
 
@@ -231,23 +369,37 @@ function OrganisationProfile() {
                                         id="dateFormat"
                                         name="dateFormat"
                                         value={formData.dateFormat}
+                                        placeholder="Date will be formatted based on separator"
                                         onChange={handleInputChange}
-                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base bg-gray-50"
                                     />
+                                    <p className="text-gray-500 text-xs">
+                                        Format: {getDateFormat(formData.fieldSeparator)} 
+                                        <span className="ml-2 text-gray-400">
+                                            (Example: {dayjs().format(getDateFormat(formData.fieldSeparator))})
+                                        </span>
+                                    </p>
                                 </div>
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="fieldSeparator" className="block text-base font-light">
                                         Field Separator
                                     </label>
-                                    <input
-                                        disabled
-                                        type="text"
-                                        id="fieldSeparator"
-                                        name="fieldSeparator"
-                                        value={formData.fieldSeparator}
-                                        onChange={handleInputChange}
-                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    />
+                                    <div className="relative">
+                                        <select
+                                            id="fieldSeparator"
+                                            name="fieldSeparator"
+                                            value={formData.fieldSeparator}
+                                            onChange={handleFieldSeparatorChange}
+                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        >
+                                            {separatorOptions.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -260,59 +412,65 @@ function OrganisationProfile() {
                             <p className="text-gray-600 text-sm font-light">This will be considered as the address of your primary work location.</p>
                             <div className="space-y-4">
                                 <input
-                                    disabled
                                     type="text"
-                                    id="address1"
-                                    name="address1"
-                                    value={formData.address1}
+                                    id="addressLine1"
+                                    name="addressLine1"
+                                    value={formData.addressLine1}
+                                    placeholder="Address Line 1"
                                     onChange={handleInputChange}
                                     className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                 />
                                 <input
-                                    disabled
                                     type="text"
-                                    id="address2"
-                                    name="address2"
-                                    value={formData.address2}
+                                    id="addressLine2"
+                                    name="addressLine2"
+                                    value={formData.addressLine2}
+                                    placeholder="Address Line 2"
                                     onChange={handleInputChange}
                                     className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                 />
                             </div>
                             
-                            <div className="flex flex-wrap gap-3">
-                                <div className="flex-1 min-w-32">
-                                    <input
-                                        disabled
-                                        type="text"
-                                        id="state"
-                                        name="state"
-                                        value={formData.state}
-                                        onChange={handleInputChange}
-                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    />
+                            {/* State, City, Pincode */}
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="relative">
+                                    <select
+                                    value={formData.state}
+                                    onChange={handleStateSelect}
+                                    className="w-full p-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    style={{ textOverflow: 'ellipsis' }}
+                                    >
+                                    <option value="" disabled hidden>Select District</option>
+                                        {stateData?.map((state) => (
+                                        <option key={state?.id} value={state?.id}>{state?.name}</option> 
+                                        ))}
+                                    </select>
+                                    <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
                                 </div>
-                                <div className="flex-1 min-w-32">
-                                    <input
-                                        disabled
-                                        type="text"
-                                        id="city"
-                                        name="city"
-                                        value={formData.city}
-                                        onChange={handleInputChange}
-                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    />
+
+                                <div className="relative">
+                                    <select
+                                    value={formData.city}
+                                    onChange={handleCitySelect}
+                                    disabled={!formData.state}
+                                    className="w-full p-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                    >
+                                    <option value="" disabled hidden>Select City</option>
+                                        {city?.map((cityItem) => (
+                                        <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option> 
+                                        ))}
+                                    </select>
+                                    <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
                                 </div>
-                                <div className="flex-1 min-w-32">
-                                    <input
-                                        disabled
-                                        type="text"
-                                        id="pincode"
-                                        name="pincode"
-                                        value={formData.pincode}
-                                        onChange={handleInputChange}
-                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                    />
-                                </div>
+
+                                <input
+                                    type="text"
+                                    name="pincode"
+                                    value={formData.pincode}
+                                    onChange={handleInputChange}
+                                    placeholder="600013"
+                                    className="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
                             </div>
                         </div>
                     </div>
@@ -321,7 +479,7 @@ function OrganisationProfile() {
                         <h1 className="block text-base font-light">Filing Address</h1>
                         <p className="text-gray-600 text-sm font-light">This registered address will be used across all Forms and Payslips.</p>
                         <div className="w-full grid grid-cols-2 items-start justify-start gap-5">
-                            <CardSetting data={formData} cardFor="organisationProfile" />
+                            <CardSetting data={cardData} cardFor="organisationProfile" />
                         </div>
                     </div>
 
@@ -386,9 +544,16 @@ function OrganisationProfile() {
                         <button
                             type="button"
                             onClick={handleSubmit}
+                            disabled={loading}
                             className="bg-blue-500 text-white py-2 px-6 rounded hover:bg-blue-600 transition"
                         >
-                            Save
+                            {loading ? (
+                                <div className="h-4 w-4 flex items-center justify-center">
+                                    <LoadingIcon color="white" />
+                                </div>
+                            ) : (
+                                "Save"
+                            )}
                         </button>
                         <p className="text-blue-500 text-sm">* indicates mandatory fields</p>
                     </div>

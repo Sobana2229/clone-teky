@@ -13,6 +13,20 @@ class ValidationOrganization extends ValidationIndex {
     return this
   }
 
+  withCityUpdate() {
+    this.field.city = z.string({
+      message: `Please enter your city`
+    }).min(1, { message: `Please enter your city` });
+    return this
+  }
+
+  withStateUpdate() {
+    this.field.state = z.string({
+      message: `Please enter your state`
+    }).min(1, { message: `Please enter your state` });
+    return this
+  }
+
   withDepartmentCode() {
     this.field.departmentCode = z.string({
       message: `Please enter your Department Code`
