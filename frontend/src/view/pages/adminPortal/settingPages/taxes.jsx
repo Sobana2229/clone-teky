@@ -8,17 +8,17 @@ function Taxes() {
     const { fetchTax, taxCompanyData, taxIndividualData } = taxStoreManagements()
     const [activeTax, setActiveTax] = useState("company");
     useEffect(() => {
-            if (taxIndividualData && taxCompanyData) {
+        if (taxIndividualData && taxCompanyData) {
+            setActiveTax("company");
+        } else if (taxIndividualData && !taxCompanyData){
+                setActiveTax("individual");
+        } else if (!taxIndividualData && taxCompanyData){
                 setActiveTax("company");
-            } else if (taxIndividualData && !taxCompanyData){
-                 setActiveTax("individual");
-            } else if (!taxIndividualData && taxCompanyData){
-                 setActiveTax("company");
-            } else {
-                const access_token = localStorage.getItem("accessToken");
-                fetchTax(access_token, "individual");
-            }
-        }, [taxIndividualData]);
+        } else {
+            const access_token = localStorage.getItem("accessToken");
+            fetchTax(access_token, "individual");
+        }
+    }, [taxIndividualData]);
     
     return (
         <div className="w-full h-full overflow-y-scroll flex-col flex items-start justify-start">

@@ -3,7 +3,7 @@ function TabNavigation({tabs=[], activeTab, setActiveTab, isTabsNotTittle=false}
         <>
             {!isTabsNotTittle ? (
                 <div className="border-b">
-                    <div className="flex space-x-6">
+                    <div className="flex space-x-6 mb-3">
                         {tabs?.map((tab) => (
                             <button
                                 key={tab}

@@ -71,11 +71,7 @@ export const designationsDummy = [
 ]
 
 export const tabsStatutoryComponents = [
-    "EPF",
-    "ESI",
-    "Professional Tax",
-    "Labour Welfare Fund",
-    "Statutory Bonus"
+    "SPK",
 ];
 
 export const tabsSalaryComponents = [
@@ -314,3 +310,17 @@ export const LeaveAndAttandanceLocations = [
     { value: "warehouseA", label: "WarehouseA" },
     { value: "warehousBe", label: "WarehouseB" },
 ];
+
+export const subComponentsEmployee = [
+  { salaryGroup: "$500.00 and below", contributionRate: "8.5%" },
+  { salaryGroup: "$500.01 – $1,500.00", contributionRate: "8.5%" },
+  { salaryGroup: "$1,500.01 – $2,800.00", contributionRate: "8.5%" },
+  { salaryGroup: "$2,800.01 and above", contributionRate: "8.5%" }
+]
+
+export const subComponentsEmployer = [ 
+  { salaryGroup: "$500.00 and below", contributionRate: "Set at $57.50" },
+  { salaryGroup: "$500.01 – $1,500.00", contributionRate: "10.5% (min $57.50)" },
+  { salaryGroup: "$1,500.01 – $2,800.00", contributionRate: "9.5%" },
+  { salaryGroup: "$2,800.01 and above", contributionRate: "8.5%" }
+]
