@@ -23,7 +23,14 @@ module.exports = (sequelize, DataTypes) => {
     incorporationDate: DataTypes.DATE,
     tapAccountNo: DataTypes.STRING,
     scpAccountNo: DataTypes.STRING,
-    taxPaymentFrequency: DataTypes.STRING
+    taxPaymentFrequency: DataTypes.STRING,
+    deductorName: DataTypes.STRING,
+    deductorFatherName: DataTypes.STRING,
+    deductorDesignation: DataTypes.STRING,
+    isEmployee: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    }
   }, {
     sequelize,
     modelName: 'TaxCompany',

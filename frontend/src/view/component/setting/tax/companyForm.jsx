@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Select from "react-select";
+import taxStoreManagements from "../../../../store/tdPayroll/setting/tax";
+import { toast } from "react-toastify";
 
 function CompanyForm() {
+    const { createTax, fetchTax, taxCompanyData, updateTax } = taxStoreManagements()
     const [formData, setFormData] = useState({
         rocNumber: '',
         incorporationDate: '',
-        companyTapAccountNo: '',
-        companySCPAccountNo: '',
+        tapAccountNo: '',
+        scpAccountNo: '',
         taxPaymentFrequency: 'Monthly',
         deductorType: 'Employee',
         deductorName: '',
@@ -14,6 +17,27 @@ function CompanyForm() {
         deductorDesignation: ''
     });
 
+    useEffect(() => {
+        if (taxCompanyData) {
+            setFormData({
+                rocNumber: taxCompanyData.rocNumber || '',
+                incorporationDate: taxCompanyData.incorporationDate
+                    ? new Date(taxCompanyData.incorporationDate).toISOString().split('T')[0] 
+                    : '',
+                tapAccountNo: taxCompanyData.tapAccountNo || '',
+                scpAccountNo: taxCompanyData.scpAccountNo || '',
+                taxPaymentFrequency: taxCompanyData.taxPaymentFrequency || 'Monthly',
+                deductorType: taxCompanyData.isEmployee ? 'Employee' : 'Non-Employee',
+                deductorName: taxCompanyData.deductorName || '',
+                deductorFatherName: taxCompanyData.deductorFatherName || '',
+                deductorDesignation: taxCompanyData.deductorDesignation || ''
+            });
+        } else {
+            const access_token = localStorage.getItem("accessToken");
+            fetchTax(access_token, "company");
+        }
+    }, [taxCompanyData]);
+    
     const handleInputChange = (field, value) => {
         setFormData(prev => ({
             ...prev,
@@ -21,8 +45,25 @@ function CompanyForm() {
         }));
     };
 
-    const handleSubmit = () => {
-        console.log(formData);
+    const handleSubmit = async() => {
+        const body = { ...formData, isEmployee: formData?.deductorType === 'Employee' ? true : false };
+        const access_token = localStorage.getItem("accessToken");
+        let response;
+        if(taxCompanyData){
+            response = await updateTax(body, access_token, "company", taxCompanyData?.uuid)
+        }else{
+            response = await createTax(body, access_token, "company")
+        }
+        if(response){
+            await fetchTax(access_token, "company");
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+        }
     };
 
     return (
@@ -63,13 +104,13 @@ function CompanyForm() {
                         </label>
                         <input
                             type="text"
-                            value={formData.companyTapAccountNo}
-                            onChange={(e) => handleInputChange('companyTapAccountNo', e.target.value)}
+                            value={formData.tapAccountNo}
+                            onChange={(e) => handleInputChange('tapAccountNo', e.target.value)}
                             placeholder="000075381"
                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             maxLength={9}
                         />
-                        <div className="text-xs text-gray-500 mt-1">{formData.companyTapAccountNo.length}/9</div>
+                        <div className="text-xs text-gray-500 mt-1">{formData.tapAccountNo.length}/9</div>
                     </div>
 
                     <div>
@@ -78,13 +119,13 @@ function CompanyForm() {
                         </label>
                         <input
                             type="text"
-                            value={formData.companySCPAccountNo}
-                            onChange={(e) => handleInputChange('companySCPAccountNo', e.target.value)}
+                            value={formData.scpAccountNo}
+                            onChange={(e) => handleInputChange('scpAccountNo', e.target.value)}
                             placeholder="000075381"
                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             maxLength={9}
                         />
-                        <div className="text-xs text-gray-500 mt-1">{formData.companySCPAccountNo.length}/9</div>
+                        <div className="text-xs text-gray-500 mt-1">{formData.scpAccountNo.length}/9</div>
                     </div>
 
                     <div>
@@ -136,18 +177,33 @@ function CompanyForm() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Deductor's Name
-                            </label>
-                            <Select
-                                options={[{value: "", label: "Select a Tax Deductor"}]}
-                                onChange={(selected) => handleInputChange('deductorName', selected?.value || '')}
-                                placeholder="Select a Tax Deductor"
-                                className="react-select-container"
-                                classNamePrefix="react-select"
-                            />
-                        </div>
+                        {formData.deductorType !== 'Non-Employee' ? (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Deductor's Name
+                                </label>
+                                <Select
+                                    options={[{value: "", label: "Select a Tax Deductor"}]}
+                                    onChange={(selected) => handleInputChange('deductorName', selected?.value || '')}
+                                    placeholder="Select a Tax Deductor"
+                                    className="react-select-container"
+                                    classNamePrefix="react-select"
+                                />
+                            </div>
+                        ) : (
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Deductor's Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.deductorName}
+                                    onChange={(e) => handleInputChange('deductorName', e.target.value)}
+                                    placeholder="Enter father's name"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">

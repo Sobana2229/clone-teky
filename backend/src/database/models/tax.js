@@ -7,11 +7,11 @@ module.exports = (sequelize, DataTypes) => {
       Tax.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
 
       Tax.belongsTo(models.TaxCompany, {
-        foreignKey: 'taxCompaniesUuid'
+        foreignKey: 'taxCompaniesUuid',
       });
 
       Tax.belongsTo(models.TaxIndividual, {
-        foreignKey: 'taxIndividualUuid'
+        foreignKey: 'taxIndividualUuid',
       });
     }
   }

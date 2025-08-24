@@ -64,6 +64,27 @@ class ValidationTax extends ValidationIndex {
     return this
   }
 
+  withDeductorName() {
+    this.field.deductorName = z.string({
+      required_error: `Please enter Deductor Name Name`
+    }).min(1, { message: `Please enter Deductor Name Name` });
+    return this
+  }
+
+  withDeductorFatherName() {
+    this.field.deductorFatherName = z.string({
+      required_error: `Please enter Deductor Father Name Name`
+    }).min(1, { message: `Please enter Deductor Father Name Name` });
+    return this
+  }
+
+  withDeductorDesignation() {
+    this.field.deductorDesignation = z.string({
+      required_error: `Please enter Deductor Designation Name`
+    }).min(1, { message: `Please enter Deductor Designation Name` });
+    return this
+  }
+
   withCompanyAll() {
     return this
       .withRocNumber()
@@ -71,6 +92,9 @@ class ValidationTax extends ValidationIndex {
       .withTapAccountNo()
       .withScpAccountNo()
       .withTaxPaymentFrequency()
+      .withDeductorName()
+      .withDeductorFatherName()
+      .withDeductorDesignation()
   }
 
   withIndividualAll() {
@@ -81,6 +105,9 @@ class ValidationTax extends ValidationIndex {
       .withScpAccountNo()
       .withTaxPaymentFrequency()
       .withIndividualEmployerName()
+      .withDeductorName()
+      .withDeductorFatherName()
+      .withDeductorDesignation()
   }
 }
 

@@ -7,87 +7,181 @@ const { Throw, List } = require('../../helper/response');
 const ValidationTax = require('../validations/tax');
 
 class ServiceTax {
-  static async createCompany(input, organizationsUuid, type) {
+  static async get(organizationsUuid, type) {
+    if (type !== 'company' && type !== 'individual') {
+      throw new Throw().customCode(400).customMessage('Invalid type').build();
+    }
+
+    const tax = await Tax.findOne({ where: { organizationUuid: organizationsUuid } });
+    if (!tax) {
+      throw new Throw().customCode(404).customMessage('Tax not found for this organization').build();
+    }
+
+    const isCompany = type === 'company';
+    const childUuid = isCompany ? tax.taxCompaniesUuid : tax.taxIndividualUuid;
+    if (!childUuid) {
+      throw new Throw().customCode(404).customMessage(`${isCompany ? 'Company' : 'Individual'} tax not found`).build();
+    }
+
+    const Model = isCompany ? TaxCompany : TaxIndividual;
+    const data = await Model.findOne({ where: { uuid: childUuid } });
+    if (!data) {
+      throw new Throw().customCode(404).customMessage(`${isCompany ? 'Company' : 'Individual'} tax not found`).build();
+    }
+
+    return data;
+  }
+
+  static async taxCompany(input, organizationsUuid, uuid = null) {
     const transaction = await sequelize.transaction();
     try {
-      new ValidationTax(input)
-        .withCompanyAll()
-        .build();
+      new ValidationTax(input).withCompanyAll().build();
 
-      const checking = await Tax.findOne({
-        where: { organizationUuid: organizationsUuid },
-        transaction
-      });
+      if (uuid) {
+        const parent = await Tax.findOne({
+          where: { organizationUuid: organizationsUuid, taxCompaniesUuid: uuid },
+          transaction
+        });
+        if (!parent) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage('Company tax not found for this organization.')
+            .build();
+        }
 
-      if (checking?.taxCompaniesUuid) {
-        throw new Throw()
-          .customCode(400)
-          .customMessage("Tax already exist.")
-          .build();
+        const body = { ...input };
+        if (body.incorporationDate) {
+          const dt = new Date(body.incorporationDate);
+          if (isNaN(dt)) {
+            throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+          }
+          body.incorporationDate = dt;
+        }
+
+        await TaxCompany.update(body, { where: { uuid }, transaction });
+        await transaction.commit();
+        return 'success update company tax';
+      } else {
+        const checking = await Tax.findOne({
+          where: { organizationUuid: organizationsUuid },
+          transaction
+        });
+
+        const incorporationDate = input.incorporationDate ? new Date(input.incorporationDate) : null;
+        const companyPayload = { ...input, incorporationDate };
+        const companyTax = await TaxCompany.create(companyPayload, { transaction });
+
+        if (!checking) {
+          await Tax.create(
+            {
+              organizationUuid: organizationsUuid,
+              taxCompaniesUuid: companyTax.uuid
+            },
+            { transaction }
+          );
+        } else {
+          if (checking.taxCompaniesUuid) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage("Company tax already exists for this organization.")
+              .build();
+          }
+
+          await Tax.update(
+            { taxCompaniesUuid: companyTax.uuid },
+            { where: { organizationUuid: organizationsUuid }, transaction }
+          );
+        }
+
+        await transaction.commit();
+        return 'success create company tax';
       }
-
-      const formatDate = new Date(input.incorporationDate);
-      const body = {
-        ...input,
-        incorporationDate: formatDate
-      }
-      const companyTax = await TaxCompany.create(body, { transaction });
-      await Tax.create(
-        {
-          organizationUuid: organizationsUuid,
-          taxCompaniesUuid: companyTax?.uuid,
-        },
-        { transaction }
-      );
-
-      await transaction.commit();
-      return "success create company tax";
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
   }
 
-  static async createIndividual(input, organizationsUuid, type) {
+  static async taxIndividual(input, organizationsUuid, uuid = null) {
     const transaction = await sequelize.transaction();
     try {
-      new ValidationTax(input)
-        .withIndividualAll()
-        .build()
+      new ValidationTax(input).withIndividualAll().build();
 
-      const checking = await Tax.findOne({
-        where: { organizationUuid: organizationsUuid },
-        transaction
-      });
+      if (uuid) {
+        const parent = await Tax.findOne({
+          where: { organizationUuid: organizationsUuid, taxIndividualUuid: uuid },
+          transaction
+        });
+        if (!parent) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage('Individual tax not found for this organization.')
+            .build();
+        }
 
-      if (checking?.taxIndividualUuid) {
-        throw new Throw()
-          .customCode(400)
-          .customMessage("Tax already exist.")
-          .build();
+        const body = { ...input };
+
+        if (body.birthDate) {
+          const dt = new Date(body.birthDate);
+          if (isNaN(dt)) {
+            throw new Throw().customCode(400).customMessage('Invalid birthDate').build();
+          }
+          body.birthDate = dt;
+        }
+
+        if (body.incorporationDate) {
+          const dt = new Date(body.incorporationDate);
+          if (isNaN(dt)) {
+            throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+          }
+          body.incorporationDate = dt;
+        }
+
+        await TaxIndividual.update(body, { where: { uuid }, transaction });
+
+        await transaction.commit();
+        return 'success update individual tax';
+      } else {
+        const checking = await Tax.findOne({
+          where: { organizationUuid: organizationsUuid },
+          transaction
+        });
+
+        const incorporationDate = input.incorporationDate ? new Date(input.incorporationDate) : null;
+        const individualPayload = { ...input, incorporationDate };
+        const individualTax = await TaxIndividual.create(individualPayload, { transaction });
+
+        if (!checking) {
+          await Tax.create(
+            {
+              organizationUuid: organizationsUuid,
+              taxIndividualUuid: individualTax.uuid
+            },
+            { transaction }
+          );
+        } else {
+          if (checking.taxIndividualUuid) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage("Individual tax already exists for this organization.")
+              .build();
+          }
+
+          await Tax.update(
+            { taxIndividualUuid: individualTax.uuid },
+            { where: { organizationUuid: organizationsUuid }, transaction }
+          );
+        }
+
+        await transaction.commit();
+        return 'success create individual tax';
       }
-
-      const formatDate = new Date(input.incorporationDate);
-      const body = {
-        ...input,
-        incorporationDate: formatDate
-      }
-      const companyTax = await TaxIndividual.create(body, { transaction });
-      await Tax.create(
-        {
-          organizationUuid: organizationsUuid,
-          taxIndividualUuid: companyTax?.uuid,
-        },
-        { transaction }
-      );
-        
-      await transaction.commit();
-      return "success create holiday";
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
   }
 }
+
 
 module.exports = ServiceTax
