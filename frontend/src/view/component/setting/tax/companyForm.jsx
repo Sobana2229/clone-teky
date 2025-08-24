@@ -11,10 +11,11 @@ function CompanyForm() {
         tapAccountNo: '',
         scpAccountNo: '',
         taxPaymentFrequency: 'Monthly',
-        deductorType: 'Employee',
+        deductorTypeSection: 'Employee',
         deductorName: '',
         deductorFatherName: '',
-        deductorDesignation: ''
+        deductorDesignation: '',
+        deductorType: ''
     });
 
     useEffect(() => {
@@ -27,10 +28,11 @@ function CompanyForm() {
                 tapAccountNo: taxCompanyData.tapAccountNo || '',
                 scpAccountNo: taxCompanyData.scpAccountNo || '',
                 taxPaymentFrequency: taxCompanyData.taxPaymentFrequency || 'Monthly',
-                deductorType: taxCompanyData.isEmployee ? 'Employee' : 'Non-Employee',
+                deductorTypeSection: taxCompanyData.isEmployee ? 'Employee' : 'Non-Employee',
                 deductorName: taxCompanyData.deductorName || '',
                 deductorFatherName: taxCompanyData.deductorFatherName || '',
-                deductorDesignation: taxCompanyData.deductorDesignation || ''
+                deductorDesignation: taxCompanyData.deductorDesignation || '',
+                deductorType: taxCompanyData.deductorType || '',
             });
         } else {
             const access_token = localStorage.getItem("accessToken");
@@ -46,7 +48,7 @@ function CompanyForm() {
     };
 
     const handleSubmit = async() => {
-        const body = { ...formData, isEmployee: formData?.deductorType === 'Employee' ? true : false };
+        const body = { ...formData, isEmployee: formData?.deductorTypeSection === 'Employee' ? true : false };
         const access_token = localStorage.getItem("accessToken");
         let response;
         if(taxCompanyData){
@@ -154,10 +156,10 @@ function CompanyForm() {
                             <label className="flex items-center">
                                 <input
                                     type="radio"
-                                    name="deductorType"
+                                    name="deductorTypeSection"
                                     value="Employee"
-                                    checked={formData.deductorType === 'Employee'}
-                                    onChange={(e) => handleInputChange('deductorType', e.target.value)}
+                                    checked={formData.deductorTypeSection === 'Employee'}
+                                    onChange={(e) => handleInputChange('deductorTypeSection', e.target.value)}
                                     className="mr-2 text-blue-600"
                                 />
                                 Employee
@@ -165,10 +167,10 @@ function CompanyForm() {
                             <label className="flex items-center">
                                 <input
                                     type="radio"
-                                    name="deductorType"
+                                    name="deductorTypeSection"
                                     value="Non-Employee"
-                                    checked={formData.deductorType === 'Non-Employee'}
-                                    onChange={(e) => handleInputChange('deductorType', e.target.value)}
+                                    checked={formData.deductorTypeSection === 'Non-Employee'}
+                                    onChange={(e) => handleInputChange('deductorTypeSection', e.target.value)}
                                     className="mr-2 text-blue-600"
                                 />
                                 Non-Employee
@@ -177,7 +179,7 @@ function CompanyForm() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {formData.deductorType !== 'Non-Employee' ? (
+                        {formData.deductorTypeSection !== 'Non-Employee' ? (
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Deductor's Name
@@ -218,19 +220,38 @@ function CompanyForm() {
                             />
                         </div>
 
-                        {formData.deductorType === 'Non-Employee' && (
-                            <div className="col-span-1 md:col-span-2">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Deductor's Designation
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.deductorDesignation}
-                                    onChange={(e) => handleInputChange('deductorDesignation', e.target.value)}
-                                    placeholder="Enter designation"
-                                    className="w-[48%] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                />
-                            </div>
+                        {formData.deductorTypeSection === 'Non-Employee' && (
+                            <>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Deductor's Designation
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={formData.deductorDesignation}
+                                        onChange={(e) => handleInputChange('deductorDesignation', e.target.value)}
+                                        placeholder="Enter designation"
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Deductor's ID Type
+                                    </label>
+                                    <Select
+                                        options={[
+                                            { value: "Red IC", label: "Red IC" },
+                                            { value: "Green IC", label: "Green IC" },
+                                            { value: "Purple IC", label: "Purple IC" },
+                                            { value: "Yellow IC", label: "Yellow IC" }
+                                        ]}
+                                        value={formData.deductorType ? { value: formData.deductorType, label: formData.deductorType } : null}
+                                        onChange={(selected) => handleInputChange('deductorType', selected?.value || '')}
+                                        placeholder="Select a Tax Deductor"
+                                    />
+                                </div>
+                            </>
                         )}
                     </div>
                 </div>

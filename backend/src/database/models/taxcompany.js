@@ -30,6 +30,10 @@ module.exports = (sequelize, DataTypes) => {
     isEmployee: {
       type: DataTypes.BOOLEAN,
       defaultValue: false
+    },
+    deductorType: {
+      type: DataTypes.ENUM('Red IC', 'Green IC', 'Purple IC', 'Yellow IC'),
+      defaultValue: "Green IC"
     }
   }, {
     sequelize,
