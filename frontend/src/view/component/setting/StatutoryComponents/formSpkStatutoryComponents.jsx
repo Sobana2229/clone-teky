@@ -4,9 +4,12 @@ import HeaderReusable from "../headerReusable";
 import { subComponentsEmployee, subComponentsEmployer } from "../../../../../data/dummy";
 import { Eye, Info } from "@phosphor-icons/react";
 import taxStoreManagements from "../../../../store/tdPayroll/setting/tax";
+import statutoryComponentStoreManagements from "../../../../store/tdPayroll/setting/statutoryComponent";
+import { toast } from "react-toastify";
 
-function FormStatutoryComponents() {
-    const { fetchTax, taxCompanyData } = taxStoreManagements()
+function FormSpkStatutoryComponents({setShowForm}) {
+    const { fetchTax, taxCompanyData } = taxStoreManagements();
+    const { createStatutoryComponent, fetchStatutoryComponent, updateStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const [formData, setFormData] = useState({
         tapNumber: '',
         deductionCycle: 'Monthly',
@@ -22,18 +25,19 @@ function FormStatutoryComponents() {
     const [showInfo, setShowInfo] = useState(false);
 
     useEffect(() => {
-        if(!taxCompanyData){
+        if(taxCompanyData){
+            setFormData(prev => ({
+                tapNumber: taxCompanyData?.tapAccountNo || prev.tapNumber,
+                deductionCycle: "Monthly",
+                scpNumber: taxCompanyData?.scpAccountNo || prev.scpNumber,
+                employeeContributionRate: prev.employeeContributionRate,
+                employerContributionRate: prev.employerContributionRate,
+                proRateRestrictedPF: prev.proRateRestrictedPF,
+                considerAllComponents: prev.considerAllComponents
+            }))
+        }else{
             const access_token = localStorage.getItem("accessToken");
             fetchTax(access_token, "company");
-        }
-    }, [taxCompanyData]);
-
-     useEffect(() => {
-        if(taxCompanyData){
-            setFormData({
-                tapNumber: taxCompanyData?.tapAccountNo || '',
-                scpNumber: taxCompanyData?.scpAccountNo || '',
-            })
         }
     }, [taxCompanyData]);
 
@@ -60,14 +64,33 @@ function FormStatutoryComponents() {
 
     const calculation = calculateSPK();
 
-    const handleEnable = () => {
-        // Handle form submission logic here
-        console.log('SPK Configuration enabled:', formData);
+    const handleEnable = async () => {
+        const body = {
+            ...formData,
+            isEnable: true
+        };
+        const access_token = localStorage.getItem("accessToken");
+        let response
+        if(statutoryComponentSpk){
+            response = await updateStatutoryComponent(body, access_token, "spk", statutoryComponentSpk?.uuid);
+        }else{
+            response = await createStatutoryComponent(body, access_token, "spk");
+        }
+        if (response) {
+            await fetchStatutoryComponent(access_token, "spk");
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            setShowForm(false);
+        }
     };
 
     const handleCancel = () => {
-        // Handle cancel logic here
-        console.log('SPK Configuration cancelled');
+        setShowForm(false);
     };
 
     return (
@@ -285,4 +308,4 @@ function FormStatutoryComponents() {
     );
 }
 
-export default FormStatutoryComponents
+export default FormSpkStatutoryComponents

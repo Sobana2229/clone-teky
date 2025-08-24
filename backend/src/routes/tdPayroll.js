@@ -10,6 +10,7 @@ const RouteEmployee = require('./tdPayroll/userAndRole/employee');
 const RoutePaySchedule = require('./tdPayroll/setting/paySchedule');
 const RouteLeaveAndAttendance = require('./tdPayroll/setting/leaveAndAttendance');
 const RouteTax = require('./tdPayroll/setting/tax');
+const RouteStatutoryComponent = require('./tdPayroll/setting/statutoryComponent');
 
 const MiddlewareAuth = require("../middlewares/auth");
 const ControllerEmployee = require("../controllers/employee");
@@ -24,6 +25,7 @@ route.get('/invitation-validation', MiddlewareAuth.authenticationInviteEmployee,
 route.use('/organization', MiddlewareAuth.authentication, RouteOrganization)
 route.use('/tax', MiddlewareAuth.authentication, RouteTax)
 route.use('/pay-schedule', MiddlewareAuth.authentication, RoutePaySchedule)
+route.use('/statutory-component', MiddlewareAuth.authentication, RouteStatutoryComponent)
 route.use('/employee', MiddlewareAuth.authentication, RouteEmployee)
 route.use('/leave-and-attendance', MiddlewareAuth.authentication, RouteLeaveAndAttendance)
 route.use('/setting-templates', RouteTdPayrollTamplates)

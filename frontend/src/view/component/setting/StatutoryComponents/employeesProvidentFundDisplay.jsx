@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import { Pencil, Check, X, TrashIcon, Eye } from '@phosphor-icons/react';
+import ViewSplitUpPopUp from './viewSplitUpPopUp';
+import { subComponentsEmployee, subComponentsEmployer } from '../../../../../data/dummy';
+import statutoryComponentStoreManagements from '../../../../store/tdPayroll/setting/statutoryComponent';
+import { toast } from "react-toastify";
+
+function EmployeesProvidentFundDisplay({data, setShowForm}) {
+    const { fetchStatutoryComponent, updateStatutoryComponent } = statutoryComponentStoreManagements();
+    const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
+    const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
+    const [showPreview, setShowPreview] = useState(false);
+    const epfData = [
+        {
+            label: "EPF Number",
+            value: data?.tapNumber
+        },
+        {
+            label: "SCP Number",
+            value: data?.scpNumber
+        },
+        {
+            label: "Deduction Cycle",
+            value: data?.deductionCycle
+        },
+        {
+            label: "Employee Contribution Rate",
+            value: "8.5% of Actual Wage",
+            hasPopUp: true,
+            popUpType: 'employee'
+        },
+        {
+            label: "Employer Contribution Rate",
+            value: "12% of Actual Wage",
+            hasPopUp: true,
+            popUpType: 'employer'
+        },
+    ];
+    const calculateSPK = () => {
+        const pfWage = 600;
+        const employeeContribution = Math.round(pfWage * 0.085);
+        const employerContribution = Math.round(pfWage * 0.105);
+        const total = employeeContribution + employerContribution;
+
+        return {
+            pfWage,
+            employeeContribution,
+            employerContribution,
+            total
+        };
+    };
+    const calculation = calculateSPK();
+
+    const handlePopUpClick = (popUpType) => {
+        if (popUpType === 'employee') {
+            setShowSplitupEmployee(true);
+        } else if (popUpType === 'employer') {
+            setShowSplitupEmployer(true);
+        }
+    };
+
+    const handleUpadate = async () => {
+        const body = {
+            tapNumber: data?.tapNumber,
+            scpNumber: data?.scpNumber,
+            deductionCycle: data?.deductionCycle,
+            isEnable: false
+        }
+        const access_token = localStorage.getItem("accessToken");
+        const response = await updateStatutoryComponent(body, access_token, "spk", data?.uuid);
+        if (response) {
+            await fetchStatutoryComponent(access_token, "spk");
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            setShowForm(false);
+        }
+    };
+
+    return (
+        <div className="w-full flex items-start justify-between px-5">
+            <div className="w-1/3 bg-white">
+                {/* Header */}
+                <div className="flex items-center justify-between pt-5">
+                    <h2 className="text-base font-semibold text-gray-800">Employee's Provident Fund</h2>
+                    <button onClick={() => setShowForm(true)} className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
+                        <Pencil size={18} />
+                    </button>
+                </div>
+
+                {/* Data Table */}
+                <div className="p-5">
+                    <div className="space-y-2">
+                        {epfData.map((item, index) => (
+                            <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4 py-3">
+                                {/* Label Column */}
+                                <div className="text-sm text-gray-600">
+                                    <div className="font-medium">{item.label}</div>
+                                    {item.subLabel && (
+                                        <div className="text-xs text-gray-500 mt-1">{item.subLabel}</div>
+                                    )}
+                                </div>
+
+                                {/* Value Column */}
+                                <div className="text-sm text-gray-900">
+                                    <div className="font-medium flex items-center justify-between relative">
+                                        <span>{item.value}</span>
+                                        {item.hasPopUp && (
+                                            <>
+                                                <button 
+                                                    onClick={() => handlePopUpClick(item.popUpType)}
+                                                    className="text-blue-600 text-xs hover:underline">
+                                                    (View Splitup)
+                                                </button>
+                                                {((item.popUpType === 'employee' && showSplitupEmployee) || 
+                                                  (item.popUpType === 'employer' && showSplitupEmployer)) && (
+                                                    <div className="relative">
+                                                        <ViewSplitUpPopUp 
+                                                            setShowSplitup={item.popUpType === 'employee' ? setShowSplitupEmployee : setShowSplitupEmployer} 
+                                                            subComponents={item.popUpType === 'employee' ? subComponentsEmployee : subComponentsEmployer}
+                                                            isEmployee={item.popUpType === 'employee'}
+                                                            isDisplay={true}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Disable TAP Button */}
+                    <div className="pt-6 border-t border-gray-200 mt-6">
+                        <button onClick={handleUpadate} className="text-blue-600 text-sm font-medium hover:underline flex items-center justify-start space-x-2">
+                            <TrashIcon size={16}/> <span>Disable TAP</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            {/* Right Column - Sample Calculation */}
+            <div className="bg-blue-50 rounded-lg shadow-sm p-6 h-fit mt-10 border-t border-blue-400">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Sample SPK Calculation</h3>
+                <p className="text-sm text-gray-600 mb-6">
+                    Let's assume the wage is ${calculation.pfWage.toLocaleString()}. The breakup of contribution will be:
+                </p>
+
+                <div className="space-y-4 bg-white p-3 rounded-md border">
+                    <div className="border-b border-gray-200 pb-2">
+                        <h4 className="text-sm font-medium text-gray-700 mb-2">Employee's Contribution</h4>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-gray-600">SPK (8.5% of ${calculation.pfWage.toLocaleString()})</span>
+                            <span className="font-medium">${calculation.employeeContribution.toLocaleString()}</span>
+                        </div>
+                    </div>
+
+                    <div className="border-b border-gray-200 pb-2">
+                        <h4 className="text-sm font-medium text-gray-700 mb-2">Employer's Contribution</h4>
+                        <div className="space-y-1">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-gray-600">SPK (10.5% of ${calculation.pfWage.toLocaleString()})</span>
+                                <span className="font-medium">${calculation.employerContribution.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex justify-between text-sm font-medium pt-2">
+                        <span>Total</span>
+                        <span>${calculation.total.toLocaleString()}</span>
+                    </div>
+                </div>
+
+                <div className="mt-6 p-3">
+                    <p className="text-xs text-gray-600 mb-2">
+                        💡 Do you want to preview SPK calculation for multiple cases, based on the preferences you have configured?
+                    </p>
+                    <button
+                        onClick={() => setShowPreview(!showPreview)}
+                        className="text-xs text-blue-600 hover:underline flex items-center justify-center space-x-2"
+                    >
+                        <Eye size={14} />
+                        <span>Preview SPK Calculation</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default EmployeesProvidentFundDisplay;
