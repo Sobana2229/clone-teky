@@ -15,7 +15,7 @@ function IndividualForm() {
         taxPaymentFrequency: 'Monthly',
         deductorTypeSection: 'Employee',
         deductorName: '',
-        deductorFatherName: '',
+        deductorIdNumber: null,
         deductorDesignation: '',
         deductorType: ''
     });
@@ -34,7 +34,7 @@ function IndividualForm() {
                 taxPaymentFrequency: taxIndividualData.taxPaymentFrequency || 'Monthly',
                 deductorTypeSection: taxIndividualData.isEmployee ? 'Employee' : 'Non-Employee',
                 deductorName: taxIndividualData.deductorName || '',
-                deductorFatherName: taxIndividualData.deductorFatherName || '',
+                deductorIdNumber: Number(taxIndividualData.deductorIdNumber) || '',
                 deductorDesignation: taxIndividualData.deductorDesignation || '',
                 deductorType: taxIndividualData.deductorType || '',
             });
@@ -49,7 +49,10 @@ function IndividualForm() {
     };
 
     const handleSubmit = async () => {
-        const body = { ...formData, isEmployee: formData.deductorTypeSection === 'Employee' };
+        const body = { ...formData, 
+            deductorIdNumber: Number(formData?.deductorIdNumber),
+            isEmployee: formData.deductorTypeSection === 'Employee' 
+        };
         const access_token = localStorage.getItem("accessToken");
         let response;
 
@@ -240,13 +243,13 @@ function IndividualForm() {
 
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Deductor's Father's Name
+                                Deductor's ID Number
                             </label>
                             <input
-                                type="text"
-                                value={formData.deductorFatherName}
-                                onChange={(e) => handleInputChange('deductorFatherName', e.target.value)}
-                                placeholder="Enter father's name"
+                                type="number"
+                                value={formData.deductorIdNumber}
+                                onChange={(e) => handleInputChange('deductorIdNumber', e.target.value)}
+                                placeholder="Enter Deductor's ID Number"
                                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                         </div>

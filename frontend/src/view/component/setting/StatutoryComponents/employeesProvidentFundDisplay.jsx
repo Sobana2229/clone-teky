@@ -86,7 +86,7 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
             <div className="w-1/3 bg-white">
                 {/* Header */}
                 <div className="flex items-center justify-between pt-5">
-                    <h2 className="text-base font-semibold text-gray-800">Employee's Provident Fund</h2>
+                    <h2 className="text-base font-semibold text-gray-800">Skim Persaraan Kebangsaan</h2>
                     <button onClick={() => setShowForm(true)} className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
                         <Pencil size={18} />
                     </button>

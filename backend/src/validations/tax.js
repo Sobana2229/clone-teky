@@ -71,10 +71,13 @@ class ValidationTax extends ValidationIndex {
     return this
   }
 
-  withDeductorFatherName() {
-    this.field.deductorFatherName = z.string({
-      required_error: `Please enter Deductor Father Name Name`
-    }).min(1, { message: `Please enter Deductor Father Name Name` });
+  withDeductorIdNumber() {
+    this.field.deductorIdNumber = z.union([
+      z.number().int({ message: "business location must be an integer" }),
+      z.null()
+    ]).refine(val => val !== null, {
+      message: "Please enter your business location"
+    })
     return this
   }
 
@@ -93,7 +96,7 @@ class ValidationTax extends ValidationIndex {
       .withScpAccountNo()
       .withTaxPaymentFrequency()
       .withDeductorName()
-      .withDeductorFatherName()
+      .withDeductorIdNumber()
       .withDeductorDesignation()
   }
 
@@ -106,7 +109,7 @@ class ValidationTax extends ValidationIndex {
       .withTaxPaymentFrequency()
       .withIndividualEmployerName()
       .withDeductorName()
-      .withDeductorFatherName()
+      .withDeductorIdNumber()
       .withDeductorDesignation()
   }
 }

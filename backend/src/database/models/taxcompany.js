@@ -25,7 +25,7 @@ module.exports = (sequelize, DataTypes) => {
     scpAccountNo: DataTypes.STRING,
     taxPaymentFrequency: DataTypes.STRING,
     deductorName: DataTypes.STRING,
-    deductorFatherName: DataTypes.STRING,
+    deductorIdNumber: DataTypes.INTEGER,
     deductorDesignation: DataTypes.STRING,
     isEmployee: {
       type: DataTypes.BOOLEAN,
