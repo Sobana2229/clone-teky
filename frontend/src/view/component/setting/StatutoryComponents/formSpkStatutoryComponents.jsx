@@ -17,7 +17,9 @@ function FormSpkStatutoryComponents({setShowForm}) {
         employeeContributionRate: '8.5% of Actual PF Wage',
         employerContributionRate: '12% of Actual PF Wage',
         proRateRestrictedPF: false,
-        considerAllComponents: true
+        considerAllComponents: true,
+        isAdminCharges: false,
+        adminFee: null
     });
     const [showPreview, setShowPreview] = useState(false);
     const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
@@ -33,7 +35,9 @@ function FormSpkStatutoryComponents({setShowForm}) {
                 employeeContributionRate: prev.employeeContributionRate,
                 employerContributionRate: prev.employerContributionRate,
                 proRateRestrictedPF: prev.proRateRestrictedPF,
-                considerAllComponents: prev.considerAllComponents
+                considerAllComponents: prev.considerAllComponents,
+                isAdminCharges: statutoryComponentSpk?.isAdminCharges || prev.isAdminCharges,
+                adminFee: statutoryComponentSpk?.adminFee || prev.adminFee
             }))
         }else{
             const access_token = localStorage.getItem("accessToken");
@@ -52,12 +56,16 @@ function FormSpkStatutoryComponents({setShowForm}) {
         const pfWage = 600;
         const employeeContribution = Math.round(pfWage * 0.085);
         const employerContribution = Math.round(pfWage * 0.105);
-        const total = employeeContribution + employerContribution;
+        const adminFee = formData?.isAdminCharges 
+            ? Number(formData?.adminFee || 0) 
+            : 0;
+        const total = employeeContribution + employerContribution + adminFee;
 
         return {
             pfWage,
             employeeContribution,
             employerContribution,
+            adminFee,
             total
         };
     };
@@ -207,6 +215,31 @@ function FormSpkStatutoryComponents({setShowForm}) {
                         <h3 className="text-sm font-medium text-gray-700 mb-4">SPK Configuration when LOP Applied</h3>
                         
                         <div className="space-y-4">
+                            <div className="flex items-center space-x-2">
+                                <input
+                                    id="isAdminCharges"
+                                    type="checkbox"
+                                    checked={formData.isAdminCharges}
+                                    onChange={(e) => handleInputChange('isAdminCharges', e.target.checked)}
+                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                />
+                                <label htmlFor="proRateRestrictedPF" className="ml-2 text-sm text-gray-700">
+                                    Include admin charges in employee’s salary structure. 
+                                </label>
+
+                                {formData?.isAdminCharges && (
+                                    <div className="">
+                                        <input 
+                                            type="text" 
+                                            name="adminFee"
+                                            id="adminFee"
+                                            value={formData.adminFee}
+                                            onChange={(e) => handleInputChange('adminFee', e.target.value)}
+                                            className="w-20 border px-2 border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                                        />
+                                    </div>
+                                )}
+                            </div>
                             <div className="flex items-center">
                                 <input
                                     id="proRateRestrictedPF"
@@ -274,7 +307,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                             </div>
                         </div>
 
-                        <div className="border-b border-gray-200 pb-2">
+                        <div className="">
                             <h4 className="text-sm font-medium text-gray-700 mb-2">Employer's Contribution</h4>
                             <div className="space-y-1">
                                 <div className="flex justify-between text-sm">
@@ -284,6 +317,18 @@ function FormSpkStatutoryComponents({setShowForm}) {
                             </div>
                         </div>
 
+                        {formData?.isAdminCharges && (
+                            <div className="border-b border-gray-200 pb-2">
+                                <div className="space-y-1">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-600">SPK Admin Charges</span>
+                                        <span className="font-medium">
+                                            ${calculation.adminFee.toLocaleString()}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                         <div className="flex justify-between text-sm font-medium pt-2">
                             <span>Total</span>
                             <span>${calculation.total.toLocaleString()}</span>

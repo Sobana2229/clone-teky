@@ -30,7 +30,9 @@ module.exports = (sequelize, DataTypes) => {
     tapNumber: DataTypes.STRING,
     scpNumber: DataTypes.STRING,
     deductionCycle: DataTypes.STRING,
-    isEnable: DataTypes.BOOLEAN
+    isEnable: DataTypes.BOOLEAN,
+    isAdminCharges: DataTypes.BOOLEAN,
+    adminFee: DataTypes.DECIMAL,
   }, {
     sequelize,
     modelName: 'StatutoryComponentSpk',

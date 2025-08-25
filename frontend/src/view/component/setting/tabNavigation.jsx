@@ -3,21 +3,20 @@ function TabNavigation({tabs=[], activeTab, setActiveTab, isTabsNotTittle=false}
         <>
             {!isTabsNotTittle ? (
                 <div className="border-b">
-                    <div className="flex space-x-6 mb-3">
+                    <div className={`flex space-x-6`}>
                         {tabs?.map((tab) => (
                             <button
                                 key={tab}
                                 onClick={() => setActiveTab(tab)}
                                 className={`relative pb-2 text-sm font-medium transition-colors duration-200 ${
-                                activeTab === tab
+                                    activeTab === tab
                                     ? "text-black font-bold"
                                     : "text-blue-600 hover:text-blue-800"
                                 }`}
-                            >
-                                {tab}
-                                {activeTab === tab && (
-                                    <span className="absolute left-0 -bottom-0.5 h-[2px] w-full bg-blue-600 rounded-sm" />
-                                )}
+                                >
+                                <p className="border-b-2 border-blue-600">
+                                    {tab}
+                                </p>
                             </button>
                         ))}
                     </div>
