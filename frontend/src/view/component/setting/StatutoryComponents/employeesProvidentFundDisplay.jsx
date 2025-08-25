@@ -12,7 +12,7 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
     const [showPreview, setShowPreview] = useState(false);
     const epfData = [
         {
-            label: "EPF Number",
+            label: "TAP Number",
             value: data?.tapNumber
         },
         {
