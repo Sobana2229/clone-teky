@@ -259,6 +259,9 @@ class ServiceEmployee {
         },{
           model: EducationDetail,
           as: "EducationDetails",
+        },{
+          model: Employee,
+          attributes: { exclude: ["password", "createdAt", "updatedAt"] } // tambahin exclude
         }],
         transaction 
       });
