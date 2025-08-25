@@ -35,6 +35,32 @@ class ControllerEmployee {
     }
   }
 
+  static async update(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getPersonaldetail(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.getPersonaldetail(organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async invitationValidation(req, res, next) {
     try {
       const { uuid } = req.auth

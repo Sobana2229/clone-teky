@@ -1,58 +1,218 @@
+import { useEffect, useState } from "react";
 import ButtonReusable from "../buttonReusable";
+import EmploymentDetails from "./personDetail/employmentDetails";
+import ExtendedPersonalForm from "./personDetail/extendedPersonalForm";
+import employeeStoreManagements from "../../../store/tdPayroll/employee";
+import { toast } from "react-toastify";
 
-function PersonalDetails({submit, cancel}) {
-  return (
-    <>
-      <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
-        <div className="w-full flex items-center justify-center space-x-3">
-            <div className="w-1/2 flex flex-col items-start justify-center">
-                <label htmlFor="">Date of Birth<span className="text-blue-500">*</span></label>
-                <input type="date" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
+function PersonalDetails({cancel, uuid}) {
+    const { updateEmployee, fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
+    const [formData, setFormData] = useState({
+        nickname: '',
+        probationEndDate: '',
+        statutoryComponents: {
+            spk: false,
+        },
+        employmentType: 'Permanent',
+        citizenshipCategory: 'Local',
+        workPermitPassDetails: '',
+        employeeStatus: 'Active',
+        dateOfExit: '',
+        systemRole: 'Employee Self Service',
+        idType: 'IC',
+        idNumber: '',
+        workPermitExpiry: '',
+        tapNo: '',
+        scpNo: '',
+        spkNo: '',
+        bankAccountHolder: '',
+        bankName: '',
+        bankBranch: '',
+        accountNumber: '',
+
+        // Personal Info
+        dateOfBirth: '',
+        age: '',
+        maritalStatus: 'Single',
+        residentialStatus: 'Resident',
+        aboutMe: '',
+        bloodGroup: '',
+        personalMobile: '',
+        personalEmail: '',
+        
+        // Emergency Contact
+        emergencyContactName: '',
+        emergencyContactRelationship: '',
+        emergencyContactMobile: '',
+        emergencyContactAddress: '',
+        
+        // Present Address
+        presentAddressLine1: '',
+        presentAddressLine2: '',
+        presentPostcode: '',
+        presentDistrict: '',
+        presentCountry: '',
+        
+        // Permanent Address
+        permanentAddressLine1: '',
+        permanentAddressLine2: '',
+        permanentPostcode: '',
+        permanentDistrict: '',
+        permanentCountry: '',
+        
+        // Work Experience (Array)
+        workExperiences: [{
+        companyName: '',
+        jobTitle: '',
+        fromDate: '',
+        toDate: '',
+        jobDescription: '',
+        relevant: 'Select'
+        }],
+        
+        // Education Details (Array)
+        educationDetails: [{
+        instituteName: '',
+        degreeDiploma: '',
+        specialization: '',
+        dateOfCompletion: ''
+        }],
+    });
+
+    useEffect(() => {
+        if(dataEmployeePersonalDetail) {
+            setFormData({
+                nickname: dataEmployeePersonalDetail?.nickname,
+                probationEndDate: dataEmployeePersonalDetail?.probationEndDate
+                    ? new Date(dataEmployeePersonalDetail?.probationEndDate).toISOString().split('T')[0] 
+                    : '',
+                statutoryComponents: {
+                    spk: dataEmployeePersonalDetail?.spk,
+                },
+                employmentType: dataEmployeePersonalDetail?.employmentType,
+                citizenshipCategory: dataEmployeePersonalDetail?.citizenshipCategory,
+                workPermitPassDetails: dataEmployeePersonalDetail?.workPermitPassDetails,
+                employeeStatus: dataEmployeePersonalDetail?.employeeStatus,
+                dateOfExit: dataEmployeePersonalDetail?.dateOfExit
+                    ? new Date(dataEmployeePersonalDetail?.dateOfExit).toISOString().split('T')[0] 
+                    : '',
+                systemRole: dataEmployeePersonalDetail?.systemRole,
+                idType: dataEmployeePersonalDetail?.idType,
+                idNumber: dataEmployeePersonalDetail?.idNumber,
+                workPermitExpiry: dataEmployeePersonalDetail?.workPermitExpiry
+                    ? new Date(dataEmployeePersonalDetail?.workPermitExpiry).toISOString().split('T')[0] 
+                    : '',
+                tapNo: dataEmployeePersonalDetail?.tapNo,
+                scpNo: dataEmployeePersonalDetail?.scpNo,
+                spkNo: dataEmployeePersonalDetail?.spkNo,
+                bankAccountHolder: dataEmployeePersonalDetail?.bankAccountHolder,
+                bankName: dataEmployeePersonalDetail?.bankName,
+                bankBranch: dataEmployeePersonalDetail?.bankBranch,
+                accountNumber: dataEmployeePersonalDetail?.accountNumber,
+
+                // Personal Info
+                dateOfBirth: dataEmployeePersonalDetail?.dateOfBirth
+                    ? new Date(dataEmployeePersonalDetail?.dateOfBirth).toISOString().split('T')[0] 
+                    : '',
+                age: dataEmployeePersonalDetail?.age,
+                maritalStatus: dataEmployeePersonalDetail?.maritalStatus,
+                residentialStatus: dataEmployeePersonalDetail?.residentialStatus,
+                aboutMe: dataEmployeePersonalDetail?.aboutMe,
+                bloodGroup: dataEmployeePersonalDetail?.bloodGroup,
+                personalMobile: dataEmployeePersonalDetail?.personalMobile,
+                personalEmail: dataEmployeePersonalDetail?.personalEmail,
+                
+                // Emergency Contact
+                emergencyContactName: dataEmployeePersonalDetail?.emergencyContactName,
+                emergencyContactRelationship: dataEmployeePersonalDetail?.emergencyContactRelationship,
+                emergencyContactMobile: dataEmployeePersonalDetail?.emergencyContactMobile,
+                emergencyContactAddress: dataEmployeePersonalDetail?.emergencyContactAddress,
+                
+                // Present Address
+                presentAddressLine1: dataEmployeePersonalDetail?.presentAddressLine1,
+                presentAddressLine2: dataEmployeePersonalDetail?.presentAddressLine2,
+                presentPostcode: dataEmployeePersonalDetail?.presentPostcode,
+                presentDistrict: dataEmployeePersonalDetail?.presentDistrict,
+                presentCountry: dataEmployeePersonalDetail?.presentCountry,
+                
+                // Permanent Address
+                permanentAddressLine1: dataEmployeePersonalDetail?.permanentAddressLine1,
+                permanentAddressLine2: dataEmployeePersonalDetail?.permanentAddressLine2,
+                permanentPostcode: dataEmployeePersonalDetail?.permanentPostcode,
+                permanentDistrict: dataEmployeePersonalDetail?.permanentDistrict,
+                permanentCountry: dataEmployeePersonalDetail?.permanentCountry,
+                
+                // Work Experience (Array)
+                workExperiences: dataEmployeePersonalDetail?.WorkExperiences?.map(exp => ({
+                    companyName: exp.companyName || '',
+                    jobTitle: exp.jobTitle || '',
+                    fromDate: exp.fromDate 
+                    ? new Date(exp.fromDate).toISOString().split('T')[0] 
+                    : '',
+                    toDate: exp.toDate 
+                    ? new Date(exp.toDate).toISOString().split('T')[0] 
+                    : '',
+                    jobDescription: exp.jobDescription || '',
+                    relevant: exp.isRelevant ? 'Yes' : 'No'
+                })) || [{
+                    companyName: '',
+                    jobTitle: '',
+                    fromDate: '',
+                    toDate: '',
+                    jobDescription: '',
+                    relevant: 'Select'
+                }],
+                
+                // Education Details (Array)
+                educationDetails: dataEmployeePersonalDetail?.EducationDetails?.map(edu => ({
+                    instituteName: edu.instituteName || '',
+                    degreeDiploma: edu.degreeDiploma || '',
+                    specialization: edu.specialization || '',
+                    dateOfCompletion: edu.dateOfCompletion
+                    ? new Date(edu.dateOfCompletion).toISOString().split('T')[0] 
+                    : ''
+                })) || [{
+                    instituteName: '',
+                    degreeDiploma: '',
+                    specialization: '',
+                    dateOfCompletion: ''
+                }]
+            })
+        }else{
+            const access_token = localStorage.getItem("accessToken");
+            fetchEmployeePersonalDetail(access_token, uuid);
+        }
+    }, [dataEmployeePersonalDetail]);
+    
+    const handleSubmit = async () => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await updateEmployee(formData, access_token, uuid)
+        if(response){
+            await fetchEmployeePersonalDetail(access_token, uuid);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+        }
+    };
+
+    const handleCancel = () => {
+        cancel();
+    };
+    return (
+        <>
+            <EmploymentDetails setFormData={setFormData} formData={formData} />
+            <ExtendedPersonalForm setFormData={setFormData} formData={formData} />
+            {/* Submit Buttons */}
+            <div className="px-20 py-5 border-t w-full flex items-center justify-start space-x-3">
+                <ButtonReusable title={"save"} action={handleSubmit} />
+                <ButtonReusable title={"cancel"} action={handleCancel} isBLue={false} />
             </div>
-            <div className="w-1/2 flex flex-col items-start justify-center">
-                <label htmlFor="">Age<span className="text-blue-500">*</span></label>
-                <input type="date" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-            </div>
-        </div>
-        <div className="w-full flex items-center justify-center space-x-3">
-            <div className="w-1/2 flex flex-col items-start justify-center">
-                <label htmlFor="">Father's Name<span className="text-blue-500">*</span></label>
-                <input type="text" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-            </div>
-            <div className="w-1/2 flex flex-col items-start justify-center">
-                <label htmlFor="">PAN<span className="text-blue-500">*</span></label>
-                <input type="date" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-            </div>
-        </div>
-        <div className="w-full flex items-center justify-center space-x-3">
-            <div className="w-1/2 flex flex-col items-start justify-center">
-                <label htmlFor="">Differently Abled Type<span className="text-blue-500">*</span></label>
-                <input type="text" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-            </div>
-            <div className="w-1/2 flex flex-col items-start justify-center">
-                <label htmlFor="">Personal Email Address<span className="text-blue-500">*</span></label>
-                <input type="date" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-            </div>
-        </div>
-        <div className="w-full flex items-center justify-center space-x-3">
-            <div className="w-full flex flex-col items-start justify-center space-y-2">
-                <label htmlFor="">Residential Address<span className="text-blue-500">*</span></label>
-                <input type="text" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-                <input type="text" placeholder="first name" className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-                <div className="w-full flex items-center justify-start space-x-3">
-                    <input type="text" placeholder="first name" className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-                    <input type="text" placeholder="middle name" className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-                    <input type="text" placeholder="last name" className="w-1/3 px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" />
-                </div>
-            </div>
-        </div>
-        <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-            <ButtonReusable title={"save"} action={submit} />
-            <ButtonReusable title={"cancel"} action={cancel} isBLue={false} />
-        </div>
-      </div>
-    </>
-  );
+        </>
+    );
 }
 
 export default PersonalDetails;

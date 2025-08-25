@@ -9,7 +9,7 @@ import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import CustomOption from "../customOption";
 
-function BasicDetails({cancel, setStep, step}) {
+function BasicDetails({cancel, setStep, step, setTempUuid}) {
   const { 
     designationOptions, 
     departementOptions, 
@@ -70,7 +70,8 @@ function BasicDetails({cancel, setStep, step}) {
     const access_token = localStorage.getItem("accessToken");
     const response = await creatEmployee(formData, access_token)
     if(response){
-      toast.success(response, {
+      setTempUuid(response?.uuid);
+      toast.success(response?.msg, {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,

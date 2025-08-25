@@ -11,7 +11,10 @@ const {
   Departement, 
   EmployeeOrganizationInvitation, 
   Organizations, 
-  EmployeePortal 
+  EmployeePortal,
+  EmployeePersonalDetail,
+  EducationDetail,
+  WorkExperience
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -136,7 +139,131 @@ class ServiceEmployee {
       }
 
       await transaction.commit();
-      return "Success Create Employee";
+      return {uuid: newEmployee?.uuid, msg: "Success Create Employee"};
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async update(input, organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const parseDate = (dateValue) => {
+        if (!dateValue) return null;
+        const parsedDate = new Date(dateValue);
+        return isNaN(parsedDate.getTime()) ? null : parsedDate;
+      };
+
+      const parseInteger = (intValue) => {
+        if (!intValue || intValue === '') return null;
+        const parsedInt = parseInt(intValue, 10);
+        return isNaN(parsedInt) ? null : parsedInt;
+      };
+      
+      const checking = await EmployeePersonalDetail.findOne({ 
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid: organizationsUuid 
+        }, 
+        transaction 
+      });
+
+      const employeeData = {
+        ...input,
+        probationEndDate: parseDate(input?.probationEndDate),
+        dateOfExit: parseDate(input?.dateOfExit),
+        workPermitExpiry: parseDate(input?.workPermitExpiry),
+        dateOfBirth: parseDate(input?.dateOfBirth),
+        age: parseInteger(input?.age),
+        spk: input?.statutoryComponents?.spk || false,
+        employeeUuid: uuid,
+        organizationUuid: organizationsUuid,
+      };
+
+      let employeePersonalDetail;
+      if (checking) {
+        await checking.update(employeeData, { transaction });
+        employeePersonalDetail = checking;
+      } else {
+        employeePersonalDetail = await EmployeePersonalDetail.create(employeeData, { transaction });
+      }
+
+      // Process Education Details
+      const educations = input?.educationDetails;
+      if (educations && Array.isArray(educations)) {
+        await EducationDetail.destroy({
+          where: {
+            employeePersonalDetailUuid: employeePersonalDetail.uuid,
+            organizationUuid: organizationsUuid
+          },
+          transaction
+        });
+
+        for (const education of educations) {
+          if (education && Object.keys(education).length > 0) {
+            await EducationDetail.create({
+              ...education,
+              dateOfCompletion: parseDate(education?.dateOfCompletion),
+              employeePersonalDetailUuid: employeePersonalDetail.uuid,
+              organizationUuid: organizationsUuid
+            }, { transaction });
+          }
+        }
+      }
+
+      // Process Work Experiences
+      const workExperiences = input?.workExperiences;
+      if (workExperiences && Array.isArray(workExperiences)) {
+        await WorkExperience.destroy({
+          where: {
+            employeePersonalDetailUuid: employeePersonalDetail.uuid,
+            organizationUuid: organizationsUuid
+          },
+          transaction
+        });
+        for (const workExp of workExperiences) {
+          if (workExp && Object.keys(workExp).length > 0) {
+            await WorkExperience.create({
+              ...workExp,
+              fromDate: parseDate(workExp?.fromDate),
+              toDate: parseDate(workExp?.toDate),
+              isRelevant: workExp?.relevant === "Yes" ? true : false,
+              employeePersonalDetailUuid: employeePersonalDetail.uuid,
+              organizationUuid: organizationsUuid
+            }, { transaction });
+          }
+        }
+      }
+
+      await transaction.commit();
+      return checking ? "Success Update Employee" : "Success Create Employee";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getPersonaldetail(organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const data = await EmployeePersonalDetail.findOne({ 
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid: organizationsUuid 
+        },
+        include: [{
+          model: WorkExperience,
+          as: "WorkExperiences",
+          order: [['fromDate', 'DESC']]
+        },{
+          model: EducationDetail,
+          as: "EducationDetails",
+        }],
+        transaction 
+      });
+      await transaction.commit();
+      return data
     } catch (error) {
       await transaction.rollback();
       throw error

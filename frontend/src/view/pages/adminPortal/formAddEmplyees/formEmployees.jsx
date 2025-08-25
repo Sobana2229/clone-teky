@@ -9,6 +9,7 @@ import PaymentInformations from "../../../component/formAddEmployees/paymentInfo
 function FormEmployees() {
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
+    const [tempUuid, setTempUuid] = useState(null);
     const submitFormSalaryDetails = () => {
         try {
             console.log(formData, "!@>#!@3");
@@ -62,9 +63,9 @@ function FormEmployees() {
                 )
             })}
         </div>
-        {step === 1 && (<BasicDetails cancel={cancelForm} setStep={setStep} step={step} />)}
+        {step === 1 && (<BasicDetails cancel={cancelForm} setStep={setStep} step={step} setTempUuid={setTempUuid} />)}
         {step === 2 && (<SalaryDetails submit={submitFormSalaryDetails} cancel={cancelForm} setStep={setStep} step={step} />)}
-        {step === 3 && (<PersonalDetails submit={submitFormPersonalDetails} cancel={cancelForm} setStep={setStep} step={step} />)}
+        {step === 3 && (<PersonalDetails cancel={cancelForm} setStep={setStep} step={step} uuid={tempUuid} />)}
         {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} setStep={setStep} step={step} />)}
       </div>
     );
