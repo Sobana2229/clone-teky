@@ -12,9 +12,15 @@ import dayjs from "dayjs";
 import configurationStoreManagements from "../../../../store/tdPayroll/configuration";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 import LoadingIcon from "../../../component/loadingIcon";
+import taxStoreManagements from "../../../../store/tdPayroll/setting/tax";
+import CustomOption from "../../../component/customOption";
+import Modal from "react-modal";
+import Select from "react-select";
+import FormModal from "../../../component/formModal";
 
 function OrganisationProfile() {
-    const { loading, fetchoOganizationDetail, organizationDetail, updateOganizationDetail } = organizationStoreManagements();
+    const { loading, fetchoOganizationDetail, organizationDetail, updateOganizationDetail, createOrganizationSetting, natureOfBusinessOptions, fetchOrganizationSetting, bankNameOptions } = organizationStoreManagements();
+    const { fetchTax, taxCompanyData } = taxStoreManagements();
     const { user } = authStoreManagements();
     const { 
         fetchStateData,
@@ -38,7 +44,10 @@ function OrganisationProfile() {
         city: "",
         pincode: "",
         logo: null,
-        contactMailId: ""
+        contactMailId: "",
+        bankAccountName: "",
+        bankAccountNumber: "",
+        website: "",
     });
     const [cardData, setCardData] = useState({
         name: "",
@@ -61,6 +70,39 @@ function OrganisationProfile() {
         { value: "/", label: "/", format: "DD/MM/YYYY" }
     ]);
     const [existingLogo, setExistingLogo] = useState(null);
+    const [modalNatureOfBusiness, setModalNatureOfBusiness] = useState(false);
+    const [modalBankName, setModalBankName] = useState(false);
+
+    useEffect(() => {
+        if(taxCompanyData){
+            setFormData(prev => ({
+                ...prev,
+                rocNumber: taxCompanyData.rocNumber || '',
+                incorporationDate: taxCompanyData.incorporationDate
+                    ? new Date(taxCompanyData.incorporationDate).toISOString().split('T')[0] 
+                    : '',
+                scpAccountNo: taxCompanyData.scpAccountNo || '',
+                tapAccountNo: taxCompanyData.tapAccountNo || '',
+            }))
+        }else{
+            const access_token = localStorage.getItem("accessToken");
+            fetchTax(access_token, "company");
+        }
+    }, [taxCompanyData]);
+
+    useEffect(() => {
+        if(natureOfBusinessOptions?.length === 0){
+            const access_token = localStorage.getItem("accessToken");
+            fetchOrganizationSetting("nature-of-business", access_token);
+        }
+    }, [natureOfBusinessOptions]);
+
+    useEffect(() => {
+        if(bankNameOptions?.length === 0){
+            const access_token = localStorage.getItem("accessToken");
+            fetchOrganizationSetting("bank-name", access_token);
+        }
+    }, [bankNameOptions]);
 
     useEffect(() => {
         if (!organizationDetail) {
@@ -101,6 +143,11 @@ function OrganisationProfile() {
                 city: organizationDetail.City?.id || "",
                 pincode: organizationDetail.postalCode || "",
                 contactMailId: organizationDetail?.user?.email || "",
+                bankNameUuid: organizationDetail?.bankNameUuid || "",
+                natureOfBusinessesUuid: organizationDetail?.natureOfBusinessesUuid || "",
+                bankAccountName: organizationDetail?.bankAccountName || "",
+                bankAccountNumber: organizationDetail?.bankAccountNumber || "",
+                website: organizationDetail?.website || "",
             }));
             
             setCardData(prev => ({
@@ -177,6 +224,11 @@ function OrganisationProfile() {
         data.append("city", formData.city ? Number(formData.city) : "");
         data.append("state", formData.state ? Number(formData.state) : "");
         data.append("pincode", formData.pincode || "");
+        data.append("bankNameUuid", formData.bankNameUuid || "");
+        data.append("natureOfBusinessesUuid", formData.natureOfBusinessesUuid || "");
+        data.append("bankAccountName", formData.bankAccountName || "");
+        data.append("bankAccountNumber", formData.bankAccountNumber || "");
+        data.append("website", formData.website || "");
         const token = localStorage.getItem("accessToken");
         const response = await updateOganizationDetail(data, token);
         if(response){
@@ -246,12 +298,68 @@ function OrganisationProfile() {
         }));
     };
 
+    const handleNatureOfBusinessSubmit = async (name) => {
+        const formData = { name };
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createOrganizationSetting(formData, "nature-of-business", access_token);
+        if(response){
+          await fetchOrganizationSetting("nature-of-business", access_token);
+          toast.success(response, {
+            autoClose: 3000,
+            closeButton: false,
+            hideProgressBar: true,
+            position: "top-center",
+            theme: "colored"
+          })
+          setModalNatureOfBusiness(false);
+        }
+    }
+
+    const handleNatureOfBusinessSelect = async (selectedOption) => {
+        if(selectedOption.value == "create-new-data"){
+            setModalNatureOfBusiness(!modalNatureOfBusiness);
+        }else{
+            setFormData(prev => ({
+                ...prev,
+                natureOfBusinessesUuid: selectedOption.value,
+            }));
+        }
+    };
+
+    const handleBankNameSubmit = async (name) => {
+        const formData = { name };
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createOrganizationSetting(formData, "bank-name", access_token);
+        if(response){
+          await fetchOrganizationSetting("bank-name", access_token);
+          toast.success(response, {
+            autoClose: 3000,
+            closeButton: false,
+            hideProgressBar: true,
+            position: "top-center",
+            theme: "colored"
+          })
+          setModalBankName(false);
+        }
+    }
+
+    const handleBankNameSelect = async (selectedOption) => {
+        if(selectedOption.value == "create-new-data"){
+            setModalBankName(!modalBankName);
+        }else{
+            setFormData(prev => ({
+                ...prev,
+                bankNameUuid: selectedOption.value,
+            }));
+        }
+    };
+
     return (
         <div className="w-full h-full flex flex-col items-start justify-start">
             <HeaderReusable isTabsNotTittle={true} tabs={tabOrganisationProfiles} activeTab={activeTab} setActiveTab={setActiveTab} />
             <div className="w-full h-full p-5 overflow-y-scroll">
                 <div className="w-full space-y-10">
-                    <div className="w-1/2 flex flex-col space-y-20">
+                    <div className="w-[70%] flex flex-col space-y-10">
                         <div className="w-full flex flex-col space-y-2">
                             {/* Organisation Logo */}
                             <div className="mb-6 flex flex-col space-y-2">
@@ -304,23 +412,155 @@ function OrganisationProfile() {
                             </div>
 
                             {/* Organisation Name */}
-                            <div className="flex flex-col space-y-2">
-                                <label htmlFor="name" className="block text-base font-light">
-                                    Organisation Name<span className="text-blue-500">*</span>
-                                </label>
-                                <p className="text-gray-600 text-sm font-light">This is your registered business name which will appear in all the forms and payslips.</p>
-                                <input
-                                    type="text"
-                                    id="name"
-                                    name="name"
-                                    placeholder="Organisation Name..."
-                                    value={formData.name}
-                                    onChange={handleInputChange}
-                                    className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                />
+                            <div className="flex flex-wrap gap-4">
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="name" className="block text-base font-light">
+                                        Organisation Name<span className="text-blue-500">*</span>
+                                    </label>
+                                    {/* <p className="text-gray-600 text-sm font-light">This is your registered business name which will appear in all the forms and payslips.</p> */}
+                                    <input
+                                        type="text"
+                                        id="name"
+                                        name="name"
+                                        placeholder="Organisation Name..."
+                                        value={formData.name}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        ROC Number<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        disabled
+                                        id="rocNumber"
+                                        name="rocNumber"
+                                        placeholder="ROC Number..."
+                                        value={formData.rocNumber}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
                             </div>
 
                             {/* Business Location and Industry */}
+                            <div className="flex flex-wrap gap-4">
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        TAP Account No<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        disabled
+                                        id="tapAccountNo"
+                                        name="tapAccountNo"
+                                        placeholder="TAP Account No..."
+                                        value={formData.tapAccountNo}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        SCP Account No<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        disabled
+                                        id="scpAccountNo"
+                                        name="scpAccountNo"
+                                        placeholder="SCP Account No..."
+                                        value={formData.scpAccountNo}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        Incorporation Date<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="date"
+                                        disabled
+                                        id="incorporationDate"
+                                        name="incorporationDate"
+                                        placeholder="SCP Account No..."
+                                        value={formData.incorporationDate}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-4">
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        No. of Local Workers<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        disabled
+                                        // id="tapAccountNo"
+                                        // name="tapAccountNo"
+                                        placeholder="Local Workers..."
+                                        // value={formData.tapAccountNo}
+                                        // onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        No. of Foreign Workers<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        disabled
+                                        // id="scpAccountNo"
+                                        // name="scpAccountNo"
+                                        placeholder="Foreign Workers..."
+                                        // value={formData.scpAccountNo}
+                                        // onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        Nature of Business<span className="text-blue-500">*</span>
+                                    </label>
+                                    <Select
+                                        options={natureOfBusinessOptions}
+                                        onChange={handleNatureOfBusinessSelect}
+                                        value={natureOfBusinessOptions?.find(option => option.value === formData.natureOfBusinessesUuid) || null}
+                                        className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+                                        classNames={{
+                                        control: () =>
+                                            "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
+                                        valueContainer: () => "!px-2 !py-1",
+                                        indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{ 
+                                        Option: (props) => (
+                                            <CustomOption 
+                                                props={props} 
+                                                onCreateNew={() => setModalNatureOfBusiness(true)}
+                                                createNewLabel="New Nature of Business"
+                                            />
+                                        )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                        if (option.value === "create-new-data") {
+                                            return true;
+                                        }
+                                        return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                    }}
+                                />
+                                </div>
+                            </div>
                             <div className="flex flex-wrap gap-4">
                                 <div className="flex-1 min-w-64 space-y-2">
                                     <label htmlFor="businessLocation" className="block text-base font-light">
@@ -406,7 +646,7 @@ function OrganisationProfile() {
 
                         {/* Organisation Address */}
                         <div className="space-y-2">
-                            <label className="block text-base font-light">
+                            <label className="block text-base font-semibold">
                                 Organisation Address<span className="text-blue-500">*</span>
                             </label>
                             <p className="text-gray-600 text-sm font-light">This will be considered as the address of your primary work location.</p>
@@ -471,6 +711,109 @@ function OrganisationProfile() {
                                     placeholder="600013"
                                     className="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                 />
+                            </div>
+                        </div>
+
+                        {/* Bank Account Details */}
+                        <div className="space-y-2">
+                            <label className="block text-base font-semibold">
+                                Bank Account Details<span className="text-blue-500">*</span>
+                            </label>
+                            <div className="flex flex-wrap gap-4">
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        Bank Name<span className="text-blue-500">*</span>
+                                    </label>
+                                    <Select
+                                        options={bankNameOptions}
+                                        onChange={handleBankNameSelect}
+                                        value={bankNameOptions?.find(option => option.value === formData.bankNameUuid) || null}
+                                        className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+                                        classNames={{
+                                        control: () =>
+                                            "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
+                                        valueContainer: () => "!px-2 !py-1",
+                                        indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{ 
+                                        Option: (props) => (
+                                            <CustomOption 
+                                                props={props} 
+                                                onCreateNew={() => setModalBankName(true)}
+                                                createNewLabel="New Nature of Business"
+                                            />
+                                        )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                        if (option.value === "create-new-data") {
+                                            return true;
+                                        }
+                                        return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        Bank Account Name<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="bankAccountName"
+                                        name="bankAccountName"
+                                        placeholder="Bank Account Name..."
+                                        value={formData.bankAccountName}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        Bank Account Number<span className="text-blue-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="bankAccountNumber"
+                                        name="bankAccountNumber"
+                                        placeholder="Foreign Workers..."
+                                        value={formData.bankAccountNumber}
+                                        onChange={handleInputChange}
+                                        className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="block text-base font-semibold">
+                                Contact Person<span className="text-blue-500">*</span>
+                            </label>
+                            <div className="flex flex-wrap gap-4">
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="rocNumber" className="block text-base font-light">
+                                        Website<span className="text-blue-500">*</span>
+                                    </label>
+                                    {formData.website ? (
+                                        <a href={formData?.website} target="_blank">
+                                            <div className="py-2 px-2 w-fit bg-blue-50 rounded-md text-blue-400">
+                                                {formData?.website}
+                                            </div>
+                                        </a>
+                                    ) : (
+                                        <input
+                                            type="text"
+                                            id="website"
+                                            name="website"
+                                            placeholder="Bank Account Name..."
+                                            value={formData.website}
+                                            onChange={handleInputChange}
+                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
+                                        />
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -559,6 +902,66 @@ function OrganisationProfile() {
                     </div>
                 </div>
             </div>
+
+            <Modal
+                isOpen={modalNatureOfBusiness}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                    overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                    },
+                    content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                    },
+                }}>
+                <FormModal
+                    setShowModal={setModalNatureOfBusiness} 
+                    submit={handleNatureOfBusinessSubmit}
+                    isSingle={true}
+                    label={"Nature of Business"}
+                    titleForm={"Nature of Business"}
+                />
+            </Modal>
+
+            <Modal
+                isOpen={modalBankName}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                    overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                    },
+                    content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                    },
+                }}>
+                <FormModal
+                    setShowModal={setModalBankName} 
+                    submit={handleBankNameSubmit}
+                    isSingle={true}
+                    label={"Bank Name"}
+                    titleForm={"Bank Name"}
+                />
+            </Modal>
         </div>
     );
 }

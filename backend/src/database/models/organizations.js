@@ -8,6 +8,8 @@ module.exports = (sequelize, DataTypes) => {
       Organizations.belongsTo(models.Industry, { foreignKey: 'industryUuid' });
       Organizations.belongsTo(models.State, { foreignKey: 'stateId' });
       Organizations.belongsTo(models.City, { foreignKey: 'cityId' });
+      Organizations.belongsTo(models.BankName, { foreignKey: 'bankNameUuid' });
+      Organizations.belongsTo(models.NatureOfBusiness, { foreignKey: 'natureOfBusinessesUuid' });
     }
   }
 
@@ -53,6 +55,15 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       allowNull: false
     },
+    bankNameUuid: {
+      type: DataTypes.UUID,
+    },
+    natureOfBusinessesUuid: {
+      type: DataTypes.UUID,
+    },
+    bankAccountName: DataTypes.STRING,
+    bankAccountNumber: DataTypes.STRING,
+    website: DataTypes.STRING,
   }, {
     sequelize,
     modelName: 'Organizations',

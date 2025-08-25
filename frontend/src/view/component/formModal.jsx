@@ -95,11 +95,13 @@ function FormModal({
                     </div>
                   </>
                 )}
-                <div className="">
-                  {formFor !== "otp" && (
-                    <h1 className="text-lg font-medium">Export Report as {titleForm}</h1>
-                  )}
-                </div>
+                {isExportFile && (
+                  <div className="">
+                    {formFor !== "otp" && (
+                      <h1 className="text-lg font-medium">Export Report as {titleForm}</h1>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -89,8 +89,14 @@ class ServiceOrganization {
       if(type.toLowerCase() == "work-location"){
         data = this.serviceWorkLocationName(input, type, organizationUuid);
       };
-       if(type.toLowerCase() == "employee-portal"){
+      if(type.toLowerCase() == "employee-portal"){
         data = this.serviceEmployeePortal(input, type, organizationUuid);
+      };
+      if(type.toLowerCase() == "nature-of-business"){
+        data = this.serviceNatureOfBusiness(input, type, organizationUuid);
+      };
+      if(type.toLowerCase() == "bank-name"){
+        data = this.serviceBankName(input, type, organizationUuid);
       };
       
       await transaction.commit();
@@ -136,12 +142,15 @@ class ServiceOrganization {
         .withCityUpdate()
         .withStateUpdate()
         .withPincode()
+        .withBankAccountName()
+        .withBankAccountNumber()
+        .withWebsite()
         .build()  
 
       const organizationDetail = await Organizations.findByPk(organizationUuid, {transaction});
       if (!organizationDetail) {
         throw new Throw()
-          .customCode(400)
+          .customCode(404)
           .customMessage(`Organization not found`)
           .build();
       }
@@ -154,6 +163,11 @@ class ServiceOrganization {
         stateId: input?.state,
         cityId: input?.city,
         postalCode: input?.pincode,
+        bankNameUuid: input?.bankNameUuid,
+        natureOfBusinessesUuid: input?.natureOfBusinessesUuid,
+        bankAccountName: input?.bankAccountName,
+        bankAccountNumber: input?.bankAccountNumber,
+        website: input?.website,
       }
       
       await organizationDetail.update(body, { transaction });
@@ -370,6 +384,60 @@ class ServiceOrganization {
     }
   }
 
+  static async serviceNatureOfBusiness(input, type, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const OrganizationData = await Organizations.findByPk(organizationUuid, {transaction});
+      if(!OrganizationData){
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`Organization not found`)
+          .build(); 
+      }
+
+      await NatureOfBusiness.create(
+        {
+          name: input.name,
+          organizationUuid
+        },
+        { transaction }
+      );
+
+      await transaction.commit();
+      return `success Create ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async serviceBankName(input, type, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const OrganizationData = await Organizations.findByPk(organizationUuid, {transaction});
+      if(!OrganizationData){
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`Organization not found`)
+          .build(); 
+      }
+
+      await BankName.create(
+        {
+          name: input.name,
+          organizationUuid
+        },
+        { transaction }
+      );
+
+      await transaction.commit();
+      return `success Create ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   // GET
   static async getDetail(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
@@ -387,7 +455,7 @@ class ServiceOrganization {
 
       if (!organizationDetail) {
         throw new Throw()
-          .customCode(400)
+          .customCode(404)
           .customMessage(`Organization not found`)
           .build();
       }
@@ -430,6 +498,12 @@ class ServiceOrganization {
       };
       if(type.toLowerCase() == "employee-portal"){
         data = this.getEmployeePortal({organizationUuid});
+      };
+      if(type.toLowerCase() == "nature-of-business"){
+        data = this.getNatureOfBusiness({organizationUuid});
+      };
+      if(type.toLowerCase() == "bank-name"){
+        data = this.getBankName({organizationUuid});
       };
 
       await transaction.commit();
@@ -671,6 +745,56 @@ class ServiceOrganization {
         .customTotalPage(totalPage)
         .build();
     } catch (error) {
+      throw error;
+    }
+  }
+
+  static async getNatureOfBusiness({organizationUuid, isSetting = false, pagination, uuid}) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(uuid){
+        const natureOfBusinessData = await NatureOfBusiness.findByPk(uuid);
+        return natureOfBusinessData;
+      }
+      if (!isSetting) {
+        const natureOfBusinessData = await NatureOfBusiness.findAll({
+          where: { organizationUuid },
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        await transaction.commit();
+        return natureOfBusinessData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+        }));
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getBankName({organizationUuid, isSetting = false, pagination, uuid}) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(uuid){
+        const bankNameData = await BankName.findByPk(uuid);
+        return bankNameData;
+      }
+      if (!isSetting) {
+        const bankNameData = await BankName.findAll({
+          where: { organizationUuid },
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        await transaction.commit();
+        return bankNameData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+        }));
+      }
+    } catch (error) {
+      await transaction.rollback();
       throw error;
     }
   }

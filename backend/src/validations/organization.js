@@ -13,6 +13,27 @@ class ValidationOrganization extends ValidationIndex {
     return this
   }
 
+  withBankAccountName() {
+    this.field.bankAccountName = z.string({
+      message: `Please enter your Bank Account Name`
+    }).min(1, { message: `Please enter your Bank Account Name` });
+    return this
+  }
+
+   withBankAccountNumber() {
+    this.field.bankAccountNumber = z.string({
+      message: `Please enter your Bank Account Number`
+    }).min(1, { message: `Please enter your Bank Account Number` });
+    return this
+  }
+
+   withWebsite() {
+    this.field.website = z.string({
+      message: `Please enter your website`
+    }).min(1, { message: `Please enter your website` });
+    return this
+  }
+
   withCityUpdate() {
     this.field.city = z.string({
       message: `Please enter your city`
