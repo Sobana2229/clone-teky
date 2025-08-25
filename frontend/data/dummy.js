@@ -324,3 +324,8 @@ export const subComponentsEmployer = [
   { salaryGroup: "$1,500.01 – $2,800.00", contributionRate: "9.5%" },
   { salaryGroup: "$2,800.01 and above", contributionRate: "8.5%" }
 ]
+
+export const dropDownSalaryComponents = [ "Earnings", "Deductions", "Benefits", "Reimbursements" ]
+
+export const salaryComponentHeaders = ["Name", "Earning Type", "Calculation Type", "Consider for SPK", "Status", ""]
+

@@ -1,7 +1,23 @@
 import { Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
+import { useEffect, useRef, useState } from "react";
+import { dropDownSalaryComponents } from "../../../../data/dummy";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm}) {
+    const [showDropdown, setShowDropdown] = useState(false);
+    const dropdownRef = useRef(null);
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setShowDropdown(false);
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
     return (
         <>
             {(!isTabsNotTittle && !showUploadFile) ? (
@@ -10,12 +26,37 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                         <h1 className="capitalize text-xl font-normal">{title}</h1>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (
-                                <button onClick={handleShowModal} className="capitalize bg-[#3F8DFB] py-2 px-4 text-white text-base rounded-md flex space-x-2 items-center justify-center">
-                                    {needIconAddData && (
-                                        <Plus />
-                                    )}
-                                    <h1 className="text-white text-base">{addDataTitle}</h1>
+                                <div
+                                    ref={dropdownRef}
+                                    className="relative capitalize bg-[#3F8DFB] py-2 px-4 text-white text-base rounded-md flex space-x-2 items-center justify-center"
+                                >
+                                <button
+                                    onClick={() => {
+                                        setShowDropdown((prev) => !prev);
+                                        handleShowModal ? handleShowModal() : "";
+                                    }}
+                                    className="flex items-center space-x-2"
+                                >
+                                    {needIconAddData && <Plus />}
+                                    <span>{addDataTitle}</span>
                                 </button>
+
+                                {title === "Salary Components" && showDropdown && (
+                                    <div className="absolute top-full right-0 z-10 mt-2 bg-white border rounded-md w-48 shadow-md">
+                                        {dropDownSalaryComponents?.map((item, index) => (
+                                            <button
+                                                key={index}
+                                                onClick={() => {
+                                                    setShowForm(item);
+                                                }}
+                                                className="w-full p-2 text-black text-left hover:bg-gray-100"
+                                            >
+                                                {item}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                </div>
                             )}
                             {(isDonwload && handleShowUploadForm) && (
                                 <button onClick={() => {

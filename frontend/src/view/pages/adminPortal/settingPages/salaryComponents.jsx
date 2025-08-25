@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { tabsSalaryComponents } from "../../../../../data/dummy";
-import HeaderReusable from "../../../component/setting/headerReusable";
+import SalaryComponentsDisplayTable from "../../../component/setting/salaryComponents/salaryComponentsDisplayTable";
+import FormEarningSalaryComponents from "../../../component/setting/salaryComponents/formEarningSalaryComponents";
 
 function SalaryComponents() {
-    const [activeTab, setActiveTab] = useState(tabsSalaryComponents[0]);
-
+    const [showForm, setShowForm] = useState("");
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Salary Components" tabs={tabsSalaryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Add Component" />
-        </div>
+        <>
+            {!showForm ? (
+                <SalaryComponentsDisplayTable setShowForm={setShowForm} />
+            ) : showForm === "Earnings" ? (
+                <FormEarningSalaryComponents setShowForm={setShowForm} />
+            ): (<></>)}
+        </>
     );
 }
 

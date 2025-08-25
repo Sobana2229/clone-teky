@@ -8,13 +8,13 @@ function TabNavigation({tabs=[], activeTab, setActiveTab, isTabsNotTittle=false}
                             <button
                                 key={tab}
                                 onClick={() => setActiveTab(tab)}
-                                className={`relative pb-2 text-sm font-medium transition-colors duration-200 ${
+                                className={`relative text-sm font-medium transition-colors duration-200 ${
                                     activeTab === tab
                                     ? "text-black font-bold"
                                     : "text-blue-600 hover:text-blue-800"
                                 }`}
                                 >
-                                <p className="border-b-2 border-blue-600">
+                                <p className={`${activeTab === tab && "border-b-2 border-blue-600"}`}>
                                     {tab}
                                 </p>
                             </button>
