@@ -37,7 +37,24 @@ class ServiceSalaryComponent {
     }
   }
 
-  static async create(input, organizationUuid, type) {
+  static async get(organizationsUuid, type, uuid) {
+    try {
+      let data;
+      if(type === "earning"){
+        data = await SalaryComponentEarning.findOne({
+          where: {
+            organizationUuid: organizationsUuid,
+            uuid
+          }
+        })
+      }
+      return data;
+    } catch (error) {
+      throw error
+    }
+  }
+
+  static async modify(input, organizationUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationSalaryComponent(input)
@@ -47,13 +64,40 @@ class ServiceSalaryComponent {
         .build()
         
       if(type === "earning"){
-        await SalaryComponentEarning.create(
-          {
-            ...input,
-            organizationUuid
-          },
-          { transaction }
-        )
+        if(uuid){
+          await SalaryComponentEarning.update(
+            {
+              ...input,
+              organizationUuid
+            },
+            { where: { uuid }, transaction }
+          )
+        }else{
+          await SalaryComponentEarning.create(
+            {
+              ...input,
+              organizationUuid
+            },
+            { transaction }
+          )
+        }
+      }
+      await transaction.commit();
+      return `success create ${type?.toUpperCase()} Salary Component`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async delete(organizationUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type === "earning"){
+        await SalaryComponentEarning.destroy({
+          where: { uuid, organizationUuid },
+          transaction
+        })
       }
       await transaction.commit();
       return `success create ${type?.toUpperCase()} Salary Component`;

@@ -11,6 +11,9 @@ import organizationStoreManagements from "../store/tdPayroll/setting/organizatio
 import employeeStoreManagements from "../store/tdPayroll/employee";
 import payScheduleStoreManagements from "../store/tdPayroll/setting/paySchedule";
 import leaveAndAttendanceStoreManagements from "../store/tdPayroll/setting/leaveAndAttendance";
+import salaryComponentStoreManagements from "../store/tdPayroll/setting/salaryComponent";
+import statutoryComponentStoreManagements from "../store/tdPayroll/setting/statutoryComponent";
+import taxStoreManagements from "../store/tdPayroll/setting/tax";
 
 function Layout() {
   const navigate = useNavigate();
@@ -20,6 +23,9 @@ function Layout() {
   const { error: employeeError, clearError: clearEmployeeError } = employeeStoreManagements();
   const { error: payScheduleError, clearError: clearPayScheduleError } = payScheduleStoreManagements();
   const { error: leaveAndAttendanceError, clearError: clearLeaveAndAttendanceError } = leaveAndAttendanceStoreManagements();
+  const { error: salaryComponentceError, clearError: clearSalaryComponentceError } = salaryComponentStoreManagements();
+  const { error: statutoryComponentError, clearError: clearStatutoryComponentError } = statutoryComponentStoreManagements();
+  const { error: taxError, clearError: clearTaxError } = taxStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -163,6 +169,27 @@ function Layout() {
       clearLeaveAndAttendanceError();
     }
   }, [leaveAndAttendanceError]);
+
+  useEffect(() => {
+    if (salaryComponentceError) {
+      errorHandlers(salaryComponentceError, 'SalaryComponent');
+      clearSalaryComponentceError();
+    }
+  }, [salaryComponentceError]);
+
+  useEffect(() => {
+    if (statutoryComponentError) {
+      errorHandlers(statutoryComponentError, 'StatutoryComponent');
+      clearStatutoryComponentError();
+    }
+  }, [statutoryComponentError]);
+
+  useEffect(() => {
+    if (taxError) {
+      errorHandlers(taxError, 'Tax');
+      clearTaxError();
+    }
+  }, [taxError]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

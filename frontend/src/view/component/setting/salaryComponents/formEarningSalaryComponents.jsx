@@ -8,7 +8,7 @@ import FormCustomAllowance from "./earning/formCustomAllowance";
 import FormCustomBonus from "./earning/formBonus";
 
 function FormEarningSalaryComponents({setShowForm}) {
-    const { createSalaryComponent, fetchSalaryComponent, loading } = salaryComponentStoreManagements();
+    const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         earningType: '',
         earningName: '',
@@ -29,11 +29,19 @@ function FormEarningSalaryComponents({setShowForm}) {
     });
 
     useEffect(() => {
-       setFormData(prev => ({
-            ...prev,
-            amount: 0,
-        }));
-    }, [formData?.calculationType]);
+        if (dataEarning) {
+            setFormData(dataEarning);
+        }
+    }, [dataEarning]);
+
+    useEffect(() => {
+        if (formData?.calculationType && !dataEarning) {
+            setFormData(prev => ({
+                ...prev,
+                amount: 0,
+            }));
+        }
+    }, [formData?.calculationType, dataEarning]);
 
     useEffect(() => {
         if(!formData?.considerSpk){
@@ -118,7 +126,12 @@ function FormEarningSalaryComponents({setShowForm}) {
 
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
-        const response = await createSalaryComponent(formData, access_token, "earning");
+        let response;
+        if(dataEarning){
+            response = await updateSalaryComponent(formData, access_token, "earning", dataEarning?.uuid);
+        }else{
+            response = await createSalaryComponent(formData, access_token, "earning");
+        }
         if(response){
             await fetchSalaryComponent(access_token, "earning");
             toast.success(response, {
@@ -211,7 +224,7 @@ function FormEarningSalaryComponents({setShowForm}) {
                         <div className="flex items-center justify-start space-x-3">
                             <button
                                 type="button"
-                                disabled={loading}
+                                disabled={loading || !formData?.earningName}
                                 onClick={handleSubmit}
                                 className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
                             >

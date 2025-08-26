@@ -6,6 +6,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     listEarning: null,
+    dataEarning: null,
 
     createSalaryComponent: async (formData, access_token, type) => {
         set({ loading: true, error: null });
@@ -16,6 +17,54 @@ const salaryComponentStoreManagements = create((set, get) => ({
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateSalaryComponent: async (formData, access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.put(baseUrl + `/td-payroll/salary-component/${type}/${uuid}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    deleteSalaryComponent: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.delete(baseUrl + `/td-payroll/salary-component/${type}/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });            
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getOneSalaryComponent: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/salary-component/${type}/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ dataEarning: response?.data ?? null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
@@ -54,6 +103,10 @@ const salaryComponentStoreManagements = create((set, get) => ({
     //         set({ loading: false });
     //     }
     // },
+
+    clearData: () => {
+        set({ dataEarning: null });
+    },
 
     clearError: () => {
         set({ loading: false, error: null });

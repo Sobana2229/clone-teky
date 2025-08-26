@@ -4,9 +4,10 @@ import HeaderReusable from "../headerReusable";
 import TableReusable from "../tableReusable";
 import PaginationPages from "../../paginations";
 import salaryComponentStoreManagements from "../../../../store/tdPayroll/setting/salaryComponent";
+import { toast } from "react-toastify";
 
 function SalaryComponentsDisplayTable({setShowForm}) {
-    const { fetchSalaryComponent, listEarning } = salaryComponentStoreManagements();
+    const { fetchSalaryComponent, listEarning, getOneSalaryComponent, clearData, deleteSalaryComponent } = salaryComponentStoreManagements();
     const [activeTab, setActiveTab] = useState(tabsSalaryComponents[0]);
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -17,38 +18,34 @@ function SalaryComponentsDisplayTable({setShowForm}) {
         }
     }, [listEarning]);
     
-    const handleEdit = async (uuid) => {
-        // setModalDepartement(true);
-        // setIsUpdate(true);
-        // setTempUuid(uuid);
-        // const access_token = localStorage.getItem("accessToken");
-        // const response = await fetchOrganizationSetting("departement", access_token, false, uuid);
-        // if(response){ 
-        //     setFormData({
-        //         name: response?.name,
-        //         departmentCode: response?.departmentCode,
-        //         description: response?.description,
-        //     });
-        // }
+    const handleEdit = async (uuid, item, type) => {
+        const access_token = localStorage.getItem("accessToken");
+        await getOneSalaryComponent(access_token, type, uuid);
+        setShowForm(item);
     }
 
-    const handleDelete = async (uuid) => {
-        // const access_token = localStorage.getItem("accessToken");
-        // const response = await deleteOrganizationSetting("departement", access_token, uuid);
-        // if(response){ 
-        //     await fetchOrganizationSetting("departement", access_token, true);
-        //     toast.success(response, {
-        //         autoClose: 3000,
-        //         closeButton: false,
-        //         hideProgressBar: true,
-        //         position: "top-center",
-        //         theme: "colored"
-        //     })
-        // }
+    const handleShowForm = async (item) => {
+        clearData();
+        setShowForm(item);
+    }
+    
+    const handleDelete = async (uuid, item, type) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await deleteSalaryComponent(access_token, type, uuid);
+        if(response){ 
+            await fetchSalaryComponent(access_token, type);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+        }
     }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative">
-            <HeaderReusable title="Salary Components" tabs={tabsSalaryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Add Component" setShowForm={setShowForm} />
+            <HeaderReusable title="Salary Components" tabs={tabsSalaryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Add Component" setShowForm={handleShowForm} />
 
             <>
                 <TableReusable dataHeaders={salaryComponentHeaders} dataTable={listEarning?.list} tableFor={activeTab} handleEdit={handleEdit} handleDelete={handleDelete} />

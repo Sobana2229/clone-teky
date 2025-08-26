@@ -24,11 +24,24 @@ class ControllerSalaryComponent {
     }
   }
 
+   static async get(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      const response = await ServiceSalaryComponent.get(organizationsUuid, type, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async create(req, res, next) {
     try {
       const { organizationsUuid } = req.auth;
       const { type } = req.params;
-      const response = await ServiceSalaryComponent.create(req.body, organizationsUuid, type)
+      const response = await ServiceSalaryComponent.modify(req.body, organizationsUuid, type)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -39,12 +52,25 @@ class ControllerSalaryComponent {
 
   static async update(req, res, next) {
     try {
-      // const { organizationsUuid } = req.auth
-      // const { uuid } = req.params;
-      // const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid)
-      // new Response(response)
-      //   .customCode(200)
-      //   .build(res)
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      const response = await ServiceSalaryComponent.modify(req.body, organizationsUuid, type, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async delete(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      const response = await ServiceSalaryComponent.delete(organizationsUuid, type, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
     } catch (error) {
       next(error)
     }

@@ -402,16 +402,16 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     </button>
 
                                     {openMenu === el?.uuid && (
-                                        <div className="absolute right-32 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                        <div className="absolute right-20 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                                             <button
-                                                onClick={() => handleDelete(el?.uuid)}
+                                                onClick={() => handleDelete(el?.uuid, "Earnings", "earning")}
                                                 className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                                             >
                                                 Delete
                                             </button>
                                             <button
                                                 onClick={() => {
-                                                    handleEdit(el?.uuid);
+                                                    handleEdit(el?.uuid, "Earnings", "earning");
                                                     setOpenMenu(null);
                                                 }}
                                                 className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
