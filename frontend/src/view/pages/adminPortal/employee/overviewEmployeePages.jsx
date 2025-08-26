@@ -22,7 +22,7 @@ const EmployeeOverview = () => {
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
     fetchEmployeePersonalDetail(access_token, id);
-  }, [dataEmployeePersonalDetail, fetchEmployeePersonalDetail, id]);
+  }, [id]);
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {

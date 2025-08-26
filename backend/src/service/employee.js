@@ -14,7 +14,8 @@ const {
   EmployeePortal,
   EmployeePersonalDetail,
   EducationDetail,
-  WorkExperience
+  WorkExperience,
+  SalaryDetail
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -244,6 +245,83 @@ class ServiceEmployee {
     }
   }
 
+  static async updateSalaryDetail(input, organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const checking = await EmployeePersonalDetail.findOne({ 
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid: organizationsUuid 
+        }, 
+        transaction 
+      });
+      if (!checking) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Employee not found")
+          .build()
+      }
+      const body = {
+        ...input,
+        organizationUuid: organizationsUuid,
+        employeeUuid: uuid
+      };
+      const existingSalary = await SalaryDetail.findOne({
+        where: {
+          employeeUuid: uuid,
+          organizationUuid: organizationsUuid
+        },
+        transaction
+      });
+
+      let result;
+      if (existingSalary) {
+        await existingSalary.update(body, { transaction });
+        result = existingSalary;
+      } else {
+        result = await SalaryDetail.create(body, { transaction });
+      }
+
+      await transaction.commit();
+      return "Success Update Employee Salary Detail";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getSalaryDetail(input, organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const checking = await EmployeePersonalDetail.findOne({ 
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid: organizationsUuid 
+        }, 
+        transaction 
+      });
+      if (!checking) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Employee not found")
+          .build()
+      }
+      const data = await SalaryDetail.findOne({
+        where: {
+          employeeUuid: uuid,
+          organizationUuid: organizationsUuid
+        },
+        transaction
+      });
+
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async getPersonaldetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -261,7 +339,7 @@ class ServiceEmployee {
           as: "EducationDetails",
         },{
           model: Employee,
-          attributes: { exclude: ["password", "createdAt", "updatedAt"] } // tambahin exclude
+          attributes: { exclude: ["password", "createdAt", "updatedAt"] }
         }],
         transaction 
       });

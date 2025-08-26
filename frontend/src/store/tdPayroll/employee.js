@@ -8,6 +8,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataEmployees: [],
     totalPage: null,
     dataEmployeePersonalDetail: null,
+    dataEmployeeSalaryDetail: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -52,6 +53,38 @@ const employeeStoreManagements = create((set, get) => ({
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateSalaryDetailEmployee: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.put(baseUrl + "/td-payroll/employee/salary-detail/" + uuid, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getSalaryDetailEmployee: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/salary-detail/" + uuid, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ dataEmployeeSalaryDetail: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

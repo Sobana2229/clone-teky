@@ -1,27 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import ButtonReusable from '../buttonReusable';
+import employeeStoreManagements from '../../../store/tdPayroll/employee';
+import { useParams } from 'react-router-dom';
+import { toast } from "react-toastify";
 
-function ButtonReusable({ title, action, isBLue = true }) {
-  return (
-    <button
-      onClick={action}
-      className={`px-6 py-2 rounded-md font-medium ${
-        isBLue 
-          ? 'bg-blue-500 text-white hover:bg-blue-600' 
-          : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-      }`}
-    >
-      {title}
-    </button>
-  );
-}
-
-function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
-  const [annualCTC, setAnnualCTC] = useState('');
-  const [basicPercentage, setBasicPercentage] = useState('50');
-  const [hraPercentage, setHraPercentage] = useState('50');
-  const [conveyanceAmount, setConveyanceAmount] = useState('');
-  
-  // Calculated values
+function SalaryDetails({cancel}) {
+  const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail } = employeeStoreManagements();
+  const { id } = useParams();
   const [calculations, setCalculations] = useState({
     basic: { monthly: 0, annual: 0 },
     hra: { monthly: 0, annual: 0 },
@@ -29,40 +14,88 @@ function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
     fixedAllowance: { monthly: 0, annual: 0 },
     total: { monthly: 0, annual: 0 }
   });
+  const [formData, setFormData] = useState({
+    annualCTC: '',
+    basicPercentage: '50',
+    hraPercentage: '50',
+    conveyanceAmount: '',
+  });
 
   useEffect(() => {
-    const ctc = parseFloat(annualCTC) || 0;
-    const basicPct = parseFloat(basicPercentage) || 0;
-    const hraPct = parseFloat(hraPercentage) || 0;
-    const conveyance = parseFloat(conveyanceAmount) || 0;
+    if(!dataEmployeeSalaryDetail){
+        const access_token = localStorage.getItem("accessToken");
+        getSalaryDetailEmployee(access_token, id);
+    }
+  }, [id]);
 
-    // Calculate Basic (percentage of CTC)
+  useEffect(() => {
+    if (dataEmployeeSalaryDetail) {
+      setFormData({
+        annualCTC: dataEmployeeSalaryDetail.annualCTC?.toString() || '',
+        basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '50',
+        hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '50',
+        conveyanceAmount: dataEmployeeSalaryDetail.conveyanceAmount?.toString() || '',
+      });
+    }
+  }, [dataEmployeeSalaryDetail]);
+
+  useEffect(() => {
+    const ctc = parseFloat(formData.annualCTC) || 0;
+    const basicPct = parseFloat(formData.basicPercentage) || 0;
+    const hraPct = parseFloat(formData.hraPercentage) || 0;
+    const conveyance = parseFloat(formData.conveyanceAmount) || 0;
     const basicAnnual = (ctc * basicPct) / 100;
     const basicMonthly = basicAnnual / 12;
-
-    // Calculate HRA (percentage of Basic)
     const hraAnnual = (basicAnnual * hraPct) / 100;
     const hraMonthly = hraAnnual / 12;
-
-    // Conveyance is monthly amount
     const conveyanceAnnual = conveyance * 12;
-
-    // Fixed Allowance = Remaining amount to reach CTC
     const fixedAllowanceAnnual = Math.max(0, ctc - basicAnnual - hraAnnual - conveyanceAnnual);
     const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-
-    // Total should equal CTC
     const totalAnnual = ctc;
     const totalMonthly = totalAnnual / 12;
 
-    setCalculations({
+    const newCalculations = {
       basic: { monthly: Math.round(basicMonthly), annual: Math.round(basicAnnual) },
       hra: { monthly: Math.round(hraMonthly), annual: Math.round(hraAnnual) },
       conveyance: { monthly: conveyance, annual: conveyanceAnnual },
       fixedAllowance: { monthly: Math.round(fixedAllowanceMonthly), annual: Math.round(fixedAllowanceAnnual) },
       total: { monthly: Math.round(totalMonthly), annual: Math.round(totalAnnual) }
-    });
-  }, [annualCTC, basicPercentage, hraPercentage, conveyanceAmount]);
+    };
+
+    setCalculations(newCalculations);
+  }, [formData.annualCTC, formData.basicPercentage, formData.hraPercentage, formData.conveyanceAmount]);
+
+  const handleSubmit = async () => {
+    const payloadForBackend = {
+      annualCTC: parseFloat(formData.annualCTC),
+      basicPercentage: parseFloat(formData.basicPercentage),
+      hraPercentage: parseFloat(formData.hraPercentage),
+      conveyanceAmount: parseFloat(formData.conveyanceAmount),
+      basicMonthly: calculations.basic.monthly,
+      basicAnnual: calculations.basic.annual,
+      hraMonthly: calculations.hra.monthly,
+      hraAnnual: calculations.hra.annual,
+      conveyanceAnnual: calculations.conveyance.annual,
+      fixedAllowanceMonthly: calculations.fixedAllowance.monthly,
+      fixedAllowanceAnnual: calculations.fixedAllowance.annual,
+      totalMonthly: calculations.total.monthly,
+      totalAnnual: calculations.total.annual
+    };
+
+    const access_token = localStorage.getItem("accessToken");
+    const response = await updateSalaryDetailEmployee(payloadForBackend, access_token, id);
+    if(response){ 
+        const access_token = localStorage.getItem("accessToken");
+        await getSalaryDetailEmployee(access_token, id);
+        toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+        })
+    }
+  };
 
   return (
     <>
@@ -79,8 +112,8 @@ function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
                   <input 
                     type="text" 
                     placeholder="0" 
-                    value={annualCTC}
-                    onChange={(e) => setAnnualCTC(e.target.value)}
+                    value={formData.annualCTC}
+                    onChange={(e) => setFormData({...formData, annualCTC: e.target.value})}
                     className="w-1/2 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-2" 
                   />
                 </div>
@@ -115,8 +148,8 @@ function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
                       <input 
                         type="text" 
                         placeholder="0" 
-                        value={basicPercentage}
-                        onChange={(e) => setBasicPercentage(e.target.value)}
+                        value={formData.basicPercentage}
+                        onChange={(e) => setFormData({...formData, basicPercentage: e.target.value})}
                         className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
                       />
                       <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
@@ -136,8 +169,8 @@ function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
                       <input 
                         type="text" 
                         placeholder="0" 
-                        value={hraPercentage}
-                        onChange={(e) => setHraPercentage(e.target.value)}
+                        value={formData.hraPercentage}
+                        onChange={(e) => setFormData({...formData, hraPercentage: e.target.value})}
                         className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
                       />
                       <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
@@ -159,8 +192,8 @@ function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
                       <input 
                         type="text" 
                         placeholder="0" 
-                        value={conveyanceAmount}
-                        onChange={(e) => setConveyanceAmount(e.target.value)}
+                        value={formData.conveyanceAmount}
+                        onChange={(e) => setFormData({...formData, conveyanceAmount: e.target.value})}
                         className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
                       />
                     </div>
@@ -192,7 +225,7 @@ function SalaryDetails({ submit = () => {}, cancel = () => {} }) {
         </div>
         
         <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-          <ButtonReusable title={"Save"} action={submit} />
+          <ButtonReusable title={"Save"} action={handleSubmit} />
           <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />
         </div>
       </div>

@@ -48,6 +48,32 @@ class ControllerEmployee {
     }
   }
 
+  static async updateSalaryDetail(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.updateSalaryDetail(req.body, organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getSalaryDetail(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.getSalaryDetail(req.body, organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async getPersonaldetail(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
