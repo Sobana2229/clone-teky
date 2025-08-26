@@ -74,11 +74,14 @@ class ServiceSalaryComponent {
       const dataEarning = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
-          isSalaryStructure: true
+          isSalaryStructure: true,
+          earningType: "Basic"
         }
       })
       const result = {
-        earning: dataEarning
+        earning: [
+          {basic: dataEarning}
+        ]
       }
       
       return result;

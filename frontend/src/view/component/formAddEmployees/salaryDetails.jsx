@@ -4,9 +4,10 @@ import employeeStoreManagements from '../../../store/tdPayroll/employee';
 import { useParams } from 'react-router-dom';
 import { toast } from "react-toastify";
 import salaryComponentStoreManagements from '../../../store/tdPayroll/setting/salaryComponent';
+import BasicRow from './salaryDetail/basicRow';
 
 function SalaryDetails({cancel}) {
-    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail } = employeeStoreManagements();
+    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { id } = useParams();
     const [calculations, setCalculations] = useState({
@@ -16,9 +17,11 @@ function SalaryDetails({cancel}) {
         fixedAllowance: { monthly: 0, annual: 0 },
         total: { monthly: 0, annual: 0 }
     });
+    const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
     const [formData, setFormData] = useState({
         annualCTC: '',
         basicPercentage: '50',
+        basicAmount: '',
         hraPercentage: '50',
         conveyanceAmount: '',
     });
@@ -29,7 +32,6 @@ function SalaryDetails({cancel}) {
             fetchAllSalaryComponent(access_token);
         }
     }, []);
-    console.log(salaryComponent, "!@#:!@#");
 
     useEffect(() => {
         if(!dataEmployeeSalaryDetail){
@@ -40,28 +42,56 @@ function SalaryDetails({cancel}) {
 
     useEffect(() => {
         if (dataEmployeeSalaryDetail) {
-            setFormData({
+            setFormData(prevFormData => ({
+                ...prevFormData,
                 annualCTC: dataEmployeeSalaryDetail.annualCTC?.toString() || '',
                 basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '50',
                 hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '50',
                 conveyanceAmount: dataEmployeeSalaryDetail.conveyanceAmount?.toString() || '',
-            });
+            }));
         }
     }, [dataEmployeeSalaryDetail]);
 
     useEffect(() => {
+        if (dataBasicSalaryComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                basicAmount: dataBasicSalaryComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning?.[0]?.basic) {
+                const basicComponents = salaryComponent.earning[0].basic.filter(item => item.isActive);
+                const matchingComponent = basicComponents.find(
+                    component => component.uuid === dataBasicSalaryComponent.salaryComponentEarningUuid
+                );
+                setSelectedBasicComponent(matchingComponent || null);
+            }
+        }
+    }, [dataBasicSalaryComponent, salaryComponent]);
+
+    useEffect(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
-        const basicPct = parseFloat(formData.basicPercentage) || 0;
+        let basicAnnual = 0;
+        if (selectedBasicComponent) {
+            if (selectedBasicComponent?.calculationType === 'Percentage of CTC') {
+                const basicPct = parseFloat(formData.basicPercentage) || 0;
+                basicAnnual = (ctc * basicPct) / 100;
+            } else if (selectedBasicComponent?.calculationType === 'Flat Amount') {
+                const basicAmount = parseFloat(formData.basicAmount) || 0;
+                basicAnnual = basicAmount * 12;
+            }
+        } else {        
+            const basicPct = parseFloat(formData.basicPercentage) || 0;
+            basicAnnual = (ctc * basicPct) / 100;
+        }
+        const basicMonthly = basicAnnual / 12;
         const hraPct = parseFloat(formData.hraPercentage) || 0;
         const conveyance = parseFloat(formData.conveyanceAmount) || 0;
-        const basicAnnual = (ctc * basicPct) / 100;
-        const basicMonthly = basicAnnual / 12;
         const hraAnnual = (basicAnnual * hraPct) / 100;
         const hraMonthly = hraAnnual / 12;
         const conveyanceAnnual = conveyance * 12;
         const fixedAllowanceAnnual = Math.max(0, ctc - basicAnnual - hraAnnual - conveyanceAnnual);
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-        const totalAnnual = ctc;
+        const totalAnnual = basicAnnual + hraAnnual + conveyanceAnnual + fixedAllowanceAnnual;
         const totalMonthly = totalAnnual / 12;
 
         const newCalculations = {
@@ -73,14 +103,26 @@ function SalaryDetails({cancel}) {
         };
 
         setCalculations(newCalculations);
-    }, [formData.annualCTC, formData.basicPercentage, formData.hraPercentage, formData.conveyanceAmount]);
+
+        if (ctc > 0 && totalAnnual > ctc) {
+            toast.error(`Annual CTC ($${ctc}) cannot be less than Cost to Company Annual Amount ($${Math.round(totalAnnual)})`, {
+                autoClose: 4000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+        }
+    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent]);
 
     const handleSubmit = async () => {
         const payloadForBackend = {
             annualCTC: parseFloat(formData.annualCTC),
-            basicPercentage: parseFloat(formData.basicPercentage),
+            basicPercentage: parseFloat(formData.basicPercentage) || null,
+            basicAmount: parseFloat(formData.basicAmount) || null,
             hraPercentage: parseFloat(formData.hraPercentage),
             conveyanceAmount: parseFloat(formData.conveyanceAmount),
+            selectedBasicComponent: selectedBasicComponent?.uuid || null,
             basicMonthly: calculations.basic.monthly,
             basicAnnual: calculations.basic.annual,
             hraMonthly: calculations.hra.monthly,
@@ -151,25 +193,15 @@ function SalaryDetails({cancel}) {
                         </tr>
                         
                         {/* Basic */}
-                        <tr className="">
-                            <td className="px-6 py-2">Basic</td>
-                            <td className="px-6 py-2">
-                                <div className="flex items-center justify-start">
-                                    <input 
-                                        type="text" 
-                                        placeholder="0" 
-                                        value={formData.basicPercentage}
-                                        onChange={(e) => setFormData({...formData, basicPercentage: e.target.value})}
-                                        className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
-                                    />
-                                    <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
-                                        % of CTC
-                                    </div>
-                                </div>
-                            </td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.basic.monthly}</td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.basic.annual}</td>
-                        </tr>
+                        <BasicRow 
+                            salaryComponent={salaryComponent}
+                            selectedBasicComponent={selectedBasicComponent}
+                            setSelectedBasicComponent={setSelectedBasicComponent}
+                            formData={formData}
+                            setFormData={setFormData}
+                            calculations={calculations}
+                        />
+
                         
                         {/* HRA */}
                         <tr className="">

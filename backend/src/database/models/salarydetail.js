@@ -12,6 +12,9 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       SalaryDetail.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       SalaryDetail.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
+      SalaryDetail.hasMany(models.SalaryDetailComponent, {
+        foreignKey: "salaryDetailUuid",
+      })
     }
   }
   SalaryDetail.init({

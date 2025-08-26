@@ -62,17 +62,19 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
     }, [formData?.isTaxable]);
 
     useEffect(() => {
-       if (formData?.earningType === "Basic") {
-            setFormData(prev => ({
-                ...prev,
-               calculationType: "Flat Amount"
-            }));
-        } else if (formData?.earningType === "Custom Allowance") {
-            setFormData(prev => ({
-                ...prev,
-                calculationType: "Flat Amount",
-                payType: 'Fixed Pay',
-            }));
+        if(!dataEarning){
+            if (formData?.earningType === "Basic") {
+                setFormData(prev => ({
+                    ...prev,
+                   calculationType: "Flat Amount"
+                }));
+            } else if (formData?.earningType === "Custom Allowance") {
+                setFormData(prev => ({
+                    ...prev,
+                    calculationType: "Flat Amount",
+                    payType: 'Fixed Pay',
+                }));
+            }
         }
     }, [formData?.earningType]);
 

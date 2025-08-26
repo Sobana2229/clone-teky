@@ -15,7 +15,8 @@ const {
   EmployeePersonalDetail,
   EducationDetail,
   WorkExperience,
-  SalaryDetail
+  SalaryDetail,
+  SalaryDetailComponent
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -248,9 +249,9 @@ class ServiceEmployee {
   static async updateSalaryDetail(input, organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      const checking = await EmployeePersonalDetail.findOne({ 
+      const checking = await Employee.findOne({ 
         where: { 
-          employeeUuid: uuid, 
+          uuid: uuid, 
           organizationUuid: organizationsUuid 
         }, 
         transaction 
@@ -274,12 +275,32 @@ class ServiceEmployee {
         transaction
       });
 
-      let result;
+      const existingSalaryDetailComponent = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: existingSalary?.uuid,
+          type: "Basic"
+        },
+        transaction
+      });
+
       if (existingSalary) {
         await existingSalary.update(body, { transaction });
-        result = existingSalary;
       } else {
-        result = await SalaryDetail.create(body, { transaction });
+        await SalaryDetail.create(body, { transaction });
+      }
+
+      const bodySalaryDetailComponentBasic = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: existingSalary?.uuid,
+        salaryComponentEarningUuid: input?.selectedBasicComponent,
+        amount: input?.basicAmount ?? input?.basicPercentage,
+        type: "Basic"
+      }
+      if (existingSalaryDetailComponent) {
+        await existingSalaryDetailComponent.update(bodySalaryDetailComponentBasic, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentBasic, { transaction });
       }
 
       await transaction.commit();
@@ -290,12 +311,12 @@ class ServiceEmployee {
     }
   }
 
-  static async getSalaryDetail(input, organizationsUuid, uuid) {
+  static async getSalaryDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      const checking = await EmployeePersonalDetail.findOne({ 
+      const checking = await Employee.findOne({ 
         where: { 
-          employeeUuid: uuid, 
+          uuid: uuid, 
           organizationUuid: organizationsUuid 
         }, 
         transaction 
@@ -311,6 +332,11 @@ class ServiceEmployee {
           employeeUuid: uuid,
           organizationUuid: organizationsUuid
         },
+        include: [
+          {
+            model: SalaryDetailComponent,
+          }
+        ],
         transaction
       });
 
