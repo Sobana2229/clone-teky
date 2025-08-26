@@ -9,7 +9,7 @@ function SalaryComponents() {
     return (
         <>
             {!showForm ? (
-                <SalaryComponentsDisplayTable setShowForm={setShowForm} />
+                <SalaryComponentsDisplayTable setShowForm={setShowForm} showForm={showForm} />
             ) : showForm === "Earnings" ? (
                 <FormEarningSalaryComponents setShowForm={setShowForm} showForm={showForm} />
             ): showForm === "Reimbursements" ? (

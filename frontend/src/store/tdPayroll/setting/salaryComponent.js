@@ -6,6 +6,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     listEarning: null,
+    listReimbursement: null,
     dataEarning: null,
     reimbursementTypeOptions: [],
 
@@ -124,7 +125,16 @@ const salaryComponentStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ listEarning: response?.data ?? null });
+            switch(type) {    
+                case 'earning':
+                    set({ listEarning: response?.data ?? null });
+                    break;
+                case 'reimbursement':
+                    set({ listReimbursement: response?.data ?? null });
+                    break;
+                default:
+                    break;
+            }
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

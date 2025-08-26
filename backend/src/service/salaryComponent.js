@@ -3,39 +3,51 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Throw, List } = require('../../helper/response');
-const { sequelize, SalaryComponentEarning, ReimbursementType } = require('../database/models');
+const { sequelize, SalaryComponentEarning, ReimbursementType, SalaryComponentReimbursement } = require('../database/models');
 const ValidationSalaryComponent = require('../validations/salaryComponent');
 
 class ServiceSalaryComponent {
-  static async list(pagination, filter, organizationsUuid) {
+  static async list(pagination, filter, organizationsUuid, type) {
     try {
-      const { page, limit, offset } = pagination
+      const { page, limit, offset } = pagination;
       const options = {
         where: {
           organizationUuid: organizationsUuid,
+          // ...filter
         },
-        order: [['createdAt', 'DESC']],
+        order: [["createdAt", "DESC"]],
+      };
+
+      let Model;
+      if (type === "reimbursement") {
+        Model = SalaryComponentReimbursement;
+        options.include = [
+          { model: ReimbursementType }
+        ];
+      } else if (type === "earning") {
+        Model = SalaryComponentEarning;
+      } else {
+        throw new Error("Invalid type: must be 'reimbursement' or 'earning'");
       }
 
-      const totalData = await SalaryComponentEarning.count({
-        where: options.where
-      })
-      const totalPage = Math.ceil(limit ? totalData / limit : 1)
-      const data = await SalaryComponentEarning.findAll({
+      const totalData = await Model.count({ where: options.where });
+      const totalPage = Math.ceil(limit ? totalData / limit : 1);
+      const data = await Model.findAll({
         ...options,
         offset,
-        limit
-      })
+        limit,
+      });
 
       return new List(data)
         .customPage(page)
         .customTotalData(totalData)
         .customTotalPage(totalPage)
-        .build()
+        .build();
     } catch (error) {
-      throw error
+      throw error;
     }
   }
+
 
   static async get(organizationsUuid, type, uuid) {
     try {
@@ -56,14 +68,13 @@ class ServiceSalaryComponent {
 
   static async modify(input, organizationUuid, type, uuid) {
     const transaction = await sequelize.transaction();
-    try {
-      new ValidationSalaryComponent(input)
-        .withEarningName()
-        .withNameInPayslip()
-        .withCalculationType()
-        .build()
-        
+    try {  
       if(type === "earning"){
+        new ValidationSalaryComponent(input)
+          .withEarningName()
+          .withNameInPayslip()
+          .withCalculationType()
+          .build()
         if(uuid){
           await SalaryComponentEarning.update(
             {
@@ -76,6 +87,26 @@ class ServiceSalaryComponent {
           await SalaryComponentEarning.create(
             {
               ...input,
+              organizationUuid
+            },
+            { transaction }
+          )
+        }
+      }if(type === "reimbursement"){
+        if(uuid){
+          await SalaryComponentReimbursement.update(
+            {
+              ...input,
+              reimbursementTypeUuid: input.reimbursementType,
+              organizationUuid
+            },
+            { where: { uuid }, transaction }
+          )
+        }else{
+          await SalaryComponentReimbursement.create(
+            {
+              ...input,
+              reimbursementTypeUuid: input.reimbursementType,
               organizationUuid
             },
             { transaction }

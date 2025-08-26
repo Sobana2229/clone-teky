@@ -327,5 +327,5 @@ export const subComponentsEmployer = [
 
 export const dropDownSalaryComponents = [ "Earnings", "Deductions", "Benefits", "Reimbursements" ]
 
-export const salaryComponentHeaders = ["Name", "Earning Type", "Calculation Type", "Consider for SPK", "Status", ""]
-
+export const salaryComponentEarningHeaders = ["Name", "Earning Type", "Calculation Type", "Consider for SPK", "Status", ""]
+export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type", "Maximum Reimbursable Amount", "Status", ""]

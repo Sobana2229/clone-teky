@@ -9,7 +9,7 @@ import Modal from "react-modal";
 import salaryComponentStoreManagements from "../../../../store/tdPayroll/setting/salaryComponent";
 
 function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
-    const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading } = salaryComponentStoreManagements();
+    const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading, createSalaryComponent } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         reimbursementType: '',
         nameInPayslip: '',
@@ -42,7 +42,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         }else{
         setFormData(prev => ({
             ...prev,
-            designationUuid: selectedOption.value,
+            reimbursementType: selectedOption.value,
         }));
         }
     };
@@ -64,8 +64,20 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         }
     }
 
-    const handleSubmit = () => {
-        console.log(formData, ">>>");
+    const handleSubmit = async () => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createSalaryComponent(formData, access_token, "reimbursement");
+        if(response){
+            // await fetchOptionSalaryComponent(access_token, "reimbursementType");
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+            setShowForm("");
+        }
     };
 
     const handleCancel = () => {
@@ -209,7 +221,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                         </label>
                         <div className="flex">
                             <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md">
-                                ₹
+                                $
                             </span>
                             <input
                                 type="number"
