@@ -19,16 +19,8 @@ module.exports = {
   async down (queryInterface, Sequelize) {
     // Rollback untuk TaxIndividuals
     await queryInterface.removeColumn('TaxIndividuals', 'deductorIdNumber');
-    await queryInterface.addColumn('TaxIndividuals', 'deductorFatherName', {
-      type: Sequelize.STRING,
-      allowNull: true,
-    });
 
     // Rollback untuk TaxCompanies
     await queryInterface.removeColumn('TaxCompanies', 'deductorIdNumber');
-    await queryInterface.addColumn('TaxCompanies', 'deductorFatherName', {
-      type: Sequelize.STRING,
-      allowNull: true,
-    });
   }
 };
