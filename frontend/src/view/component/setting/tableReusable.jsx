@@ -389,7 +389,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.isActive ? "Yes" : "No"}</p>
+                                    <p className={`${el?.isActive ? "text-green-500" : "text-black"} text-sm font-normal`}>{el?.isActive ? "Active" : "Inactive"}</p>
                                 </div>
                             </td>
                             <td className="text-black border-b-[1px]">

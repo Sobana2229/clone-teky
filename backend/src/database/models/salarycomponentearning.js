@@ -38,7 +38,9 @@ module.exports = (sequelize, DataTypes) => {
     isProRataBasis: DataTypes.BOOLEAN,
     considerSpk: DataTypes.BOOLEAN,
     spkContribution: DataTypes.STRING,
-    showInPayslip: DataTypes.BOOLEAN
+    showInPayslip: DataTypes.BOOLEAN,
+    payType: DataTypes.STRING,
+    taxDeductionPreference: DataTypes.STRING,
   }, {
     sequelize,
     modelName: 'SalaryComponentEarning',
