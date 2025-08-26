@@ -4,14 +4,12 @@
 module.exports = {
   async up (queryInterface, Sequelize) {
     // TaxIndividuals
-    await queryInterface.removeColumn('TaxIndividuals', 'deductorFatherName');
     await queryInterface.addColumn('TaxIndividuals', 'deductorIdNumber', {
       type: Sequelize.INTEGER,
       allowNull: true,
     });
 
     // TaxCompanies
-    await queryInterface.removeColumn('TaxCompanies', 'deductorFatherName');
     await queryInterface.addColumn('TaxCompanies', 'deductorIdNumber', {
       type: Sequelize.INTEGER,
       allowNull: true,
