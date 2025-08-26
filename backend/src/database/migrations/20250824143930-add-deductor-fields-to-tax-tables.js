@@ -35,13 +35,11 @@ module.exports = {
 
   async down (queryInterface, Sequelize) {
     // Remove columns di TaxIndividual
-    await queryInterface.removeColumn('TaxIndividuals', 'deductorName');
     await queryInterface.removeColumn('TaxIndividuals', 'deductorDesignation');
     await queryInterface.removeColumn('TaxIndividuals', 'isEmployee');
     await queryInterface.removeColumn('TaxIndividuals', 'deductorType');
 
     // Remove columns di TaxCompany
-    await queryInterface.removeColumn('TaxCompanies', 'deductorName');
     await queryInterface.removeColumn('TaxCompanies', 'deductorDesignation');
     await queryInterface.removeColumn('TaxCompanies', 'isEmployee');
     await queryInterface.removeColumn('TaxCompanies', 'deductorType');
