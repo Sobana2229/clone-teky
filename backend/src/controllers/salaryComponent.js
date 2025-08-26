@@ -50,6 +50,32 @@ class ControllerSalaryComponent {
     }
   }
 
+  static async createOptions(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { type } = req.params;
+      const response = await ServiceSalaryComponent.createOptions(req.body, organizationsUuid, type)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getOptions(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { type } = req.params;
+      const response = await ServiceSalaryComponent.getOptions(organizationsUuid, type)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async update(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

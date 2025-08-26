@@ -7,7 +7,7 @@ import FormBasicEarning from "./earning/formBasic";
 import FormCustomAllowance from "./earning/formCustomAllowance";
 import FormCustomBonus from "./earning/formBonus";
 
-function FormEarningSalaryComponents({setShowForm}) {
+function FormEarningSalaryComponents({setShowForm, showForm}) {
     const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         earningType: '',
@@ -169,7 +169,7 @@ function FormEarningSalaryComponents({setShowForm}) {
     
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="New Earning"/>
+            <HeaderReusable title={`${dataEarning ? "Update" : "New"} ${showForm}`} />
             
             <div className="w-1/2 p-6 bg-white">
                 <div className="space-y-6">
@@ -244,7 +244,6 @@ function FormEarningSalaryComponents({setShowForm}) {
                             * indicates mandatory fields
                         </p>
                     </div>
-
                 </div>
             </div>
         </div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { tabsSalaryComponents } from "../../../../../data/dummy";
 import SalaryComponentsDisplayTable from "../../../component/setting/salaryComponents/salaryComponentsDisplayTable";
 import FormEarningSalaryComponents from "../../../component/setting/salaryComponents/formEarningSalaryComponents";
+import FormReimbursementSalaryComponents from "../../../component/setting/salaryComponents/formReimbursementSalaryComponents";
 
 function SalaryComponents() {
     const [showForm, setShowForm] = useState("");
@@ -10,8 +11,10 @@ function SalaryComponents() {
             {!showForm ? (
                 <SalaryComponentsDisplayTable setShowForm={setShowForm} />
             ) : showForm === "Earnings" ? (
-                <FormEarningSalaryComponents setShowForm={setShowForm} />
-            ): (<></>)}
+                <FormEarningSalaryComponents setShowForm={setShowForm} showForm={showForm} />
+            ): showForm === "Reimbursements" ? (
+                <FormReimbursementSalaryComponents setShowForm={setShowForm} showForm={showForm} />
+            ) : (<></>)}
         </>
     );
 }

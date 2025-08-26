@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Throw, List } = require('../../helper/response');
-const { sequelize, SalaryComponentEarning } = require('../database/models');
+const { sequelize, SalaryComponentEarning, ReimbursementType } = require('../database/models');
 const ValidationSalaryComponent = require('../validations/salaryComponent');
 
 class ServiceSalaryComponent {
@@ -84,6 +84,47 @@ class ServiceSalaryComponent {
       }
       await transaction.commit();
       return `success create ${type?.toUpperCase()} Salary Component`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async createOptions(input, organizationUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type === "reimbursementType"){
+        await ReimbursementType.create(
+          {
+            ...input,
+            organizationUuid
+          },
+          { transaction }
+        )
+      }
+      await transaction.commit();
+      return `success create ${type?.toUpperCase()} Salary Component`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async getOptions(organizationUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type === "reimbursementType"){
+        const reimbursementTypeData = await ReimbursementType.findAll({
+          where: { organizationUuid },
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        await transaction.commit();
+        return reimbursementTypeData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+        }));
+      }
     } catch (error) {
       await transaction.rollback();
       throw error

@@ -7,11 +7,28 @@ const salaryComponentStoreManagements = create((set, get) => ({
     error: null,
     listEarning: null,
     dataEarning: null,
+    reimbursementTypeOptions: [],
 
     createSalaryComponent: async (formData, access_token, type) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/salary-component/" + type, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createOptionSalaryComponent: async (formData, type, access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/salary-component/option/" + type, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
@@ -72,6 +89,33 @@ const salaryComponentStoreManagements = create((set, get) => ({
         }
     },
 
+    fetchOptionSalaryComponent: async (access_token, type) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/salary-component/option/" + type, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+           
+            switch(type) {    
+                case 'reimbursementType':
+                    const reimbursementTypeData = [
+                        ...response?.data,
+                        { value: 'create-new-data', label: 'New Designation' }
+                    ];
+                    set({ reimbursementTypeOptions: reimbursementTypeData || [] });
+                    break;
+                default:
+                    break;
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     fetchSalaryComponent: async (access_token, type) => {
         set({ loading: true, error: null });
         try {
@@ -87,22 +131,6 @@ const salaryComponentStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
-
-    // updatePaySchedule: async (formData, access_token) => {
-    //     set({ loading: true, error: null });
-    //     try {
-    //         const {data: response} = await axios.put(baseUrl + "/td-payroll/pay-schedule", formData, {
-    //             headers: {
-    //                 Authorization: `Bearer ${access_token}`
-    //             },
-    //         });
-    //         return response?.data;
-    //     } catch (error) {
-    //         set({ error: error?.response?.data?.message || error.message });
-    //     } finally {
-    //         set({ loading: false });
-    //     }
-    // },
 
     clearData: () => {
         set({ dataEarning: null });
