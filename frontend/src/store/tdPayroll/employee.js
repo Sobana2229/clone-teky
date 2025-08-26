@@ -10,6 +10,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataEmployeePersonalDetail: null,
     dataEmployeeSalaryDetail: null,
     dataBasicSalaryComponent: null,
+    dataCustomAllowanceSalaryComponent: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -89,6 +90,8 @@ const employeeStoreManagements = create((set, get) => ({
             set({ dataEmployeeSalaryDetail: response?.data || null });
             const basic = response?.data?.SalaryDetailComponents?.find((item) => item?.type === "Basic");
             set({ dataBasicSalaryComponent: basic || null });
+            const customAllowance = response?.data?.SalaryDetailComponents?.filter((item) => item?.type === "Custom Allowance");
+            set({ dataCustomAllowanceSalaryComponent: customAllowance || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

@@ -5,9 +5,10 @@ import { useParams } from 'react-router-dom';
 import { toast } from "react-toastify";
 import salaryComponentStoreManagements from '../../../store/tdPayroll/setting/salaryComponent';
 import BasicRow from './salaryDetail/basicRow';
+import CustomAllowanceRows from './salaryDetail/customAllowanceRows';
 
 function SalaryDetails({cancel}) {
-    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent } = employeeStoreManagements();
+    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { id } = useParams();
     const [calculations, setCalculations] = useState({
@@ -18,6 +19,7 @@ function SalaryDetails({cancel}) {
         total: { monthly: 0, annual: 0 }
     });
     const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
+    const [customAllowances, setCustomAllowances] = useState({});
     const [formData, setFormData] = useState({
         annualCTC: '',
         basicPercentage: '50',
@@ -69,6 +71,22 @@ function SalaryDetails({cancel}) {
     }, [dataBasicSalaryComponent, salaryComponent]);
 
     useEffect(() => {
+        if (salaryComponent?.earning?.[1]?.customAllowance) {
+            const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
+            const updatedCustomAllowances = {};
+            
+            activeCustomAllowances.forEach(component => {
+                const existingData = dataCustomAllowanceSalaryComponent?.find(
+                    item => item.salaryComponentEarningUuid === component.uuid
+                );
+                
+                updatedCustomAllowances[component.uuid] = existingData?.amount || component.amount || '';
+            });
+            setCustomAllowances(updatedCustomAllowances);
+        }
+    }, [salaryComponent, dataCustomAllowanceSalaryComponent]);
+
+    useEffect(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
         let basicAnnual = 0;
         if (selectedBasicComponent) {
@@ -89,9 +107,25 @@ function SalaryDetails({cancel}) {
         const hraAnnual = (basicAnnual * hraPct) / 100;
         const hraMonthly = hraAnnual / 12;
         const conveyanceAnnual = conveyance * 12;
-        const fixedAllowanceAnnual = Math.max(0, ctc - basicAnnual - hraAnnual - conveyanceAnnual);
+        let customAllowancesTotal = 0;
+        if (salaryComponent?.earning?.[1]?.customAllowance) {
+            const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
+            customAllowancesTotal = activeCustomAllowances.reduce((total, component) => {
+                const inputValue = customAllowances[component.uuid] || component.amount || 0;
+                const value = parseFloat(inputValue) || 0;
+                
+                if (component.calculationType === 'Flat Amount') {
+                    return total + (value * 12);
+                } else if (component.calculationType === 'Percentage of Basic') {
+                    return total + ((basicAnnual * value) / 100);
+                }
+                return total;
+            }, 0);
+        }
+        
+        const fixedAllowanceAnnual = Math.max(0, ctc - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal);
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-        const totalAnnual = basicAnnual + hraAnnual + conveyanceAnnual + fixedAllowanceAnnual;
+        const totalAnnual = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + fixedAllowanceAnnual;
         const totalMonthly = totalAnnual / 12;
 
         const newCalculations = {
@@ -105,7 +139,7 @@ function SalaryDetails({cancel}) {
         setCalculations(newCalculations);
 
         if (ctc > 0 && totalAnnual > ctc) {
-            toast.error(`Annual CTC ($${ctc}) cannot be less than Cost to Company Annual Amount ($${Math.round(totalAnnual)})`, {
+            toast.error(`Annual CTC (${ctc}) cannot be less than Cost to Company Annual Amount (${Math.round(totalAnnual)})`, {
                 autoClose: 4000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -113,7 +147,7 @@ function SalaryDetails({cancel}) {
                 theme: "colored"
             });
         }
-    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent]);
+    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent, customAllowances, salaryComponent]);
 
     const handleSubmit = async () => {
         const payloadForBackend = {
@@ -131,7 +165,8 @@ function SalaryDetails({cancel}) {
             fixedAllowanceMonthly: calculations.fixedAllowance.monthly,
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
-            totalAnnual: calculations.total.annual
+            totalAnnual: calculations.total.annual,
+            customAllowances: customAllowances
         };
 
         const access_token = localStorage.getItem("accessToken");
@@ -242,6 +277,14 @@ function SalaryDetails({cancel}) {
                             </td>
                             <td className="px-6 py-2 text-center font-medium">${calculations.conveyance.annual}</td>
                         </tr>
+                        
+                        {/* Custom Allowances */}
+                        <CustomAllowanceRows 
+                            salaryComponent={salaryComponent}
+                            customAllowances={customAllowances}
+                            setCustomAllowances={setCustomAllowances}
+                            basicAmount={calculations.basic.monthly}
+                        />
                         
                         {/* Fixed Allowance */}
                         <tr className="">

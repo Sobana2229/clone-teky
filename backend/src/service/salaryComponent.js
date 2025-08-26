@@ -71,16 +71,26 @@ class ServiceSalaryComponent {
 
   static async getAll(organizationsUuid, type, uuid) {
     try {
-      const dataEarning = await SalaryComponentEarning.findAll({
+      const dataBasic = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
           isSalaryStructure: true,
+          isActive: true,
           earningType: "Basic"
+        }
+      })
+      const dataCustomAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Custom Allowance"
         }
       })
       const result = {
         earning: [
-          {basic: dataEarning}
+          {basic: dataBasic},
+          {customAllowance: dataCustomAllowance},
         ]
       }
       

@@ -290,6 +290,7 @@ class ServiceEmployee {
         await SalaryDetail.create(body, { transaction });
       }
 
+      // Basic
       const bodySalaryDetailComponentBasic = {
         organizationUuid: organizationsUuid,
         salaryDetailUuid: existingSalary?.uuid,
@@ -303,6 +304,28 @@ class ServiceEmployee {
         await SalaryDetailComponent.create(bodySalaryDetailComponentBasic, { transaction });
       }
 
+      // Custom Allowance
+      await SalaryDetailComponent.destroy({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: existingSalary?.uuid,
+          type: "Custom Allowance"
+        },
+        transaction
+      });
+
+      if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
+        const customAllowanceData = Object.entries(input.customAllowances).map(
+          ([componentUuid, amount]) => ({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: existingSalary?.uuid,
+            salaryComponentEarningUuid: componentUuid,
+            amount,
+            type: "Custom Allowance"
+          })
+        );
+        await SalaryDetailComponent.bulkCreate(customAllowanceData, { transaction });
+      }
       await transaction.commit();
       return "Success Update Employee Salary Detail";
     } catch (error) {
