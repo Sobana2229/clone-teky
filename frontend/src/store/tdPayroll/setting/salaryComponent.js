@@ -8,6 +8,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
     listEarning: null,
     listReimbursement: null,
     dataEarning: null,
+    salaryComponent: null,
     reimbursementTypeOptions: [],
 
     createSalaryComponent: async (formData, access_token, type) => {
@@ -67,6 +68,22 @@ const salaryComponentStoreManagements = create((set, get) => ({
                 },
             });            
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    fetchAllSalaryComponent: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/salary-component", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ salaryComponent: response?.data ?? null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

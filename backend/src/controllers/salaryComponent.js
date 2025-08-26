@@ -28,7 +28,12 @@ class ControllerSalaryComponent {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceSalaryComponent.get(organizationsUuid, type, uuid)
+      let response;
+      if(type && uuid){
+        response = await ServiceSalaryComponent.getOne(organizationsUuid, type, uuid)
+      }else{
+        response = await ServiceSalaryComponent.getAll(organizationsUuid)
+      }
       new Response(response)
         .customCode(200)
         .build(res)

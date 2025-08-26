@@ -27,7 +27,10 @@ class ServiceSalaryComponent {
       } else if (type === "earning") {
         Model = SalaryComponentEarning;
       } else {
-        throw new Error("Invalid type: must be 'reimbursement' or 'earning'");
+        new Throw()
+          .customCode(400)
+          .customMessage("Invalid type: must be 'reimbursement', 'earning', etc..")
+          .build()
       }
 
       const totalData = await Model.count({ where: options.where });
@@ -49,7 +52,7 @@ class ServiceSalaryComponent {
   }
 
 
-  static async get(organizationsUuid, type, uuid) {
+  static async getOne(organizationsUuid, type, uuid) {
     try {
       let data;
       if(type === "earning"){
@@ -61,6 +64,24 @@ class ServiceSalaryComponent {
         })
       }
       return data;
+    } catch (error) {
+      throw error
+    }
+  }
+
+  static async getAll(organizationsUuid, type, uuid) {
+    try {
+      const dataEarning = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true
+        }
+      })
+      const result = {
+        earning: dataEarning
+      }
+      
+      return result;
     } catch (error) {
       throw error
     }
