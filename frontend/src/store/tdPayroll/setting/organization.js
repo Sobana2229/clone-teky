@@ -13,7 +13,8 @@ const organizationStoreManagements = create((set, get) => ({
     bankNameOptions: [],
     departementOptions: [],
     workLocationOptions: [],
-    isEnabled: false,
+    isEnabledWebPortal: false,
+    isEnabledSelfInput: false,
     organizationDetail: null,
     
     organizationRegister: async (formData, access_token) => {
@@ -76,7 +77,14 @@ const organizationStoreManagements = create((set, get) => ({
                 },
             });
             if(uuid) return response?.data;
-            set({ isEnabled: response?.data?.isEnable || false });
+            switch(type) {
+                case 'employee-portal':
+                    set({ isEnabledWebPortal: response?.data?.isEnable || false });
+                    break;
+                case 'self-input':
+                    set({ isEnabledSelfInput: response?.data?.isEnable || false });
+                    break;
+            }
             if(!isSetting){
                 switch(type) {    
                     case 'designation':

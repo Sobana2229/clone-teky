@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -93,6 +93,9 @@ class ServiceOrganization {
       if(type.toLowerCase() == "employee-portal"){
         data = this.serviceEmployeePortal(input, type, organizationUuid);
       };
+      if(type.toLowerCase() == "self-input"){
+        data = this.serviceEmployeeSelfServiceInput(input, type, organizationUuid);
+      };
       if(type.toLowerCase() == "nature-of-business"){
         data = this.serviceNatureOfBusiness(input, type, organizationUuid);
       };
@@ -121,8 +124,11 @@ class ServiceOrganization {
       if(type.toLowerCase() == "work-location"){
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid);
       };
-       if(type.toLowerCase() == "employee-portal"){
+      if(type.toLowerCase() == "employee-portal"){
         data = this.serviceEmployeePortal(input, type, organizationUuid, uuid);
+      };
+      if(type.toLowerCase() == "self-input"){
+        data = this.serviceEmployeeSelfServiceInput(input, type, organizationUuid, uuid);
       };
       
       await transaction.commit();
@@ -193,8 +199,11 @@ class ServiceOrganization {
       if(type.toLowerCase() == "work-location"){
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid, true);
       };
-       if(type.toLowerCase() == "employee-portal"){
+      if(type.toLowerCase() == "employee-portal"){
         data = this.serviceEmployeePortal(input, type, organizationUuid, uuid, true);
+      };
+      if(type.toLowerCase() == "self-input"){
+        data = this.serviceEmployeeSelfServiceInput(input, type, organizationUuid, uuid, true);
       };
       
       await transaction.commit();
@@ -344,6 +353,44 @@ class ServiceOrganization {
     } catch (error) {
       await transaction.rollback();
       throw error
+    }
+  }
+
+  static async serviceEmployeeSelfServiceInput(input, type, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employeeSelfInput = await EmployeeSelfInput.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      let action = "create";
+      if (employeeSelfInput) {
+        await EmployeeSelfInput.update(
+          {
+            isEnable: input.isEnable ?? false
+          },
+          {
+            where: { organizationUuid },
+            transaction
+          }
+        );
+        action = "update";
+      } else {
+        await EmployeeSelfInput.create(
+          {
+            isEnable: input.isEnable ?? false,
+            organizationUuid
+          },
+          { transaction }
+        );
+      }
+
+      await transaction.commit();
+      return `success ${action} ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 
@@ -518,6 +565,9 @@ class ServiceOrganization {
       if(type.toLowerCase() == "employee-portal"){
         data = this.getEmployeePortal({organizationUuid});
       };
+      if(type.toLowerCase() == "self-input"){
+        data = this.getEmployeeSelfServiceInput({organizationUuid});
+      };
       if(type.toLowerCase() == "nature-of-business"){
         data = this.getNatureOfBusiness({organizationUuid});
       };
@@ -544,7 +594,10 @@ class ServiceOrganization {
         data = this.getDesignation({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "employee-portal"){
-        data = this.getEmployeePortal(organizationUuid, true);
+        data = this.getEmployeePortal({organizationUuid, isSetting: true});
+      };
+      if(type.toLowerCase() == "self-input"){
+        data = this.getEmployeeSelfServiceInput({organizationUuid, isSetting: true});
       };
       if(type.toLowerCase() == "work-location"){
         data = this.getWorkLocation({organizationUuid, isSetting: true, pagination, uuid});
@@ -680,6 +733,24 @@ class ServiceOrganization {
         .customTotalData(totalData)
         .customTotalPage(totalPage)
         .build();
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getEmployeeSelfServiceInput({organizationUuid, isSetting = false}) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employeeSelfInputStatus = await EmployeeSelfInput.findOne({
+        where: {
+          organizationUuid
+        },
+        transaction
+      });
+
+      await transaction.commit();
+      return employeeSelfInputStatus;
     } catch (error) {
       await transaction.rollback();
       throw error;

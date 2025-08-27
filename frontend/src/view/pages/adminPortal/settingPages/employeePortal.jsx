@@ -4,8 +4,9 @@ import organizationStoreManagements from "../../../../store/tdPayroll/setting/or
 import { toast } from "react-toastify";
 
 function EmployeePortalComponents() {
-    const { isEnabled, fetchOrganizationSetting, createOrganizationSetting } = organizationStoreManagements();
+    const { isEnabledWebPortal, isEnabledSelfInput, fetchOrganizationSetting, createOrganizationSetting } = organizationStoreManagements();
     const [isPortalEnabled, setIsPortalEnabled] = useState(false);
+    const [isSelfServiceInput, setIsSelfServiceInput] = useState(false);
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -13,10 +14,19 @@ function EmployeePortalComponents() {
     }, []);
 
     useEffect(() => {
-        setIsPortalEnabled(isEnabled);
-    }, [isEnabled]);
+        setIsPortalEnabled(isEnabledWebPortal);
+    }, [isEnabledWebPortal]);
 
-    const handleToggle = async () => {
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        fetchOrganizationSetting("self-input", access_token, true);
+    }, []);
+
+    useEffect(() => {
+        setIsSelfServiceInput(isEnabledSelfInput);
+    }, [isEnabledSelfInput]);
+
+    const handleToggleWebPortal = async () => {
         const newValue = !isPortalEnabled;
         setIsPortalEnabled(newValue);
         const access_token = localStorage.getItem("accessToken");
@@ -27,6 +37,29 @@ function EmployeePortalComponents() {
         );
                 
         if (response) {
+            await fetchOrganizationSetting("employee-portal", access_token, true);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+        } 
+    };
+
+    const handleToggleSelfServiceInput = async () => {
+        const newValue = !isSelfServiceInput;
+        setIsSelfServiceInput(newValue);
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createOrganizationSetting(
+            { isEnable: newValue }, 
+            "self-input", 
+            access_token
+        );
+                
+        if (response) {
+            await fetchOrganizationSetting("self-input", access_token, true);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -65,7 +98,7 @@ function EmployeePortalComponents() {
                         {/* Custom Toggle Switch */}
                         <div className="flex-shrink-0 ml-6">
                             <button
-                                onClick={handleToggle}
+                                onClick={handleToggleWebPortal}
                                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
                                     isPortalEnabled 
                                         ? 'bg-blue-600 hover:bg-blue-700' 
@@ -80,6 +113,51 @@ function EmployeePortalComponents() {
                                     }`}
                                 />
                             </button>
+                        </div>
+                    </div>
+
+                    {/* Employee Self-Service Input */}
+                    <div className="mt-8">
+                        <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-2">
+                                    <h3 className="text-base font-medium text-gray-900">
+                                        Employee Self-Service Input
+                                    </h3>
+                                    {isEnabledSelfInput && (
+                                    <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
+                                        ENABLED
+                                    </span>
+                                    )}
+                                </div>
+                                <p className="text-sm text-gray-600 leading-relaxed max-w-2xl">
+                                    Allow employees to update their own personal and employment details
+                                    (e.g., contact info, bank account, tax ID). This helps reduce manual
+                                    admin work and ensures employee records are always up to date.
+                                </p>
+                            </div>
+
+                            {/* Custom Toggle Switch */}
+                            <div className="flex-shrink-0 ml-6">
+                                <button
+                                    onClick={handleToggleSelfServiceInput}
+                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                                    isSelfServiceInput
+                                        ? "bg-blue-600 hover:bg-blue-700"
+                                        : "bg-gray-300 hover:bg-gray-400"
+                                    }`}
+                                    aria-pressed={isSelfServiceInput}
+                                    aria-label={`${
+                                        isSelfServiceInput ? "Disable" : "Enable"
+                                    } self-service input`}
+                                >
+                                    <span
+                                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ease-in-out ${
+                                            isSelfServiceInput ? "translate-x-6" : "translate-x-1"
+                                        }`}
+                                    />
+                                </button>
+                            </div>
                         </div>
                     </div>
 
