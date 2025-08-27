@@ -1,0 +1,60 @@
+import { create } from "zustand";
+import axios from "axios";
+const baseUrl = import.meta.env.VITE_BASEURL;
+
+const loanStoreManagements = create((set, get) => ({
+    loading: false,
+    error: null,
+    loanData: null,
+    loanNameData: null,
+    loanNameOptions: [],
+
+    createLoans: async (formData, access_token, type) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/loan/" + type, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getLoan: async (access_token, type, params) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/loan/" + type, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params
+            });
+            if(type === "name"){
+                set({ loanNameData: response?.data ?? null });
+            }else if(type === "option"){
+                const LoanNameData = [
+                    ...response?.data,
+                    { value: 'create-new-data', label: 'New Work Location' }
+                ];
+                set({ loanNameOptions: LoanNameData || [] });
+            }else{
+                set({ loanData: response?.data ?? null });
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    clearError: () => {
+        set({ loading: false, error: null });
+    }
+}));
+
+export default loanStoreManagements;

@@ -1,0 +1,50 @@
+const { Request } = require("../../helper/request");
+const { Response } = require("../../helper/response")
+const Serviceloan = require("../service/loan")
+
+class ControllerLoan {
+  static async getLoan(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type } = req.params;
+      const {limit, page} = req.query;
+      const pagination = new Request(req.query)
+        .generateLimitPageOffset({
+          limit,
+          page
+        })
+        .build()
+      let response;
+      if(type == "loan"){
+        response = await Serviceloan.get(organizationsUuid, pagination)
+      }else{
+        response = await Serviceloan.getLoanName(organizationsUuid, type)
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async createLoanName(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type } = req.params;
+      let response;
+      if(type == "name"){
+        response = await Serviceloan.createLoanName(req.body, organizationsUuid)
+      }else{
+        response = await Serviceloan.create(req.body, organizationsUuid)
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+module.exports = ControllerLoan

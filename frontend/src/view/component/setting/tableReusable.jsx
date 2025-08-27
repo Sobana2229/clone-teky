@@ -504,6 +504,63 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
+            ) : tableFor === "loans" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.Employee?.firstName} {el?.Employee?.middleName} {el?.Employee?.lastName}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">LOAN-0001</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.LoanName?.name}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">open</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.loanAmount}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">0</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">12</p>
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
             ) : (
                 <h1>What's table for?</h1>
             )}

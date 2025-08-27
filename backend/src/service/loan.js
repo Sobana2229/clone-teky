@@ -1,0 +1,125 @@
+const message = require('../constants/message')
+const { LoanName, sequelize, Loan, Employee } = require('../database/models')
+const { List, Throw } = require('../../helper/response')
+const ValidationLoan = require('../validations/loan')
+
+class Serviceloan {
+  static async get(organizationUuid, pagination) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { page, limit, offset } = pagination;
+      const options = {
+        where: {
+          organizationUuid,
+        },
+        include: [
+          { model: LoanName },
+          { 
+            model: Employee,
+            attributes: ['firstName', 'middleName', 'lastName']
+          },
+        ],
+        order: [['createdAt', 'DESC']],
+        transaction
+      };
+      const totalData = await Loan.count({
+        where: options.where,
+        transaction
+      });
+      const totalPage = Math.ceil(limit ? totalData / limit : 1);
+      const data = await Loan.findAll({
+        ...options,
+        offset,
+        limit
+      });
+
+      await transaction.commit();
+      return new List(data)
+        .customPage(page)
+        .customTotalData(totalData)
+        .customTotalPage(totalPage)
+        .build();
+    } catch (error) {
+      await transaction.rollback()
+      throw error
+    }
+  }
+
+  static async getLoanName(organizationUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type == "option"){
+        const loanNameData = await LoanName.findAll({
+          where: { organizationUuid },
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        await transaction.commit();
+        return loanNameData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+          perquisiteRate: c.perquisiteRate
+        }));
+      }else{
+        const data = await LoanName.findAll({
+          where: {
+            organizationUuid
+          }
+        }, { transaction })
+        await transaction.commit()
+        return data;
+      }
+    } catch (error) {
+      await transaction.rollback()
+      throw error
+    }
+  }
+
+  static async create(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationLoan(input)
+        .withDisbursementDate()
+        .withEmployeeUuid()
+        .withLoanAmount()
+        .withLoanNameUuid()
+        .withPerquisiteRate()
+        .withReason()
+        .build()
+
+      await Loan.create({
+        ...input,
+        organizationUuid
+      }, { transaction })
+
+      await transaction.commit()
+      return "success create loan"
+    } catch (error) {
+      await transaction.rollback()
+      throw error
+    }
+  }
+
+  static async createLoanName(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationLoan(input)
+        .withName()
+        .withPerquisiteRate()
+        .build()
+
+      await LoanName.create({
+        ...input,
+        organizationUuid
+      }, { transaction })
+
+      await transaction.commit()
+      return "success create loan name"
+    } catch (error) {
+      await transaction.rollback()
+      throw error
+    }
+  }
+}
+
+module.exports = Serviceloan

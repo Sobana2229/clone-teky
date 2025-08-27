@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import FormWorkLocation from "./setting/Organisation/formWorkLocation";
 import FormDepartment from "./setting/Organisation/formDepartment";
 import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFileLeaveAndAttendance";
+import FormLoanName from "./loan/formLoanName";
 
 function FormModal({
   setShowModal, 
@@ -14,7 +15,7 @@ function FormModal({
   isResendOtp,
   resendOtp,
   formFor,
-  isSingle,
+  isSingle=false,
   label,
   titleForm,
   setIsUpdate,
@@ -147,6 +148,8 @@ function FormModal({
               <FormWorkLocation setClose={setShowModal} isSetting={isSetting} />
             ) : formFor?.toLowerCase() === 'departement' ? (
               <FormDepartment setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+            ) : formFor?.toLowerCase() === 'loanname' ? (
+              <FormLoanName setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : isExportFile ? (
               <FormExportFileLeaveAndAttendance setShowModal={setShowModal} />
             ) : (
@@ -169,7 +172,7 @@ function FormModal({
             )
           )}
           {/* btn */}
-          {(submit && !isLoading) && 
+          {(submit && !isLoading && formFor != "loanName") && 
             <div className={`w-full flex flex-col justify-center items-center pb-5 px-10`}>
               <div className={`w-full flex ${formFor == "otp" && "justify-center"} space-x-5`}>
                 <button 

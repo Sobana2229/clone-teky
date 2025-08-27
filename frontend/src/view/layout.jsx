@@ -14,6 +14,7 @@ import leaveAndAttendanceStoreManagements from "../store/tdPayroll/setting/leave
 import salaryComponentStoreManagements from "../store/tdPayroll/setting/salaryComponent";
 import statutoryComponentStoreManagements from "../store/tdPayroll/setting/statutoryComponent";
 import taxStoreManagements from "../store/tdPayroll/setting/tax";
+import loanStoreManagements from "../store/tdPayroll/loan";
 
 function Layout() {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ function Layout() {
   const { error: salaryComponentceError, clearError: clearSalaryComponentceError } = salaryComponentStoreManagements();
   const { error: statutoryComponentError, clearError: clearStatutoryComponentError } = statutoryComponentStoreManagements();
   const { error: taxError, clearError: clearTaxError } = taxStoreManagements();
+  const { error: loanError, clearError: clearLoanError } = loanStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -183,6 +185,13 @@ function Layout() {
       clearStatutoryComponentError();
     }
   }, [statutoryComponentError]);
+
+  useEffect(() => {
+    if (loanError) {
+      errorHandlers(loanError, 'Loans');
+      clearLoanError();
+    }
+  }, [loanError]);
 
   useEffect(() => {
     if (taxError) {
