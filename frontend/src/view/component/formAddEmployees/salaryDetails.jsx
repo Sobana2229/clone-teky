@@ -280,12 +280,6 @@ function SalaryDetails({cancel}) {
                             </tr>
                     </thead>
                     <tbody>
-                        <tr className="">
-                            <td className="py-5 text-lg font-medium text-black">Bonus Configuration</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
                         {/* Komponen Bonus baru di sini */}
                         <BonusRows 
                             salaryComponent={salaryComponent}
