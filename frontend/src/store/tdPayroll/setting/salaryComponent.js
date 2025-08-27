@@ -136,7 +136,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
                 case 'reimbursementType':
                     const reimbursementTypeData = [
                         ...response?.data,
-                        { value: 'create-new-data', label: 'New Designation' }
+                        { value: 'create-new-data', label: 'New Reimbursement Type' }
                     ];
                     set({ reimbursementTypeOptions: reimbursementTypeData || [] });
                     break;
