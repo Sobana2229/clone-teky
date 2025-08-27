@@ -46,7 +46,10 @@ module.exports = (sequelize, DataTypes) => {
       }
     },
     amount: DataTypes.DECIMAL,
-    type: DataTypes.STRING
+    type: DataTypes.STRING,
+    payoutDate: {
+      type: DataTypes.DATE,
+    }
   }, {
     sequelize,
     modelName: 'SalaryDetailComponent',

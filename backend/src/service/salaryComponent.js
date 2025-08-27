@@ -87,10 +87,19 @@ class ServiceSalaryComponent {
           earningType: "Custom Allowance"
         }
       })
+      const dataBonus = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Bonus"
+        }
+      })
       const result = {
         earning: [
           {basic: dataBasic},
           {customAllowance: dataCustomAllowance},
+          {bonus: dataBonus},
         ]
       }
       

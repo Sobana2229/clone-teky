@@ -326,6 +326,31 @@ class ServiceEmployee {
         );
         await SalaryDetailComponent.bulkCreate(customAllowanceData, { transaction });
       }
+
+      // Bonus
+      await SalaryDetailComponent.destroy({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: existingSalary?.uuid,
+          type: "Bonus"
+        },
+        transaction
+      });
+
+      if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
+        const bonusesData = Object.entries(input.bonuses).map(
+          ([componentUuid, bonus]) => ({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: existingSalary?.uuid,
+            salaryComponentEarningUuid: componentUuid,
+            amount: Number(bonus.amount),
+            type: "Bonus",
+            payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
+          })
+        );
+
+        await SalaryDetailComponent.bulkCreate(bonusesData, { transaction });
+      }
       await transaction.commit();
       return "Success Update Employee Salary Detail";
     } catch (error) {

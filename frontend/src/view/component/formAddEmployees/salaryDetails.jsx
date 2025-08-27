@@ -6,9 +6,10 @@ import { toast } from "react-toastify";
 import salaryComponentStoreManagements from '../../../store/tdPayroll/setting/salaryComponent';
 import BasicRow from './salaryDetail/basicRow';
 import CustomAllowanceRows from './salaryDetail/customAllowanceRows';
+import BonusRows from './salaryDetail/bonusRows'; // Import komponen baru
 
 function SalaryDetails({cancel}) {
-    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent } = employeeStoreManagements();
+    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { id } = useParams();
     const [calculations, setCalculations] = useState({
@@ -20,6 +21,7 @@ function SalaryDetails({cancel}) {
     });
     const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
+    const [bonuses, setBonuses] = useState({});
     const [formData, setFormData] = useState({
         annualCTC: '',
         basicPercentage: '50',
@@ -87,19 +89,71 @@ function SalaryDetails({cancel}) {
     }, [salaryComponent, dataCustomAllowanceSalaryComponent]);
 
     useEffect(() => {
+        if (salaryComponent?.earning?.[2]?.bonus) {
+            const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
+            const updatedBonuses = {};
+            activeBonuses.forEach(component => {
+                const existingBonusData = dataBonusComponent?.find(
+                    item => item.salaryComponentEarningUuid === component.uuid
+                );
+                
+                if (existingBonusData) {
+                    updatedBonuses[component.uuid] = {
+                        amount: existingBonusData.amount || '',
+                        payoutDate: existingBonusData.payoutDate 
+                            ? new Date(existingBonusData.payoutDate).toISOString().split('T')[0]
+                            : ''
+                    };
+                } else {
+                    updatedBonuses[component.uuid] = {
+                        amount: component.amount || '',
+                        payoutDate: ''
+                    };
+                }
+            });
+            
+            setBonuses(updatedBonuses);
+        }
+    }, [salaryComponent, dataBonusComponent]); 
+
+    useEffect(() => {
+        if (salaryComponent?.earning?.[2]?.bonus) {
+            const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
+            const updatedBonuses = {};
+            activeBonuses.forEach(component => {
+                updatedBonuses[component.uuid] = {
+                    amount: component.amount || '',
+                    payoutDate: ''
+                };
+            });
+            setBonuses(updatedBonuses);
+        }
+    }, [salaryComponent]);
+
+    useEffect(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
+        let totalBonusAmount = 0;
+        if (salaryComponent?.earning?.[2]?.bonus) {
+            const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
+            totalBonusAmount = activeBonuses.reduce((total, component) => {
+                const bonusData = bonuses[component.uuid];
+                const amount = parseFloat(bonusData?.amount || 0);
+                return total + amount;
+            }, 0);
+        }
+        const fixedCTC = ctc - totalBonusAmount;
         let basicAnnual = 0;
         if (selectedBasicComponent) {
             if (selectedBasicComponent?.calculationType === 'Percentage of CTC') {
                 const basicPct = parseFloat(formData.basicPercentage) || 0;
-                basicAnnual = (ctc * basicPct) / 100;
+                basicAnnual = (fixedCTC * basicPct) / 100;
             } else if (selectedBasicComponent?.calculationType === 'Flat Amount') {
                 const basicAmount = parseFloat(formData.basicAmount) || 0;
                 basicAnnual = basicAmount * 12;
             }
         } else {        
             const basicPct = parseFloat(formData.basicPercentage) || 0;
-            basicAnnual = (ctc * basicPct) / 100;
+            basicAnnual = (fixedCTC * basicPct) / 100;
         }
         const basicMonthly = basicAnnual / 12;
         const hraPct = parseFloat(formData.hraPercentage) || 0;
@@ -118,28 +172,33 @@ function SalaryDetails({cancel}) {
                     return total + (value * 12);
                 } else if (component.calculationType === 'Percentage of Basic') {
                     return total + ((basicAnnual * value) / 100);
+                } else if (component.calculationType === 'Percentage of CTC') {
+                    return total + ((fixedCTC * value) / 100);
                 }
                 return total;
             }, 0);
         }
         
-        const fixedAllowanceAnnual = Math.max(0, ctc - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal);
+        const fixedAllowanceAnnual = Math.max(0, fixedCTC - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal);
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-        const totalAnnual = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + fixedAllowanceAnnual;
-        const totalMonthly = totalAnnual / 12;
+        const recurringTotal = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + fixedAllowanceAnnual;
+        const totalAnnual = recurringTotal + totalBonusAmount;
+        const totalMonthly = recurringTotal / 12;
 
         const newCalculations = {
             basic: { monthly: Math.round(basicMonthly), annual: Math.round(basicAnnual) },
             hra: { monthly: Math.round(hraMonthly), annual: Math.round(hraAnnual) },
             conveyance: { monthly: conveyance, annual: conveyanceAnnual },
             fixedAllowance: { monthly: Math.round(fixedAllowanceMonthly), annual: Math.round(fixedAllowanceAnnual) },
-            total: { monthly: Math.round(totalMonthly), annual: Math.round(totalAnnual) }
+            total: { monthly: Math.round(totalMonthly), annual: Math.round(totalAnnual) },
+            totalBonusAmount: totalBonusAmount,
+            fixedCTC: fixedCTC
         };
 
         setCalculations(newCalculations);
 
-        if (ctc > 0 && totalAnnual > ctc) {
-            toast.error(`Annual CTC (${ctc}) cannot be less than Cost to Company Annual Amount (${Math.round(totalAnnual)})`, {
+        if (ctc > 0 && Math.abs(totalAnnual - ctc) > 1) {
+            toast.error(`Total calculated amount (${Math.round(totalAnnual)}) does not match Annual CTC (${ctc})`, {
                 autoClose: 4000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -147,7 +206,7 @@ function SalaryDetails({cancel}) {
                 theme: "colored"
             });
         }
-    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent, customAllowances, salaryComponent]);
+    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent, customAllowances, bonuses, salaryComponent]);
 
     const handleSubmit = async () => {
         const payloadForBackend = {
@@ -166,7 +225,8 @@ function SalaryDetails({cancel}) {
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
             totalAnnual: calculations.total.annual,
-            customAllowances: customAllowances
+            customAllowances: customAllowances,
+            bonuses: bonuses
         };
 
         const access_token = localStorage.getItem("accessToken");
@@ -209,7 +269,7 @@ function SalaryDetails({cancel}) {
                     </div>
                 </div>
                 
-                <div className="relative overflow-x-auto w-full mt-10">
+                <div className="relative overflow-x-auto w-full">
                     <table className="w-full text-sm text-left rtl:text-right text-gray-500">
                         <thead className="text-xs text-gray-700 uppercase border-b-2">
                             <tr>
@@ -221,12 +281,25 @@ function SalaryDetails({cancel}) {
                     </thead>
                     <tbody>
                         <tr className="">
+                            <td className="py-5 text-lg font-medium text-black">Bonus Configuration</td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                        {/* Komponen Bonus baru di sini */}
+                        <BonusRows 
+                            salaryComponent={salaryComponent}
+                            bonuses={bonuses}
+                            setBonuses={setBonuses}
+                            calculations={calculations}
+                        />
+
+                        <tr className="">
                             <td className="py-5 text-lg font-medium text-black">Earnings</td>
                             <td></td>
                             <td></td>
                             <td></td>
                         </tr>
-                        
                         {/* Basic */}
                         <BasicRow 
                             salaryComponent={salaryComponent}
