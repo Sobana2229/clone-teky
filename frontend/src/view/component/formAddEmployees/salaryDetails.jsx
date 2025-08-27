@@ -8,10 +8,13 @@ import BasicRow from './salaryDetail/basicRow';
 import CustomAllowanceRows from './salaryDetail/customAllowanceRows';
 import BonusRows from './salaryDetail/bonusRows';
 import ReimbursementRows from './salaryDetail/reimbursementRows';
+import BenefitRows from './salaryDetail/benefitRows';
+import statutoryComponentStoreManagements from '../../../store/tdPayroll/setting/statutoryComponent';
 
 function SalaryDetails({cancel}) {
     const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
+    const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const { id } = useParams();
     const [calculations, setCalculations] = useState({
         basic: { monthly: 0, annual: 0 },
@@ -34,11 +37,19 @@ function SalaryDetails({cancel}) {
     const [hasCalculationError, setHasCalculationError] = useState(false);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const [errorShown, setErrorShown] = useState(false);
+    const [benefits, setBenefits] = useState({});
 
     useEffect(() => {
         if(!salaryComponent){
             const access_token = localStorage.getItem("accessToken");
             fetchAllSalaryComponent(access_token);
+        }
+    }, []);
+
+    useEffect(() => {
+        if(!statutoryComponentSpk){
+            const access_token = localStorage.getItem("accessToken");
+            fetchStatutoryComponent(access_token, "spk");
         }
     }, []);
 
@@ -219,28 +230,82 @@ function SalaryDetails({cancel}) {
             return total + (value * 12);
         }, 0);
         
+        let totalEmployerBenefitsAnnual = 0;
+        let totalEmployeeDeductionsAnnual = 0;  
+        if (statutoryComponentSpk && statutoryComponentSpk.isEnable && basicMonthly > 0) {
+            const pfWagesMonthly = basicMonthly;
+            if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
+                const employeeContributionMonthly = Math.round(pfWagesMonthly * 0.085);
+                totalEmployeeDeductionsAnnual = employeeContributionMonthly * 12;
+            }
+            if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
+                let employerContributionMonthly = 0;
+                if (pfWagesMonthly <= 500) {
+                    employerContributionMonthly = 57.50;
+                } else if (pfWagesMonthly >= 500.01 && pfWagesMonthly <= 1500) {
+                    employerContributionMonthly = Math.max(57.50, Math.round(pfWagesMonthly * 0.105));
+                } else if (pfWagesMonthly >= 1500.01 && pfWagesMonthly <= 2800) {
+                    employerContributionMonthly = Math.round(pfWagesMonthly * 0.095);
+                } else {
+                    employerContributionMonthly = Math.round(pfWagesMonthly * 0.085);
+                }
+                totalEmployerBenefitsAnnual += employerContributionMonthly * 12;
+            }
+            
+            if (statutoryComponentSpk.isAdminCharges && statutoryComponentSpk.adminFee) {
+                const adminFee = parseFloat(statutoryComponentSpk.adminFee) || 0;
+                let adminAnnual = 0;
+                if (statutoryComponentSpk.deductionCycle === 'Monthly') {
+                    adminAnnual = adminFee * 12;
+                } else if (statutoryComponentSpk.deductionCycle === 'Annually') {
+                    adminAnnual = adminFee;
+                }
+                totalEmployerBenefitsAnnual += adminAnnual;
+            }
+        }
+        
         const fixedAllowanceAnnual = Math.max(0, fixedCTC - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal - totalReimbursementsAnnual);
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-        const recurringTotal = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
-        const totalAnnual = recurringTotal + totalBonusAmount;
-        const totalMonthly = recurringTotal / 12;
-
+        const grossSalaryAnnual = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
+        const grossSalaryMonthly = grossSalaryAnnual / 12;
+        const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
+        const netSalaryMonthly = netSalaryAnnual / 12;
+        const ctcCalculated = grossSalaryAnnual + totalBonusAmount;
+        const totalCostToCompanyAnnual = ctcCalculated + totalEmployerBenefitsAnnual;
+        const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
         const newCalculations = {
             basic: { monthly: Math.round(basicMonthly), annual: Math.round(basicAnnual) },
             hra: { monthly: Math.round(hraMonthly), annual: Math.round(hraAnnual) },
             conveyance: { monthly: conveyance, annual: conveyanceAnnual },
             fixedAllowance: { monthly: Math.round(fixedAllowanceMonthly), annual: Math.round(fixedAllowanceAnnual) },
-            total: { monthly: Math.round(totalMonthly), annual: Math.round(totalAnnual) },
+            gross: { 
+                monthly: Math.round(grossSalaryMonthly), 
+                annual: Math.round(grossSalaryAnnual) 
+            },
+            net: { 
+                monthly: Math.round(netSalaryMonthly), 
+                annual: Math.round(netSalaryAnnual) 
+            },
+            total: { 
+                monthly: Math.round(ctcCalculated / 12), 
+                annual: Math.round(ctcCalculated) 
+            },
+            totalCostToCompany: {
+                monthly: Math.round(totalCostToCompanyMonthly),
+                annual: Math.round(totalCostToCompanyAnnual)
+            },
             totalBonusAmount: totalBonusAmount,
+            totalEmployerBenefitsAnnual: totalEmployerBenefitsAnnual,
+            totalEmployeeDeductionsAnnual: totalEmployeeDeductionsAnnual,
             fixedCTC: fixedCTC
         };
 
         setCalculations(newCalculations);
-
-        const hasError = ctc > 0 && Math.abs(totalAnnual - ctc) > 1;
+        const hasError = ctc > 0 && Math.abs(ctcCalculated - ctc) > 1;
         setHasCalculationError(hasError);
+        
         if (hasError && isDataLoaded && !errorShown) {
-            toast.error(`Total calculated amount (${Math.round(totalAnnual)}) does not match Annual CTC (${ctc}). Please adjust the salary components.`, {
+            toast.error(`Total calculated CTC ($${Math.round(ctcCalculated)}) does not match Annual CTC ($${ctc}). Please adjust the salary components.`, {
                 autoClose: 4000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -252,7 +317,22 @@ function SalaryDetails({cancel}) {
         if (!hasError && errorShown) {
             setErrorShown(false);
         }
-    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent, customAllowances, bonuses, reimbursements, salaryComponent, isDataLoaded, errorShown]);
+        
+    }, [
+        formData.annualCTC, 
+        formData.basicPercentage, 
+        formData.basicAmount, 
+        formData.hraPercentage, 
+        formData.conveyanceAmount, 
+        selectedBasicComponent, 
+        customAllowances, 
+        bonuses, 
+        reimbursements, 
+        statutoryComponentSpk,
+        salaryComponent, 
+        isDataLoaded, 
+        errorShown
+    ]);
 
     const handleSubmit = async () => {
         if (hasCalculationError) {
@@ -330,105 +410,112 @@ function SalaryDetails({cancel}) {
                 <div className="relative overflow-x-auto w-full">
                     <table className="w-full text-sm text-left rtl:text-right text-gray-500">
                         <thead className="text-xs text-gray-700 uppercase border-b-2">
-                            <tr>
-                                <th scope="col" className="px-6 py-3">Salary Components</th>
-                                <th scope="col" className="px-6 py-3">Calculation Type</th>
-                                <th scope="col" className="px-6 py-3">Monthly Amount</th>
-                                <th scope="col" className="px-6 py-3">Annual Amount</th>
+                                <tr>
+                                    <th scope="col" className="px-6 py-3">Salary Components</th>
+                                    <th scope="col" className="px-6 py-3">Calculation Type</th>
+                                    <th scope="col" className="px-6 py-3">Monthly Amount</th>
+                                    <th scope="col" className="px-6 py-3">Annual Amount</th>
+                                </tr>
+                        </thead>
+                        <tbody>
+                            <BonusRows 
+                                salaryComponent={salaryComponent}
+                                bonuses={bonuses}
+                                setBonuses={setBonuses}
+                                calculations={calculations}
+                            />
+
+                            <tr className="">
+                                <td className="py-5 text-lg font-medium text-black">Earnings</td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
                             </tr>
-                    </thead>
-                    <tbody>
-                        <BonusRows 
-                            salaryComponent={salaryComponent}
-                            bonuses={bonuses}
-                            setBonuses={setBonuses}
-                            calculations={calculations}
-                        />
-
-                        <tr className="">
-                            <td className="py-5 text-lg font-medium text-black">Earnings</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                        </tr>
-                        
-                        <BasicRow 
-                            salaryComponent={salaryComponent}
-                            selectedBasicComponent={selectedBasicComponent}
-                            setSelectedBasicComponent={setSelectedBasicComponent}
-                            formData={formData}
-                            setFormData={setFormData}
-                            calculations={calculations}
-                        />
-                        
-                        <tr className="">
-                            <td className="px-6 py-2">House Rent Allowance</td>
-                            <td className="px-6 py-2">
-                                <div className="flex items-center justify-start">
-                                    <input 
-                                        type="text" 
-                                        placeholder="0" 
-                                        value={formData.hraPercentage}
-                                        onChange={(e) => setFormData({...formData, hraPercentage: e.target.value})}
-                                        className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
-                                    />
-                                    <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
-                                        % of Basic
+                            
+                            <BasicRow 
+                                salaryComponent={salaryComponent}
+                                selectedBasicComponent={selectedBasicComponent}
+                                setSelectedBasicComponent={setSelectedBasicComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                            />
+                            
+                            <tr className="">
+                                <td className="px-6 py-2">House Rent Allowance</td>
+                                <td className="px-6 py-2">
+                                    <div className="flex items-center justify-start">
+                                        <input 
+                                            type="text" 
+                                            placeholder="0" 
+                                            value={formData.hraPercentage}
+                                            onChange={(e) => setFormData({...formData, hraPercentage: e.target.value})}
+                                            className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
+                                        />
+                                        <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
+                                            % of Basic
+                                        </div>
                                     </div>
-                                </div>
-                            </td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.hra.monthly}</td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.hra.annual}</td>
-                        </tr>
-                        
-                        <tr className="">
-                            <td className="px-6 py-2">Conveyance Allowance</td>
-                            <td className="px-6 py-2">Fixed amount</td>
-                            <td className="px-6 py-2">
-                                <div className="flex items-center justify-center">
-                                    <span className="mr-1">$</span>
-                                    <input 
-                                        type="text" 
-                                        placeholder="0" 
-                                        value={formData.conveyanceAmount}
-                                        onChange={(e) => setFormData({...formData, conveyanceAmount: e.target.value})}
-                                        className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-                                    />
-                                </div>
-                            </td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.conveyance.annual}</td>
-                        </tr>
-                        
-                        <CustomAllowanceRows 
-                            salaryComponent={salaryComponent}
-                            customAllowances={customAllowances}
-                            setCustomAllowances={setCustomAllowances}
-                            basicAmount={calculations.basic.monthly}
-                        />
+                                </td>
+                                <td className="px-6 py-2 text-center font-medium">${calculations.hra.monthly}</td>
+                                <td className="px-6 py-2 text-center font-medium">${calculations.hra.annual}</td>
+                            </tr>
+                            
+                            <tr className="">
+                                <td className="px-6 py-2">Conveyance Allowance</td>
+                                <td className="px-6 py-2">Fixed amount</td>
+                                <td className="px-6 py-2">
+                                    <div className="flex items-center justify-center">
+                                        <span className="mr-1">$</span>
+                                        <input 
+                                            type="text" 
+                                            placeholder="0" 
+                                            value={formData.conveyanceAmount}
+                                            onChange={(e) => setFormData({...formData, conveyanceAmount: e.target.value})}
+                                            className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+                                        />
+                                    </div>
+                                </td>
+                                <td className="px-6 py-2 text-center font-medium">${calculations.conveyance.annual}</td>
+                            </tr>
+                            
+                            <CustomAllowanceRows 
+                                salaryComponent={salaryComponent}
+                                customAllowances={customAllowances}
+                                setCustomAllowances={setCustomAllowances}
+                                basicAmount={calculations.basic.monthly}
+                            />
 
-                        <tr className="">
-                            <td className="px-6 py-2 flex flex-col">
-                                <p className='text-base'>Fixed Allowance</p>
-                                <span className='text-xs text-light'>Monthly CTC - Sum of all other components</span>
-                            </td>
-                            <td className="px-6 py-2">Auto calculated</td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.monthly}</td>
-                            <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.annual}</td>
-                        </tr>
+                            <tr className="">
+                                <td className="px-6 py-2 flex flex-col">
+                                    <p className='text-base'>Fixed Allowance</p>
+                                    <span className='text-xs text-light'>Monthly CTC - Sum of all other components</span>
+                                </td>
+                                <td className="px-6 py-2">Auto calculated</td>
+                                <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.monthly}</td>
+                                <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.annual}</td>
+                            </tr>
 
-                        <ReimbursementRows 
-                            salaryComponent={salaryComponent}
-                            reimbursements={reimbursements}
-                            setReimbursements={setReimbursements}
-                        />
-                        
-                        <tr className="bg-[#F5F8FE] h-12 border-t-2">
-                            <td className="px-6 py-2 font-semibold text-black">Cost to Company</td>
-                            <td className="px-6 py-2"></td>
-                            <td className="px-6 py-2 text-center font-bold text-lg">${calculations.total.monthly}</td>
-                            <td className="px-6 py-2 text-center font-bold text-lg">${calculations.total.annual}</td>
-                        </tr>
-                    </tbody>
+                            <ReimbursementRows 
+                                salaryComponent={salaryComponent}
+                                reimbursements={reimbursements}
+                                setReimbursements={setReimbursements}
+                            />
+
+                            <BenefitRows 
+                                statutoryComponentSpk={statutoryComponentSpk}
+                                benefits={benefits}
+                                setBenefits={setBenefits}
+                                basicAmount={calculations.basic.monthly}
+                            />
+
+                            <tr className="bg-[#F5F8FE] h-12 border-t-2">
+                                <td className="px-6 py-2 font-semibold text-black">Cost to Company</td>
+                                <td className="px-6 py-2"></td>
+                                <td className="px-6 py-2 text-center font-bold text-lg">${calculations.total.monthly}</td>
+                                <td className="px-6 py-2 text-center font-bold text-lg">${calculations.total.annual}</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
                 {/* Show error message banner if there's a calculation error */}
