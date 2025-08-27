@@ -8,6 +8,7 @@ route.post('/option/:type', ControllerSalaryComponent.createOptions);
 route.get('/option/:type', ControllerSalaryComponent.getOptions);
 route.get('/:type/:uuid', ControllerSalaryComponent.get);
 route.put('/:type/:uuid', ControllerSalaryComponent.update);
+route.patch('/:type/:uuid', ControllerSalaryComponent.updateStatus);
 route.delete('/:type/:uuid', ControllerSalaryComponent.delete);
 
 module.exports = route

@@ -94,6 +94,19 @@ class ControllerSalaryComponent {
     }
   }
 
+  static async updateStatus(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      const response = await ServiceSalaryComponent.updateStatus(organizationsUuid, type, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async delete(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

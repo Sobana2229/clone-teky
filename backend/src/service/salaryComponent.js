@@ -177,6 +177,36 @@ class ServiceSalaryComponent {
     }
   }
 
+  static async updateStatus(organizationUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {  
+      if(type === "earning"){
+        if (type === "earning") {
+          if (uuid) {
+            const component = await SalaryComponentEarning.findOne({
+              where: { uuid, organizationUuid },
+              transaction,
+            });
+
+            if (!component) {
+              throw new Error("Salary Component not found");
+            }
+            const newStatus = !component.isActive;
+            await SalaryComponentEarning.update(
+              { isActive: newStatus },
+              { where: { uuid }, transaction }
+            );
+          }
+        }
+      }
+      await transaction.commit();
+      return `success create ${type?.toUpperCase()} Salary Component`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
   static async createOptions(input, organizationUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {

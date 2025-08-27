@@ -75,6 +75,22 @@ const salaryComponentStoreManagements = create((set, get) => ({
         }
     },
 
+    changeStatusSalaryComponent: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.patch(baseUrl + `/td-payroll/salary-component/${type}/${uuid}`, {}, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });            
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     fetchAllSalaryComponent: async (access_token) => {
         set({ loading: true, error: null });
         try {
