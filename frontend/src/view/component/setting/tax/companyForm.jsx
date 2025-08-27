@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import Select from "react-select";
 import taxStoreManagements from "../../../../store/tdPayroll/setting/tax";
 import { toast } from "react-toastify";
+import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 
 function CompanyForm() {
-    const { createTax, fetchTax, taxCompanyData, updateTax } = taxStoreManagements()
+    const { createTax, fetchTax, taxCompanyData, updateTax, clearTaxData } = taxStoreManagements()
+    const { getEmployeeOptions, dataEmployeesOptions } = employeeStoreManagements();
     const [formData, setFormData] = useState({
         rocNumber: '',
         incorporationDate: '',
@@ -15,8 +17,16 @@ function CompanyForm() {
         deductorName: '',
         deductorIdNumber: null,
         deductorDesignation: '',
-        deductorType: ''
+        deductorType: '',
+        deductorUuid: ''
     });
+
+    useEffect(() => {
+        if (!dataEmployeesOptions) {
+            const access_token = localStorage.getItem("accessToken");
+            getEmployeeOptions(access_token);
+        }
+    }, []);
 
     useEffect(() => {
         if (taxCompanyData) {
@@ -33,6 +43,7 @@ function CompanyForm() {
                 deductorIdNumber: Number(taxCompanyData.deductorIdNumber) || '',
                 deductorDesignation: taxCompanyData.deductorDesignation || '',
                 deductorType: taxCompanyData.deductorType || '',
+                deductorUuid: taxCompanyData.deductorUuid
             });
         } else {
             const access_token = localStorage.getItem("accessToken");
@@ -61,6 +72,7 @@ function CompanyForm() {
         }
         if(response){
             await fetchTax(access_token, "company");
+            await clearTaxData("individual");
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -188,8 +200,13 @@ function CompanyForm() {
                                     Deductor's Name
                                 </label>
                                 <Select
-                                    options={[{value: "", label: "Select a Tax Deductor"}]}
-                                    onChange={(selected) => handleInputChange('deductorName', selected?.value || '')}
+                                    options={dataEmployeesOptions}
+                                    value={
+                                        formData.deductorUuid
+                                        ? dataEmployeesOptions?.find(opt => opt.value === formData?.deductorUuid) || null
+                                        : null
+                                    }
+                                    onChange={(selected) => handleInputChange('deductorUuid', selected?.value || '')}
                                     placeholder="Select a Tax Deductor"
                                     className="react-select-container"
                                     classNamePrefix="react-select"

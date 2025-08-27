@@ -10,7 +10,9 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      // define association here
+      TaxCompany.belongsTo(models.Employee, {
+        foreignKey: 'deductorUuid',
+      });
     }
   }
   TaxCompany.init({
@@ -25,15 +27,18 @@ module.exports = (sequelize, DataTypes) => {
     scpAccountNo: DataTypes.STRING,
     taxPaymentFrequency: DataTypes.STRING,
     deductorName: DataTypes.STRING,
-    deductorIdNumber: DataTypes.INTEGER,
+    deductorIdNumber: DataTypes.STRING,
     deductorDesignation: DataTypes.STRING,
     isEmployee: {
       type: DataTypes.BOOLEAN,
       defaultValue: false
     },
     deductorType: {
-      type: DataTypes.ENUM('Red IC', 'Green IC', 'Purple IC', 'Yellow IC'),
-      defaultValue: "Green IC"
+      type:DataTypes.STRING
+    },
+    deductorUuid: {
+      type: DataTypes.UUID,
+      allowNull: true
     }
   }, {
     sequelize,

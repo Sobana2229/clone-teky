@@ -60,6 +60,21 @@ const taxStoreManagements = create((set, get) => ({
         }
     },
 
+    clearTaxData: async (type) => {
+        set({ loading: true, error: null });
+        try {
+            if(type === "company") {
+                set({ taxCompanyData: null });
+            }else {
+                set({ taxIndividualData: null });
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

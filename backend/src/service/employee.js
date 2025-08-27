@@ -74,6 +74,24 @@ class ServiceEmployee {
     }
   }
 
+  static async getOptions(organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employeeData = await Employee.findAll({
+        where: { organizationUuid },
+        order: [['createdAt', 'DESC']],
+        transaction
+      });
+      await transaction.commit();
+      return employeeData.map(c => ({
+        value: c.uuid,
+        label: `${c.firstName} ${c.middleName} ${c.lastName}`,
+      }));
+    } catch (error) {
+      throw error
+    }
+  }
+
   static async create(input, organizationsUuid) {
     const transaction = await sequelize.transaction();
     try {

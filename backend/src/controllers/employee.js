@@ -14,7 +14,12 @@ class ControllerEmployee {
         })
         .build()
 
-      const response = await ServiceEmployee.list(pagination, { status }, organizationsUuid)
+      let response;
+      if(limit || page || status){
+        response = await ServiceEmployee.list(pagination, { status }, organizationsUuid)
+      }else{
+        response = await ServiceEmployee.getOptions(organizationsUuid)
+      }
       new Response(response)
         .customCode(200)
         .build(res)

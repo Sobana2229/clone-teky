@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, Tax, TaxIndividual, TaxCompany } = require('../database/models')
+const { sequelize, Tax, TaxIndividual, TaxCompany, Employee } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationTax = require('../validations/tax');
 
@@ -19,15 +19,15 @@ class ServiceTax {
 
     const isCompany = type === 'company';
     const childUuid = isCompany ? tax.taxCompaniesUuid : tax.taxIndividualUuid;
-    if (!childUuid) {
-      throw new Throw().customCode(404).customMessage(`${isCompany ? 'Company' : 'Individual'} tax not found`).build();
-    }
+    // if (!childUuid) {
+    //   throw new Throw().customCode(404).customMessage(`${isCompany ? 'Company' : 'Individual'} tax not found`).build();
+    // }
 
     const Model = isCompany ? TaxCompany : TaxIndividual;
     const data = await Model.findOne({ where: { uuid: childUuid } });
-    if (!data) {
-      throw new Throw().customCode(404).customMessage(`${isCompany ? 'Company' : 'Individual'} tax not found`).build();
-    }
+    // if (!data) {
+    //   throw new Throw().customCode(404).customMessage(`${isCompany ? 'Company' : 'Individual'} tax not found`).build();
+    // }
 
     return data;
   }
@@ -48,17 +48,53 @@ class ServiceTax {
             .customMessage('Company tax not found for this organization.')
             .build();
         }
-
-        const body = { ...input };
-        if (body.incorporationDate) {
-          const dt = new Date(body.incorporationDate);
-          if (isNaN(dt)) {
-            throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
-          }
-          body.incorporationDate = dt;
+        if (parent.taxIndividualUuid) {
+          await Tax.update(
+            { taxIndividualUuid: null },
+            { 
+              where: { organizationUuid: organizationsUuid }, 
+              transaction 
+            }
+          );
+          await TaxIndividual.destroy({ 
+            where: { uuid: parent.taxIndividualUuid }, 
+            transaction 
+          });
         }
 
-        await TaxCompany.update(body, { where: { uuid }, transaction });
+        if(input?.deductorTypeSection == "Employee"){
+          const dataEmployee = await Employee.findByPk(input?.deductorUuid, {transaction});
+          const body = { 
+            ...input,
+            deductorUuid: dataEmployee?.uuid,
+            deductorName: "",
+            deductorType: "",
+            deductorDesignation: "",
+          };
+          if (body.incorporationDate) {
+            const dt = new Date(body.incorporationDate);
+            if (isNaN(dt)) {
+              throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+            }
+            body.incorporationDate = dt;
+          }
+  
+          await TaxCompany.update(body, { where: { uuid }, transaction });
+        }else{
+          const body = { 
+            ...input,
+            deductorUuid: null,
+          };
+          if (body.incorporationDate) {
+            const dt = new Date(body.incorporationDate);
+            if (isNaN(dt)) {
+              throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+            }
+            body.incorporationDate = dt;
+          }
+
+          await TaxCompany.update(body, { where: { uuid }, transaction });
+        }
         await transaction.commit();
         return 'success update company tax';
       } else {
@@ -66,9 +102,53 @@ class ServiceTax {
           where: { organizationUuid: organizationsUuid },
           transaction
         });
+        if (!checking) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage('Company tax not found for this organization.')
+            .build();
+        }
+        if (checking.taxIndividualUuid) {
+          await Tax.update(
+            { taxIndividualUuid: null },
+            { 
+              where: { organizationUuid: organizationsUuid }, 
+              transaction 
+            }
+          );
+          await TaxIndividual.destroy({ 
+            where: { uuid: checking.taxIndividualUuid }, 
+            transaction 
+          });
+        }
 
-        const incorporationDate = input.incorporationDate ? new Date(input.incorporationDate) : null;
-        const companyPayload = { ...input, incorporationDate };
+        let companyPayload = { 
+          ...input,
+          deductorUuid: null,
+        };
+
+        if (input?.deductorTypeSection == "Employee") {
+          const dataEmployee = await Employee.findByPk(input?.deductorUuid, { transaction });
+          companyPayload = { 
+            ...input,
+            deductorUuid: dataEmployee?.uuid,
+            deductorName: "",
+            deductorType: "",
+            deductorDesignation: "",
+          };
+        }
+
+        if (companyPayload.incorporationDate) {
+          const dt = new Date(companyPayload.incorporationDate);
+          if (isNaN(dt)) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage('Invalid incorporationDate')
+              .build();
+          }
+          companyPayload.incorporationDate = dt;
+        }
+
         const companyTax = await TaxCompany.create(companyPayload, { transaction });
 
         if (!checking) {
@@ -118,27 +198,62 @@ class ServiceTax {
             .customMessage('Individual tax not found for this organization.')
             .build();
         }
-
-        const body = { ...input };
-
-        if (body.birthDate) {
-          const dt = new Date(body.birthDate);
-          if (isNaN(dt)) {
-            throw new Throw().customCode(400).customMessage('Invalid birthDate').build();
-          }
-          body.birthDate = dt;
+        if (parent.taxCompaniesUuid) {
+          await Tax.update(
+            { taxCompaniesUuid: null },
+            { 
+              where: { organizationUuid: organizationsUuid }, 
+              transaction 
+            }
+          );
+          await TaxCompany.destroy({ 
+            where: { uuid: parent.taxCompaniesUuid }, 
+            transaction 
+          });
         }
 
-        if (body.incorporationDate) {
-          const dt = new Date(body.incorporationDate);
-          if (isNaN(dt)) {
-            throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+        if(input?.deductorTypeSection == "Employee"){
+          const dataEmployee = await Employee.findByPk(input?.deductorUuid, {transaction});
+          const body = { 
+            ...input,
+            deductorUuid: dataEmployee?.uuid,
+            deductorName: "",
+            deductorType: "",
+            deductorDesignation: "",
+          };
+          if (body.incorporationDate) {
+            const dt = new Date(body.incorporationDate);
+            if (isNaN(dt)) {
+              throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+            }
+            body.incorporationDate = dt;
           }
-          body.incorporationDate = dt;
+  
+          await TaxIndividual.update(body, { where: { uuid }, transaction });
+        }else{
+          const body = { 
+            ...input,
+            deductorUuid: null,
+           };
+          if (body.birthDate) {
+            const dt = new Date(body.birthDate);
+            if (isNaN(dt)) {
+              throw new Throw().customCode(400).customMessage('Invalid birthDate').build();
+            }
+            body.birthDate = dt;
+          }
+  
+          if (body.incorporationDate) {
+            const dt = new Date(body.incorporationDate);
+            if (isNaN(dt)) {
+              throw new Throw().customCode(400).customMessage('Invalid incorporationDate').build();
+            }
+            body.incorporationDate = dt;
+          }
+  
+          await TaxIndividual.update(body, { where: { uuid }, transaction });
+  
         }
-
-        await TaxIndividual.update(body, { where: { uuid }, transaction });
-
         await transaction.commit();
         return 'success update individual tax';
       } else {
@@ -146,9 +261,53 @@ class ServiceTax {
           where: { organizationUuid: organizationsUuid },
           transaction
         });
+        if (!checking) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage('Individual tax not found for this organization.')
+            .build();
+        }
+        if (checking.taxCompaniesUuid) {
+          await Tax.update(
+            { taxCompaniesUuid: null },
+            { 
+              where: { organizationUuid: organizationsUuid }, 
+              transaction 
+            }
+          );
+          await TaxCompany.destroy({ 
+            where: { uuid: checking.taxCompaniesUuid }, 
+            transaction 
+          });
+        }
 
-        const incorporationDate = input.incorporationDate ? new Date(input.incorporationDate) : null;
-        const individualPayload = { ...input, incorporationDate };
+        let individualPayload = { 
+          ...input,
+          deductorUuid: null,
+        };
+
+        if (input?.deductorTypeSection == "Employee") {
+          const dataEmployee = await Employee.findByPk(input?.deductorUuid, { transaction });
+          individualPayload = { 
+            ...input,
+            deductorUuid: dataEmployee?.uuid,
+            deductorName: "",
+            deductorType: "",
+            deductorDesignation: "",
+          };
+        }
+
+        if (individualPayload.incorporationDate) {
+          const dt = new Date(individualPayload.incorporationDate);
+          if (isNaN(dt)) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage('Invalid incorporationDate')
+              .build();
+          }
+          individualPayload.incorporationDate = dt;
+        }
+
         const individualTax = await TaxIndividual.create(individualPayload, { transaction });
 
         if (!checking) {

@@ -95,9 +95,9 @@ class ValidationTax extends ValidationIndex {
       .withTapAccountNo()
       .withScpAccountNo()
       .withTaxPaymentFrequency()
-      .withDeductorName()
+      // .withDeductorName()
       .withDeductorIdNumber()
-      .withDeductorDesignation()
+      // .withDeductorDesignation()
   }
 
   withIndividualAll() {
@@ -108,9 +108,9 @@ class ValidationTax extends ValidationIndex {
       .withScpAccountNo()
       .withTaxPaymentFrequency()
       .withIndividualEmployerName()
-      .withDeductorName()
+      // .withDeductorName()
       .withDeductorIdNumber()
-      .withDeductorDesignation()
+      // .withDeductorDesignation()
   }
 }
 

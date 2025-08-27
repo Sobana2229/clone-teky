@@ -13,6 +13,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataCustomAllowanceSalaryComponent: null,
     dataBonusComponent: null,
     dataReimbursementComponent: null,
+    dataEmployeesOptions: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -98,6 +99,22 @@ const employeeStoreManagements = create((set, get) => ({
             set({ dataBonusComponent: bonus || null });
             const reimbursement = response?.data?.SalaryDetailComponents?.filter((item) => item?.type === "Reimbursements");
             set({ dataReimbursementComponent: reimbursement || null });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getEmployeeOptions: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/option", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ dataEmployeesOptions: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
