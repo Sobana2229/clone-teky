@@ -506,7 +506,7 @@ function SalaryDetails({cancel}) {
                                 statutoryComponentSpk={statutoryComponentSpk}
                                 benefits={benefits}
                                 setBenefits={setBenefits}
-                                basicAmount={calculations.basic.monthly}
+                                basicAmount={formData.annualCTC}
                             />
 
                             <tr className="bg-[#F5F8FE] h-12 border-t-2">
