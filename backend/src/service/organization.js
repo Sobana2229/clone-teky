@@ -3,10 +3,11 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
+const { Op } = require('sequelize');
 
 class ServiceOrganization {
   static async createOrganization(input, userUuid) {
@@ -453,6 +454,22 @@ class ServiceOrganization {
         transaction,
       });
 
+      const foreignWorkers = await EmployeePersonalDetail.count({
+        where: {
+          organizationUuid,
+          citizenshipCategory: { [Op.ne]: "local" }
+        },
+        transaction,
+      });
+
+      const localWorkers = await EmployeePersonalDetail.count({
+        where: {
+          organizationUuid,
+          citizenshipCategory: "local",
+        },
+        transaction,
+      });
+
       if (!organizationDetail) {
         throw new Throw()
           .customCode(404)
@@ -476,6 +493,8 @@ class ServiceOrganization {
         ...orgData,
         user,
         profileImagePath: foundPath,
+        foreignWorkers,
+        localWorkers
       };
     } catch (error) {
       await transaction.rollback();

@@ -48,6 +48,8 @@ function OrganisationProfile() {
         bankAccountName: "",
         bankAccountNumber: "",
         website: "",
+        foreignWorkers: 0,
+        localWorkers: 0,
     });
     const [cardData, setCardData] = useState({
         name: "",
@@ -148,6 +150,8 @@ function OrganisationProfile() {
                 bankAccountName: organizationDetail?.bankAccountName || "",
                 bankAccountNumber: organizationDetail?.bankAccountNumber || "",
                 website: organizationDetail?.website || "",
+                foreignWorkers: organizationDetail?.foreignWorkers || 0,
+                localWorkers: organizationDetail?.localWorkers || 0,
             }));
             
             setCardData(prev => ({
@@ -501,11 +505,11 @@ function OrganisationProfile() {
                                     <input
                                         type="text"
                                         disabled
-                                        // id="tapAccountNo"
-                                        // name="tapAccountNo"
+                                        id="localWorkers"
+                                        name="localWorkers"
                                         placeholder="Local Workers..."
-                                        // value={formData.tapAccountNo}
-                                        // onChange={handleInputChange}
+                                        value={formData.localWorkers}
+                                        onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                     />
                                 </div>
@@ -516,11 +520,11 @@ function OrganisationProfile() {
                                     <input
                                         type="text"
                                         disabled
-                                        // id="scpAccountNo"
-                                        // name="scpAccountNo"
+                                        id="foreignWorkers"
+                                        name="foreignWorkers"
                                         placeholder="Foreign Workers..."
-                                        // value={formData.scpAccountNo}
-                                        // onChange={handleInputChange}
+                                        value={formData.foreignWorkers}
+                                        onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                     />
                                 </div>
