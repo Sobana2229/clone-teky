@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       SalaryDetailComponent.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       SalaryDetailComponent.belongsTo(models.SalaryDetail, { foreignKey: 'salaryDetailUuid', });
       SalaryDetailComponent.belongsTo(models.SalaryComponentEarning, { foreignKey: 'salaryComponentEarningUuid', });
+      SalaryDetailComponent.belongsTo(models.SalaryComponentReimbursement, { foreignKey: 'salaryComponentReimbursementUuid' });
     }
   }
   SalaryDetailComponent.init({
@@ -42,6 +43,14 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       validate: {
         notNull: { msg: "salaryComponentEarningUuid is required" },
+        isUUID: 4
+      }
+    },
+    salaryComponentReimbursementUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "salaryComponentReimbursementUuid is required" },
         isUUID: 4
       }
     },

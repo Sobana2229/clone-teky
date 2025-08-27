@@ -295,7 +295,7 @@ class ServiceEmployee {
         organizationUuid: organizationsUuid,
         salaryDetailUuid: existingSalary?.uuid,
         salaryComponentEarningUuid: input?.selectedBasicComponent,
-        amount: input?.basicAmount ?? input?.basicPercentage,
+        amount: input?.basicAmount?.toString() ?? input?.basicPercentage?.toString(),
         type: "Basic"
       }
       if (existingSalaryDetailComponent) {
@@ -320,10 +320,10 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: existingSalary?.uuid,
             salaryComponentEarningUuid: componentUuid,
-            amount,
+            amount: amount?.toString(),
             type: "Custom Allowance"
           })
-        );
+        ).filter(item => item.amount && !isNaN(item.amount));
         await SalaryDetailComponent.bulkCreate(customAllowanceData, { transaction });
       }
 
@@ -343,14 +343,40 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: existingSalary?.uuid,
             salaryComponentEarningUuid: componentUuid,
-            amount: Number(bonus.amount),
+            amount: bonus.amount?.toString(),
             type: "Bonus",
             payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
           })
-        );
+        ).filter(item => item.amount && !isNaN(item.amount));
 
         await SalaryDetailComponent.bulkCreate(bonusesData, { transaction });
       }
+
+      // reimbursements
+      await SalaryDetailComponent.destroy({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: existingSalary?.uuid,
+          type: "Reimbursements"
+        },
+        transaction
+      });
+
+      if (input?.reimbursements && Object.keys(input.reimbursements).length > 0) {
+        const reimbursementsData = Object.entries(input.reimbursements).map(
+          ([componentUuid, amount]) => ({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: existingSalary?.uuid,
+            salaryComponentReimbursementUuid: componentUuid,
+            amount: amount?.toString(),
+            type: "Reimbursements"
+          })
+        ).filter(item => item.amount && !isNaN(item.amount));
+        if (reimbursementsData.length > 0) {
+          await SalaryDetailComponent.bulkCreate(reimbursementsData, { transaction });
+        }
+      }
+
       await transaction.commit();
       return "Success Update Employee Salary Detail";
     } catch (error) {
@@ -358,6 +384,7 @@ class ServiceEmployee {
       throw error;
     }
   }
+
 
   static async getSalaryDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();

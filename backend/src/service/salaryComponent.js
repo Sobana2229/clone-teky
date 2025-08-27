@@ -95,12 +95,25 @@ class ServiceSalaryComponent {
           earningType: "Bonus"
         }
       })
+
+      const dataReimbursement = await SalaryComponentReimbursement.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          markAsActive: true,
+        },
+        include: [
+          {
+            model: ReimbursementType
+          }
+        ]
+      })
       const result = {
         earning: [
           {basic: dataBasic},
           {customAllowance: dataCustomAllowance},
           {bonus: dataBonus},
-        ]
+        ],
+        reimbursement: dataReimbursement
       }
       
       return result;

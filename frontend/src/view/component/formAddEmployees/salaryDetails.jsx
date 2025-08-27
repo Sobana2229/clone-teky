@@ -6,10 +6,11 @@ import { toast } from "react-toastify";
 import salaryComponentStoreManagements from '../../../store/tdPayroll/setting/salaryComponent';
 import BasicRow from './salaryDetail/basicRow';
 import CustomAllowanceRows from './salaryDetail/customAllowanceRows';
-import BonusRows from './salaryDetail/bonusRows'; // Import komponen baru
+import BonusRows from './salaryDetail/bonusRows';
+import ReimbursementRows from './salaryDetail/reimbursementRows';
 
 function SalaryDetails({cancel}) {
-    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent } = employeeStoreManagements();
+    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { id } = useParams();
     const [calculations, setCalculations] = useState({
@@ -29,6 +30,10 @@ function SalaryDetails({cancel}) {
         hraPercentage: '50',
         conveyanceAmount: '',
     });
+    const [reimbursements, setReimbursements] = useState({});
+    const [hasCalculationError, setHasCalculationError] = useState(false);
+    const [isDataLoaded, setIsDataLoaded] = useState(false);
+    const [errorShown, setErrorShown] = useState(false);
 
     useEffect(() => {
         if(!salaryComponent){
@@ -117,18 +122,40 @@ function SalaryDetails({cancel}) {
     }, [salaryComponent, dataBonusComponent]); 
 
     useEffect(() => {
-        if (salaryComponent?.earning?.[2]?.bonus) {
-            const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
-            const updatedBonuses = {};
-            activeBonuses.forEach(component => {
-                updatedBonuses[component.uuid] = {
-                    amount: component.amount || '',
-                    payoutDate: ''
-                };
-            });
-            setBonuses(updatedBonuses);
+        let activeReimbursements = [];
+
+        if (salaryComponent?.earning?.[3]?.reimbursement) {
+            activeReimbursements = salaryComponent.earning[3].reimbursement.filter(
+                item => item.isActive
+            );
+        } else if (salaryComponent?.reimbursement) {
+            activeReimbursements = salaryComponent.reimbursement.filter(
+                item => item.markAsActive || item.isActive
+            );
         }
-    }, [salaryComponent]);
+
+        if (activeReimbursements.length > 0) {
+            const updatedReimbursements = {};
+            activeReimbursements.forEach(component => {
+                const existingData = dataReimbursementComponent?.find(
+                    item => item.salaryComponentReimbursementUuid === component.uuid
+                );
+
+                updatedReimbursements[component.uuid] =
+                    existingData?.amount || component.amount || '';
+            });
+            setReimbursements(updatedReimbursements);
+        }
+    }, [salaryComponent, dataReimbursementComponent]);    
+
+    useEffect(() => {
+        const dataLoaded = dataEmployeeSalaryDetail && 
+                          salaryComponent && 
+                          formData.annualCTC !== '';
+        if (dataLoaded && !isDataLoaded) {
+            setIsDataLoaded(true);
+        }
+    }, [dataEmployeeSalaryDetail, salaryComponent, formData.annualCTC, isDataLoaded]);
 
     useEffect(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
@@ -178,10 +205,23 @@ function SalaryDetails({cancel}) {
                 return total;
             }, 0);
         }
+        let totalReimbursementsAnnual = 0;
+        let activeReimbursements = [];
+        if (salaryComponent?.earning?.[3]?.reimbursement) {
+            activeReimbursements = salaryComponent.earning[3].reimbursement.filter(item => item.isActive);
+        } else if (salaryComponent?.reimbursement) {
+            activeReimbursements = salaryComponent.reimbursement.filter(item => item.markAsActive || item.isActive);
+        }
         
-        const fixedAllowanceAnnual = Math.max(0, fixedCTC - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal);
+        totalReimbursementsAnnual = activeReimbursements.reduce((total, component) => {
+            const inputValue = reimbursements[component.uuid] || 0;
+            const value = parseFloat(inputValue) || 0;
+            return total + (value * 12);
+        }, 0);
+        
+        const fixedAllowanceAnnual = Math.max(0, fixedCTC - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal - totalReimbursementsAnnual);
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-        const recurringTotal = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + fixedAllowanceAnnual;
+        const recurringTotal = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
         const totalAnnual = recurringTotal + totalBonusAmount;
         const totalMonthly = recurringTotal / 12;
 
@@ -197,18 +237,35 @@ function SalaryDetails({cancel}) {
 
         setCalculations(newCalculations);
 
-        if (ctc > 0 && Math.abs(totalAnnual - ctc) > 1) {
-            toast.error(`Total calculated amount (${Math.round(totalAnnual)}) does not match Annual CTC (${ctc})`, {
+        const hasError = ctc > 0 && Math.abs(totalAnnual - ctc) > 1;
+        setHasCalculationError(hasError);
+        if (hasError && isDataLoaded && !errorShown) {
+            toast.error(`Total calculated amount (${Math.round(totalAnnual)}) does not match Annual CTC (${ctc}). Please adjust the salary components.`, {
                 autoClose: 4000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
                 theme: "colored"
             });
+            setErrorShown(true);
         }
-    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent, customAllowances, bonuses, salaryComponent]);
+        if (!hasError && errorShown) {
+            setErrorShown(false);
+        }
+    }, [formData.annualCTC, formData.basicPercentage, formData.basicAmount, formData.hraPercentage, formData.conveyanceAmount, selectedBasicComponent, customAllowances, bonuses, reimbursements, salaryComponent, isDataLoaded, errorShown]);
 
     const handleSubmit = async () => {
+        if (hasCalculationError) {
+            toast.error('Please fix calculation errors before saving.', {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            return;
+        }
+
         const payloadForBackend = {
             annualCTC: parseFloat(formData.annualCTC),
             basicPercentage: parseFloat(formData.basicPercentage) || null,
@@ -226,7 +283,8 @@ function SalaryDetails({cancel}) {
             totalMonthly: calculations.total.monthly,
             totalAnnual: calculations.total.annual,
             customAllowances: customAllowances,
-            bonuses: bonuses
+            bonuses: bonuses,
+            reimbursements: reimbursements
         };
 
         const access_token = localStorage.getItem("accessToken");
@@ -280,7 +338,6 @@ function SalaryDetails({cancel}) {
                             </tr>
                     </thead>
                     <tbody>
-                        {/* Komponen Bonus baru di sini */}
                         <BonusRows 
                             salaryComponent={salaryComponent}
                             bonuses={bonuses}
@@ -294,7 +351,7 @@ function SalaryDetails({cancel}) {
                             <td></td>
                             <td></td>
                         </tr>
-                        {/* Basic */}
+                        
                         <BasicRow 
                             salaryComponent={salaryComponent}
                             selectedBasicComponent={selectedBasicComponent}
@@ -303,9 +360,7 @@ function SalaryDetails({cancel}) {
                             setFormData={setFormData}
                             calculations={calculations}
                         />
-
                         
-                        {/* HRA */}
                         <tr className="">
                             <td className="px-6 py-2">House Rent Allowance</td>
                             <td className="px-6 py-2">
@@ -326,7 +381,6 @@ function SalaryDetails({cancel}) {
                             <td className="px-6 py-2 text-center font-medium">${calculations.hra.annual}</td>
                         </tr>
                         
-                        {/* Conveyance */}
                         <tr className="">
                             <td className="px-6 py-2">Conveyance Allowance</td>
                             <td className="px-6 py-2">Fixed amount</td>
@@ -345,15 +399,13 @@ function SalaryDetails({cancel}) {
                             <td className="px-6 py-2 text-center font-medium">${calculations.conveyance.annual}</td>
                         </tr>
                         
-                        {/* Custom Allowances */}
                         <CustomAllowanceRows 
                             salaryComponent={salaryComponent}
                             customAllowances={customAllowances}
                             setCustomAllowances={setCustomAllowances}
                             basicAmount={calculations.basic.monthly}
                         />
-                        
-                        {/* Fixed Allowance */}
+
                         <tr className="">
                             <td className="px-6 py-2 flex flex-col">
                                 <p className='text-base'>Fixed Allowance</p>
@@ -363,8 +415,13 @@ function SalaryDetails({cancel}) {
                             <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.monthly}</td>
                             <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.annual}</td>
                         </tr>
+
+                        <ReimbursementRows 
+                            salaryComponent={salaryComponent}
+                            reimbursements={reimbursements}
+                            setReimbursements={setReimbursements}
+                        />
                         
-                        {/* Total */}
                         <tr className="bg-[#F5F8FE] h-12 border-t-2">
                             <td className="px-6 py-2 font-semibold text-black">Cost to Company</td>
                             <td className="px-6 py-2"></td>
@@ -374,10 +431,26 @@ function SalaryDetails({cancel}) {
                     </tbody>
                     </table>
                 </div>
+                {/* Show error message banner if there's a calculation error */}
+                {hasCalculationError && (
+                    <div className="w-full bg-red-50 border border-red-200 rounded-lg p-4 mt-4">
+                        <div className="flex items-center">
+                            <div className="text-red-600 text-sm">
+                                <strong>Calculation Error:</strong> The total calculated amount (${Math.round(calculations.total.annual)}) does not match the Annual CTC (${formData.annualCTC}). 
+                                Please adjust the salary components to match the CTC.
+                            </div>
+                        </div>
+                    </div>
+                )}
+                
             </div>
             
             <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-                <ButtonReusable title={"Save"} action={handleSubmit} />
+                <ButtonReusable 
+                    title={"Save"} 
+                    action={handleSubmit} 
+                    disabled={hasCalculationError}
+                />
                 <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />
             </div>
         </div>
