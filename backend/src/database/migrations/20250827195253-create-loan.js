@@ -44,6 +44,9 @@ module.exports = {
       instalmentAmount: {
         type: Sequelize.DECIMAL(),
       },
+      paidOffInstalment: {
+        type: Sequelize.INTEGER,
+      },
       disbursementDate: {
         type: Sequelize.DATE,
       },

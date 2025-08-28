@@ -1,6 +1,7 @@
 const Busboy = require('busboy');
 const csv = require('csv-parser');
 const { Readable } = require('stream');
+const crypto = require('crypto');
 
 const parseTimeToMinutes = (timeStr) => {
     if (!timeStr || timeStr === '-' || timeStr === '00:00') return 0;
@@ -100,6 +101,20 @@ const parseCSVFromRequest = (req) => {
   });
 }
 
+const generateLoanNumber = () => {
+  const prefix = "LOAN-";
+  const now = new Date();
+  const timestamp = now.getFullYear().toString() +
+                    (now.getMonth() + 1).toString().padStart(2, '0') +
+                    now.getDate().toString().padStart(2, '0') +
+                    now.getHours().toString().padStart(2, '0') +
+                    now.getMinutes().toString().padStart(2, '0') +
+                    now.getSeconds().toString().padStart(2, '0') +
+                    now.getMilliseconds().toString().padStart(3, '0');
+  
+  return prefix + timestamp;
+}
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -109,5 +124,6 @@ module.exports = {
     formatToOrgDate,
     formatToISOWithOffset, 
     getUTCOffset,
-    parseCSVFromRequest
+    parseCSVFromRequest,
+    generateLoanNumber
 }

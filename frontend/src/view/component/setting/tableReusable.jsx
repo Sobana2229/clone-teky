@@ -4,7 +4,7 @@ const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
 import dayjs from "dayjs";
 
-function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus }) {
+function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView }) {
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
     useEffect(() => {
@@ -521,7 +521,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     </thead>
                     <tbody>
                     {dataTable?.map((el, idx) => (
-                        <tr key={idx} className="hover:bg-gray-50">
+                        <tr onClick={() => handleView(el?.uuid, "Loans", "loan")} key={idx} className="hover:bg-gray-50 cursor-pointer">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
                                     <p className="text-black text-sm font-normal">{el?.Employee?.firstName} {el?.Employee?.middleName} {el?.Employee?.lastName}</p>
@@ -529,7 +529,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">LOAN-0001</p>
+                                    <p className="text-black text-sm font-normal">{el?.loanNumber}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
@@ -539,7 +539,9 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">open</p>
+                                    <p className="text-black text-sm font-normal"><p className="text-black text-sm font-normal">
+                                        {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
+                                    </p></p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
@@ -549,12 +551,12 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">0</p>
+                                    <p className="text-black text-sm font-normal">{el?.amountRepaid}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">12</p>
+                                    <p className="text-black text-sm font-normal">{el?.loanAmount - el?.amountRepaid}</p>
                                 </div>
                             </td>
                         </tr>

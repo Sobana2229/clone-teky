@@ -47,6 +47,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     loanNumber: DataTypes.STRING,
     loanAmount: DataTypes.DECIMAL,
+    paidOffInstalment: DataTypes.INTEGER,
     amountRepaid: DataTypes.DECIMAL,
     instalmentAmount: DataTypes.DECIMAL,
     disbursementDate: DataTypes.DATE,

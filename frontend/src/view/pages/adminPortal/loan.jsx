@@ -5,11 +5,15 @@ import { useEffect, useState } from "react";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
 import TableReusable from "../../component/setting/tableReusable";
 import { loanHeaders } from "../../../../data/dummy";
+import PaginationPages from "../../component/paginations";
+import LoanDetail from "../../component/loan/loanDetail";
 
 function LoanPages() {
-  const { getLoan, loanData } = loanStoreManagements();
+  const { getLoan, loanData, loanDataByUuid, getLoanByUuid } = loanStoreManagements();
   const [showFormLoans, setShowFormLoans] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [tempUuid, setTempUuid] = useState("");
 
   useEffect(() => {
     if(!loanData){
@@ -25,15 +29,35 @@ function LoanPages() {
   const addLoans = () => {
     setShowFormLoans(!showFormLoans)
   }
+
+  const handleView = async (uuid, item, type) => {
+    setTempUuid(uuid);
+    const access_token = localStorage.getItem("accessToken");
+    await getLoanByUuid(access_token, uuid)
+    setShowDetail(true);
+  }
+
+  const handleShowForm = () => {
+    setShowFormLoans(!showFormLoans);
+    setShowDetail(false);
+  }
+  
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12`}>
-      {!showFormLoans ? (
-        <>
-          <FilterPage filterFor={"Loans"} addData={addLoans} />
-          <TableReusable dataHeaders={loanHeaders} dataTable={loanData?.list} tableFor="loans"/>
-        </>
+    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 relative`}>
+      {showDetail ? (
+        <LoanDetail setShowDetail={setShowDetail} setShowFormLoans={handleShowForm} data={loanDataByUuid} dataList={loanData?.list} tempUuid={tempUuid} handleView={handleView} />
       ) : (
-        <LoanForm setShowForm={setShowFormLoans} />
+        !showFormLoans ? (
+          <>
+            <FilterPage filterFor={"Loans"} addData={addLoans} />
+            <TableReusable dataHeaders={loanHeaders} dataTable={loanData?.list} tableFor="loans" handleView={handleView} />
+            <div className="w-full absolute bottom-5 flex items-center justify-end">
+              <PaginationPages totalPages={loanData?.totalPages} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+            </div>
+          </>
+        ) : (
+          <LoanForm setShowForm={handleShowForm} />
+        )
       )}
     </div>
   );

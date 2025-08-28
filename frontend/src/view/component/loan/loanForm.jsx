@@ -18,7 +18,9 @@ function LoanForm({setShowForm}) {
         disbursementDate: "",
         reason: "",
         exemptFromPerquisite: false,
-        perquisiteRate: "0"
+        perquisiteRate: "0",
+        deductionStartDate: "",
+        instalmentAmount: ""
     });
     const [modalLoans, setModalLoans] = useState(false);
 
@@ -62,28 +64,21 @@ function LoanForm({setShowForm}) {
         }));
     };
 
-     const handleLoanNameSubmit = async (name) => {
-        // const formData = { name }
-        // const access_token = localStorage.getItem("accessToken");
-        // const response = await createOptionSalaryComponent(formData, "reimbursementType", access_token);
-        // if(response){
-        //     await fetchOptionSalaryComponent(access_token, "reimbursementType");
-        //     toast.success(response, {
-        //         autoClose: 3000,
-        //         closeButton: false,
-        //         hideProgressBar: true,
-        //         position: "top-center",
-        //         theme: "colored"
-        //     })
-        //     setModalReimbursementType(false);
-        // }
-    }
-
     const handleSubmit = async () => {
+        const payload = {
+            ...formData,
+            paidOffInstalment: formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0 ? 
+                                    Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount)) : 1
+        }
         const access_token = localStorage.getItem("accessToken");
-        const response = await createLoans(formData, access_token, "loans");
+        const response = await createLoans(payload, access_token, "loans");
         if (response) {
-            // await getLoan(access_token, "name");
+            const params = {
+                limit: 10, 
+                page: 1,
+            };
+            const access_token = localStorage.getItem("accessToken");
+            await getLoan(access_token, "loan", params);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -102,9 +97,12 @@ function LoanForm({setShowForm}) {
             loanAmount: "",
             disbursementDate: "",
             reason: "",
-            exemptFromPerquisite: false
+            exemptFromPerquisite: false,
+            perquisiteRate: "0",
+            deductionStartDate: "",
+            instalmentAmount: ""
         });
-        setShowForm(false);
+        setShowForm();
     };
 
     return (
@@ -256,6 +254,66 @@ function LoanForm({setShowForm}) {
                         </div>
                     </div>
 
+                    <div className="space-y-4 pt-6 border-t">
+                        <h3 className="text-lg font-medium text-gray-900">Repayments</h3>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {/* EMI Deduction Start Date */}
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">
+                                    EMI Deduction Start Date
+                                    <span className="text-red-500">*</span>
+                                    <span className="ml-1 text-gray-400 cursor-help" title="Enter EMI deduction start date">ⓘ</span>
+                                </label>
+                                <input
+                                    type="date"
+                                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="DD/MM/YYYY"
+                                    value={formData.deductionStartDate}
+                                    onChange={(e) => handleInputChange('deductionStartDate', e.target.value)}
+                                />
+                            </div>
+
+                            {/* Instalment Amount */}
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">
+                                    Instalment Amount<span className="text-red-500">*</span>
+                                </label>
+                                <div className="relative">
+                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
+                                    <input
+                                        type="number"
+                                        className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                        placeholder="0"
+                                        value={formData.instalmentAmount}
+                                        onChange={(e) => handleInputChange('instalmentAmount', e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Loan Information */}
+                        {formData?.loanAmount && formData?.instalmentAmount && (
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                <div className="flex items-start">
+                                    <div className="flex-shrink-0">
+                                        <svg className="w-5 h-5 text-blue-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                                        </svg>
+                                    </div>
+                                    <div className="ml-3">
+                                        <p className="text-sm text-blue-800">
+                                            This loan will be fully paid off in {
+                                                formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0 ? 
+                                                    Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount)) : 1
+                                            } instalments.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                     {/* Action Buttons */}
                     <div className="flex items-center justify-between pt-6 border-t">
                         <div className="flex space-x-4">
@@ -302,7 +360,6 @@ function LoanForm({setShowForm}) {
                 }}>
                 <FormModal
                     setShowModal={setModalLoans} 
-                    submit={handleLoanNameSubmit}
                     formFor="loanNameUuid"
                     titleForm="Loan Name"
                 />

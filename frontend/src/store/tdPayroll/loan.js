@@ -6,6 +6,7 @@ const loanStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     loanData: null,
+    loanDataByUuid: null,
     loanNameData: null,
     loanNameOptions: [],
 
@@ -45,6 +46,22 @@ const loanStoreManagements = create((set, get) => ({
             }else{
                 set({ loanData: response?.data ?? null });
             }
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getLoanByUuid: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/loan/find/" + uuid, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ loanDataByUuid: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {

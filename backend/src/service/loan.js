@@ -1,7 +1,7 @@
-const message = require('../constants/message')
 const { LoanName, sequelize, Loan, Employee } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
-const ValidationLoan = require('../validations/loan')
+const ValidationLoan = require('../validations/loan');
+const { generateLoanNumber } = require('../../helper/globalHalper');
 
 class Serviceloan {
   static async get(organizationUuid, pagination) {
@@ -42,6 +42,32 @@ class Serviceloan {
     } catch (error) {
       await transaction.rollback()
       throw error
+    }
+  }
+
+  static async getOne(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const data = await Loan.findOne({
+        where: {
+          uuid,
+          organizationUuid
+        },
+        include: [
+          { model: LoanName },
+          { 
+            model: Employee,
+            attributes: ['firstName', 'middleName', 'lastName', 'employeeId']
+          },
+        ],
+        transaction
+      });
+
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 
@@ -89,9 +115,10 @@ class Serviceloan {
 
       await Loan.create({
         ...input,
-        organizationUuid
+        organizationUuid,
+        loanNumber: generateLoanNumber(),
+        amountRepaid: 0,
       }, { transaction })
-
       await transaction.commit()
       return "success create loan"
     } catch (error) {

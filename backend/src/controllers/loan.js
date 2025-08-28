@@ -6,7 +6,7 @@ class ControllerLoan {
   static async getLoan(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type } = req.params;
+      const { type, uuid } = req.params;
       const {limit, page} = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
@@ -15,7 +15,9 @@ class ControllerLoan {
         })
         .build()
       let response;
-      if(type == "loan"){
+      if(uuid){
+        response = await Serviceloan.getOne(organizationsUuid, uuid)
+      }else if(type == "loan"){
         response = await Serviceloan.get(organizationsUuid, pagination)
       }else{
         response = await Serviceloan.getLoanName(organizationsUuid, type)
