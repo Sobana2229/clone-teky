@@ -6,11 +6,13 @@ import { holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders } from
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
-import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formLeaveAndAttendance';
+import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formHoliday';
 import UploadFormFile from '../../../component/uploadFormFile';
 import leaveAndAttendanceStoreManagements from '../../../../store/tdPayroll/setting/leaveAndAttendance';
 import dayjs from "dayjs";
 import PaginationPages from '../../../component/paginations';
+import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
+import FormShift from '../../../component/leaveAndAttendance/formShift';
 
 function LeaveAndAttendance() {
     const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
@@ -126,7 +128,8 @@ function LeaveAndAttendance() {
                     ) : null}
                     
                     <div className="w-full flex items-start justify-start">
-                        {formSection === "holiday" && <FormLeaveAndAttendance handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
+                        {formSection === "holiday" && <FormHoliday handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
+                        {formSection === "shift" && <FormShift handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     </div>
                 </>
             )}

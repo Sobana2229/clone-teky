@@ -8,7 +8,8 @@ function GuideLeaveAndAttendance({handleConfiguration}) {
         attendance: true,
         preferences: true,
         balance: true,
-        holiday: true
+        holiday: true,
+        shift: true
     });
 
     const toggleSection = (section) => {

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
 import { toast } from "react-toastify";
 
-function FormLeaveAndAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
+function FormHoliday({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
   const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     holidayName: "",
@@ -260,4 +260,4 @@ function FormLeaveAndAttendance({handleShowForm, section, data = {}, tempUuid, i
   );
 }
 
-export default FormLeaveAndAttendance;
+export default FormHoliday;

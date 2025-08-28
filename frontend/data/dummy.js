@@ -258,6 +258,16 @@ export const moduleLeaveAndAttendance = [
         ]
     },
     {
+        id: 'shift',
+        title: 'Shift Management',
+        description: 'Customize work shift times, total checked-in hours, workday duration, and Shift regularisation.',
+        status: 'pending',
+        buttons: [
+            { text: 'Configure Now', type: 'primary' },
+            { text: 'Do It Later', type: 'secondary' }
+        ]
+    },
+    {
         id: 'attendance',
         title: 'Attendance Management',
         description: 'Customize work shift times, total checked-in hours, workday duration, and attendance regularisation.',
