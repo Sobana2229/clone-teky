@@ -66,8 +66,8 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
         const selectedValues = [];
         formData.eligibilityCriteria.forEach((criteria, index) => {
             if (index !== excludeIndex) {
-                if (criteria.value && Array.isArray(criteria.value)) {
-                    selectedValues.push(...criteria.value.map(item => item.value));
+                if (criteria?.value && Array.isArray(criteria?.value)) {
+                    selectedValues.push(...criteria?.value?.map(item => item.value));
                 }
             }
         });
@@ -140,7 +140,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                 Select the shift eligibility criteria. To assign this shift to eligible employees, go to Operations &gt; Employee Shift Mapping &gt; Assign Shift
             </p>
             <div className="space-y-3">
-                {formData.eligibilityCriteria.map((criteria, index) => {
+                {formData.eligibilityCriteria?.map((criteria, index) => {
                     const availableOptions = getOptionsForField(criteria.field);
                     const selectedValuesFromOtherCriteria = getAllSelectedValues(index);
                     const selectedFields = getSelectedFields(index);
@@ -163,9 +163,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                                 </button>
                                 {showDropdown[`field-${index}`] && (
                                     <div className="dropdown-content absolute z-20 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg">
-                                        {fieldOptionsEligibilityCriteria
-                                            .filter(option => !selectedFields.includes(option))
-                                            .map((option) => (
+                                        {fieldOptionsEligibilityCriteria?.filter(option => !selectedFields.includes(option))?.map((option) => (
                                                 <button
                                                     key={option}
                                                     type="button"
@@ -175,7 +173,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                                                     {option}
                                                 </button>
                                             ))}
-                                        {fieldOptionsEligibilityCriteria.filter(option => !selectedFields.includes(option)).length === 0 && (
+                                        {fieldOptionsEligibilityCriteria?.filter(option => !selectedFields?.includes(option))?.length === 0 && (
                                             <div className="px-3 py-2 text-sm text-gray-500">
                                                 All field types are already selected
                                             </div>
@@ -199,8 +197,8 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                                     className="min-h-[40px] px-3 py-2 border border-gray-300 rounded-lg bg-white cursor-pointer flex flex-wrap gap-2 items-center"
                                     onClick={() => toggleDropdown(`value-${index}`)}
                                 >
-                                    {criteria.value && criteria.value.length > 0 ? (
-                                        criteria.value.map((selectedItem, valueIndex) => (
+                                    {criteria?.value && criteria?.value?.length > 0 ? (
+                                        criteria?.value?.map((selectedItem, valueIndex) => (
                                             <span 
                                                 key={valueIndex}
                                                 className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-blue-100 text-blue-800"
@@ -231,10 +229,10 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                                 {/* Dropdown Options */}
                                 {showDropdown[`value-${index}`] && (
                                     <div className="dropdown-content absolute z-20 mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                                        {availableOptions.length > 0 ? (
+                                        {availableOptions?.length > 0 ? (
                                             availableOptions
-                                                .filter(option => !selectedValuesFromOtherCriteria.includes(option.value))
-                                                .map((option) => {
+                                                ?.filter(option => !selectedValuesFromOtherCriteria.includes(option.value))
+                                                ?.map((option) => {
                                                     const isSelectedInCurrentCriteria = criteria.value?.some(item => item.value === option.value);
                                                     
                                                     return (
@@ -260,7 +258,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                                 )}
                             </div>
                             {/* Remove Button */}
-                            {formData.eligibilityCriteria.length > 1 && (
+                            {formData.eligibilityCriteria?.length > 1 && (
                                 <button
                                     type="button"
                                     onClick={() => removeCriteria(index)}
@@ -274,7 +272,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
                 })}
             </div>
             {/* Add Criteria Button */}
-            {formData.eligibilityCriteria.length !== 2 && (
+            {formData.eligibilityCriteria?.length !== 2 && (
                 <button
                     type="button"
                     onClick={addCriteria}

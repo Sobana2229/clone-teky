@@ -14,6 +14,7 @@ import PaginationPages from '../../../component/paginations';
 import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
 import { transformEligibility } from '../../../../../helper/globalHelper';
+import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
 
 function LeaveAndAttendance() {
     const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData } = leaveAndAttendanceStoreManagements();
@@ -161,6 +162,7 @@ function LeaveAndAttendance() {
                     <div className="w-full flex items-start justify-start">
                         {formSection === "holiday" && <FormHoliday handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                         {formSection === "shift" && <FormShift handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
+                        {formSection === "attendance" && <FormAttendance handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     </div>
                 </>
             )}

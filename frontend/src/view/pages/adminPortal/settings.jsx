@@ -62,7 +62,7 @@ function SettingPages() {
           </div>
         </div>
       </div>
-      <div className="flex-1 h-full">
+      <div className="flex-1 h-full overflow-y-hidden">
         {activeIndex === "Organisation Profile" && <OrganisationProfile />}
         {activeIndex === "Branding" && <BrandingPages />}
         {activeIndex === "Work Locations" && <WorkLocations />}

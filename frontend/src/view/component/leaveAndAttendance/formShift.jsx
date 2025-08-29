@@ -107,21 +107,8 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        {/* Header - Fixed */}
-        <div className="flex items-center justify-between p-6 border-b bg-white flex-shrink-0">
-          <h2 className="text-xl font-semibold text-gray-800">
-            {isUpdate ? 'Update Shift' : 'Create New Shift'}
-          </h2>
-          <button 
-            onClick={() => handleShowForm()}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X size={24} />
-          </button>
-        </div>
-
+    <div className="w-full h-screen overflow-y-scroll  flex items-start justify-normal pb-32">
+      <div className="w-full max-w-4xl space-y-6 bg-white p-6">
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto">
           <div className="p-6 space-y-6">
