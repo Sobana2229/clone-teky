@@ -49,9 +49,10 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
 
   useEffect(() => {
     if (data) {
-      setFormData({
+      setFormData(prevFormData => ({
+        ...prevFormData,
         ...data,
-      });
+      }));
     }
   }, [data]);
 
