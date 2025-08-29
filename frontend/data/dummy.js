@@ -342,3 +342,5 @@ export const salaryComponentEarningHeaders = ["Name", "Earning Type", "Calculati
 export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type", "Maximum Reimbursable Amount", "Status", ""]
 
 export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
+
+export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];

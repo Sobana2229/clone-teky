@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -128,6 +128,62 @@ class ServiceLeaveAndAttendance {
 
       await transaction.commit();
       return "success create holiday";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async createShift(input, organizationsUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const newestShift = await Shift.create({
+        organizationUuid: organizationsUuid,
+        shiftName: input.shiftName,
+        color: input.color,
+        weekendBasedOn: input.weekendBasedOn,
+        fromTime: input.fromTime,
+        toTime: input.toTime,
+      }, { transaction });
+
+      if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
+        for (const element of input.coreHoursSlots) {
+          await CoreHoursSlotShift.create({
+            organizationUuid: organizationsUuid,
+            shiftUuid: newestShift.uuid,
+            from: element.from,
+            to: element.to,
+          }, { transaction });
+        }
+      }
+
+      if (input.eligibilityCriteria && input.eligibilityCriteria.length > 0) {
+        for (const element of input.eligibilityCriteria) {
+          if (element.field === "Locations") {
+            for (const loc of element.value) {
+              await EligibilityCriteriaShift.create({
+                organizationUuid: organizationsUuid,
+                shiftUuid: newestShift.uuid,
+                field: element.field,
+                countryId: loc.value,
+                departmentUuid: null,
+              }, { transaction });
+            }
+          } else if (element.field === "Departments") {
+            for (const dept of element.value) {
+              await EligibilityCriteriaShift.create({
+                organizationUuid: organizationsUuid,
+                shiftUuid: newestShift.uuid,
+                field: element.field,
+                countryId: null,
+                departmentUuid: dept.value,
+              }, { transaction });
+            }
+          }
+        }
+      }
+      await transaction.commit();
+      return `success create ${type}`;
     } catch (error) {
       await transaction.rollback();
       throw error;

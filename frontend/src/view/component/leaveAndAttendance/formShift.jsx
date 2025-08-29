@@ -5,8 +5,11 @@ import Shift from "./shift/shift";
 import ShiftMargin from "./shift/shiftMargin";
 import ButtonReusable from "../buttonReusable";
 import EligibilityCriteria from "./shift/eligibilityCriteria";
+import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
+import { toast } from "react-toastify";
 
 function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
+  const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     shiftName: data.shiftName || '',
     color: data.color || '#3B82F6',
@@ -33,7 +36,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
     provideShiftAllowance: data.provideShiftAllowance || false,
     shiftAllowanceRate: data.shiftAllowanceRate || '',
     eligibilityCriteria: data.eligibilityCriteria || [
-      { field: 'Locations', operator: 'is', value: '' }
+      { field: 'Locations', value: [] }
     ]
   });
   const [showDropdown, setShowDropdown] = useState({});
@@ -74,106 +77,25 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
     }));
   };
 
-  const addCriteria = () => {
-    setFormData(prev => ({
-      ...prev,
-      eligibilityCriteria: [...prev.eligibilityCriteria, { field: 'Locations', operator: 'is', value: '' }]
-    }));
-  };
-
-  const removeCriteria = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      eligibilityCriteria: prev.eligibilityCriteria.filter((_, i) => i !== index)
-    }));
-  };
-
-  const handleCriteriaChange = (index, field, value) => {
-    const updatedCriteria = [...formData.eligibilityCriteria];
-    updatedCriteria[index][field] = value;
-    setFormData(prev => ({
-      ...prev,
-      eligibilityCriteria: updatedCriteria
-    }));
-    setShowDropdown({});
-  };
-
-  const addCoreHoursSlot = () => {
-    setFormData(prev => ({
-      ...prev,
-      coreHoursSlots: [...prev.coreHoursSlots, { from: '', to: '' }]
-    }));
-  };
-
-  const removeCoreHoursSlot = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      coreHoursSlots: prev.coreHoursSlots.filter((_, i) => i !== index)
-    }));
-  };
-
-  const handleCoreHoursChange = (index, field, value) => {
-    const updatedSlots = [...formData.coreHoursSlots];
-    updatedSlots[index][field] = value;
-    setFormData(prev => ({
-      ...prev,
-      coreHoursSlots: updatedSlots
-    }));
-  };
-
-  const handleWeekendScheduleChange = (day, week, value) => {
-    setFormData(prev => {
-      const newWeekendSchedule = { ...prev.weekendSchedule };
-      if (week === 'All') {
-        if (value) {
-          newWeekendSchedule[day] = {
-            All: true,
-            '1st': 'Full Day',
-            '2nd': 'Full Day',
-            '3rd': 'Full Day',
-            '4th': 'Full Day',
-            '5th': 'Full Day'
-          };
-        } else {
-          newWeekendSchedule[day] = {
-            All: false,
-            '1st': false,
-            '2nd': false,
-            '3rd': false,
-            '4th': false,
-            '5th': false
-          };
-        }
-      } else {
-        newWeekendSchedule[day] = {
-          ...newWeekendSchedule[day],
-          [week]: value
-        };
-        if (newWeekendSchedule[day].All) {
-          newWeekendSchedule[day].All = false;
-        }
-      }
-      
-      return {
-        ...prev,
-        weekendSchedule: newWeekendSchedule
-      };
-    });
-  };
-
-  const formatTimeRange = (fromTime, toTime) => {
-    if (!fromTime || !toTime) return '';
-    const formatTime = (time) => {
-      const [hours, minutes] = time.split(':');
-      const hour12 = hours % 12 || 12;
-      const ampm = hours < 12 ? 'AM' : 'PM';
-      return `${hour12}:${minutes} ${ampm}`;
-    };
-    return `${formatTime(fromTime)} - ${formatTime(toTime)}`;
-  };
-
   const handleSubmit = async () => {
-    console.log(formData);
+    const access_token = localStorage.getItem("accessToken");
+    let response;
+    if(isUpdate){
+      // response = await updateLeaveAndAttendance(formData, access_token, "shift", tempUuid);
+    }else{
+      response = await createLeaveAndAttendance(formData, access_token, "shift");
+    }
+    if(response){
+      // await fetchLeaveAndAttendance(access_token, "shift", 1);
+      toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+      })
+      handleShowForm();
+    }
   };
 
   return (
@@ -185,7 +107,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
             {isUpdate ? 'Update Shift' : 'Create New Shift'}
           </h2>
           <button 
-            onClick={handleShowForm}
+            onClick={() => handleShowForm()}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
             <X size={24} />
@@ -274,9 +196,9 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
 
             <div className="space-y-4">
               {/* Shift Margin Section */}
-              <ShiftMargin formData={formData} handleChange={handleChange} formatTimeRange={formatTimeRange}/>
+              <ShiftMargin formData={formData} setFormData={setFormData} handleChange={handleChange} />
               {/* Core Working Hours Section */}
-              <CoreWorkingHours formData={formData} handleCoreHoursChange={handleCoreHoursChange} handleChange={handleChange} addCoreHoursSlot={addCoreHoursSlot} removeCoreHoursSlot={removeCoreHoursSlot} />
+              <CoreWorkingHours formData={formData} setFormData={setFormData} handleChange={handleChange}/>
             </div>
 
             {/* Weekend Based On */}
@@ -317,7 +239,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
 
               {/* Weekend Configuration for Shift */}
               {formData.weekendBasedOn === 'shift' && (
-                <Shift formData={formData} handleChange={handleChange} handleWeekendScheduleChange={handleWeekendScheduleChange} />
+                <Shift formData={formData} setFormData={setFormData} handleChange={handleChange} />
               )}
             </div>
 
@@ -356,7 +278,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
             </div>
 
             {/* Eligibility Criteria */}
-            <EligibilityCriteria formData={formData} toggleDropdown={toggleDropdown} handleCriteriaChange={handleCriteriaChange} removeCriteria={removeCriteria} dropdownRef={dropdownRef} showDropdown={showDropdown} addCriteria={addCriteria} />
+            <EligibilityCriteria formData={formData} setFormData={setFormData} toggleDropdown={toggleDropdown} dropdownRef={dropdownRef} showDropdown={showDropdown} />
 
             {/* Warning Message */}
             {formData.weekendBasedOn === 'shift' && (
@@ -371,8 +293,8 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
 
         {/* Form Actions - Fixed at bottom */}
         <div className="flex items-center justify-start space-x-4 p-6 border-t bg-white flex-shrink-0">
-          <ButtonReusable title={"Cancel"} action={handleShowForm} />
           <ButtonReusable title={isUpdate ? 'Update Shift' : 'Create Shift'} action={handleSubmit} isBLue={false} />
+          <ButtonReusable title={"Cancel"} action={() => handleShowForm()} />
         </div>
       </div>
     </div>

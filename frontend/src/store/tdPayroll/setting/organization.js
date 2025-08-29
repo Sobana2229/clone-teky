@@ -13,6 +13,7 @@ const organizationStoreManagements = create((set, get) => ({
     bankNameOptions: [],
     departementOptions: [],
     workLocationOptions: [],
+    countryOptions: [],
     isEnabledWebPortal: false,
     isEnabledSelfInput: false,
     organizationDetail: null,
@@ -107,6 +108,9 @@ const organizationStoreManagements = create((set, get) => ({
                             { value: 'create-new-data', label: 'New Work Location' }
                         ];
                         set({ workLocationOptions: workLocationData || [] });
+                        break;
+                    case 'country':
+                        set({ countryOptions: [response?.data] || [] });
                         break;
                     case "nature-of-business":
                         const natureOfBusinessData = [

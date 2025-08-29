@@ -39,10 +39,12 @@ class ControllerLeaveAndAttendance {
   static async create(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type } = req.params;
+      const { type } = req.params;   
       let response;
       if(type === "holiday"){
         response = await ServiceLeaveAndAttendance.createHoliday(req?.body, organizationsUuid, type);
+      } else if(type === "shift"){
+        response = await ServiceLeaveAndAttendance.createShift(req?.body, organizationsUuid, type);
       }
       new Response(response)
         .customCode(200)

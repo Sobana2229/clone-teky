@@ -1,6 +1,28 @@
 import { TrashIcon } from "@phosphor-icons/react";
 
-function CoreWorkingHours({formData, handleCoreHoursChange, handleChange, addCoreHoursSlot}) {
+function CoreWorkingHours({formData, setFormData, handleChange}) {
+    const addCoreHoursSlot = () => {
+        setFormData(prev => ({
+        ...prev,
+        coreHoursSlots: [...prev.coreHoursSlots, { from: '', to: '' }]
+        }));
+    };
+
+    const removeCoreHoursSlot = (index) => {
+        setFormData(prev => ({
+        ...prev,
+        coreHoursSlots: prev.coreHoursSlots.filter((_, i) => i !== index)
+        }));
+    };
+
+    const handleCoreHoursChange = (index, field, value) => {
+        const updatedSlots = [...formData.coreHoursSlots];
+        updatedSlots[index][field] = value;
+        setFormData(prev => ({
+            ...prev,
+            coreHoursSlots: updatedSlots
+        }));
+    };
     return (
         <div className="flex items-start space-x-3">
             <input

@@ -1,4 +1,43 @@
-function Shift({formData, handleChange, handleWeekendScheduleChange}) {
+function Shift({formData, setFormData, handleChange}) {
+    const handleWeekendScheduleChange = (day, week, value) => {
+        setFormData(prev => {
+            const newWeekendSchedule = { ...prev.weekendSchedule };
+            if (week === 'All') {
+                if (value) {
+                newWeekendSchedule[day] = {
+                    All: true,
+                    '1st': 'Full Day',
+                    '2nd': 'Full Day',
+                    '3rd': 'Full Day',
+                    '4th': 'Full Day',
+                    '5th': 'Full Day'
+                };
+                } else {
+                newWeekendSchedule[day] = {
+                    All: false,
+                    '1st': false,
+                    '2nd': false,
+                    '3rd': false,
+                    '4th': false,
+                    '5th': false
+                };
+                }
+            } else {
+                newWeekendSchedule[day] = {
+                ...newWeekendSchedule[day],
+                [week]: value
+                };
+                if (newWeekendSchedule[day].All) {
+                newWeekendSchedule[day].All = false;
+                }
+            }
+            
+            return {
+                ...prev,
+                weekendSchedule: newWeekendSchedule
+            };
+        });
+    };
     return (
         <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
             <div className="mb-4">

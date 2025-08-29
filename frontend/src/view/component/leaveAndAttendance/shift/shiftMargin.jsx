@@ -1,4 +1,14 @@
-function ShiftMargin({formData, handleChange, formatTimeRange}) {
+function ShiftMargin({formData, setFormData, handleChange}) {
+    const formatTimeRange = (fromTime, toTime) => {
+        if (!fromTime || !toTime) return '';
+            const formatTime = (time) => {
+            const [hours, minutes] = time.split(':');
+            const hour12 = hours % 12 || 12;
+            const ampm = hours < 12 ? 'AM' : 'PM';
+            return `${hour12}:${minutes} ${ampm}`;
+        };
+        return `${formatTime(fromTime)} - ${formatTime(toTime)}`;
+    };
     return (
         <div className="flex items-start space-x-3">
             <input

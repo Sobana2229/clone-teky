@@ -442,7 +442,7 @@ function OrganisationProfile() {
                                         id="rocNumber"
                                         name="rocNumber"
                                         placeholder="ROC Number..."
-                                        value={formData.rocNumber}
+                                        value={formData.rocNumber || ""}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                     />
@@ -461,7 +461,7 @@ function OrganisationProfile() {
                                         id="tapAccountNo"
                                         name="tapAccountNo"
                                         placeholder="TAP Account No..."
-                                        value={formData.tapAccountNo}
+                                        value={formData.tapAccountNo || ""}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                     />
@@ -476,7 +476,7 @@ function OrganisationProfile() {
                                         id="scpAccountNo"
                                         name="scpAccountNo"
                                         placeholder="SCP Account No..."
-                                        value={formData.scpAccountNo}
+                                        value={formData.scpAccountNo || ""}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                     />
@@ -491,7 +491,7 @@ function OrganisationProfile() {
                                         id="incorporationDate"
                                         name="incorporationDate"
                                         placeholder="SCP Account No..."
-                                        value={formData.incorporationDate}
+                                        value={formData.incorporationDate || ""}
                                         onChange={handleInputChange}
                                         className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
                                     />

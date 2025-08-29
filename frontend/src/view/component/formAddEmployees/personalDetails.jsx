@@ -80,7 +80,7 @@ function PersonalDetails({cancel, uuid}) {
     });
 
     useEffect(() => {
-        if(dataEmployeePersonalDetail) {
+        if(dataEmployeePersonalDetail && uuid) {
             setFormData({
                 nickname: dataEmployeePersonalDetail?.nickname,
                 probationEndDate: dataEmployeePersonalDetail?.probationEndDate
@@ -182,7 +182,7 @@ function PersonalDetails({cancel, uuid}) {
             const access_token = localStorage.getItem("accessToken");
             fetchEmployeePersonalDetail(access_token, uuid);
         }
-    }, [dataEmployeePersonalDetail]);
+    }, [uuid, dataEmployeePersonalDetail]);
     
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
