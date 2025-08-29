@@ -1,4 +1,19 @@
+import { useEffect } from "react";
+import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
+
 function EmploymentDetails({setFormData, formData}) {
+  const { 
+    fetchOrganizationSetting, 
+    employmentTypeOptions,
+  } = organizationStoreManagements();
+
+  useEffect(() => {
+    if(employmentTypeOptions?.length === 0) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchOrganizationSetting("employee-type", access_token, false, null, true);
+    }
+  }, []);
+  
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     if (type === 'checkbox') {
@@ -63,17 +78,17 @@ function EmploymentDetails({setFormData, formData}) {
             </div>
           </div>
           <div className="flex flex-col items-start justify-center">
-            <label htmlFor="employmentType">Employment Type <span className="text-blue-500">*</span></label>
+            <label htmlFor="employmentTypeUuid">Employment Type <span className="text-blue-500">*</span></label>
             <select 
-              id="employmentType"
-              name="employmentType"
-              value={formData.employmentType}
+              id="employmentTypeUuid"
+              name="employmentTypeUuid"
+              value={formData.employmentTypeUuid}
               onChange={handleInputChange}
               className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
             >
-              <option value="Permanent">Permanent</option>
-              <option value="Contract">Contract</option>
-              <option value="Temporary">Temporary</option>
+              {employmentTypeOptions?.map((el, idx) => (
+                <option value={el.value} key={el.value}>{el.label}</option>
+              ))}
             </select>
           </div>
         </div>

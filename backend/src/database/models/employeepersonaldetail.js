@@ -11,6 +11,9 @@ module.exports = (sequelize, DataTypes) => {
       EmployeePersonalDetail.hasMany(models.WorkExperience, {
         foreignKey: 'employeePersonalDetailUuid'
       });
+      EmployeePersonalDetail.belongsTo(models.EmploymentType, {
+        foreignKey: 'employmentTypeUuid'
+      });
     }
   }
 
@@ -48,10 +51,13 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: false
     },
-
-    employmentType: {
-      type: DataTypes.STRING,
-      defaultValue: 'Permanent'
+    employmentTypeUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "employmentTypeUuid is required" },
+        isUUID: 4
+      }
     },
     citizenshipCategory: {
       type: DataTypes.STRING,

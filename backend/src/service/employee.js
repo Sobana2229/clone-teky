@@ -16,7 +16,8 @@ const {
   EducationDetail,
   WorkExperience,
   SalaryDetail,
-  SalaryDetailComponent
+  SalaryDetailComponent,
+  EmploymentType
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -453,6 +454,8 @@ class ServiceEmployee {
           model: WorkExperience,
           as: "WorkExperiences",
           order: [['fromDate', 'DESC']]
+        },{
+          model: EmploymentType,
         },{
           model: EducationDetail,
           as: "EducationDetails",

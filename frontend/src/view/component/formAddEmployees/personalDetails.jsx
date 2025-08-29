@@ -13,7 +13,7 @@ function PersonalDetails({cancel, uuid}) {
         statutoryComponents: {
             spk: false,
         },
-        employmentType: 'Permanent',
+        employmentTypeUuid: '',
         citizenshipCategory: 'Local',
         workPermitPassDetails: '',
         employeeStatus: 'Active',
@@ -89,7 +89,7 @@ function PersonalDetails({cancel, uuid}) {
                 statutoryComponents: {
                     spk: dataEmployeePersonalDetail?.spk,
                 },
-                employmentType: dataEmployeePersonalDetail?.employmentType,
+                employmentTypeUuid: dataEmployeePersonalDetail?.EmploymentType?.uuid,
                 citizenshipCategory: dataEmployeePersonalDetail?.citizenshipCategory,
                 workPermitPassDetails: dataEmployeePersonalDetail?.workPermitPassDetails,
                 employeeStatus: dataEmployeePersonalDetail?.employeeStatus,
@@ -186,7 +186,7 @@ function PersonalDetails({cancel, uuid}) {
     
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
-        const response = await updateEmployee(formData, access_token, uuid)
+        const response = await updateEmployee(formData, access_token, uuid);
         if(response){
             await fetchEmployeePersonalDetail(access_token, uuid);
             toast.success(response, {

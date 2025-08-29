@@ -114,7 +114,7 @@ const EmployeeOverview = () => {
                   <InfoRow 
                     icon={BuildingIcon} 
                     label="Employment Type" 
-                    value={employee.employmentType}
+                    value={employee?.EmploymentType?.name}
                   />
                   <InfoRow 
                     icon={MapPin} 
