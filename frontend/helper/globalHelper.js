@@ -76,3 +76,36 @@ export const transformEligibility = (data) => {
         value: grouped[field],
     }));
 }
+
+export const formatAttendanceResponse = (response) => {
+    let result;
+    if (response?.AttendanceAndDepartments?.length > 0) {
+        result = response.AttendanceAndDepartments.map(item => ({
+            value: item.Departement?.uuid,
+            label: item.Departement?.name,
+        }));
+    }
+
+    if (response?.AttendanceAndEmploymentTypes?.length > 0) {
+        result = response.AttendanceAndEmploymentTypes.map(item => ({
+            value: item.EmploymentType?.uuid,
+            label: item.EmploymentType?.name,
+        }));
+    }
+
+    if (response?.AttendanceAndUsers?.length > 0) {
+        result = response.AttendanceAndUsers.map(item => ({
+            value: item.Employee?.uuid,
+            label: `${item?.Employee?.firstName} ${item?.Employee?.middleName} ${item?.Employee?.lastName}`,
+        }));
+    }
+
+    if (response?.AttendanceAndShifts?.length > 0) {
+        result = response.AttendanceAndShifts.map(item => ({
+            value: item.Shift?.uuid,
+            label: item.Shift?.name,
+        }));
+    }
+
+    return result;
+}

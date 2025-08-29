@@ -10,7 +10,7 @@ import GracePeriodPolicy from "./attendance/gracePeriodPolicy";
 import StrictmodeAttendance from "./attendance/strictmodeAttendance";
 
 function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
-  const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
+  const { loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     settingsName: data.settingsName || "",
     applicableTo: data.applicableTo || "Shift",
@@ -92,12 +92,12 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
     const access_token = localStorage.getItem("accessToken");
     let response;
     if(isUpdate){
-      // response = await updateLeaveAndAttendance(formData, access_token, section, tempUuid);
+      response = await updateLeaveAndAttendance(formData, access_token, section, tempUuid);
     }else{
       response = await createLeaveAndAttendance(formData, access_token, section);
     }
     if(response){
-      // await fetchLeaveAndAttendance(access_token, section, 1);
+      await fetchLeaveAndAttendance(access_token, section, 1);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,

@@ -13,7 +13,7 @@ import dayjs from "dayjs";
 import PaginationPages from '../../../component/paginations';
 import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
-import { transformEligibility } from '../../../../../helper/globalHelper';
+import { formatAttendanceResponse, transformEligibility } from '../../../../../helper/globalHelper';
 import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
 
 function LeaveAndAttendance() {
@@ -95,6 +95,30 @@ function LeaveAndAttendance() {
                 coreHoursSlots: response?.CoreHoursSlotShifts || [{ from: '', to: '' }],
                 weekendBasedOn: response?.weekendBasedOn || 'location',
                 eligibilityCriteria: transformEligibility(response?.EligibilityCriteriaShifts) || [{ field: 'Locations', value: [] }]
+            }
+            setTempUuid(uuid);
+            setTempData(formData);
+            setIsUpdate(true);
+            setFormSection(sectionActive);
+        }else if(sectionActive == "attendance"){                
+            const formData = {
+                settingsName: response?.settingsName || "",
+                applicableTo: response?.applicableTo || "Shift",
+                selectValue: formatAttendanceResponse(response) || "",
+                workingHoursCalculation: response?.workingHoursCalculation || "every-valid-check",
+                expectedHoursMode: response?.expectedHoursMode || "strict",
+                hoursSettingMode: response?.hoursSettingMode || "shift-hours",
+                fullDayHours: response?.fullDayHours || null,
+                halfDayHours: response?.halfDayHours || null,
+                expectedHoursPerDay: response?.expectedHoursPerDay || null,
+                allowOvertimeAndDeviation: response?.allowOvertimeAndDeviation || false,
+                imposeMaximumHoursPerDay: response?.imposeMaximumHoursPerDay || false,
+                maxHoursPerDay: response?.maxHoursPerDay || null,
+                roundOff: response?.roundOff || false,
+                roundOffFirstCheckIn: response?.roundOffFirstCheckIn || "",
+                roundOffLastCheckOut: response?.roundOffLastCheckOut || "",
+                roundOffWorkedHours: response?.roundOffWorkedHours || "",
+                gracePeriodPolicy: response?.gracePeriodPolicy || false,
             }
             setTempUuid(uuid);
             setTempData(formData);

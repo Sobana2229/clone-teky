@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -90,6 +90,39 @@ class ServiceLeaveAndAttendance {
               include: [
                 {model: Country},
                 {model: Departement},
+              ]
+            },
+          ],
+          transaction
+        });
+      }else if(type == "attendance"){
+        data = await Attendance.findOne({
+          where: {
+            uuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include:[
+            { model: AttendanceAndDepartment,
+              include: [
+                {model: Departement},
+              ]
+            },
+            { model: AttendanceAndEmploymentType,
+              include: [
+                {model: EmploymentType},
+              ]
+            },
+            { model: AttendanceAndUser,
+              include: [
+                {
+                  model: Employee,
+                  attributes: ['firstName', 'middleName', 'lastName']
+                },
+              ]
+            },
+            { model: AttendanceAndShift,
+              include: [
+                {model: Shift},
               ]
             },
           ],
@@ -427,6 +460,105 @@ class ServiceLeaveAndAttendance {
     }
   }
 
+  static async updateAttendance(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingAttendance = await Attendance.findByPk(uuid, { transaction });
+      if (!existingAttendance) {
+        new Throw()
+          .customCode(404)
+          .customMessage("Attendance Not Found")
+          .build();
+      }
+
+      await existingAttendance.update({
+        ...input,
+        organizationUuid: organizationsUuid,
+      }, { transaction });
+
+      if (input?.applicableTo === "Shift") {
+        await AttendanceAndShift.destroy({
+          where: { attendanceUuid: uuid },
+          transaction
+        });
+        
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndShift.create(
+              {
+                organizationUuid: organizationsUuid,
+                attendanceUuid: uuid,
+                shiftUuid: element?.value,
+              },
+              { transaction }
+            );
+          }
+        }
+      } else if (input?.applicableTo === "Department") {
+        await AttendanceAndDepartment.destroy({
+          where: { attendanceUuid: uuid },
+          transaction
+        });
+        
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndDepartment.create(
+              {
+                organizationUuid: organizationsUuid,
+                attendanceUuid: uuid,
+                departmentUuid: element?.value,
+              },
+              { transaction }
+            );
+          }
+        }
+      } else if (input?.applicableTo === "Employment Type") {
+        await AttendanceAndEmploymentType.destroy({
+          where: { attendanceUuid: uuid },
+          transaction
+        });
+        
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndEmploymentType.create(
+              {
+                organizationUuid: organizationsUuid,
+                attendanceUuid: uuid,
+                employmentTypeUuid: element?.value,
+              },
+              { transaction }
+            );
+          }
+        }
+      } else if (input?.applicableTo === "User") {
+        await AttendanceAndUser.destroy({
+          where: { attendanceUuid: uuid },
+          transaction
+        });
+        
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndUser.create(
+              {
+                organizationUuid: organizationsUuid,
+                attendanceUuid: uuid,
+                employeeUuid: element?.value,
+              },
+              { transaction }
+            );
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success update ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+
   static async deleteHoliday(organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -474,6 +606,48 @@ class ServiceLeaveAndAttendance {
       throw error;
     }
   }
+
+  static async deleteAttendance(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingAttendance = await Attendance.findByPk(uuid, { transaction });
+      if (!existingAttendance) {
+        new Throw()
+          .customCode(404)
+          .customMessage("Attendance Not Found")
+          .build();
+      }
+
+      await AttendanceAndShift.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await AttendanceAndDepartment.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await AttendanceAndEmploymentType.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await AttendanceAndUser.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await existingAttendance.destroy({ transaction });
+
+      await transaction.commit();
+      return `success delete ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
 
   static async getWorkLocation(organizationUuid) {
     const transaction = await sequelize.transaction();
