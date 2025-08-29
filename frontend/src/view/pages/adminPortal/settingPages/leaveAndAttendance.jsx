@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
-import { holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
+import { attendanceLeaveAndAttandanceHeaders, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
@@ -17,7 +17,7 @@ import { transformEligibility } from '../../../../../helper/globalHelper';
 import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
 
 function LeaveAndAttendance() {
-    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData } = leaveAndAttendanceStoreManagements();
+    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
     const [formSection, setFormSection] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
@@ -27,23 +27,29 @@ function LeaveAndAttendance() {
     const [currentPage, setCurrentPage] = useState(1);
     const [tempData, setTempData] = useState({});
     const [tempUuid, setTempUuid] = useState(null);
-
-    useEffect(() => {
-        if(holidayData?.length === 0) {
-            const access_token = localStorage.getItem("accessToken");
-            fetchLeaveAndAttendance(access_token, "holiday", currentPage);
+    const isSectionEmpty = () => {
+        switch(sectionActive) {
+            case "holiday":
+                return !holidayData || holidayData.length === 0;
+            case "shift":
+                return !shiftData || shiftData.length === 0;
+            case "attendance":
+                return !attendanceData || attendanceData.length === 0;
+            default:
+                return true;
         }
-    }, []);
+    };
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        fetchLeaveAndAttendance(access_token, "holiday", currentPage);
-    }, [currentPage]);
+        if(isSectionEmpty()) {
+            fetchLeaveAndAttendance(access_token, sectionActive, currentPage);
+        }
+    }, [currentPage, sectionActive]);
 
     useEffect(() => {
-        const access_token = localStorage.getItem("accessToken");
-        fetchLeaveAndAttendance(access_token, "shift", currentPage);
-    }, [currentPage]);
+        setCurrentPage(1);
+    }, [sectionActive]);
 
     const handleConfiguration = (section) => {
         if(section === sectionActive) {
@@ -147,14 +153,21 @@ function LeaveAndAttendance() {
                             <TableReusable dataHeaders={
                                 sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
                                 sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
+                                sectionActive == "attendance" ? attendanceLeaveAndAttandanceHeaders :
                                 []
                             } dataTable={
                                 sectionActive == "holiday" ? holidayData?.list :
                                 sectionActive == "shift" ? shiftData?.list :
+                                sectionActive == "attendance" ? attendanceData?.list :
                                 []
                             } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
                             <div className="w-full absolute bottom-5 flex items-center justify-end">
-                                <PaginationPages totalPages={holidayData?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                                <PaginationPages totalPages={
+                                    sectionActive == "holiday" ? holidayData?.totalPage :
+                                    sectionActive == "shift" ? shiftData?.totalPage :
+                                    sectionActive == "attendance" ? attendanceData?.totalPage :
+                                    []
+                                }currentPage={currentPage} setCurrentPage={setCurrentPage} />
                             </div>
                         </>
                     ) : null}

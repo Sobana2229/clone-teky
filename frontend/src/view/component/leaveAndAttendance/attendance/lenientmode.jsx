@@ -36,7 +36,7 @@ function Lenientmode({formData, setFormData, handleRadioChange, handleChange}) {
                 <div className="flex items-center space-x-4">
                     <span className="text-sm text-gray-700">Expected hours per day <span className="text-red-500">*</span></span>
                     <input
-                    type="text"
+                    type="time"
                     name="expectedHoursPerDay"
                     value={formData.expectedHoursPerDay}
                     onChange={handleChange}

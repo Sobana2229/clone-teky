@@ -13,8 +13,8 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
   const [formData, setFormData] = useState({
     shiftName: '',
     color: '#3B82F6',
-    fromTime: '09:00',
-    toTime: '18:00',
+    fromTime: '00:00',
+    toTime: '00:00',
     shiftMargin: false,
     shiftMarginBefore: '',
     shiftMarginAfter: '',

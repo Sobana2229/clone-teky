@@ -43,7 +43,7 @@ function StrictmodeAttendance({formData, setFormData, handleRadioChange, handleC
                     <div className="flex items-center space-x-4">
                         <span className="text-sm text-gray-700 min-w-[80px]">Full day <span className="text-red-500">*</span></span>
                         <input
-                            type="text"
+                            type="time"
                             name="fullDayHours"
                             value={formData.fullDayHours}
                             onChange={handleChange}
@@ -54,7 +54,7 @@ function StrictmodeAttendance({formData, setFormData, handleRadioChange, handleC
                     <div className="flex items-center space-x-4">
                         <span className="text-sm text-gray-700 min-w-[80px]">Half day <span className="text-red-500">*</span></span>
                         <input
-                            type="text"
+                            type="time"
                             name="halfDayHours"
                             value={formData.halfDayHours}
                             onChange={handleChange}

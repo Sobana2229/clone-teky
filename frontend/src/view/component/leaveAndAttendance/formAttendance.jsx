@@ -18,12 +18,12 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
     workingHoursCalculation: data.workingHoursCalculation || "every-valid-check",
     expectedHoursMode: data.expectedHoursMode || "strict",
     hoursSettingMode: data.hoursSettingMode || "shift-hours",
-    fullDayHours: data.fullDayHours || "08:00",
-    halfDayHours: data.halfDayHours || "04:00",
-    expectedHoursPerDay: data.expectedHoursPerDay || "00:00",
+    fullDayHours: data.fullDayHours || null,
+    halfDayHours: data.halfDayHours || null,
+    expectedHoursPerDay: data.expectedHoursPerDay || null,
     allowOvertimeAndDeviation: data.allowOvertimeAndDeviation || false,
     imposeMaximumHoursPerDay: data.imposeMaximumHoursPerDay || false,
-    maxHoursPerDay: data.maxHoursPerDay || "08:00",
+    maxHoursPerDay: data.maxHoursPerDay || null,
     roundOff: data.roundOff || false,
     roundOffFirstCheckIn: data.roundOffFirstCheckIn || "",
     roundOffLastCheckOut: data.roundOffLastCheckOut || "",
@@ -89,7 +89,24 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
   };
 
   const handleSubmit = async () => {
-    console.log(formData);
+    const access_token = localStorage.getItem("accessToken");
+    let response;
+    if(isUpdate){
+      // response = await updateLeaveAndAttendance(formData, access_token, section, tempUuid);
+    }else{
+      response = await createLeaveAndAttendance(formData, access_token, section);
+    }
+    if(response){
+      // await fetchLeaveAndAttendance(access_token, section, 1);
+      toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+      })
+      handleShowForm();
+    }
   };
 
   return (

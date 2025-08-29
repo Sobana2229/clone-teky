@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -26,6 +26,15 @@ class ServiceLeaveAndAttendance {
         ];
       }
 
+      if (type === "attendance") {
+        options.include = [
+          { model: AttendanceAndDepartment },
+          { model: AttendanceAndEmploymentType },
+          { model: AttendanceAndUser },
+          { model: AttendanceAndShift },
+        ];
+      }
+
       let totalData = 0;
       let totalPage = 1;
       let data = [];
@@ -38,6 +47,11 @@ class ServiceLeaveAndAttendance {
         totalData = await Shift.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await Shift.findAll({ ...options, offset, limit });
+      }
+      if (type === "attendance") {
+        totalData = await Attendance.count({ where: options.where, transaction });
+        totalPage = Math.ceil(limit ? totalData / limit : 1);
+        data = await Attendance.findAll({ ...options, offset, limit });
       }
 
       await transaction.commit();
@@ -201,6 +215,69 @@ class ServiceLeaveAndAttendance {
               }, { transaction });
             }
           }
+        }
+      }
+      await transaction.commit();
+      return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async createAttendance(input, organizationsUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const newestAttendance = await Attendance.create(
+        {
+          ...input,
+          organizationUuid: organizationsUuid,
+        },
+        { transaction }
+      );
+      if (input?.applicableTo === "Shift" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndShift.create(
+            {
+              organizationUuid: organizationsUuid,
+              attendanceUuid: newestAttendance.uuid,
+              shiftUuid: element?.value,
+            },
+            { transaction }
+          );
+        }
+      } else if (input?.applicableTo === "Department" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndDepartment.create(
+            {
+              organizationUuid: organizationsUuid,
+              attendanceUuid: newestAttendance.uuid,
+              departmentUuid: element?.value,
+            },
+            { transaction }
+          );
+        }
+      } else if (input?.applicableTo === "Employment Type" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndEmploymentType.create(
+            {
+              organizationUuid: organizationsUuid,
+              attendanceUuid: newestAttendance.uuid,
+              employmentTypeUuid: element?.value,
+            },
+            { transaction }
+          );
+        }
+      } else if (input?.applicableTo === "User" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndUser.create(
+            {
+              organizationUuid: organizationsUuid,
+              attendanceUuid: newestAttendance.uuid,
+              employeeUuid: element?.value,
+            },
+            { transaction }
+          );
         }
       }
       await transaction.commit();

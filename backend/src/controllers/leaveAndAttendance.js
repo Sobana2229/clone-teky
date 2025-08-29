@@ -45,6 +45,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.createHoliday(req?.body, organizationsUuid, type);
       } else if(type === "shift"){
         response = await ServiceLeaveAndAttendance.createShift(req?.body, organizationsUuid, type);
+      } else if(type === "attendance"){
+        response = await ServiceLeaveAndAttendance.createAttendance(req?.body, organizationsUuid, type);
       }
       new Response(response)
         .customCode(200)
