@@ -346,3 +346,5 @@ export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type"
 export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
 
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
+
+export const applicableToOptions = ["Shift", "Department", "Employment Type", "User"];

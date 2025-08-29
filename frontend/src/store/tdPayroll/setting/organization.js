@@ -12,6 +12,9 @@ const organizationStoreManagements = create((set, get) => ({
     natureOfBusinessOptions: [],
     bankNameOptions: [],
     departementOptions: [],
+    employmentTypeOptions: [],
+    shiftOptions: [],
+    employeeOptions: [],
     workLocationOptions: [],
     countryOptions: [],
     isEnabledWebPortal: false,
@@ -66,7 +69,7 @@ const organizationStoreManagements = create((set, get) => ({
         }
     },
     
-    fetchOrganizationSetting: async (type, access_token, isSetting=false, uuid) => {
+    fetchOrganizationSetting: async (type, access_token, isSetting=false, uuid, isView=false) => {
         set({ loading: true, error: null });
         try {
             const url = isSetting
@@ -87,47 +90,30 @@ const organizationStoreManagements = create((set, get) => ({
                     break;
             }
             if(!isSetting){
-                switch(type) {    
-                    case 'designation':
-                        const designationData = [
-                            ...response?.data,
-                            { value: 'create-new-data', label: 'New Designation' }
-                        ];
-                        set({ designationOptions: designationData || [] });
-                        break;
-                    case 'departement':
-                        const departementData = [
-                            ...response?.data,
-                            { value: 'create-new-data', label: 'New Departement' }
-                        ];
-                        set({ departementOptions: departementData || [] });
-                        break;
-                    case 'work-location':
-                        const workLocationData = [
-                            ...response?.data,
-                            { value: 'create-new-data', label: 'New Work Location' }
-                        ];
-                        set({ workLocationOptions: workLocationData || [] });
-                        break;
-                    case 'country':
-                        set({ countryOptions: [response?.data] || [] });
-                        break;
-                    case "nature-of-business":
-                        const natureOfBusinessData = [
-                            ...response?.data,
-                            { value: 'create-new-data', label: 'New Work Location' }
-                        ];
-                        set({ natureOfBusinessOptions: natureOfBusinessData || [] });
-                        break;
-                    case "bank-name":
-                        const bankNameData = [
-                            ...response?.data,
-                            { value: 'create-new-data', label: 'New Work Location' }
-                        ];
-                        set({ bankNameOptions: bankNameData || [] });
-                        break;
-                    default:
-                        break;
+                const typeMapping = {
+                    designation: { key: "designationOptions", label: "New Designation" },
+                    departement: { key: "departementOptions", label: "New Departement" },
+                    "employee-type": { key: "employmentTypeOptions", label: "New Employee Type" },
+                    shift: { key: "shiftOptions", label: "New Shift" },
+                    employee: { key: "employeeOptions", label: "New Employee" },
+                    "work-location": { key: "workLocationOptions", label: "New Work Location" },
+                    country: { key: "countryOptions" },
+                    "nature-of-business": { key: "natureOfBusinessOptions", label: "New Nature of Business" },
+                    "bank-name": { key: "bankNameOptions", label: "New Bank Name" },
+                };
+
+                if (typeMapping[type]) {
+                    const { key, label } = typeMapping[type];
+
+                    let data = Array.isArray(response?.data) ? [...response.data] : [];
+
+                    if (label) {
+                        if (!isView) {
+                            data.push({ value: 'create-new-data', label });
+                        }
+                    }
+
+                    set({ [key]: data || [] });
                 }
             } else {
                 switch(type) {

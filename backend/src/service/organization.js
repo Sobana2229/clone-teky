@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -556,6 +556,15 @@ class ServiceOrganization {
       if(type.toLowerCase() == "departement"){
         data = this.getDepartement({organizationUuid});
       };
+      if(type.toLowerCase() == "employee-type"){
+        data = this.getEmployeeType({organizationUuid});
+      };
+      if(type.toLowerCase() == "shift"){
+        data = this.getShift({organizationUuid});
+      };
+      if(type.toLowerCase() == "employee"){
+        data = this.getEmployee({organizationUuid});
+      };
       if(type.toLowerCase() == "designation"){
         data = this.getDesignation({organizationUuid});
       };
@@ -672,6 +681,63 @@ class ServiceOrganization {
         .customTotalData(totalData)
         .customTotalPage(totalPage)
         .build();
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getEmployeeType({organizationUuid, isSetting = false, pagination, uuid}) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (!isSetting) {
+        const employmentTypeData = await EmploymentType.findAll({
+          transaction
+        });       
+        await transaction.commit();
+        return employmentTypeData.map(c => ({
+          value: c.uuid,
+          label: c.name,
+        }));
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getEmployee({organizationUuid, isSetting = false, pagination, uuid}) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (!isSetting) {
+        const employeeData = await Employee.findAll({
+          transaction
+        });       
+        await transaction.commit();
+        return employeeData.map(c => ({
+          value: c.uuid,
+          label: `${c.firstName} ${c.middleName} ${c.lastName}`,
+        }));
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getShift({organizationUuid, isSetting = false, pagination, uuid}) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (!isSetting) {
+        const shiftData = await Shift.findAll({
+          transaction
+        });       
+        await transaction.commit();
+        return shiftData.map(c => ({
+          value: c.uuid,
+          label: c.shiftName,
+        }));
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;
