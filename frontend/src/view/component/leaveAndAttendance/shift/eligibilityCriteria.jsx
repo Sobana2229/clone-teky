@@ -14,14 +14,14 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
     useEffect(() => {
         if(departementOptions?.length === 0) {
             const access_token = localStorage.getItem("accessToken");
-            fetchOrganizationSetting("departement", access_token);
+            fetchOrganizationSetting("departement", access_token, false, null, true);
         }
     }, []);
 
     useEffect(() => {
         if(countryOptions?.length === 0) {
             const access_token = localStorage.getItem("accessToken");
-            fetchOrganizationSetting("country", access_token);
+            fetchOrganizationSetting("country", access_token, false, null, true);
         }
     }, []);
     
