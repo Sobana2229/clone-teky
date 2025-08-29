@@ -1,4 +1,4 @@
-function Strictmode({formData, setFormData, handleRadioChange, handleChange}) {
+function StrictmodeAttendance({formData, setFormData, handleRadioChange, handleChange}) {
     return (
         <div className="bg-gray-50 border border-gray-200 rounded-md p-4 space-y-4">
             <div className="space-y-3">
@@ -69,4 +69,4 @@ function Strictmode({formData, setFormData, handleRadioChange, handleChange}) {
     );
 }
 
-export default Strictmode;
+export default StrictmodeAttendance;

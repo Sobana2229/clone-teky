@@ -2,12 +2,12 @@ import { useState, useEffect, useRef } from "react";
 import ButtonReusable from "../buttonReusable";
 import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
 import { toast } from "react-toastify";
-import Strictmode from "./attendance/strictMode";
 import Lenientmode from "./attendance/lenientmode";
 import Applicable from "./attendance/applicable";
 import ImposeMaximumHours from "./attendance/imposeMaximumHours";
 import RoundOff from "./attendance/roundOff";
 import GracePeriodPolicy from "./attendance/gracePeriodPolicy";
+import StrictmodeAttendance from "./attendance/strictmodeAttendance";
 
 function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
   const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
@@ -196,7 +196,7 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
 
             {/* Conditional Content for Strict Mode */}
             {formData.expectedHoursMode === "strict" && (
-              <Strictmode formData={formData} setFormData={setFormData} handleRadioChange={handleRadioChange} handleChange={handleChange} />
+              <StrictmodeAttendance formData={formData} setFormData={setFormData} handleRadioChange={handleRadioChange} handleChange={handleChange} />
             )}
 
             {/* Conditional Content for Lenient Mode */}
