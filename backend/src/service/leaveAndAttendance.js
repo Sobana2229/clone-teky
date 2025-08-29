@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -52,7 +52,7 @@ class ServiceLeaveAndAttendance {
     }
   }
 
- static async findOne(uuid, organizationsUuid, type) {
+  static async findOne(uuid, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
       let data;
@@ -64,7 +64,25 @@ class ServiceLeaveAndAttendance {
           },
           transaction
         });
+      }else if(type == "shift"){
+        data = await Shift.findOne({
+          where: {
+            uuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include:[
+            { model: CoreHoursSlotShift },
+            { model: EligibilityCriteriaShift,
+              include: [
+                {model: Country},
+                {model: Departement},
+              ]
+            },
+          ],
+          transaction
+        });
       }
+
       if (data?.workLocation && typeof data.workLocation === "string") {
         try {
           data.workLocation = JSON.parse(data.workLocation);
@@ -247,6 +265,91 @@ class ServiceLeaveAndAttendance {
     }
   }
 
+  static async updateShift(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingShift = await Shift.findByPk(uuid, { transaction });
+      if (!existingShift) {
+        new Throw()
+          .customCode(404)
+          .customMessage("Shift Not Found")
+          .build();
+      }
+
+      const [updatedRows] = await Shift.update({
+        organizationUuid: organizationsUuid,
+        shiftName: input.shiftName,
+        color: input.color,
+        weekendBasedOn: input.weekendBasedOn,
+        fromTime: input.fromTime,
+        toTime: input.toTime,
+      }, {
+        where: { uuid },
+        transaction
+      });
+
+      if (updatedRows === 0) {
+        new Throw()
+          .customCode(400)
+          .customMessage("Failed to update shift")
+          .build();
+      }
+
+      await CoreHoursSlotShift.destroy({
+        where: { shiftUuid: uuid },
+        transaction
+      });
+
+      if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
+        for (const element of input.coreHoursSlots) {
+          await CoreHoursSlotShift.create({
+            organizationUuid: organizationsUuid,
+            shiftUuid: uuid,
+            from: element.from,
+            to: element.to,
+          }, { transaction });
+        }
+      }
+
+      await EligibilityCriteriaShift.destroy({
+        where: { shiftUuid: uuid },
+        transaction
+      });
+
+      if (input.eligibilityCriteria && input.eligibilityCriteria.length > 0) {
+        for (const element of input.eligibilityCriteria) {
+          if (element.field === "Locations") {
+            for (const loc of element.value) {
+              await EligibilityCriteriaShift.create({
+                organizationUuid: organizationsUuid,
+                shiftUuid: uuid,
+                field: element.field,
+                countryId: loc.value,
+                departmentUuid: null,
+              }, { transaction });
+            }
+          } else if (element.field === "Departments") {
+            for (const dept of element.value) {
+              await EligibilityCriteriaShift.create({
+                organizationUuid: organizationsUuid,
+                shiftUuid: uuid,
+                field: element.field,
+                countryId: null,
+                departmentUuid: dept.value,
+              }, { transaction });
+            }
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success update ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async deleteHoliday(organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -261,6 +364,34 @@ class ServiceLeaveAndAttendance {
       await existingHoliday.destroy({ transaction });
       await transaction.commit();
       return "success delete holiday";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteShift(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingShift = await Shift.findByPk(uuid, { transaction });
+      if (!existingShift) {
+        new Throw()
+          .customCode(404)
+          .customMessage("Shift Not Found")
+          .build();
+      }
+      await CoreHoursSlotShift.destroy({
+        where: { shiftUuid: uuid },
+        transaction,
+      });
+      await EligibilityCriteriaShift.destroy({
+        where: { shiftUuid: uuid },
+        transaction,
+      });
+      await existingShift.destroy({ transaction });
+
+      await transaction.commit();
+      return `success delete ${type}`;
     } catch (error) {
       await transaction.rollback();
       throw error;

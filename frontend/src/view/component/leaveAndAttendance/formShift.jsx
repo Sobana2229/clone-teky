@@ -9,22 +9,22 @@ import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting
 import { toast } from "react-toastify";
 
 function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
-  const { fetchWorkLocationOptions, workLocationOptions, loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
+  const { loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
-    shiftName: data.shiftName || '',
-    color: data.color || '#3B82F6',
-    fromTime: data.fromTime || '09:00',
-    toTime: data.toTime || '18:00',
-    shiftMargin: data.shiftMargin || false,
-    shiftMarginBefore: data.shiftMarginBefore || '',
-    shiftMarginAfter: data.shiftMarginAfter || '',
-    coreWorkingHours: data.coreWorkingHours || false,
-    coreHoursSlots: data.coreHoursSlots || [{ from: '', to: '' }],
-    restrictBreaksDuringCore: data.restrictBreaksDuringCore || false,
-    weekendBasedOn: data.weekendBasedOn || 'location',
-    defineWeekendDays: data.defineWeekendDays || false,
-    halfWorkingDay: data.halfWorkingDay || false,
-    weekendSchedule: data.weekendSchedule || {
+    shiftName: '',
+    color: '#3B82F6',
+    fromTime: '09:00',
+    toTime: '18:00',
+    shiftMargin: false,
+    shiftMarginBefore: '',
+    shiftMarginAfter: '',
+    coreWorkingHours: false,
+    coreHoursSlots: [{ from: '', to: '' }],
+    restrictBreaksDuringCore: false,
+    weekendBasedOn: 'location',
+    defineWeekendDays: false,
+    halfWorkingDay: false,
+    weekendSchedule: {
       Sunday: { All: false, '1st': 'Full Day', '2nd': false, '3rd': false, '4th': false, '5th': false },
       Monday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
       Tuesday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
@@ -33,9 +33,9 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
       Friday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
       Saturday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false }
     },
-    provideShiftAllowance: data.provideShiftAllowance || false,
-    shiftAllowanceRate: data.shiftAllowanceRate || '',
-    eligibilityCriteria: data.eligibilityCriteria || [
+    provideShiftAllowance: false,
+    shiftAllowanceRate: '',
+    eligibilityCriteria: [
       { field: 'Locations', value: [] }
     ]
   });
@@ -46,6 +46,14 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
     '#3B82F6', '#EF4444', '#10B981', '#F59E0B', 
     '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'
   ];
+
+  useEffect(() => {
+    if (data) {
+      setFormData({
+        ...data,
+      });
+    }
+  }, [data]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -81,12 +89,12 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
     const access_token = localStorage.getItem("accessToken");
     let response;
     if(isUpdate){
-      // response = await updateLeaveAndAttendance(formData, access_token, "shift", tempUuid);
+      response = await updateLeaveAndAttendance(formData, access_token, section, tempUuid);
     }else{
-      response = await createLeaveAndAttendance(formData, access_token, "shift");
+      response = await createLeaveAndAttendance(formData, access_token, section);
     }
     if(response){
-      // await fetchLeaveAndAttendance(access_token, "shift", 1);
+      await fetchLeaveAndAttendance(access_token, section, 1);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,

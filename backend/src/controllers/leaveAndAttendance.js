@@ -61,6 +61,8 @@ class ControllerLeaveAndAttendance {
       let response;
       if(type === "holiday"){
         response = await ServiceLeaveAndAttendance.updateHoliday(req?.body, organizationsUuid, type, uuid);
+      } else if(type === "shift"){
+        response = await ServiceLeaveAndAttendance.updateShift(req?.body, organizationsUuid, type, uuid);
       }
       new Response(response)
         .customCode(200)
@@ -77,6 +79,8 @@ class ControllerLeaveAndAttendance {
       let response;
       if(type === "holiday"){
         response = await ServiceLeaveAndAttendance.deleteHoliday(organizationsUuid, type, uuid);
+      } else if(type === "shift"){
+        response = await ServiceLeaveAndAttendance.deleteShift(organizationsUuid, type, uuid);
       }
       new Response(response)
         .customCode(200)

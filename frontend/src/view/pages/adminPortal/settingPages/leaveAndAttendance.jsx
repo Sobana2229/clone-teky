@@ -13,6 +13,7 @@ import dayjs from "dayjs";
 import PaginationPages from '../../../component/paginations';
 import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
+import { transformEligibility } from '../../../../../helper/globalHelper';
 
 function LeaveAndAttendance() {
     const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData } = leaveAndAttendanceStoreManagements();
@@ -64,18 +65,35 @@ function LeaveAndAttendance() {
 
     const handleEdit = async (uuid) => {        
         const access_token = localStorage.getItem("accessToken");
-        const response = await fetchOneLeaveAndAttendance(access_token, "holiday", uuid);
-        const formData = {
-            holidayName: response?.holidayName,
-            startDate: dayjs(response?.startDate).format('YYYY-MM-DD'),
-            endDate: dayjs(response?.endDate).format('YYYY-MM-DD'),
-            description: response?.description,
-            workLocation: response?.workLocation,
+        const response = await fetchOneLeaveAndAttendance(access_token, sectionActive, uuid);
+        if(sectionActive == "holiday"){
+            const formData = {
+                holidayName: response?.holidayName,
+                startDate: dayjs(response?.startDate).format('YYYY-MM-DD'),
+                endDate: dayjs(response?.endDate).format('YYYY-MM-DD'),
+                description: response?.description,
+                workLocation: response?.workLocation,
+            }
+            setTempUuid(uuid);
+            setTempData(formData);
+            setIsUpdate(true);
+            setFormSection(sectionActive);
+        }else if(sectionActive == "shift"){                        
+            const formData = {
+                shiftName: response?.shiftName || '',
+                color: response?.color || '#3B82F6',
+                fromTime: response?.fromTime || '09:00',
+                toTime: response?.toTime || '18:00',
+                coreWorkingHours: response?.CoreHoursSlotShifts?.length > 0,
+                coreHoursSlots: response?.CoreHoursSlotShifts || [{ from: '', to: '' }],
+                weekendBasedOn: response?.weekendBasedOn || 'location',
+                eligibilityCriteria: transformEligibility(response?.EligibilityCriteriaShifts) || [{ field: 'Locations', value: [] }]
+            }
+            setTempUuid(uuid);
+            setTempData(formData);
+            setIsUpdate(true);
+            setFormSection(sectionActive);
         }
-        setTempUuid(uuid);
-        setTempData(formData);
-        setIsUpdate(true);
-        setFormSection(sectionActive);
     }
 
     const handleFileAction = (type) => {
@@ -93,9 +111,9 @@ function LeaveAndAttendance() {
 
     const handleDelete = async (uuid) => {
         const access_token = localStorage.getItem("accessToken");
-        const response = await deleteLeaveAndAttendance(access_token, "holiday", uuid)
+        const response = await deleteLeaveAndAttendance(access_token, sectionActive, uuid)
         if(response){
-            await fetchLeaveAndAttendance(access_token, "holiday", 1);
+            await fetchLeaveAndAttendance(access_token, sectionActive, 1);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,

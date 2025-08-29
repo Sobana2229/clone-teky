@@ -40,3 +40,39 @@ export const formatZohoDateFull = (dateStr) => {
     return `${day}/${month}/${year}`;
 }
   
+export const transformEligibility = (data) => {
+    function getCountryName(id) {
+        return id?.toString() || "";
+    }
+
+    function getDepartmentName(uuid) {
+        return uuid || "";
+    }
+
+    if (!data) return [];
+    const grouped = {};
+    for (const item of data) {
+        if (!grouped[item.field]) {
+            grouped[item.field] = [];
+        }
+
+        if (item.field === "Locations" && item.Country) {
+            grouped[item.field].push({
+                value: item.Country.id,
+                label: item.Country.name,
+            });
+        }
+
+        if (item.field === "Departments" && item.Departement) {
+            grouped[item.field].push({
+                value: item.Departement.uuid,
+                label: item.Departement.name,
+            });
+        }
+    }
+
+    return Object.keys(grouped).map((field) => ({
+        field,
+        value: grouped[field],
+    }));
+}
