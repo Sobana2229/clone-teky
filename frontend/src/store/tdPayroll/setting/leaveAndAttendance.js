@@ -7,6 +7,7 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
     error: null,
     workLocationOptions: [],
     holidayData: [],
+    shiftData: [],
 
     fetchWorkLocationOptions: async (access_token) => {
         set({ loading: true, error: null });
@@ -85,7 +86,16 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
                 },
                 params
             });
-            set({ holidayData: response?.data|| [] });
+            switch(type) {    
+                case 'holiday':
+                    set({ holidayData: response?.data|| [] });
+                    break;
+                case 'shift':
+                    set({ shiftData: response?.data ?? null });
+                    break;
+                default:
+                    break;
+            }
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

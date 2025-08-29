@@ -300,6 +300,8 @@ export const moduleLeaveAndAttendance = [
 
 export const holidayLeaveAndAttandanceHeaders = ["Holiday Name", "Date", "Description", ""]
 
+export const shiftLeaveAndAttandanceHeaders = ["Shift name", "Shift time"]
+
 export const holidayLeaveAndAttandanceDummy = [
     {
         uuid: "120893aksdjaksjd",

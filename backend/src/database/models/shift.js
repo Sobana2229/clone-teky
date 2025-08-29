@@ -11,6 +11,8 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       Shift.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
+      Shift.hasMany(models.EligibilityCriteriaShift, { foreignKey: "shiftUuid" })
+      Shift.hasMany(models.CoreHoursSlotShift, { foreignKey: "shiftUuid" })
     }
   }
   Shift.init({

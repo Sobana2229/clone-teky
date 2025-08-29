@@ -14,27 +14,30 @@ class ServiceLeaveAndAttendance {
     try {
       const { page, limit, offset } = pagination;
       const options = {
-        where: {
-          organizationUuid: organizationsUuid,
-        },
-        order: [['createdAt', 'DESC']],
-        transaction
+        where: { organizationUuid: organizationsUuid },
+        order: [["createdAt", "DESC"]],
+        transaction,
       };
 
-      let totalData;
-      let totalPage;
-      let data;
-      if(type == "holiday"){
-        totalData = await Holiday.count({
-          where: options.where,
-          transaction
-        });
+      if (type === "shift") {
+        options.include = [
+          { model: CoreHoursSlotShift },
+          { model: EligibilityCriteriaShift },
+        ];
+      }
+
+      let totalData = 0;
+      let totalPage = 1;
+      let data = [];
+      if (type === "holiday") {
+        totalData = await Holiday.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
-        data = await Holiday.findAll({
-          ...options,
-          offset,
-          limit
-        });
+        data = await Holiday.findAll({ ...options, offset, limit });
+      }
+      if (type === "shift") {
+        totalData = await Shift.count({ where: options.where, transaction });
+        totalPage = Math.ceil(limit ? totalData / limit : 1);
+        data = await Shift.findAll({ ...options, offset, limit });
       }
 
       await transaction.commit();

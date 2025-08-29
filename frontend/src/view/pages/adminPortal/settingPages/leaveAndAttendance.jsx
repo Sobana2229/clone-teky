@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
-import { holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
+import { holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
@@ -15,7 +15,7 @@ import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
 
 function LeaveAndAttendance() {
-    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
+    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
     const [formSection, setFormSection] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
@@ -36,6 +36,11 @@ function LeaveAndAttendance() {
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         fetchLeaveAndAttendance(access_token, "holiday", currentPage);
+    }, [currentPage]);
+
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        fetchLeaveAndAttendance(access_token, "shift", currentPage);
     }, [currentPage]);
 
     const handleConfiguration = (section) => {
@@ -120,7 +125,15 @@ function LeaveAndAttendance() {
                         </div>
                     ) : !formSection ? (
                         <>
-                            <TableReusable dataHeaders={holidayLeaveAndAttandanceHeaders} dataTable={holidayData?.list} tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
+                            <TableReusable dataHeaders={
+                                sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
+                                sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
+                                []
+                            } dataTable={
+                                sectionActive == "holiday" ? holidayData?.list :
+                                sectionActive == "shift" ? shiftData?.list :
+                                []
+                            } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
                             <div className="w-full absolute bottom-5 flex items-center justify-end">
                                 <PaginationPages totalPages={holidayData?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
                             </div>
