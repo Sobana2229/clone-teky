@@ -10,7 +10,7 @@ import employeeStoreManagements from "../../../store/tdPayroll/employee";
 
 function LoanForm({setShowForm}) {
     const { getLoan, loanNameOptions, createLoans } = loanStoreManagements();
-    const { getEmployeeOptions, dataEmployeesOptions } = employeeStoreManagements();
+    const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [formData, setFormData] = useState({
         loanNameUuid: "",
         employeeUuid: "", 
@@ -34,7 +34,7 @@ function LoanForm({setShowForm}) {
     useEffect(() => {
         if (!dataEmployeesOptions) {
             const access_token = localStorage.getItem("accessToken");
-            getEmployeeOptions(access_token);
+            getEmployeeOverview(access_token, "option");
         }
     }, []);
 

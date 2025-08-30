@@ -15,6 +15,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
     lastestEmployeeAttendance: null,
+    employeeShiftData: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -65,15 +66,30 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    getEmployeeAttendance: async (access_token) => {
+    getEmployeeOverview: async (access_token, type, uuid) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/attendance", {
+            let url;
+            if(uuid){
+                url =`/td-payroll/employee/${type}/${uuid}`
+            }else{
+                url =`/td-payroll/employee/${type}`
+            }
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ lastestEmployeeAttendance: response?.data || null });
+            switch(formData?.applicableTo) {
+                case 'attendance':
+                    set({ lastestEmployeeAttendance: response?.data || null });
+                case 'shift':
+                    set({ employeeShiftData: response?.data || null });
+                case 'option':
+                    set({ dataEmployeesOptions: response?.data || null });
+                default:
+                    return [];
+            }
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
@@ -138,22 +154,6 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    getEmployeeOptions: async (access_token) => {
-        set({ loading: true, error: null });
-        try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/option", {
-                headers: {
-                    Authorization: `Bearer ${access_token}`
-                },
-            });
-            set({ dataEmployeesOptions: response?.data || null });
-        } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
-        } finally {
-            set({ loading: false });
-        }
-    },
-
     fetchEmployeePersonalDetail: async (access_token, uuid) => {
         set({ loading: true, error: null });
         try {
@@ -162,7 +162,7 @@ const employeeStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ dataEmployeePersonalDetail: response?.data || [] });
+            set({ dataEmployeePersonalDetail: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

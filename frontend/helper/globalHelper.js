@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+
 export const truncateText = (text, maxLength = 45) => {
     if (text.length <= maxLength) return text;
     return text.slice(0, maxLength) + '...';
@@ -109,3 +111,17 @@ export const formatAttendanceResponse = (response) => {
 
     return result;
 }
+
+export const getWeekData = (weekDate) => {
+    const startOfWeek = weekDate.startOf('week');
+    return Array.from({ length: 7 }, (_, index) => {
+        const date = startOfWeek.add(index, 'day');
+        return {
+            day: date.format('ddd'),
+            date: date.date(),
+            fullDate: date,
+            isToday: date.isSame(dayjs(), 'day'),
+            isCurrentMonth: date.isSame(weekDate, 'month')
+        };
+    });
+};

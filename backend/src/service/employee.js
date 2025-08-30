@@ -18,7 +18,14 @@ const {
   SalaryDetail,
   SalaryDetailComponent,
   EmploymentType,
-  AttendanceEmployee
+  AttendanceEmployee,
+  WorkLocation,
+  EligibilityCriteriaShift,
+  Sequelize,
+  Shift,
+  City,
+  State,
+  Country
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -27,6 +34,7 @@ const path = require('path')
 const fs = require('fs')
 const { encode, generate8Chars } = require('../../helper/crypto')
 const { sign } = require('../../helper/jwt')
+const { Op } = require('sequelize')
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
@@ -447,7 +455,7 @@ class ServiceEmployee {
     }
   }
 
-  static async getAttendanceEmployee(input, organizationUuid, uuid, type) {
+  static async getAttendanceEmployee(organizationUuid, uuid, type) {
     const transaction = await sequelize.transaction();
     try {
       const latestAttendance = await AttendanceEmployee.findOne({
@@ -461,6 +469,65 @@ class ServiceEmployee {
 
       await transaction.commit();
       return latestAttendance;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getShiftEmployee(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employee = await Employee.findOne({
+        where: { uuid, organizationUuid },
+        include: [
+          {
+            model: Departement,
+            attributes: ["uuid", "name"]
+          },
+          {
+            model: Organizations,
+            as: "organizationDetail",
+            attributes: ["countryId"]
+          }
+        ],
+        transaction
+      });
+
+      if (!employee) {
+        await transaction.rollback();
+        return null;
+      }
+
+      const eligibilityCriteria = await EligibilityCriteriaShift.findAll({
+        where: {
+          [Op.or]: [
+            { departmentUuid: employee.departementUuid },
+            { countryId: employee?.organizationDetail?.countryId }
+          ]
+        },
+        attributes: ['uuid', 'shiftUuid', 'departmentUuid', 'countryId', 'field'],
+        transaction
+      });
+
+      const shiftUuids = eligibilityCriteria.map(ec => ec.shiftUuid).filter(Boolean);
+      if (shiftUuids.length === 0) {
+        employee.dataValues.availableShifts = [];
+        await transaction.commit();
+        return employee;
+      }
+
+      const shifts = await Shift.findAll({
+        where: {
+          uuid: { [Op.in]: shiftUuids }
+        },
+        attributes: ["uuid", "shiftName", "fromTime", "toTime", "color"],
+        transaction
+      });
+
+      employee.dataValues.availableShifts = shifts;
+      await transaction.commit();
+      return employee;
     } catch (error) {
       await transaction.rollback();
       throw error;

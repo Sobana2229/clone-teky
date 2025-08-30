@@ -3,7 +3,7 @@ import { Clock, SignIn, SignOut } from '@phosphor-icons/react';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
 
 function CheckInCheckOut() {
-  const { createEmployeeAttendance, getEmployeeAttendance, lastestEmployeeAttendance } = employeeStoreManagements();
+  const { createEmployeeAttendance, getEmployeeOverview, lastestEmployeeAttendance } = employeeStoreManagements();
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
   const [totalWorked, setTotalWorked] = useState(0);
@@ -41,7 +41,7 @@ function CheckInCheckOut() {
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
-    getEmployeeAttendance(access_token);
+    getEmployeeOverview(access_token, "attendance");
   }, []);
 
   useEffect(() => {

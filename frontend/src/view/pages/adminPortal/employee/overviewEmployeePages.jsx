@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
 import { 
   MailboxIcon, 
   Phone, 
@@ -12,17 +11,9 @@ import {
   Briefcase,
   CreditCard,
 } from '@phosphor-icons/react';
-import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 
-const EmployeeOverview = () => {
-  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
-  const { id } = useParams();
+const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
   const [isProfessionalTaxEnabled, setIsProfessionalTaxEnabled] = useState(true);
-
-  useEffect(() => {
-    const access_token = localStorage.getItem("accessToken");
-    fetchEmployeePersonalDetail(access_token, id);
-  }, [id]);
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -59,8 +50,8 @@ const EmployeeOverview = () => {
 
   if (!dataEmployeePersonalDetail) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
-        <div className="text-gray-500">Loading...</div>
+      <div className="w-full h-full bg-gray-50 p-6 flex items-center justify-center">
+        <div className="text-gray-500">404 not found</div>
       </div>
     );
   }
@@ -385,4 +376,4 @@ const EmployeeOverview = () => {
   );
 };
 
-export default EmployeeOverview;
+export default OverviewEmployeePages;

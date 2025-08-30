@@ -6,7 +6,7 @@ import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 
 function IndividualForm() {
     const { createTax, fetchTax, taxIndividualData, updateTax, clearTaxData } = taxStoreManagements();
-    const { getEmployeeOptions, dataEmployeesOptions } = employeeStoreManagements();
+    const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [formData, setFormData] = useState({
         ieNumber: '',
         registerDate: '',
@@ -26,7 +26,7 @@ function IndividualForm() {
     useEffect(() => {
         if (!dataEmployeesOptions) {
             const access_token = localStorage.getItem("accessToken");
-            getEmployeeOptions(access_token);
+            getEmployeeOverview(access_token, "option");
         }
     }, []);
 

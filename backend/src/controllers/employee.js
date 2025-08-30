@@ -13,11 +13,25 @@ class ControllerEmployee {
           page
         })
         .build()
+      const response = await ServiceEmployee.list(pagination, { status }, organizationsUuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 
+  static async get(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: authUuid } = req.auth
+      const { type, uuid: employeeUuid } = req.params;
       let response;
-      if(limit || page || status){
-        response = await ServiceEmployee.list(pagination, { status }, organizationsUuid)
-      }else{
+      if(type === "attendance"){
+        response = await ServiceEmployee.getAttendanceEmployee(organizationsUuid, authUuid, type)
+      }else if(type === "shift"){
+        response = await ServiceEmployee.getShiftEmployee(organizationsUuid, employeeUuid, type)
+      }else if(type === "option"){
         response = await ServiceEmployee.getOptions(organizationsUuid)
       }
       new Response(response)
@@ -71,19 +85,6 @@ class ControllerEmployee {
       const { organizationsUuid, uuid } = req.auth
       const { type } = req.params;
       const response = await ServiceEmployee.createAttendanceEmployee(req.body, organizationsUuid, uuid, type)
-      new Response(response)
-        .customCode(200)
-        .build(res)
-    } catch (error) {
-      next(error)
-    }
-  }
-
-  static async getAttendanceEmployee(req, res, next) {
-    try {
-      const { organizationsUuid, uuid } = req.auth
-      const { type } = req.params;
-      const response = await ServiceEmployee.getAttendanceEmployee(req.body, organizationsUuid, uuid, type)
       new Response(response)
         .customCode(200)
         .build(res)

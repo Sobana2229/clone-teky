@@ -5,6 +5,7 @@ import FormWorkLocation from "./setting/Organisation/formWorkLocation";
 import FormDepartment from "./setting/Organisation/formDepartment";
 import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFileLeaveAndAttendance";
 import FormLoanName from "./loan/formLoanName";
+import ChangeShiftForm from "./leaveAndAttendance/shift/changeShiftForm";
 
 function FormModal({
   setShowModal, 
@@ -91,7 +92,11 @@ function FormModal({
                     </button>
                     <div className="">
                       {formFor !== "otp" && (
-                        <h1 className="text-lg font-medium">{isUpdate ? 'Update' : 'Add New'} {titleForm}</h1>
+                        <h1 className="text-lg font-medium">
+                          {formFor === "shiftemployee"
+                            ? titleForm
+                            : `${isUpdate ? "Update" : "Add New"} ${titleForm}`}
+                        </h1>
                       )}
                     </div>
                   </>
@@ -150,6 +155,8 @@ function FormModal({
               <FormDepartment setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : formFor?.toLowerCase() === 'loanname' ? (
               <FormLoanName setShowModal={setShowModal} isSetting={isSetting} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+            ) : formFor?.toLowerCase() === 'shiftemployee' ? (
+              <ChangeShiftForm setShowModal={setShowModal} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : isExportFile ? (
               <FormExportFileLeaveAndAttendance setShowModal={setShowModal} />
             ) : (
