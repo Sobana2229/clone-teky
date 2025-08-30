@@ -2,42 +2,36 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import { useParams } from "react-router-dom";
+import { Dot } from "@phosphor-icons/react";
+import dayjs from "dayjs";
 
-function ChangeShiftForm({ setShowModal, selectedShift }) {
-  const { getEmployeeOverview, employeeShiftData } = employeeStoreManagements();
+function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, setTempUuid }) {
+  const { getEmployeeOverview, employeeShiftData, assignEmployeeShift } = employeeStoreManagements();
   const { id } = useParams();
   const [formData, setFormData] = useState({
-    shiftName: '',
+    shiftUuid: '',
     fromDate: '',
     toDate: '',
     reason: ''
   });
 
   useEffect(() => {
-    if (!employeeShiftData) {
+    if (employeeShiftData?.length == 0) {
       const access_token = localStorage.getItem("accessToken");
       getEmployeeOverview(access_token, "shift", id);
     }
-  }, []);
-
+  }, [id]);
+  
   useEffect(() => {
-    if (selectedShift) {
+    if (data) {
       setFormData({
-        shiftName: selectedShift.shiftName || 'FTP Testing Shift',
-        fromDate: selectedShift.date.format('YYYY-MM-DD'),
-        toDate: selectedShift.date.format('YYYY-MM-DD'),
+        shiftUuid: data.shiftUuid || 'FTP Testing Shift',
+        fromDate: data.date.format('YYYY-MM-DD'),
+        toDate: data.date.format('YYYY-MM-DD'),
         reason: ''
       });
     }
-  }, [selectedShift]);
-
-  const shiftOptions = [
-    'FTP Testing Shift',
-    'Morning Shift',
-    'Evening Shift',
-    'Night Shift',
-    'Flexible Shift'
-  ];
+  }, [data]);
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({
@@ -46,15 +40,20 @@ function ChangeShiftForm({ setShowModal, selectedShift }) {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!formData.shiftName || !formData.fromDate || !formData.toDate) {
-      toast.error('Please fill all required fields');
-      return;
+  const handleSubmit = async () => {
+    const access_token = localStorage.getItem("accessToken");
+    const response = await assignEmployeeShift(formData, access_token, "shift", id);
+    if(response){
+      // await fetchEmployeePersonalDetail(access_token, uuid);
+      toast.success(response, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        theme: "colored"
+      });
+      setShowModal(false);
     }
-    console.log('Form submitted:', formData);
-    toast.success('Shift updated successfully');
-    setShowModal(false);
   };
 
   const handleClose = () => {
@@ -63,8 +62,8 @@ function ChangeShiftForm({ setShowModal, selectedShift }) {
 
   return (
     <div className="w-full bg-white px-5 pb-5 space-y-6 rounded-lg">
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Form - changed to div */}
+      <div className="space-y-5">
         {/* Shift Name */}
         <div className="space-y-2">
           <label className="block text-sm font-medium text-gray-700">
@@ -72,14 +71,15 @@ function ChangeShiftForm({ setShowModal, selectedShift }) {
           </label>
           <div className="relative">
             <select
-              value={formData.shiftName}
-              onChange={(e) => handleInputChange('shiftName', e.target.value)}
+              value={formData.shiftUuid}
+              onChange={(e) => handleInputChange('shiftUuid', e.target.value)}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white"
               required
             >
-              {shiftOptions.map((shift, index) => (
-                <option key={index} value={shift}>
-                  {shift}
+              <option hidden value={''}>Select Shift</option>
+              {employeeShiftData?.map((el, index) => (
+                <option key={el?.uuid} value={el?.uuid}>
+                  {`${el?.shiftName} ● ${dayjs(el?.fromTime, "HH:mm:ss").format("hh:mm A")} - ${dayjs(el?.toTime, "HH:mm:ss").format("hh:mm A")}`}
                 </option>
               ))}
             </select>
@@ -142,20 +142,21 @@ function ChangeShiftForm({ setShowModal, selectedShift }) {
             Cancel
           </button>
           <button
-            type="submit"
+            type="button"
+            onClick={handleSubmit}
             className="flex-1 px-4 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium"
           >
             Save Changes
           </button>
         </div>
-      </form>
+      </div>
 
       {/* Current Shift Info */}
-      {selectedShift && (
+      {data && (
         <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg">
           <div className="text-sm text-red-700 font-medium mb-1">Current Shift</div>
           <div className="text-sm text-red-600">
-            {selectedShift.type} • {selectedShift.time}
+            {data.type} • {data.time}
           </div>
         </div>
       )}

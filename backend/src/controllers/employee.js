@@ -45,7 +45,13 @@ class ControllerEmployee {
   static async create(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const response = await ServiceEmployee.create(req.body, organizationsUuid)
+      const { type, uuid } = req.params;
+      let response;
+      if(type === "shift"){
+      response = await ServiceEmployee.createShiftEmployee(req.body, organizationsUuid, uuid, type)
+      }else{
+        response = await ServiceEmployee.create(req.body, organizationsUuid)
+      }
       new Response(response)
         .customCode(200)
         .build(res)

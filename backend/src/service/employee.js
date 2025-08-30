@@ -25,7 +25,8 @@ const {
   Shift,
   City,
   State,
-  Country
+  Country,
+  ShiftEmployee
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -447,6 +448,24 @@ class ServiceEmployee {
         );
       }
 
+      await transaction.commit();
+      return "Success Create Attendance Employee";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+   static async createShiftEmployee(input, organizationUuid, uuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      await ShiftEmployee.create(
+        {
+          ...input,
+          organizationUuid,
+          employeeUuid: uuid,
+        }
+      )
       await transaction.commit();
       return "Success Create Attendance Employee";
     } catch (error) {

@@ -15,12 +15,15 @@ import OverviewEmployeePages from "./overviewEmployeePages";
 function DetailEmployeePages() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
+  const [loading, setLoading] = useState(true);
   const { id } = useParams();
-  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail, loading } = employeeStoreManagements();
+  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
-    fetchEmployeePersonalDetail(access_token, id);
+    setLoading(true);
+    fetchEmployeePersonalDetail(access_token, id)
+      .finally(() => setLoading(false));
   }, [id]);
   
   return (
@@ -39,23 +42,23 @@ function DetailEmployeePages() {
       <div className="w-full px-10 border-b-[1px]">
         <TabNavigation tabs={tabOverviewEmployees} activeTab={activeTab} setActiveTab={setActiveTab} />
       </div>
-        {loading ? 
-        (
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="h-20 w-20">
-              <LoadingIcon color="#3F8DFB" />
-            </div>
+      {loading ? 
+      (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="h-20 w-20">
+            <LoadingIcon color="#3F8DFB" />
           </div>
-        ):(
-          <>
-            {activeTab === "Overview" && <OverviewEmployeePages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
-            {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
-            {activeTab === "Investments" && <InvestmentEmployeeDetail />}
-            {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
-            {activeTab === "Loans" && <LoanEmployeeDetail />}
-            {activeTab === "Shift" && <ShiftEmployeeDetail />}
-          </>
-        )}
+        </div>
+      ):(
+        <>
+          {activeTab === "Overview" && <OverviewEmployeePages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
+          {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
+          {activeTab === "Investments" && <InvestmentEmployeeDetail />}
+          {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
+          {activeTab === "Loans" && <LoanEmployeeDetail />}
+          {activeTab === "Shift" && <ShiftEmployeeDetail />}
+        </>
+      )}
     </div>
   );
 }

@@ -15,7 +15,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
     lastestEmployeeAttendance: null,
-    employeeShiftData: null,
+    employeeShiftData: [],
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -54,11 +54,27 @@ const employeeStoreManagements = create((set, get) => ({
     createEmployeeAttendance: async (formData, access_token, type) => {
         set({ loading: true, error: null });
         try {
-            await axios.put(baseUrl + "/td-payroll/employee/attendance/" + type, formData, {
+            await axios.post(baseUrl + "/td-payroll/employee/attendance/" + type, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    assignEmployeeShift: async (formData, access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/employee/${type}/${uuid}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data || null;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
@@ -80,11 +96,11 @@ const employeeStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            switch(formData?.applicableTo) {
+            switch(type) {
                 case 'attendance':
                     set({ lastestEmployeeAttendance: response?.data || null });
                 case 'shift':
-                    set({ employeeShiftData: response?.data || null });
+                    set({ employeeShiftData: response?.data?.availableShifts || [] });
                 case 'option':
                     set({ dataEmployeesOptions: response?.data || null });
                 default:
