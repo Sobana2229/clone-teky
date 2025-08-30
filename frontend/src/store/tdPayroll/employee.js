@@ -49,6 +49,21 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
+    creatEmployeeAttendance: async (formData, access_token, type) => {
+        set({ loading: true, error: null });
+        try {
+            await axios.put(baseUrl + "/td-payroll/employee/attendance/" + type, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     updateEmployee: async (formData, access_token, uuid) => {
         set({ loading: true, error: null });
         try {

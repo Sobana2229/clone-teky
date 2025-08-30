@@ -4,6 +4,7 @@ import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckC
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
+import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
 
 function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const { logout, user } = authStoreManagements();
@@ -62,17 +63,20 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     <div className={`${isSidebarOpen ? "w-[16.9%]" : "w-fit"} h-screen bg-[#21263B] flex flex-col items-center justify-between pt-14`}>
       <div className="w-full h-[80%] space-y-5">
         {location.pathname.includes("/employee-portal") && (
-          <div className="w-full flex flex-col items-center justify-center">
-            <div className="w-40 h-40 rounded-full bg-yellow-300">
-              {/* img */}
+          <>
+            <div className="w-full flex flex-col items-center justify-center">
+              <div className="w-20 h-20 rounded-full bg-yellow-300">
+                {/* img */}
+              </div>
+              <div className="w-full flex flex-col items-center justify-center space-y-2">
+                <h1 className="text-white text-lg font-medium">{user?.firstName}{user?.middleName}{user?.lastName}</h1>
+              <Link to="/#" className="text-white text-sm font-medium">View My Profiles</Link>
+              </div>
             </div>
-            <div className="w-full flex flex-col items-center justify-center space-y-2">
-              <h1 className="text-white text-lg font-medium">{user?.firstName}{user?.middleName}{user?.lastName}</h1>
-             <Link to="/#" className="text-white text-sm font-medium">View My Profiles</Link>
-            </div>
-          </div>
+            <CheckInCheckOut />
+          </>
         )}
-        <div className="w-full h-full flex flex-col px-3 space-y-3">
+        <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-scroll">
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
             const isActive = location.pathname === to;
             const isOpen = activeDropdown === title;

@@ -17,7 +17,8 @@ const {
   WorkExperience,
   SalaryDetail,
   SalaryDetailComponent,
-  EmploymentType
+  EmploymentType,
+  AttendanceEmployee
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -404,6 +405,47 @@ class ServiceEmployee {
     }
   }
 
+  static async attendanceEmployee(input, organizationUuid, uuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (type === "check-in") {
+        await AttendanceEmployee.create(
+          {
+            checkIn: input?.checkIn,
+            checkOut: null,
+            organizationUuid,
+            employeeUuid: uuid,
+          },
+          { transaction }
+        );
+      } else if (type === "check-out") {
+        const findAttendance = await AttendanceEmployee.findOne({
+          where: {
+            checkIn: input?.checkIn,
+            organizationUuid,
+            employeeUuid: uuid,
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!findAttendance) {
+          throw new Error("Attendance not found for check-out");
+        }
+
+        await findAttendance.update(
+          { checkOut: input?.checkOut },
+          { transaction }
+        );
+      }
+
+      await transaction.commit();
+      return "Success Create Attendance Employee";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
 
   static async getSalaryDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();

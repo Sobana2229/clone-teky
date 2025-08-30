@@ -237,7 +237,7 @@ function Layout() {
   }
 
   return (
-    <div className="w-full h-screen flex relative">
+    <div className="w-full h-screen flex relative overflow-hidden">
       <ScrollToTop />
       {!location.pathname.includes("/templates") && 
        location.pathname !== "/register-organization" && 
