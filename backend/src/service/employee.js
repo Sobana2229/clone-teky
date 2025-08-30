@@ -405,7 +405,7 @@ class ServiceEmployee {
     }
   }
 
-  static async attendanceEmployee(input, organizationUuid, uuid, type) {
+  static async createAttendanceEmployee(input, organizationUuid, uuid, type) {
     const transaction = await sequelize.transaction();
     try {
       if (type === "check-in") {
@@ -441,6 +441,26 @@ class ServiceEmployee {
 
       await transaction.commit();
       return "Success Create Attendance Employee";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getAttendanceEmployee(input, organizationUuid, uuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const latestAttendance = await AttendanceEmployee.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid: uuid,
+        },
+        order: [["updatedAt", "DESC"]],
+        transaction,
+      });
+
+      await transaction.commit();
+      return latestAttendance;
     } catch (error) {
       await transaction.rollback();
       throw error;

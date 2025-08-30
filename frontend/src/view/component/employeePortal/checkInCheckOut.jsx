@@ -3,7 +3,7 @@ import { Clock, SignIn, SignOut } from '@phosphor-icons/react';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
 
 function CheckInCheckOut() {
-  const { creatEmployeeAttendance } = employeeStoreManagements();
+  const { createEmployeeAttendance, getEmployeeAttendance, lastestEmployeeAttendance } = employeeStoreManagements();
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
   const [totalWorked, setTotalWorked] = useState(0);
@@ -14,6 +14,62 @@ function CheckInCheckOut() {
     checkOut: "",
   });
 
+  const isSameDay = (date1, date2) => {
+    const d1 = new Date(date1);
+    const d2 = new Date(date2);
+    return d1.getFullYear() === d2.getFullYear() &&
+           d1.getMonth() === d2.getMonth() &&
+           d1.getDate() === d2.getDate();
+  };
+
+  const calculateTotalWorkedTime = (attendance) => {
+    if (!attendance || !attendance.checkIn) return 0;
+    const checkInTime = new Date(attendance.checkIn);
+    const checkOutTime = attendance.checkOut ? new Date(attendance.checkOut) : null;
+    const now = new Date();
+    if (!isSameDay(checkInTime, now)) {
+      return 0;
+    }
+    if (checkOutTime) {
+      return checkOutTime - checkInTime;
+    } else {
+      setIsCheckedIn(true);
+      setCheckInTime(checkInTime);
+      return now - checkInTime;
+    }
+  };
+
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    getEmployeeAttendance(access_token);
+  }, []);
+
+  useEffect(() => {
+    if (lastestEmployeeAttendance) {
+      const now = new Date();
+      const attendanceDate = new Date(lastestEmployeeAttendance.updatedAt);
+      if (isSameDay(attendanceDate, now)) {
+        const calculatedTotal = calculateTotalWorkedTime(lastestEmployeeAttendance);
+        setTotalWorked(calculatedTotal);
+        if (lastestEmployeeAttendance.checkOut) {
+          setStatus('Remote Out');
+          setIsCheckedIn(false);
+          setCheckInTime(null);
+        } else {
+          setStatus('Remote In');
+          setIsCheckedIn(true);
+          setCheckInTime(new Date(lastestEmployeeAttendance.checkIn));
+        }
+      } else {
+        setTotalWorked(0);
+        setIsCheckedIn(false);
+        setCheckInTime(null);
+        setStatus('Remote Out');
+        setElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
+      }
+    }
+  }, [lastestEmployeeAttendance]);
+
   useEffect(() => {
     let interval;
     if (isCheckedIn && checkInTime) {
@@ -21,13 +77,16 @@ function CheckInCheckOut() {
         const now = new Date();
         const diff = now - checkInTime;
         const total = totalWorked + diff;
-
         const hours = Math.floor(total / (1000 * 60 * 60));
         const minutes = Math.floor((total % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((total % (1000 * 60)) / 1000);
-
         setElapsedTime({ hours, minutes, seconds });
       }, 1000);
+    } else {
+      const hours = Math.floor(totalWorked / (1000 * 60 * 60));
+      const minutes = Math.floor((totalWorked % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((totalWorked % (1000 * 60)) / 1000);
+      setElapsedTime({ hours, minutes, seconds });
     }
     return () => clearInterval(interval);
   }, [isCheckedIn, checkInTime, totalWorked]);
@@ -45,7 +104,7 @@ function CheckInCheckOut() {
     };
     setFormData(updatedForm);
     const access_token = localStorage.getItem("accessToken");
-    await creatEmployeeAttendance(updatedForm, access_token, "check-in");
+    await createEmployeeAttendance(updatedForm, access_token, "check-in");
   };
 
   const handleCheckOut = async () => {
@@ -59,12 +118,13 @@ function CheckInCheckOut() {
       };
       setFormData(updatedForm);
       const access_token = localStorage.getItem("accessToken");
-      await creatEmployeeAttendance(updatedForm, access_token, "check-out");
+      await createEmployeeAttendance(updatedForm, access_token, "check-out");
     }
     setIsCheckedIn(false);
     setCheckInTime(null);
     setStatus('Remote Out');
   };
+
   return (
     <div className="w-full flex flex-col items-center justify-center space-y-2">
       {/* Status */}

@@ -76,7 +76,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             <CheckInCheckOut />
           </>
         )}
-        <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-scroll">
+        <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-auto">
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
             const isActive = location.pathname === to;
             const isOpen = activeDropdown === title;

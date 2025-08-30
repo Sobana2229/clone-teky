@@ -66,11 +66,24 @@ class ControllerEmployee {
     }
   }
 
-  static async attendanceEmployee(req, res, next) {
+  static async createAttendanceEmployee(req, res, next) {
     try {
       const { organizationsUuid, uuid } = req.auth
       const { type } = req.params;
-      const response = await ServiceEmployee.attendanceEmployee(req.body, organizationsUuid, uuid, type)
+      const response = await ServiceEmployee.createAttendanceEmployee(req.body, organizationsUuid, uuid, type)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getAttendanceEmployee(req, res, next) {
+    try {
+      const { organizationsUuid, uuid } = req.auth
+      const { type } = req.params;
+      const response = await ServiceEmployee.getAttendanceEmployee(req.body, organizationsUuid, uuid, type)
       new Response(response)
         .customCode(200)
         .build(res)

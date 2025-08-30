@@ -14,6 +14,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataBonusComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
+    lastestEmployeeAttendance: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -49,7 +50,7 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    creatEmployeeAttendance: async (formData, access_token, type) => {
+    createEmployeeAttendance: async (formData, access_token, type) => {
         set({ loading: true, error: null });
         try {
             await axios.put(baseUrl + "/td-payroll/employee/attendance/" + type, formData, {
@@ -57,6 +58,22 @@ const employeeStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getEmployeeAttendance: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/attendance", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ lastestEmployeeAttendance: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
