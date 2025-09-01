@@ -6,7 +6,7 @@ import { Dot } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 
 function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, setTempUuid }) {
-  const { getEmployeeOverview, employeeShiftData, assignEmployeeShift } = employeeStoreManagements();
+  const { getEmployeeOverview, employeeShiftData, assignEmployeeShift, fetchEmployeeWorkShift } = employeeStoreManagements();
   const { id } = useParams();
   const [formData, setFormData] = useState({
     shiftUuid: '',
@@ -44,7 +44,7 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
     const access_token = localStorage.getItem("accessToken");
     const response = await assignEmployeeShift(formData, access_token, "shift", id);
     if(response){
-      // await fetchEmployeePersonalDetail(access_token, uuid);
+      await fetchEmployeeWorkShift(access_token, id);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,

@@ -456,18 +456,92 @@ class ServiceEmployee {
     }
   }
 
-   static async createShiftEmployee(input, organizationUuid, uuid, type) {
+  static async createShiftEmployee(input, organizationUuid, uuid, type) {
     const transaction = await sequelize.transaction();
     try {
-      await ShiftEmployee.create(
-        {
-          ...input,
+      const { shiftUuid, fromDate, toDate, reason } = input;
+      const newFromDate = new Date(fromDate);
+      const newToDate = new Date(toDate);
+      const overlaps = await ShiftEmployee.findAll({
+        where: {
           organizationUuid,
           employeeUuid: uuid,
+          [Op.or]: [
+            { 
+              fromDate: { [Op.lte]: newFromDate },
+              toDate: { [Op.gte]: newFromDate }
+            },
+            { 
+              fromDate: { [Op.lte]: newToDate },
+              toDate: { [Op.gte]: newToDate }
+            },
+            {
+              fromDate: { [Op.gte]: newFromDate },
+              toDate: { [Op.lte]: newToDate }
+            },
+            {
+              fromDate: { [Op.lte]: newFromDate },
+              toDate: { [Op.gte]: newToDate }
+            }
+          ]
+        },
+        transaction,
+        order: [['fromDate', 'ASC']]
+      });
+
+      for (const existingShift of overlaps) {
+        const existingFromDate = new Date(existingShift.fromDate);
+        const existingToDate = new Date(existingShift.toDate);
+        if (existingFromDate < newFromDate && existingToDate >= newFromDate && existingToDate <= newToDate) {
+          const newEndDate = new Date(newFromDate);
+          newEndDate.setDate(newEndDate.getDate() - 1);
+          await existingShift.update({
+            toDate: newEndDate
+          }, { transaction });
         }
-      )
+        else if (existingFromDate >= newFromDate && existingFromDate <= newToDate && existingToDate > newToDate) {
+          const newStartDate = new Date(newToDate);
+          newStartDate.setDate(newStartDate.getDate() + 1);
+          await existingShift.update({
+            fromDate: newStartDate
+          }, { transaction });
+        }
+        else if (existingFromDate < newFromDate && existingToDate > newToDate) {
+          const firstPartEndDate = new Date(newFromDate);
+          firstPartEndDate.setDate(firstPartEndDate.getDate() - 1);
+          await existingShift.update({
+            toDate: firstPartEndDate
+          }, { transaction });
+          const secondPartStartDate = new Date(newToDate);
+          secondPartStartDate.setDate(secondPartStartDate.getDate() + 1);
+          await ShiftEmployee.create({
+            shiftUuid: existingShift.shiftUuid,
+            fromDate: secondPartStartDate,
+            toDate: existingToDate,
+            reason: existingShift.reason,
+            organizationUuid,
+            employeeUuid: uuid
+          }, { transaction });
+        }
+        else if (existingFromDate >= newFromDate && existingToDate <= newToDate) {
+          await existingShift.destroy({ transaction });
+        }
+        else if (existingFromDate.getTime() === newFromDate.getTime() && existingToDate.getTime() === newToDate.getTime()) {
+          await existingShift.destroy({ transaction });
+        }
+      }
+
+      await ShiftEmployee.create({
+        shiftUuid,
+        fromDate: newFromDate,
+        toDate: newToDate,
+        reason,
+        organizationUuid,
+        employeeUuid: uuid
+      }, { transaction });
+
       await transaction.commit();
-      return "Success Create Attendance Employee";
+      return "Success Create Shift Employee";
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -612,6 +686,30 @@ class ServiceEmployee {
           attributes: { exclude: ["password", "createdAt", "updatedAt"] }
         }],
         transaction 
+      });
+      await transaction.commit();
+      return data
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async getWorkShift(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const data = await ShiftEmployee.findAll({
+        where: {
+          organizationUuid,
+          employeeUuid: uuid,
+        },
+        include: [
+          {
+            model: Shift,
+          }
+        ],
+        transaction,
+        order: [['fromDate', 'ASC']]
       });
       await transaction.commit();
       return data

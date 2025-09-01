@@ -6,6 +6,8 @@ import weekOfYear from 'dayjs/plugin/weekOfYear';
 import Modal from "react-modal";
 import FormModal from '../../../component/formModal';
 import { getWeekData } from '../../../../../helper/globalHelper';
+import employeeStoreManagements from '../../../../store/tdPayroll/employee';
+import { useParams } from 'react-router-dom';
 
 dayjs.extend(weekday);
 dayjs.extend(updateLocale);
@@ -15,46 +17,51 @@ dayjs.updateLocale('en', {
 });
 
 function ShiftEmployeeDetail() {
+  const { fetchEmployeeWorkShift, employeeWorkShift } = employeeStoreManagements();
   const [currentWeek, setCurrentWeek] = useState(dayjs());
-  const [employee] = useState({
-    id: "TG:1",
-    name: "risabem"
-  });
+  const { id } = useParams();
   const [showModal, setShowModal] = useState(false);
-  const [selectedShift, setSelectedShift] = useState(null);
   const [weekDays, setWeekDays] = useState(getWeekData(currentWeek));
+
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    fetchEmployeeWorkShift(access_token, id);
+  }, [id]);
 
   const getShiftData = (date) => {
     const dayOfWeek = date.day();
-    
-    if (dayOfWeek === 0 || dayOfWeek === 6) {
+    //  1 - 6 days
+    if (dayOfWeek === 0 || dayOfWeek === 7) {
       return null;
     }
-    
+    const currentDate = date.startOf('day');
+    const shiftForThisDate = employeeWorkShift?.find(shift => {
+      const fromDate = dayjs(shift.fromDate).startOf('day');
+      const toDate = dayjs(shift.toDate).startOf('day');
+      return currentDate >= fromDate && currentDate <= toDate;
+    });
+    if (!shiftForThisDate) {
+      return null;
+    }
+
     return {
-      id: `shift_${date.format('YYYY-MM-DD')}`,
-      type: 'Strict Shift (Late)',
-      time: '9:00 AM - 6:00 PM',
-      color: 'red',
+      id: shiftForThisDate.uuid,
+      time: `${shiftForThisDate?.Shift?.fromTime} - ${shiftForThisDate?.Shift?.toTime}`,
+      color: `${shiftForThisDate?.Shift?.color}`,
       date: date,
-      shiftName: 'FTP Testing Shift'
+      shiftName: `${shiftForThisDate?.Shift?.shiftName}`,
+      reason: shiftForThisDate.reason,
+      shiftUuid: shiftForThisDate.shiftUuid
     };
   };
 
-  const handleShiftClick = (shift, dayInfo) => {
-    setSelectedShift({
-      ...shift,
-      date: dayInfo.fullDate,
-      dayName: dayInfo.day
-    });
+  const handleShiftClick = () => {
     setShowModal(true);
   };
-
 
   useEffect(() => {
     setWeekDays(getWeekData(currentWeek));
   }, [currentWeek]);
-
 
   const goToPreviousWeek = () => {
     setCurrentWeek(prev => prev.subtract(1, 'week'));
@@ -67,7 +74,6 @@ function ShiftEmployeeDetail() {
   const goToCurrentWeek = () => {
     setCurrentWeek(dayjs());
   };
-
 
   const weekInfo = {
     start: currentWeek.startOf('week'),
@@ -96,7 +102,7 @@ function ShiftEmployeeDetail() {
               <div className="text-center min-w-[200px]">
                 <div className="font-semibold text-gray-800">{weekInfo.month}</div>
                 <div className="text-sm text-gray-600">
-                  Week {weekInfo.weekNumber} • {weekInfo.start.format('MMM DD')} - {weekInfo.end.format('MMM DD')}
+                  {weekInfo.start.format('MMM DD')} - {weekInfo.end.format('MMM DD')}
                 </div>
               </div>
               
@@ -123,31 +129,9 @@ function ShiftEmployeeDetail() {
       {/* Main Content */}
       <div className="flex-1 p-6">
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          {/* Employee Header */}
-          <div className="bg-gray-100 px-4 py-3 border-b">
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-600">Employee:</span>
-              <span className="font-medium text-gray-800">{employee.id}</span>
-              <span className="font-medium text-gray-800">{employee.name}</span>
-            </div>
-          </div>
-
           {/* Weekly Schedule */}
           <div className="overflow-x-auto">
             <div className="flex min-w-full">
-              {/* Employee Column */}
-              <div className="w-32 bg-gray-50 border-r">
-                <div className="h-16 border-b bg-gray-100 flex items-center justify-center">
-                  <span className="text-sm font-medium text-gray-600">Employee</span>
-                </div>
-                <div className="h-24 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-sm font-medium text-gray-800">{employee.id}</div>
-                    <div className="text-sm text-gray-600">{employee.name}</div>
-                  </div>
-                </div>
-              </div>
-
               {/* Days Columns */}
               {weekDays.map((dayInfo, index) => {
                 const shift = getShiftData(dayInfo.fullDate);
@@ -176,24 +160,21 @@ function ShiftEmployeeDetail() {
                     <div className="h-24 p-2 flex items-center justify-center">
                       {shift ? (
                         <div 
-                          onClick={() => handleShiftClick(shift, dayInfo)}
-                          className={`border rounded px-3 py-2 text-center w-full transition-all hover:shadow-md cursor-pointer ${
-                            shift.color === 'red' 
-                              ? 'bg-red-100 border-red-200 text-red-700 hover:bg-red-200' 
-                              : 'bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200'
-                          }`}
+                          onClick={() => handleShiftClick()}
+                          style={{ backgroundColor: shift.color }}
+                          className={`border rounded px-3 py-2 text-center w-full transition-all hover:shadow-md cursor-pointer space-y-2`}
                         >
-                          <div className="text-xs font-medium mb-1">
-                            {shift.type}
+                          <div className="text-xl text-white font-medium">
+                            {shift.shiftName}
                           </div>
-                          <div className="text-xs opacity-80">
+                          <div className="text-xs opacity-80 text-white">
                             {shift.time}
                           </div>
                         </div>
                       ) : (
-                        <div className="text-xs text-gray-400 text-center">
+                        <button onClick={() => handleShiftClick()} className="text-xs text-gray-400 text-center">
                           No Shift
-                        </div>
+                        </button>
                       )}
                     </div>
                   </div>

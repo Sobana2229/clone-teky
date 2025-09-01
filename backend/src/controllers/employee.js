@@ -125,6 +125,19 @@ class ControllerEmployee {
     }
   }
 
+  static async getWorkShift(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.getWorkShift(organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async invitationValidation(req, res, next) {
     try {
       const { uuid } = req.auth
