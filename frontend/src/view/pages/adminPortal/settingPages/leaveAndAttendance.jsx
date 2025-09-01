@@ -6,7 +6,6 @@ import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSideba
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
-import FormLeaveAndAttendance from '../../../component/leaveAndAttendance/formHoliday';
 import UploadFormFile from '../../../component/uploadFormFile';
 import leaveAndAttendanceStoreManagements from '../../../../store/tdPayroll/setting/leaveAndAttendance';
 import dayjs from "dayjs";
@@ -32,11 +31,11 @@ function LeaveAndAttendance() {
     const isSectionEmpty = () => {
         switch(sectionActive) {
             case "holiday":
-                return !holidayData || holidayData.length === 0;
+                return !holidayData?.list || holidayData.list.length === 0;
             case "shift":
-                return !shiftData || shiftData.length === 0;
+                return !shiftData?.list || shiftData.list.length === 0;
             case "attendance":
-                return !attendanceData || attendanceData.length === 0;
+                return !attendanceData?.list || attendanceData.list.length === 0;
             default:
                 return true;
         }
@@ -44,7 +43,7 @@ function LeaveAndAttendance() {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        if(isSectionEmpty()) {
+        if(sectionActive && isSectionEmpty()) {
             fetchLeaveAndAttendance(access_token, sectionActive, currentPage);
         }
     }, [currentPage, sectionActive]);
@@ -191,7 +190,11 @@ function LeaveAndAttendance() {
                                     ))}
                                 </div>
                             )}
-                            {(sideMenuActive !== "Attendance Policy") ? (
+                            {sectionActive === "attendance" && sideMenuActive === "Attendance Policy" ? (
+                                <div className="w-full h-full relative">
+                                    <FormAttendancePolicy />
+                                </div>
+                            ) : (
                                 <div className="w-full h-full relative">
                                     <TableReusable dataHeaders={
                                         sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
@@ -209,13 +212,9 @@ function LeaveAndAttendance() {
                                             sectionActive == "holiday" ? holidayData?.totalPage :
                                             sectionActive == "shift" ? shiftData?.totalPage :
                                             sectionActive == "attendance" ? attendanceData?.totalPage :
-                                            []
-                                        }currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                                            1
+                                        } currentPage={currentPage} setCurrentPage={setCurrentPage} />
                                     </div>
-                                </div>
-                            ) : (
-                                <div className="w-full h-full relative">
-                                    <FormAttendancePolicy />
                                 </div>
                             )}
                         </div>
