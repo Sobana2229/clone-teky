@@ -303,6 +303,7 @@ export const holidayLeaveAndAttandanceHeaders = ["Holiday Name", "Date", "Descri
 export const shiftLeaveAndAttandanceHeaders = ["Shift name", "Shift time", ""]
 
 export const attendanceLeaveAndAttandanceHeaders = ["Settings name", "Settings type", "Total hours calculation", ""]
+export const attendanceLeaveAndAttandanceSidebar = ["Attendance Policy", "Specific Policies"]
 
 export const holidayLeaveAndAttandanceDummy = [
     {

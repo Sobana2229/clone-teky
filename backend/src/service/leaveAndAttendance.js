@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -52,6 +52,9 @@ class ServiceLeaveAndAttendance {
         totalData = await Attendance.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await Attendance.findAll({ ...options, offset, limit });
+      }
+      if (type === "attendance-policy") {
+        return data = await AttendancePolicy.findOne({ ...options, offset, limit });
       }
 
       await transaction.commit();
@@ -315,6 +318,38 @@ class ServiceLeaveAndAttendance {
       }
       await transaction.commit();
       return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async createAttendancePolicy(input, organizationUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const check = await AttendancePolicy.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      if (check) {
+        await AttendancePolicy.update(
+          { ...input },
+          { where: { organizationUuid }, transaction }
+        );
+        await transaction.commit();
+        return `success update ${type}`;
+      } else {
+        await AttendancePolicy.create(
+          {
+            ...input,
+            organizationUuid,
+          },
+          { transaction }
+        );
+        await transaction.commit();
+        return `success create ${type}`;
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;

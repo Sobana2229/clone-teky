@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
-import { attendanceLeaveAndAttandanceHeaders, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
+import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
@@ -15,10 +15,12 @@ import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
 import { formatAttendanceResponse, transformEligibility } from '../../../../../helper/globalHelper';
 import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
+import FormAttendancePolicy from '../../../component/leaveAndAttendance/formAttendancePolicy';
 
 function LeaveAndAttendance() {
     const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
+    const [sideMenuActive, setSideMenuActive] = useState("Attendance Policy");
     const [formSection, setFormSection] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [showUploadFile, setShowUploadFile] = useState(false);
@@ -162,7 +164,7 @@ function LeaveAndAttendance() {
     }
 
     return (
-        <div className={`w-full h-full flex-col flex items-center ${sectionActive ? "justify-start" : "justify-center"} relative`}>
+        <div className={`w-full h-full flex-col flex items-center ${sectionActive ? "justify-start" : "justify-center"}`}>
             {!sectionActive ? (
                 <GuideLeaveAndAttendance handleConfiguration={handleConfiguration} />
             ) : (
@@ -173,27 +175,50 @@ function LeaveAndAttendance() {
                             <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={sectionActive} />     
                         </div>
                     ) : !formSection ? (
-                        <>
-                            <TableReusable dataHeaders={
-                                sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
-                                sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
-                                sectionActive == "attendance" ? attendanceLeaveAndAttandanceHeaders :
-                                []
-                            } dataTable={
-                                sectionActive == "holiday" ? holidayData?.list :
-                                sectionActive == "shift" ? shiftData?.list :
-                                sectionActive == "attendance" ? attendanceData?.list :
-                                []
-                            } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
-                            <div className="w-full absolute bottom-5 flex items-center justify-end">
-                                <PaginationPages totalPages={
-                                    sectionActive == "holiday" ? holidayData?.totalPage :
-                                    sectionActive == "shift" ? shiftData?.totalPage :
-                                    sectionActive == "attendance" ? attendanceData?.totalPage :
-                                    []
-                                }currentPage={currentPage} setCurrentPage={setCurrentPage} />
-                            </div>
-                        </>
+                        <div className='w-full h-full flex items-start justify-start'>
+                            {sectionActive === "attendance" && (
+                                <div className="h-full w-[20%] flex flex-col items-start justify-start border-r">
+                                    {attendanceLeaveAndAttandanceSidebar?.map((el, i) => (
+                                        <button
+                                            key={i}
+                                            onClick={() => setSideMenuActive(el)}
+                                            className={`w-full p-3 text-base font-medium border-b duration-300 ease-in-out transition-all ${
+                                                sideMenuActive === el ? "bg-gray-300" : ""
+                                            } hover:bg-gray-300`}
+                                        >
+                                            {el}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            {(sideMenuActive !== "Attendance Policy") ? (
+                                <div className="w-full h-full relative">
+                                    <TableReusable dataHeaders={
+                                        sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
+                                        sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
+                                        sectionActive == "attendance" ? attendanceLeaveAndAttandanceHeaders :
+                                        []
+                                    } dataTable={
+                                        sectionActive == "holiday" ? holidayData?.list :
+                                        sectionActive == "shift" ? shiftData?.list :
+                                        sectionActive == "attendance" ? attendanceData?.list :
+                                        []
+                                    } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
+                                    <div className="w-full absolute bottom-5 flex items-center justify-end">
+                                        <PaginationPages totalPages={
+                                            sectionActive == "holiday" ? holidayData?.totalPage :
+                                            sectionActive == "shift" ? shiftData?.totalPage :
+                                            sectionActive == "attendance" ? attendanceData?.totalPage :
+                                            []
+                                        }currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="w-full h-full relative">
+                                    <FormAttendancePolicy />
+                                </div>
+                            )}
+                        </div>
                     ) : null}
                     
                     <div className="w-full flex items-start justify-start">

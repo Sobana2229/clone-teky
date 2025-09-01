@@ -47,6 +47,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.createShift(req?.body, organizationsUuid, type);
       } else if(type === "attendance"){
         response = await ServiceLeaveAndAttendance.createAttendance(req?.body, organizationsUuid, type);
+      } else if(type === "attendance-policy"){
+        response = await ServiceLeaveAndAttendance.createAttendancePolicy(req?.body, organizationsUuid, type);
       }
       new Response(response)
         .customCode(200)
