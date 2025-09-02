@@ -6,13 +6,9 @@ function CheckInCheckOut() {
   const { createEmployeeAttendance, getEmployeeOverview, lastestEmployeeAttendance } = employeeStoreManagements();
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
-  const [totalWorked, setTotalWorked] = useState(0);
   const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
-  const [status, setStatus] = useState('Remote In');
-  const [formData, setFormData] = useState({
-    checkIn: "",
-    checkOut: "",
-  });
+  const [status, setStatus] = useState('Remote Out');
+  const [completedSessionsTime, setCompletedSessionsTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
 
   const isSameDay = (date1, date2) => {
     const d1 = new Date(date1);
@@ -22,21 +18,47 @@ function CheckInCheckOut() {
            d1.getDate() === d2.getDate();
   };
 
-  const calculateTotalWorkedTime = (attendance) => {
-    if (!attendance || !attendance.checkIn) return 0;
-    const checkInTime = new Date(attendance.checkIn);
-    const checkOutTime = attendance.checkOut ? new Date(attendance.checkOut) : null;
+  const calculateElapsedTime = (checkInDate) => {
+    if (!checkInDate) return { hours: 0, minutes: 0, seconds: 0 };
     const now = new Date();
-    if (!isSameDay(checkInTime, now)) {
-      return 0;
+    const checkIn = new Date(checkInDate);
+    const diffMs = now - checkIn;
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
+    return { hours, minutes, seconds };
+  };
+
+  const calculateTotalWorkedTime = (checkInDate, checkOutDate) => {
+    if (!checkInDate || !checkOutDate) return { hours: 0, minutes: 0, seconds: 0 };
+    const checkIn = new Date(checkInDate);
+    const checkOut = new Date(checkOutDate);
+    const diffMs = checkOut - checkIn;
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
+    return { hours, minutes, seconds };
+  };
+
+  const normalizeTime = (timeObj) => {
+    let { hours, minutes, seconds } = timeObj;
+    if (seconds >= 60) {
+      minutes += Math.floor(seconds / 60);
+      seconds = seconds % 60;
     }
-    if (checkOutTime) {
-      return checkOutTime - checkInTime;
-    } else {
-      setIsCheckedIn(true);
-      setCheckInTime(checkInTime);
-      return now - checkInTime;
+    if (minutes >= 60) {
+      hours += Math.floor(minutes / 60);
+      minutes = minutes % 60;
     }
+    return { hours, minutes, seconds };
+  };
+
+  const addTimes = (time1, time2) => {
+    return normalizeTime({
+      hours: time1.hours + time2.hours,
+      minutes: time1.minutes + time2.minutes,
+      seconds: time1.seconds + time2.seconds
+    });
   };
 
   useEffect(() => {
@@ -45,27 +67,65 @@ function CheckInCheckOut() {
   }, []);
 
   useEffect(() => {
-    if (lastestEmployeeAttendance) {
+    if (lastestEmployeeAttendance && Array.isArray(lastestEmployeeAttendance)) {
+      const now = new Date();
+      let totalCompletedTime = { hours: 0, minutes: 0, seconds: 0 };
+      let activeSession = null;
+      lastestEmployeeAttendance.forEach(attendance => {
+        const attendanceDate = new Date(attendance.createdAt);
+        if (isSameDay(attendanceDate, now)) {
+          const checkIn = new Date(attendance.checkIn);
+          const checkOut = attendance.checkOut ? new Date(attendance.checkOut) : null;
+          if (checkOut) {
+            const sessionTime = calculateTotalWorkedTime(checkIn, checkOut);
+            totalCompletedTime = addTimes(totalCompletedTime, sessionTime);
+          } else {
+            activeSession = attendance;
+          }
+        }
+      });
+      setCompletedSessionsTime(totalCompletedTime);
+      if (activeSession) {
+        setStatus('Remote In');
+        setIsCheckedIn(true);
+        setCheckInTime(new Date(activeSession.checkIn));
+
+        const currentSessionTime = calculateElapsedTime(activeSession.checkIn);
+        const combinedTime = addTimes(totalCompletedTime, currentSessionTime);
+        setElapsedTime(combinedTime);
+      } else {
+        setElapsedTime(totalCompletedTime);
+        setStatus('Remote Out');
+        setIsCheckedIn(false);
+        setCheckInTime(null);
+      }
+    } else if (lastestEmployeeAttendance && !Array.isArray(lastestEmployeeAttendance)) {
       const now = new Date();
       const attendanceDate = new Date(lastestEmployeeAttendance.updatedAt);
       if (isSameDay(attendanceDate, now)) {
-        const calculatedTotal = calculateTotalWorkedTime(lastestEmployeeAttendance);
-        setTotalWorked(calculatedTotal);
-        if (lastestEmployeeAttendance.checkOut) {
+        const checkIn = new Date(lastestEmployeeAttendance.checkIn);
+        const checkOut = lastestEmployeeAttendance.checkOut 
+          ? new Date(lastestEmployeeAttendance.checkOut) 
+          : null;
+
+        if (checkOut) {
+          const totalTime = calculateTotalWorkedTime(checkIn, checkOut);
+          setElapsedTime(totalTime);
           setStatus('Remote Out');
           setIsCheckedIn(false);
           setCheckInTime(null);
         } else {
           setStatus('Remote In');
           setIsCheckedIn(true);
-          setCheckInTime(new Date(lastestEmployeeAttendance.checkIn));
+          setCheckInTime(checkIn);
+          const currentTime = calculateElapsedTime(checkIn);
+          setElapsedTime(currentTime);
         }
       } else {
-        setTotalWorked(0);
+        setElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
         setIsCheckedIn(false);
         setCheckInTime(null);
         setStatus('Remote Out');
-        setElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
       }
     }
   }, [lastestEmployeeAttendance]);
@@ -74,55 +134,53 @@ function CheckInCheckOut() {
     let interval;
     if (isCheckedIn && checkInTime) {
       interval = setInterval(() => {
-        const now = new Date();
-        const diff = now - checkInTime;
-        const total = totalWorked + diff;
-        const hours = Math.floor(total / (1000 * 60 * 60));
-        const minutes = Math.floor((total % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((total % (1000 * 60)) / 1000);
-        setElapsedTime({ hours, minutes, seconds });
+        const currentSessionTime = calculateElapsedTime(checkInTime);
+        const combinedTime = addTimes(completedSessionsTime, currentSessionTime);
+        setElapsedTime(combinedTime);
       }, 1000);
-    } else {
-      const hours = Math.floor(totalWorked / (1000 * 60 * 60));
-      const minutes = Math.floor((totalWorked % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((totalWorked % (1000 * 60)) / 1000);
-      setElapsedTime({ hours, minutes, seconds });
     }
-    return () => clearInterval(interval);
-  }, [isCheckedIn, checkInTime, totalWorked]);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isCheckedIn, checkInTime, completedSessionsTime]);
 
   const formatTime = (time) => String(time).padStart(2, '0');
   const handleCheckIn = async () => {
     const now = new Date();
-    setIsCheckedIn(true);
-    setCheckInTime(now);
-    setStatus('Remote In');
-    const updatedForm = {
-      ...formData,
+    const formData = {
       checkIn: now.toISOString(),
       checkOut: ""
     };
-    setFormData(updatedForm);
+    
     const access_token = localStorage.getItem("accessToken");
-    await createEmployeeAttendance(updatedForm, access_token, "check-in");
+    const response = await createEmployeeAttendance(formData, access_token, "check-in");
+    if(response){
+      setIsCheckedIn(true);
+      setCheckInTime(now);
+      setStatus('Remote In');
+      await getEmployeeOverview(access_token, "attendance");
+    }
   };
 
   const handleCheckOut = async () => {
-    if (checkInTime) {
-      const now = new Date();
-      const diff = now - checkInTime;
-      setTotalWorked(prev => prev + diff);
-      const updatedForm = {
-        ...formData,
-        checkOut: now.toISOString()
-      };
-      setFormData(updatedForm);
-      const access_token = localStorage.getItem("accessToken");
-      await createEmployeeAttendance(updatedForm, access_token, "check-out");
+    if (!checkInTime) return;
+    const now = new Date();
+    const formData = {
+      checkIn: checkInTime.toISOString(),
+      checkOut: now.toISOString()
+    };
+    
+    const access_token = localStorage.getItem("accessToken");
+    const response =await createEmployeeAttendance(formData, access_token, "check-out");
+    if(response){
+      const currentSessionTime = calculateTotalWorkedTime(checkInTime, now);
+      const finalTime = addTimes(completedSessionsTime, currentSessionTime);
+      setElapsedTime(finalTime);
+      setIsCheckedIn(false);
+      setCheckInTime(null);
+      setStatus('Remote Out');
+      setCompletedSessionsTime(finalTime);
     }
-    setIsCheckedIn(false);
-    setCheckInTime(null);
-    setStatus('Remote Out');
   };
 
   return (

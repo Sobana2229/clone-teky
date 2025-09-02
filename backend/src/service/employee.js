@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-
+const dayjs = require('dayjs');
 const mailer = require('../config/nodemailer')
 const { 
   Role, 
@@ -551,17 +551,22 @@ class ServiceEmployee {
   static async getAttendanceEmployee(organizationUuid, uuid, type) {
     const transaction = await sequelize.transaction();
     try {
-      const latestAttendance = await AttendanceEmployee.findOne({
+      const startOfDay = dayjs().startOf('day').toDate();
+      const endOfDay = dayjs().endOf('day').toDate();
+      const todayAttendances = await AttendanceEmployee.findAll({
         where: {
           organizationUuid,
           employeeUuid: uuid,
+          createdAt: {
+            [Op.between]: [startOfDay, endOfDay]
+          }
         },
-        order: [["updatedAt", "DESC"]],
+        order: [["createdAt", "ASC"]],
         transaction,
       });
 
       await transaction.commit();
-      return latestAttendance;
+      return todayAttendances;
     } catch (error) {
       await transaction.rollback();
       throw error;

@@ -55,11 +55,12 @@ const employeeStoreManagements = create((set, get) => ({
     createEmployeeAttendance: async (formData, access_token, type) => {
         set({ loading: true, error: null });
         try {
-            await axios.post(baseUrl + "/td-payroll/employee/attendance/" + type, formData, {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/employee/attendance/" + type, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
+            return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
