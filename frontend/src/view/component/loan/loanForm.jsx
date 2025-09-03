@@ -360,7 +360,7 @@ function LoanForm({setShowForm}) {
                 }}>
                 <FormModal
                     setShowModal={setModalLoans} 
-                    formFor="loanNameUuid"
+                    formFor="loanName"
                     titleForm="Loan Name"
                 />
             </Modal>
