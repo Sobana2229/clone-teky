@@ -56,7 +56,26 @@ function IndividualForm() {
     }, [taxIndividualData]);
 
     const handleInputChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        if (field === 'deductorTypeSection') {
+            if (value === 'Employee') {
+                setFormData(prev => ({
+                    ...prev,
+                    [field]: value,
+                    deductorIdNumber: taxIndividualData.isEmployee ? Number(taxIndividualData.deductorIdNumber) : "",
+                }));
+            } else if (value === 'Non-Employee') {
+                setFormData(prev => ({
+                    ...prev,
+                    [field]: value,
+                    deductorIdNumber: !taxIndividualData.isEmployee ? Number(taxIndividualData.deductorIdNumber) : "",
+                }));
+            }
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                [field]: value
+            }));
+        }
     };
 
     const handleSubmit = async () => {
