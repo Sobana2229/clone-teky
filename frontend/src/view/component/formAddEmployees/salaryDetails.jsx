@@ -11,11 +11,10 @@ import ReimbursementRows from './salaryDetail/reimbursementRows';
 import BenefitRows from './salaryDetail/benefitRows';
 import statutoryComponentStoreManagements from '../../../store/tdPayroll/setting/statutoryComponent';
 
-function SalaryDetails({cancel}) {
+function SalaryDetails({cancel, uuid}) {
     const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
-    const { id } = useParams();
     const [calculations, setCalculations] = useState({
         basic: { monthly: 0, annual: 0 },
         hra: { monthly: 0, annual: 0 },
@@ -56,9 +55,9 @@ function SalaryDetails({cancel}) {
     useEffect(() => {
         if(!dataEmployeeSalaryDetail){
             const access_token = localStorage.getItem("accessToken");
-            getSalaryDetailEmployee(access_token, id);
+            getSalaryDetailEmployee(access_token, uuid);
         }
-    }, [id]);
+    }, [uuid]);
 
     useEffect(() => {
         if (dataEmployeeSalaryDetail) {
@@ -368,10 +367,10 @@ function SalaryDetails({cancel}) {
         };
 
         const access_token = localStorage.getItem("accessToken");
-        const response = await updateSalaryDetailEmployee(payloadForBackend, access_token, id);
+        const response = await updateSalaryDetailEmployee(payloadForBackend, access_token, uuid);
         if(response){ 
             const access_token = localStorage.getItem("accessToken");
-            await getSalaryDetailEmployee(access_token, id);
+            await getSalaryDetailEmployee(access_token, uuid);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,

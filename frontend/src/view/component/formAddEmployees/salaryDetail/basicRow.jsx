@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 const BasicRow = ({ 
   salaryComponent, 
   selectedBasicComponent, 
@@ -10,6 +12,13 @@ const BasicRow = ({
     if (!salaryComponent?.earning?.[0]?.basic) return [];
     return salaryComponent.earning[0].basic.filter(item => item.isActive);
   };
+
+  useEffect(() => {
+    const basicComponents = getBasicComponents();
+    if (basicComponents.length > 0 && !selectedBasicComponent) {
+      handleBasicComponentChange(basicComponents[0]);
+    }
+  }, [salaryComponent]);
   
   const handleBasicComponentChange = (component) => {
     setSelectedBasicComponent(component);

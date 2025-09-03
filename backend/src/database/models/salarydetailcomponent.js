@@ -40,19 +40,19 @@ module.exports = (sequelize, DataTypes) => {
     },
     salaryComponentEarningUuid: {
       type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "salaryComponentEarningUuid is required" },
-        isUUID: 4
-      }
+      // allowNull: false,
+      // validate: {
+      //   notNull: { msg: "salaryComponentEarningUuid is required" },
+      //   isUUID: 4
+      // }
     },
     salaryComponentReimbursementUuid: {
       type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "salaryComponentReimbursementUuid is required" },
-        isUUID: 4
-      }
+      // allowNull: false,
+      // validate: {
+      //   notNull: { msg: "salaryComponentReimbursementUuid is required" },
+      //   isUUID: 4
+      // }
     },
     amount: DataTypes.DECIMAL,
     type: DataTypes.STRING,

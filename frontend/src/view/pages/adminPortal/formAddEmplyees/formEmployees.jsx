@@ -19,15 +19,6 @@ function FormEmployees() {
         }
     }
 
-    const submitFormPersonalDetails = () => {
-        try {
-            console.log(formData, "!@>#!@3");
-            setStep(4)
-        } catch (error) {
-            console.log(error);
-        }
-    }
-
     const submitFormPaymentInformations = () => {
         try {
             console.log(formData, "!@>#!@3");
@@ -64,7 +55,7 @@ function FormEmployees() {
             })}
         </div>
         {step === 1 && (<BasicDetails cancel={cancelForm} setStep={setStep} step={step} setTempUuid={setTempUuid} />)}
-        {step === 2 && (<SalaryDetails submit={submitFormSalaryDetails} cancel={cancelForm} setStep={setStep} step={step} />)}
+        {step === 2 && (<SalaryDetails submit={submitFormSalaryDetails} cancel={cancelForm} setStep={setStep} step={step} uuid={tempUuid} />)}
         {step === 3 && (<PersonalDetails cancel={cancelForm} setStep={setStep} step={step} uuid={tempUuid} />)}
         {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} setStep={setStep} step={step} />)}
       </div>

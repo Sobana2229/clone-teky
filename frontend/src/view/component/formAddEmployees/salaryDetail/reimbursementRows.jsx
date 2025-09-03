@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 const ReimbursementRows = ({ 
   salaryComponent, 
   reimbursements, 
@@ -9,6 +11,25 @@ const ReimbursementRows = ({
     const activeOnes = allReimbursements.filter(item => item.markAsActive);
     return activeOnes;
   };
+
+  useEffect(() => {
+    const reimbursementComponents = getReimbursementComponents();
+    if (reimbursementComponents.length > 0) {
+      const initialReimbursements = {};
+      reimbursementComponents.forEach(component => {
+        if (!reimbursements.hasOwnProperty(component.uuid)) {
+          initialReimbursements[component.uuid] = component.amount || '';
+        }
+      });
+      
+      if (Object.keys(initialReimbursements).length > 0) {
+        setReimbursements(prev => ({
+          ...prev,
+          ...initialReimbursements
+        }));
+      }
+    }
+  }, [salaryComponent, reimbursements, setReimbursements]);
   
   const calculateAmount = (component, inputValue) => {
     const value = parseFloat(inputValue) || 0;

@@ -60,21 +60,14 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
   return (
     <div className="w-full bg-gray-50 p-6">
         {/* Main Content */}
-        {!dataEmployeePersonalDetail ? (
-          showFormDetail ? (
-            <div className="w-full flex flex-col items-center justify-start ">
-              <div className="w-full flex items-center justify-start px-20">
-                <h3 className='text-xl font-medium'>Person Details</h3>
-              </div>
-              <PersonalDetails cancel={cancelForm} uuid={id} />
+        {showFormDetail ? (
+          <div className="w-full flex flex-col items-center justify-start ">
+            <div className="w-full flex items-center justify-start px-20">
+              <h3 className='text-xl font-medium'>Person Details</h3>
             </div>
-          ) : (
-            <div className="flex items-center justify-start space-x-2">
-              <p>Person Details</p>
-              <button onClick={() => setShowFormDetail(!showFormDetail)}><Pencil className="text-base" /></button>
-            </div>
-          )
-        ):(
+            <PersonalDetails cancel={cancelForm} uuid={id} />
+          </div>
+        ) : dataEmployeePersonalDetail ? (
           <div className="w-full mx-auto">
             <div className="flex items-center justify-end space-x-2 mb-2">
               <p>Person Details</p>
@@ -389,6 +382,11 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
                 </div>
               </div>
             </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-start space-x-2">
+            <p>Person Details</p>
+            <button onClick={() => setShowFormDetail(!showFormDetail)}><Pencil className="text-base" /></button>
           </div>
         )}
     </div>

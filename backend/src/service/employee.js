@@ -296,34 +296,32 @@ class ServiceEmployee {
         organizationUuid: organizationsUuid,
         employeeUuid: uuid
       };
-      const existingSalary = await SalaryDetail.findOne({
+      let existingSalary = await SalaryDetail.findOne({
         where: {
           employeeUuid: uuid,
           organizationUuid: organizationsUuid
         },
         transaction
       });
-
+      if (existingSalary) {
+        await existingSalary.update(body, { transaction });
+      } else {
+        existingSalary = await SalaryDetail.create(body, { transaction });
+      } 
+      const salaryDetailUuid = existingSalary.uuid;
       const existingSalaryDetailComponent = await SalaryDetailComponent.findOne({
         where: {
           organizationUuid: organizationsUuid,
-          salaryDetailUuid: existingSalary?.uuid,
+          salaryDetailUuid: salaryDetailUuid,
           type: "Basic"
         },
         transaction
       });
-
-      if (existingSalary) {
-        await existingSalary.update(body, { transaction });
-      } else {
-        await SalaryDetail.create(body, { transaction });
-      }
-
-      // Basic
       const bodySalaryDetailComponentBasic = {
         organizationUuid: organizationsUuid,
-        salaryDetailUuid: existingSalary?.uuid,
+        salaryDetailUuid: salaryDetailUuid,
         salaryComponentEarningUuid: input?.selectedBasicComponent,
+        salaryComponentReimbursementUuid: input?.selectedReimbursementComponent,
         amount: input?.basicAmount?.toString() ?? input?.basicPercentage?.toString(),
         type: "Basic"
       }
@@ -337,7 +335,7 @@ class ServiceEmployee {
       await SalaryDetailComponent.destroy({
         where: {
           organizationUuid: organizationsUuid,
-          salaryDetailUuid: existingSalary?.uuid,
+          salaryDetailUuid: salaryDetailUuid,
           type: "Custom Allowance"
         },
         transaction
@@ -347,20 +345,22 @@ class ServiceEmployee {
         const customAllowanceData = Object.entries(input.customAllowances).map(
           ([componentUuid, amount]) => ({
             organizationUuid: organizationsUuid,
-            salaryDetailUuid: existingSalary?.uuid,
+            salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: componentUuid,
             amount: amount?.toString(),
             type: "Custom Allowance"
           })
         ).filter(item => item.amount && !isNaN(item.amount));
-        await SalaryDetailComponent.bulkCreate(customAllowanceData, { transaction });
+        if (customAllowanceData.length > 0) {
+          await SalaryDetailComponent.bulkCreate(customAllowanceData, { transaction });
+        }
       }
 
       // Bonus
       await SalaryDetailComponent.destroy({
         where: {
           organizationUuid: organizationsUuid,
-          salaryDetailUuid: existingSalary?.uuid,
+          salaryDetailUuid: salaryDetailUuid,
           type: "Bonus"
         },
         transaction
@@ -370,7 +370,7 @@ class ServiceEmployee {
         const bonusesData = Object.entries(input.bonuses).map(
           ([componentUuid, bonus]) => ({
             organizationUuid: organizationsUuid,
-            salaryDetailUuid: existingSalary?.uuid,
+            salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: componentUuid,
             amount: bonus.amount?.toString(),
             type: "Bonus",
@@ -378,14 +378,16 @@ class ServiceEmployee {
           })
         ).filter(item => item.amount && !isNaN(item.amount));
 
-        await SalaryDetailComponent.bulkCreate(bonusesData, { transaction });
+        if (bonusesData.length > 0) {
+          await SalaryDetailComponent.bulkCreate(bonusesData, { transaction });
+        }
       }
 
-      // reimbursements
+      // Reimbursements
       await SalaryDetailComponent.destroy({
         where: {
           organizationUuid: organizationsUuid,
-          salaryDetailUuid: existingSalary?.uuid,
+          salaryDetailUuid: salaryDetailUuid,
           type: "Reimbursements"
         },
         transaction
