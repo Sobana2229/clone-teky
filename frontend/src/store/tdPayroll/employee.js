@@ -105,7 +105,7 @@ const employeeStoreManagements = create((set, get) => ({
                 case 'shift':
                     set({ employeeShiftData: response?.data?.availableShifts || [] });
                     break;
-                case 'option':
+                case 'employeeOptions':
                     set({ dataEmployeesOptions: response?.data || null });
                     break;
                 default:

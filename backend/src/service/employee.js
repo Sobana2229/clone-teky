@@ -90,6 +90,9 @@ class ServiceEmployee {
     try {
       const employeeData = await Employee.findAll({
         where: { organizationUuid },
+        include: [
+          {model: EmployeePersonalDetail, attirbutes: ['idNumber']},
+        ],
         order: [['createdAt', 'DESC']],
         transaction
       });
@@ -97,6 +100,7 @@ class ServiceEmployee {
       return employeeData.map(c => ({
         value: c.uuid,
         label: `${c.firstName} ${c.middleName} ${c.lastName}`,
+        additionalInfo: c?.EmployeePersonalDetail?.idNumber || ''
       }));
     } catch (error) {
       throw error

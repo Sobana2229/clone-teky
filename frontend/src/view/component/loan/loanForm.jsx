@@ -34,7 +34,7 @@ function LoanForm({setShowForm}) {
     useEffect(() => {
         if (!dataEmployeesOptions) {
             const access_token = localStorage.getItem("accessToken");
-            getEmployeeOverview(access_token, "option");
+            getEmployeeOverview(access_token, "employeeOptions");
         }
     }, []);
 

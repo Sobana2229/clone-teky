@@ -26,7 +26,7 @@ function IndividualForm() {
     useEffect(() => {
         if (!dataEmployeesOptions) {
             const access_token = localStorage.getItem("accessToken");
-            getEmployeeOverview(access_token, "option");
+            getEmployeeOverview(access_token, "employeeOptions");
         }
     }, []);
 
@@ -55,7 +55,7 @@ function IndividualForm() {
         }
     }, [taxIndividualData]);
 
-    const handleInputChange = (field, value) => {
+    const handleInputChange = (field, value, additionalInfo) => {
         if (field === 'deductorTypeSection') {
             if (value === 'Employee') {
                 setFormData(prev => ({
@@ -70,6 +70,12 @@ function IndividualForm() {
                     deductorIdNumber: !taxIndividualData.isEmployee ? Number(taxIndividualData.deductorIdNumber) : "",
                 }));
             }
+        } else if (field === 'deductorUuid') {
+            setFormData(prev => ({
+                ...prev,
+                deductorName: value,
+                deductorIdNumber: additionalInfo,
+            }));
         } else {
             setFormData(prev => ({
                 ...prev,
@@ -256,7 +262,7 @@ function IndividualForm() {
                                         ? dataEmployeesOptions?.find(opt => opt.value === formData?.deductorUuid) || null
                                         : null
                                     }
-                                    onChange={(selected) => handleInputChange('deductorUuid', selected?.value || '')}
+                                    onChange={(selected) => handleInputChange('deductorUuid', selected?.value || '', selected?.additionalInfo || '')}
                                     placeholder="Select a Tax Deductor"
                                     className="react-select-container"
                                     classNamePrefix="react-select"

@@ -31,7 +31,7 @@ class ControllerEmployee {
         response = await ServiceEmployee.getAttendanceEmployee(organizationsUuid, authUuid, type)
       }else if(type === "shift"){
         response = await ServiceEmployee.getShiftEmployee(organizationsUuid, employeeUuid, type)
-      }else if(type === "option"){
+      }else if(type === "employeeOptions"){
         response = await ServiceEmployee.getOptions(organizationsUuid)
       }
       new Response(response)
