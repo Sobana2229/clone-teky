@@ -39,24 +39,18 @@ function SalaryDetails({cancel, uuid}) {
     const [benefits, setBenefits] = useState({});
 
     useEffect(() => {
-        if(!salaryComponent){
-            const access_token = localStorage.getItem("accessToken");
-            fetchAllSalaryComponent(access_token);
-        }
-    }, []);
+        const access_token = localStorage.getItem("accessToken");
+        fetchAllSalaryComponent(access_token);
+    }, [uuid]);
 
     useEffect(() => {
-        if(!statutoryComponentSpk){
-            const access_token = localStorage.getItem("accessToken");
-            fetchStatutoryComponent(access_token, "spk");
-        }
-    }, []);
+        const access_token = localStorage.getItem("accessToken");
+        fetchStatutoryComponent(access_token, "spk");
+    }, [uuid]);
 
     useEffect(() => {
-        if(!dataEmployeeSalaryDetail){
-            const access_token = localStorage.getItem("accessToken");
-            getSalaryDetailEmployee(access_token, uuid);
-        }
+        const access_token = localStorage.getItem("accessToken");
+        getSalaryDetailEmployee(access_token, uuid);
     }, [uuid]);
 
     useEffect(() => {
@@ -69,7 +63,7 @@ function SalaryDetails({cancel, uuid}) {
                 conveyanceAmount: dataEmployeeSalaryDetail.conveyanceAmount?.toString() || '',
             }));
         }
-    }, [dataEmployeeSalaryDetail]);
+    }, [dataEmployeeSalaryDetail, uuid]);
 
     useEffect(() => {
         if (dataBasicSalaryComponent) {
@@ -85,7 +79,7 @@ function SalaryDetails({cancel, uuid}) {
                 setSelectedBasicComponent(matchingComponent || null);
             }
         }
-    }, [dataBasicSalaryComponent, salaryComponent]);
+    }, [dataBasicSalaryComponent, salaryComponent, uuid]);
 
     useEffect(() => {
         if (salaryComponent?.earning?.[1]?.customAllowance) {
@@ -101,7 +95,7 @@ function SalaryDetails({cancel, uuid}) {
             });
             setCustomAllowances(updatedCustomAllowances);
         }
-    }, [salaryComponent, dataCustomAllowanceSalaryComponent]);
+    }, [salaryComponent, dataCustomAllowanceSalaryComponent, uuid]);
 
     useEffect(() => {
         if (salaryComponent?.earning?.[2]?.bonus) {
@@ -129,7 +123,7 @@ function SalaryDetails({cancel, uuid}) {
             
             setBonuses(updatedBonuses);
         }
-    }, [salaryComponent, dataBonusComponent]); 
+    }, [salaryComponent, dataBonusComponent, uuid]); 
 
     useEffect(() => {
         let activeReimbursements = [];
@@ -156,7 +150,7 @@ function SalaryDetails({cancel, uuid}) {
             });
             setReimbursements(updatedReimbursements);
         }
-    }, [salaryComponent, dataReimbursementComponent]);    
+    }, [salaryComponent, dataReimbursementComponent, uuid]);    
 
     useEffect(() => {
         const dataLoaded = dataEmployeeSalaryDetail && 
@@ -165,7 +159,7 @@ function SalaryDetails({cancel, uuid}) {
         if (dataLoaded && !isDataLoaded) {
             setIsDataLoaded(true);
         }
-    }, [dataEmployeeSalaryDetail, salaryComponent, formData.annualCTC, isDataLoaded]);
+    }, [dataEmployeeSalaryDetail, salaryComponent, formData.annualCTC, isDataLoaded, uuid]);
 
     useEffect(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
@@ -330,7 +324,8 @@ function SalaryDetails({cancel, uuid}) {
         statutoryComponentSpk,
         salaryComponent, 
         isDataLoaded, 
-        errorShown
+        errorShown,
+        uuid
     ]);
 
     const handleSubmit = async () => {
