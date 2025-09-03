@@ -6,7 +6,7 @@ import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import LoadingIcon from "../../component/loadingIcon";
 import Modal from "react-modal";
 import SimpleModalMessage from "../../component/simpleModalMessage";
-import { modalRestrictionEmployee, tableHeadEmployee } from "../../../../data/dummy";
+import { modalRestrictionEmployee, tableHeadEmployee, workLocations } from "../../../../data/dummy";
 import { formatFullDateAndHours } from "../../../../helper/globalHelper";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import PaginationPages from "../../component/paginations";
@@ -16,8 +16,13 @@ function EmployeesPage() {
   const navigate = useNavigate();
   const {pathname} = useLocation();
   const { dataEmployees, loading, fetchEmployeeList, totalPage } = employeeStoreManagements();
-  const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useState({
+    workLocationUuid: "",
+    designationUuid: "",
+    departementUuid: "",
+  });
+  const isFilterEmpty = Object.values(filter).every((v) => !v);
 
   useEffect(() => {
     if (dataEmployees?.length === 0) {
@@ -28,13 +33,15 @@ function EmployeesPage() {
 
   useEffect(() => {
     const params = {
-      search,
+      workLocationUuid: filter.workLocationUuid,
+      designationUuid: filter.designationUuid,
+      departementUuid: filter.departementUuid,
       limit: 10, 
       page: currentPage,
     };
     const token = localStorage.getItem("accessToken");
     fetchEmployeeList(token, params);
-  }, [search, currentPage]);
+  }, [filter, currentPage]);
 
   const addEmployees = () => {
     navigate("/add-employees");
@@ -48,14 +55,14 @@ function EmployeesPage() {
           </div>
         </div>
         : 
-        dataEmployees?.length  <= 0 ? (
+        (dataEmployees?.length  <= 0 && isFilterEmpty) ? (
           <div className="flex h-full items-center justify-center space-x-5">
             <ButtonReusable title={"add data"} action={addEmployees} />
             <ButtonReusable title={"import data"} isBLue={false} />
           </div>
         ) : (
           <div className="w-full">
-            <FilterPage filterFor="employee" addData={addEmployees} />
+            <FilterPage filterFor="employee" addData={addEmployees} setFilter={setFilter} filter={filter} />
             {loading ? (
               <div className="w-full h-[500px] flex items-center justify-center">
                 <div className="h-20 w-20">

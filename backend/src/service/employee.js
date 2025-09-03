@@ -41,47 +41,44 @@ const baseUrl = process.env.BASE_URL
 class ServiceEmployee {
   static async list(pagination, filter, organizationsUuid) {
     try {
-      const { page, limit, offset } = pagination
-      const options = {
-        where: {
-          organizationUuid: organizationsUuid,
-        },
-        order: [['createdAt', 'DESC']],
-      }
+      const { workLocationUuid, designationUuid, departementUuid } = filter;
+      const { page, limit, offset } = pagination;
 
-      const totalData = await Employee.count({
-        where: options.where
-      })
-      const totalPage = Math.ceil(limit ? totalData / limit : 1)
+      const where = { organizationUuid: organizationsUuid };
+      if (workLocationUuid) where.workLocationUuid = workLocationUuid;
+      if (designationUuid) where.designationUuid = designationUuid;
+      if (departementUuid) where.departementUuid = departementUuid;
+
+      const totalData = await Employee.count({ where });
+      const totalPage = Math.ceil(limit ? totalData / limit : 1);
+
       const data = await Employee.findAll({
-        ...options,
+        where,
+        order: [["createdAt", "DESC"]],
         attributes: [
-          'uuid',
-          'employeeId', 
-          'email', 
-          'status',
-          'firstName',
-          'middleName',
-          'lastName',
-          'stepComplated',
-          'createdAt', 
-          'updatedAt'
+          "uuid",
+          "employeeId",
+          "email",
+          "status",
+          "firstName",
+          "middleName",
+          "lastName",
+          "stepComplated",
+          "createdAt",
+          "updatedAt",
         ],
-        include: [
-          { model: Designation },
-          { model: Departement }
-        ],
+        include: [{ model: Designation }, { model: Departement }],
         offset,
-        limit
-      })
+        limit,
+      });
 
       return new List(data)
         .customPage(page)
         .customTotalData(totalData)
         .customTotalPage(totalPage)
-        .build()
+        .build();
     } catch (error) {
-      throw error
+      throw error;
     }
   }
 
