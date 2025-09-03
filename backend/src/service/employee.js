@@ -41,13 +41,14 @@ const baseUrl = process.env.BASE_URL
 class ServiceEmployee {
   static async list(pagination, filter, organizationsUuid) {
     try {
-      const { workLocationUuid, designationUuid, departementUuid } = filter;
+      const { workLocationUuid, designationUuid, departementUuid, status } = filter;
       const { page, limit, offset } = pagination;
 
       const where = { organizationUuid: organizationsUuid };
       if (workLocationUuid) where.workLocationUuid = workLocationUuid;
       if (designationUuid) where.designationUuid = designationUuid;
       if (departementUuid) where.departementUuid = departementUuid;
+      if (status && status != "all") where.status = status;
 
       const totalData = await Employee.count({ where });
       const totalPage = Math.ceil(limit ? totalData / limit : 1);

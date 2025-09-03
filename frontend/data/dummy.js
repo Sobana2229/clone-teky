@@ -32,6 +32,12 @@ export const employeesDummy = [
     },
 ];
 
+export const EmployeeHeadersoptionFilter = [
+    { value: "all", label: "All" },
+    { value: "active", label: "Active" },
+    { value: "inactive", label: "Inactive" }
+];
+
 export const timesheetDataDummy = [
     { id: 'TD E1', name: 'mubeenbus', hours: '08:54', rate: 0, amount: '0.00', avatar: '👤' },
     { id: 'S2', name: 'Lilly Williams', hours: '00:00', rate: 0, amount: '0.00', avatar: '👩' },

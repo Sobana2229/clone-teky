@@ -1,9 +1,10 @@
 import { ArrowDown, CaretDown, DotsThree, Funnel, WarningCircle, X } from "@phosphor-icons/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import organizationStoreManagements from "../../store/tdPayroll/setting/organization";
 import Select from "react-select";
 import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
+import { EmployeeHeadersoptionFilter } from "../../../data/dummy";
 
 function FilterPage({filterFor, addData, setFilter, filter}) {
     const { 
@@ -11,11 +12,14 @@ function FilterPage({filterFor, addData, setFilter, filter}) {
         departementOptions,  
         fetchOrganizationSetting, 
     } = organizationStoreManagements();
-
     const { 
         fetchWorkLocationOptions,
         workLocationOptions 
     } = leaveAndAttendanceStoreManagements();
+    const [isOpen, setIsOpen] = useState(false);
+    const options = filterFor === "employee" 
+        ? EmployeeHeadersoptionFilter 
+        : [];
 
     useEffect(() => {
         if(designationOptions?.length === 0) {
@@ -63,13 +67,46 @@ function FilterPage({filterFor, addData, setFilter, filter}) {
             departementUuid: selectedOption.value
         }))
     };
+
+    const handleOptionSelect = (value) => {
+        setFilter(prev => ({
+            ...prev,
+            status: value
+        }))
+        setIsOpen(false);
+    };
     return (
         <div className="w-full bg-white border-b pt-2 border-gray-200">
             <div className="flex items-center justify-between p-4">
                 {/* filter old */}
-                <div className="flex items-center space-x-2">
-                    <h2 className="text-lg font-medium text-gray-800 capitalize">Active {filterFor}</h2>
-                    <CaretDown weight="fill" className="text-lg" />
+                <div className="relative">
+                    <div 
+                        className="flex items-center space-x-2 cursor-pointer"
+                        onClick={() => setIsOpen(!isOpen)}
+                    >
+                        <h2 className="text-lg font-medium text-gray-800 capitalize">
+                            {filter?.status} {filterFor}
+                        </h2>
+                        <CaretDown 
+                            weight="fill" 
+                            className={`text-lg transition-transform duration-200 ${
+                                isOpen ? "rotate-180" : ""
+                            }`} 
+                        />
+                    </div>
+                    {isOpen && (
+                        <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                            {options?.map((option) => (
+                                <div
+                                    key={option.value}
+                                    className="px-4 py-2 hover:bg-gray-100 cursor-pointer capitalize"
+                                    onClick={() => handleOptionSelect(option.value)}
+                                >
+                                    {option.label}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
                 
                 <div className="flex items-center space-x-5">

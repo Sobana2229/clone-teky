@@ -21,6 +21,7 @@ function EmployeesPage() {
     workLocationUuid: "",
     designationUuid: "",
     departementUuid: "",
+    status: "all",
   });
   const isFilterEmpty = Object.values(filter).every((v) => !v);
 
@@ -36,6 +37,7 @@ function EmployeesPage() {
       workLocationUuid: filter.workLocationUuid,
       designationUuid: filter.designationUuid,
       departementUuid: filter.departementUuid,
+      status: filter.status,
       limit: 10, 
       page: currentPage,
     };
