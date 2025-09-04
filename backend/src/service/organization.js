@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift, SenderEmailPreference } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -34,7 +34,16 @@ class ServiceOrganization {
         pincode, 
         state 
       } = input;
-      const findOrganization = await UserOrganizations.findOne({ where: { userUuid }, transaction })
+      const findOrganization = await UserOrganizations.findOne({
+        where: { userUuid },
+        include: [
+          {
+            model: User,
+            attributes: ["name", "email"]
+          }
+        ],
+        transaction
+      });
       const organization = await Organizations.findOne({ where: { uuid: findOrganization.organizationUuid }, transaction })
       const isFinancial = hasRunPayroll.toLowerCase() === "yes" ? true : false
       
@@ -68,7 +77,15 @@ class ServiceOrganization {
         { isRegisterDone: true }, 
         { where: { uuid: userUuid }, transaction }
       );
-      
+
+      await SenderEmailPreference.create({
+        name: findOrganization?.User?.name,
+        email: findOrganization?.User?.email,
+        organizationUuid: organization?.uuid,
+        isPrimary: true,
+        isVerified: true
+      }, { transaction });
+
       await transaction.commit();
       return "success create Organizations";
     } catch (error) {

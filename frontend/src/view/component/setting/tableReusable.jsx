@@ -714,9 +714,15 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     <tbody>
                     {dataTable?.map((el, idx) => (
                         <tr key={el?.uuid} className="hover:bg-gray-50 cursor-pointer">
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm border-b">
+                                <div className="flex items-center justify-start space-x-2">
                                     <p className="text-black text-sm font-normal">{el?.name}</p>
+                                    {el?.isPrimary && (
+                                        <div className="px-2 py-0.5 flex items-center justify-center bg-green-500">
+                                            <p className="text-white text-xs font-medium">Primary</p>
+                                        </div>
+                                    )}
+                                    
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
