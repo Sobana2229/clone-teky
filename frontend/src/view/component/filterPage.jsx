@@ -6,7 +6,7 @@ import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
 import { EmployeeHeadersoptionFilter } from "../../../data/dummy";
 
-function FilterPage({filterFor, addData, setFilter, filter}) {
+function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
     const { 
         designationOptions, 
         departementOptions,  
