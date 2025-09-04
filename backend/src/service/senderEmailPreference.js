@@ -2,9 +2,8 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, SenderEmailPreference } = require('../database/models')
+const { sequelize, SenderEmailPreference } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
-const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
 const ValidationSenderEmailPreference = require('../validations/senderEmailPreference');
 
@@ -38,79 +37,13 @@ class ServiceSenderEmailPreference {
   static async findOne(uuid, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
-      let data;
-      if(type == "holiday"){
-        data = await Holiday.findOne({
-          where: {
-            uuid: uuid,
-            organizationUuid: organizationsUuid
-          },
-          transaction
-        });
-      }else if(type == "shift"){
-        data = await Shift.findOne({
-          where: {
-            uuid: uuid,
-            organizationUuid: organizationsUuid
-          },
-          include:[
-            { model: CoreHoursSlotShift },
-            { model: EligibilityCriteriaShift,
-              include: [
-                {model: Country},
-                {model: Departement},
-              ]
-            },
-          ],
-          transaction
-        });
-      }else if(type == "attendance"){
-        data = await Attendance.findOne({
-          where: {
-            uuid: uuid,
-            organizationUuid: organizationsUuid
-          },
-          include:[
-            { model: AttendanceAndDepartment,
-              include: [
-                {model: Departement},
-              ]
-            },
-            { model: AttendanceAndEmploymentType,
-              include: [
-                {model: EmploymentType},
-              ]
-            },
-            { model: AttendanceAndUser,
-              include: [
-                {
-                  model: Employee,
-                  attributes: ['firstName', 'middleName', 'lastName']
-                },
-              ]
-            },
-            { model: AttendanceAndShift,
-              include: [
-                {model: Shift},
-              ]
-            },
-          ],
-          transaction
-        });
-      }
-
-      if (data?.workLocation && typeof data.workLocation === "string") {
-        try {
-          data.workLocation = JSON.parse(data.workLocation);
-        } catch (e) {
-          new Throw()
-            .customCode(400)
-            .customMessage(`Invalid JSON in workLocation: ${data.workLocation}`)
-            .build();
-          data.workLocation = [];
-        }
-      }
-
+      const data = await SenderEmailPreference.findOne({
+        where: {
+          uuid: uuid,
+          organizationUuid: organizationsUuid
+        },
+        transaction
+      });
       await transaction.commit();
       return data;
     } catch (error) {
@@ -129,12 +62,67 @@ class ServiceSenderEmailPreference {
 
       await SenderEmailPreference.create({
         ...input,
-        isPrimary: false,
         organizationUuid: organizationsUuid
       }, { transaction });
       
       await transaction.commit();
       return "success create Sender Email Preference";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async update(input, organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      new ValidationSenderEmailPreference(input)
+        .withName()
+        .withEmail()
+        .build();
+
+      const [updatedCount] = await SenderEmailPreference.update(
+        {
+          ...input,
+          organizationUuid: organizationsUuid
+        },
+        {
+          where: {
+            organizationUuid: organizationsUuid,
+            uuid: uuid
+          },
+          transaction
+        }
+      );
+
+      if (updatedCount === 0) {
+        new Throw()
+          .customCode(403)
+          .customMessage("Sender Email Preference not found or no changes applied")
+          .build()
+      }
+
+      await transaction.commit();
+      return "success update Sender Email Preference";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async delete(organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      await SenderEmailPreference.destroy({
+        where: {
+          organizationUuid: organizationsUuid,
+          uuid: uuid
+        },
+        transaction
+      });
+
+      await transaction.commit();
+      return "success delete Sender Email Preference";
     } catch (error) {
       await transaction.rollback();
       throw error;

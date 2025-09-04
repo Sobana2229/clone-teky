@@ -161,7 +161,7 @@ function FormModal({
             ) : isExportFile ? (
               <FormExportFileLeaveAndAttendance setShowModal={setShowModal} />
             ) : formFor?.toLowerCase() === 'senderemailpreference' ? (
-              <FormSenderEmailPreference setShowModal={setShowModal} />
+              <FormSenderEmailPreference setShowModal={setShowModal} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">

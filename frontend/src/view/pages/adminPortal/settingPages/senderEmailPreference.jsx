@@ -10,10 +10,16 @@ import FormModal from '../../../component/formModal';
 import senderEmailPreferenceManagements from '../../../../store/tdPayroll/setting/senderEmailPreference';
 
 function SenderEmailPreference() {
-    const { fetchSenderEmailPreference, dataSenderEmailPreference } = senderEmailPreferenceManagements();
+    const { fetchSenderEmailPreference, dataSenderEmailPreference, deleteSenderEmailPreference, getOneSenderEmailPreference } = senderEmailPreferenceManagements();
     const [currentPage, setCurrentPage] = useState(1);
     const [showFormSenderEmail, setShowFormSenderEmail] = useState(false);
-    
+    const [isUpdate, setIsUpdate] = useState(false);
+    const [tempUuid, setTempUuid] = useState("");
+    const [formData, setFormData] = useState({
+    name: '',
+    email: ''
+  });
+
     useEffect(() => {
         if(!dataSenderEmailPreference){
             const params = {
@@ -29,16 +35,52 @@ function SenderEmailPreference() {
         console.log('Resending verification email for ID:', emailId);
     };
 
-    const handleEdit = (emailId) => {
-        console.log('Editing email with ID:', emailId);
+    const handleShowModal = async () => {
+        setFormData({
+            name: "",
+            departmentCode: "",
+            description: "",
+        })
+        setIsUpdate(false);
+        setTempUuid("");
+        setShowFormSenderEmail(true)
+    }
+
+    const handleEdit = async (emailId) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await getOneSenderEmailPreference(access_token, emailId);
+        if(response){
+            setFormData({
+                name: response?.name,
+                email: response?.email
+            });
+                setShowFormSenderEmail(true);
+                setIsUpdate(true);
+                setTempUuid(emailId);
+        }
     };
 
-    const handleDelete = (emailId) => {
-        console.log(emailId);
+    const handleDelete = async (emailId) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await deleteSenderEmailPreference(access_token, emailId);
+        if(response){
+            const params = {
+                limit: 10, 
+                page: 1,
+            };
+            await fetchSenderEmailPreference(access_token, params);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+        }
     };
     return (
      <div className="w-full h-screen flex flex-col items-start justify-start relative">
-        <HeaderReusable title="Sender Email Preference" isAddData={true} addDataTitle="add sender" handleShowModal={() => setShowFormSenderEmail(!showFormSenderEmail)} />
+        <HeaderReusable title="Sender Email Preference" isAddData={true} addDataTitle="add sender" handleShowModal={handleShowModal} />
         <div className="w-full bg-white">
             {/* Public Domains Section */}
             <div className="p-6">
@@ -99,6 +141,11 @@ function SenderEmailPreference() {
                 setShowModal={setShowFormSenderEmail} 
                 label={"Sender Email Preference"}
                 formFor={"senderemailpreference"}
+                data={formData}
+                isUpdate={isUpdate}
+                tempUuid={tempUuid}
+                setIsUpdate={setIsUpdate}
+                setTempUuid={setTempUuid}
             />
         </Modal>
      </div>

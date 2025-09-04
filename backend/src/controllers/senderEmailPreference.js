@@ -25,8 +25,8 @@ class ControllerSenderEmailPreference {
   static async findOne(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type, uuid } = req.params;
-      let response = await ServiceSenderEmailPreference.findOne(uuid, organizationsUuid, type);
+      const { uuid } = req.params;
+      const response = await ServiceSenderEmailPreference.findOne(uuid, organizationsUuid);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -50,15 +50,8 @@ class ControllerSenderEmailPreference {
   static async update(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type, uuid } = req.params;
-      let response;
-      if(type === "holiday"){
-        response = await ServiceSenderEmailPreference.updateHoliday(req?.body, organizationsUuid, type, uuid);
-      } else if(type === "shift"){
-        response = await ServiceSenderEmailPreference.updateShift(req?.body, organizationsUuid, type, uuid);
-      } else if(type === "attendance"){
-        response = await ServiceSenderEmailPreference.updateAttendance(req?.body, organizationsUuid, type, uuid);
-      }
+      const { uuid } = req.params;
+      const response = await ServiceSenderEmailPreference.update(req?.body, organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -70,15 +63,8 @@ class ControllerSenderEmailPreference {
   static async delete(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type, uuid } = req.params;
-      let response;
-      if(type === "holiday"){
-        response = await ServiceSenderEmailPreference.deleteHoliday(organizationsUuid, type, uuid);
-      } else if(type === "shift"){
-        response = await ServiceSenderEmailPreference.deleteShift(organizationsUuid, type, uuid);
-      } else if(type === "attendance"){
-        response = await ServiceSenderEmailPreference.deleteAttendance(organizationsUuid, type, uuid);
-      }
+      const { uuid } = req.params;
+      let response = await ServiceSenderEmailPreference.delete(organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)

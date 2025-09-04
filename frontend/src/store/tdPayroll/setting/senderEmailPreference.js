@@ -23,6 +23,23 @@ const senderEmailPreferenceManagements = create((set, get) => ({
         }
     },
 
+    getOneSenderEmailPreference: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/sender-email-preference/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     fetchSenderEmailPreference: async (access_token, params) => {
         set({ loading: true, error: null });
         try {
@@ -41,15 +58,31 @@ const senderEmailPreferenceManagements = create((set, get) => ({
         }
     },
 
-    updateTax: async (formData, access_token, type, uuid) => {
+    updateSenderEmailPreference: async (formData, access_token, uuid) => {
         set({ loading: true, error: null });
         try {
-            // const {data: response} = await axios.put(baseUrl + `/td-payroll/tax/${type}/${uuid}`, formData, {
-            //     headers: {
-            //         Authorization: `Bearer ${access_token}`
-            //     },
-            // });
-            // return response?.data;
+            const {data: response} = await axios.put(baseUrl + `/td-payroll/sender-email-preference/${uuid}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    deleteSenderEmailPreference: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.delete(baseUrl + `/td-payroll/sender-email-preference/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

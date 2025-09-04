@@ -43,7 +43,14 @@ module.exports = (sequelize, DataTypes) => {
         }
       }
     },
-    isPrimary: DataTypes.BOOLEAN
+    isPrimary: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    },
+    isVerified: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    }
   }, {
     sequelize,
     modelName: 'SenderEmailPreference',

@@ -1,13 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import senderEmailPreferenceManagements from "../../../store/tdPayroll/setting/senderEmailPreference";
 import { toast } from "react-toastify";
 
-function FormSenderEmailPreference({setShowModal}) {
-  const { createSenderEmailPreference } = senderEmailPreferenceManagements();
+function FormSenderEmailPreference({setShowModal, data=null, setIsUpdate, isUpdate=false, setTempUuid, tempUuid}) {
+  const { createSenderEmailPreference, fetchSenderEmailPreference, updateSenderEmailPreference } = senderEmailPreferenceManagements();
   const [formData, setFormData] = useState({
     name: '',
     email: ''
   });
+
+  useEffect(() => {
+    if (data) {
+      setFormData(data);
+    }
+  }, [data]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -19,9 +25,20 @@ function FormSenderEmailPreference({setShowModal}) {
 
   const handleSubmit = async () => {
     const access_token = localStorage.getItem("accessToken");
-    const response = await createSenderEmailPreference(formData, access_token);
+    let response;
+    if(isUpdate) {
+      response = await updateSenderEmailPreference(formData, access_token, tempUuid);
+      setIsUpdate(false);
+      setTempUuid("");
+    } else {
+      response = await createSenderEmailPreference(formData, access_token);
+    }
     if(response){
-      // await getSalaryDetailEmployee(access_token, uuid);
+      const params = {
+        limit: 10, 
+        page: 1,
+      };
+      await fetchSenderEmailPreference(access_token, params);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,
