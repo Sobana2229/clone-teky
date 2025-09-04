@@ -15,6 +15,7 @@ import salaryComponentStoreManagements from "../store/tdPayroll/setting/salaryCo
 import statutoryComponentStoreManagements from "../store/tdPayroll/setting/statutoryComponent";
 import taxStoreManagements from "../store/tdPayroll/setting/tax";
 import loanStoreManagements from "../store/tdPayroll/loan";
+import senderEmailPreferenceManagements from "../store/tdPayroll/setting/senderEmailPreference";
 
 function Layout() {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ function Layout() {
   const { error: statutoryComponentError, clearError: clearStatutoryComponentError } = statutoryComponentStoreManagements();
   const { error: taxError, clearError: clearTaxError } = taxStoreManagements();
   const { error: loanError, clearError: clearLoanError } = loanStoreManagements();
+  const { error: senderEmailPreferenceError, clearError: clearSenderEmailPreferenceError } = senderEmailPreferenceManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -199,6 +201,13 @@ function Layout() {
       clearTaxError();
     }
   }, [taxError]);
+  
+  useEffect(() => {
+    if (senderEmailPreferenceError) {
+      errorHandlers(senderEmailPreferenceError, 'senderEmailPreference');
+      clearSenderEmailPreferenceError();
+    }
+  }, [senderEmailPreferenceError]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

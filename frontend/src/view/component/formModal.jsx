@@ -6,6 +6,7 @@ import FormDepartment from "./setting/Organisation/formDepartment";
 import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFileLeaveAndAttendance";
 import FormLoanName from "./loan/formLoanName";
 import ChangeShiftForm from "./leaveAndAttendance/shift/changeShiftForm";
+import FormSenderEmailPreference from "./senderEmailPreference/formSenderEmailPreference";
 
 function FormModal({
   setShowModal, 
@@ -159,6 +160,8 @@ function FormModal({
               <ChangeShiftForm setShowModal={setShowModal} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : isExportFile ? (
               <FormExportFileLeaveAndAttendance setShowModal={setShowModal} />
+            ) : formFor?.toLowerCase() === 'senderemailpreference' ? (
+              <FormSenderEmailPreference setShowModal={setShowModal} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">
