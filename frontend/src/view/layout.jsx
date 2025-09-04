@@ -15,7 +15,7 @@ import salaryComponentStoreManagements from "../store/tdPayroll/setting/salaryCo
 import statutoryComponentStoreManagements from "../store/tdPayroll/setting/statutoryComponent";
 import taxStoreManagements from "../store/tdPayroll/setting/tax";
 import loanStoreManagements from "../store/tdPayroll/loan";
-import senderEmailPreferenceManagements from "../store/tdPayroll/setting/senderEmailPreference";
+import senderEmailPreferenceStoreManagements from "../store/tdPayroll/setting/senderEmailPreference";
 
 function Layout() {
   const navigate = useNavigate();
@@ -29,7 +29,7 @@ function Layout() {
   const { error: statutoryComponentError, clearError: clearStatutoryComponentError } = statutoryComponentStoreManagements();
   const { error: taxError, clearError: clearTaxError } = taxStoreManagements();
   const { error: loanError, clearError: clearLoanError } = loanStoreManagements();
-  const { error: senderEmailPreferenceError, clearError: clearSenderEmailPreferenceError } = senderEmailPreferenceManagements();
+  const { error: senderEmailPreferenceError, clearError: clearSenderEmailPreferenceError } = senderEmailPreferenceStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -39,7 +39,7 @@ function Layout() {
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
-      if(pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee")) return;
+      if(pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) return;
       navigate("/login");
       return
     }
@@ -60,7 +60,7 @@ function Layout() {
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if((pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee")) && msg === "You must login again.") return
+    if((pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return
     toast.error(`${storeName}: ${msg}`, {
       autoClose: 3000,
       closeButton: false,
@@ -72,7 +72,7 @@ function Layout() {
 
   const isPublicPath = (pathname) => {
     const publicPaths = ["/login", "/register", "/register-organization"];
-    return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee");
+    return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email");
   };
 
   const isEmployeePortalPath = (pathname) => {
@@ -224,7 +224,7 @@ function Layout() {
     // "/leaves", 
     "/templates", 
     // "/los-leaves", 
-    "/register-organization", "/invite-employee", "/employee-portal"
+    "/register-organization", "/invite-employee", "/employee-portal", "/invite-sender-email"
   ];
   
   const isValidPath = validPaths.includes(location.pathname) || 
@@ -232,6 +232,7 @@ function Layout() {
     matchPath("/employees/:id", location.pathname) || 
     matchPath("/templates/:id", location.pathname) || 
     matchPath("/invite-employee/:token", location.pathname) || 
+    matchPath("/invite-sender-email/:token", location.pathname) || 
     location.pathname.startsWith("/employee-portal");
 
   const isLoginPage = ["/login", "/register"].includes(location.pathname);
@@ -257,7 +258,8 @@ function Layout() {
       <ScrollToTop />
       {!location.pathname.includes("/templates") && 
        location.pathname !== "/register-organization" && 
-       !location.pathname.includes("/invite-employee") && (
+       !location.pathname.includes("/invite-employee") &&
+       !location.pathname.includes("/invite-sender-email") && (
         <>
           <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />

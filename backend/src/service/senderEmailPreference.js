@@ -2,10 +2,15 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, SenderEmailPreference } = require('../database/models')
+const { sequelize, SenderEmailPreference, Organizations } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const ValidationSenderEmailPreference = require('../validations/senderEmailPreference');
+const mailer = require('../config/nodemailer');
+const { sign } = require('../../helper/jwt');
+const baseUrl = process.env.BASE_URL
+const path = require('path')
+const fs = require('fs')
 
 class ServiceSenderEmailPreference {
   static async list(pagination, organizationsUuid, type) {
@@ -60,13 +65,81 @@ class ServiceSenderEmailPreference {
           .withEmail()
           .build()
 
-      await SenderEmailPreference.create({
+      const organization = await Organizations.findByPk(organizationsUuid, { transaction });
+      const invitaion = await SenderEmailPreference.create({
         ...input,
         organizationUuid: organizationsUuid
       }, { transaction });
       
+      const invitationCode = sign({ uuid: invitaion?.uuid }, '24h', process.env.JWT_SECRET)
+      const linkFormat = `${baseUrl}/invite-sender-email/${invitationCode}`
+      const viewsPath = path.join(__dirname, '../views/inviteSenderEmailPreference.html');
+      let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+      viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
+      viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+      viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+      await mailer.sendMail({
+        from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+        to: `${input?.email}`,
+        subject: "Tekydoct Payroll - Sender Email Preference",
+        html: viewsTemplate
+      });
+      
       await transaction.commit();
       return "success create Sender Email Preference";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async invitationValidation(uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const sender = await SenderEmailPreference.findByPk(uuid, { transaction });
+
+      if (!sender) {
+        new Throw()
+          .customCode(403)
+          .customMessage("Sender Email Preference not found or no changes applied")
+          .build();
+      }
+
+      await sender.update(
+        { isVerified: true },
+        { transaction }
+      );
+
+      await transaction.commit();
+      return "Success";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async resendInvitation(organizationsUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const organization = await Organizations.findByPk(organizationsUuid, { transaction });
+      const invitaion = await SenderEmailPreference.findByPk(uuid, { transaction });
+
+      const invitationCode = sign({ uuid: invitaion?.uuid }, '24h', process.env.JWT_SECRET)
+      const linkFormat = `${baseUrl}/invite-sender-email/${invitationCode}`
+      const viewsPath = path.join(__dirname, '../views/inviteSenderEmailPreference.html');
+      let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+      viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
+      viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+      viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+      await mailer.sendMail({
+        from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+        to: `${invitaion?.email}`,
+        subject: "Tekydoct Payroll - Sender Email Preference",
+        html: viewsTemplate
+      });
+      
+      await transaction.commit();
+      return "Success Resend Sender Email Preference";
     } catch (error) {
       await transaction.rollback();
       throw error;

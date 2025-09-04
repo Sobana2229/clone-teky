@@ -210,7 +210,7 @@ const employeeStoreManagements = create((set, get) => ({
     checkValidationToken: async (access_token) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/invitation-validation", {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/invitation-validation-employee", {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

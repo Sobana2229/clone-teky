@@ -17,6 +17,7 @@ const RouteSenderEmailPreference = require('./tdPayroll/setting/senderEmailPrefe
 
 const MiddlewareAuth = require("../middlewares/auth");
 const ControllerEmployee = require("../controllers/employee");
+const ControllerSenderEmailPreference = require("../controllers/senderEmailPreference");
 
 route.use('/countries', RouteCountry)
 route.use('/states', RouteState)
@@ -24,7 +25,8 @@ route.use('/industry', RouteIndustry)
 route.use('/city', RouteCity)
 
 route.use('/auths', RouteAuth)
-route.get('/invitation-validation', MiddlewareAuth.authenticationInviteEmployee, ControllerEmployee.invitationValidation);
+route.get('/invitation-validation-employee', MiddlewareAuth.authenticationInviteEmployee, ControllerEmployee.invitationValidation);
+route.get('/invitation-sender-email', MiddlewareAuth.authenticationInviteSenderEmailPreference, ControllerSenderEmailPreference.invitationValidation);
 route.use('/organization', MiddlewareAuth.authentication, RouteOrganization)
 route.use('/tax', MiddlewareAuth.authentication, RouteTax)
 route.use('/loan', MiddlewareAuth.authentication, RouteLoan)

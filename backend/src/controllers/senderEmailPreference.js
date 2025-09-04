@@ -72,6 +72,31 @@ class ControllerSenderEmailPreference {
       next(error)
     }
   }
+
+  static async invitationValidation(req, res, next) {
+    try {
+      const { uuid } = req.auth
+      const response = await ServiceSenderEmailPreference.invitationValidation(uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async resendInvitation(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceSenderEmailPreference.resendInvitation(organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 
 module.exports = ControllerSenderEmailPreference

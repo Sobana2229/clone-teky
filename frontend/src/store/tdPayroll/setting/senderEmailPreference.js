@@ -2,7 +2,7 @@ import { create } from "zustand";
 import axios from "axios";
 const baseUrl = import.meta.env.VITE_BASEURL;
 
-const senderEmailPreferenceManagements = create((set, get) => ({
+const senderEmailPreferenceStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     dataSenderEmailPreference: null,
@@ -58,6 +58,22 @@ const senderEmailPreferenceManagements = create((set, get) => ({
         }
     },
 
+    checkValidationToken: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/invitation-sender-email", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     updateSenderEmailPreference: async (formData, access_token, uuid) => {
         set({ loading: true, error: null });
         try {
@@ -90,9 +106,25 @@ const senderEmailPreferenceManagements = create((set, get) => ({
         }
     },
 
+    resendInvitationSenderEmailPreference: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/sender-email-preference/resend-invitation/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }
 }));
 
-export default senderEmailPreferenceManagements;
+export default senderEmailPreferenceStoreManagements;

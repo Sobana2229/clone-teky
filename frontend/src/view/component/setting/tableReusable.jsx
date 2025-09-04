@@ -1,10 +1,10 @@
-import { DotsThree, Lock, Pencil, Triangle } from "@phosphor-icons/react";
+import { DotsThree, Lock, Pencil, Triangle, WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
 import dayjs from "dayjs";
 
-function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView }) {
+function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
     useEffect(() => {
@@ -722,6 +722,31 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
                                     <p className="text-black text-sm font-normal">{el?.email}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm border-b">
+                                <div className="flex items-center justify-start space-x-2">
+                                    {!el?.isVerified && (
+                                        <WarningCircleIcon className="text-orange-500" />
+                                    )}
+                                    <p
+                                        className={`text-sm font-medium ${
+                                            el?.isVerified ? "text-green-600" : "text-orange-500"
+                                        }`}
+                                    >
+                                        {el?.isVerified ? "Verified" : "Unverified"}
+                                    </p>
+                                    {!el?.isVerified && (
+                                        <button
+                                            disabled={loading}
+                                            onClick={() => {
+                                                resened(el?.uuid);
+                                            }}
+                                            className="text-blue-500"
+                                        >
+                                            {loading ? "processing..." : "(Resend Invitation)"}
+                                        </button>
+                                    )}
                                 </div>
                             </td>
                             <td className="text-black flex items-center justify-center border-b-[1px] py-2.5">

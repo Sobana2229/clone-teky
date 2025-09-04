@@ -1,6 +1,6 @@
 const message = require("../constants/message")
 const ADMIN_ROLE_NAME = require("../constants/role")
-const { User, Role, Permission, UserOrganizations, Employee, Organizations, EmployeeOrganizationInvitation } = require('../database/models')
+const { User, Role, Permission, UserOrganizations, Employee, Organizations, EmployeeOrganizationInvitation, SenderEmailPreference } = require('../database/models')
 const { verify } = require("../../helper/jwt")
 const { Throw } = require("../../helper/response")
 
@@ -68,6 +68,29 @@ class MiddlewareAuth {
         uuid: account.uuid,
         roleUuid: account.roleUuid,
         organizationsUuid: account?.organization?.organizationUuid,
+      }
+
+      next()
+    } catch (error) {
+      next(
+        new Throw()
+          .customCode(401)
+          .customMessage(message.invalid_token)
+          .build()
+      )
+    }
+  }
+
+  static async authenticationInviteSenderEmailPreference(req, _, next) {
+    try {
+      const { authorization } = req.headers
+      const { uuid } = await verify(MiddlewareAuth.getToken(authorization))
+      if (!uuid) throw new Error()
+      const checkToken = await SenderEmailPreference.findByPk(uuid);
+      if (!checkToken) throw new Error()
+      req.auth = {
+        uuid: checkToken.uuid,
+        organizationsUuid: checkToken?.organizationUuid,
       }
 
       next()

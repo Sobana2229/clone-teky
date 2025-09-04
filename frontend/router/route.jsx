@@ -30,6 +30,7 @@ import SalaryDetailEmployeePortal from "../src/view/pages/employee-portal/salary
 import InvestmentsEmployeePortal from "../src/view/pages/employee-portal/investmentsEmployeePortal";
 import DocumentEmployeePortal from "../src/view/pages/employee-portal/documentEmployeePortal";
 import EmployeeInvitationValidation from "../src/view/pages/auth/employeeInvitationValidation";
+import SenderEmailnvitationValidation from "../src/view/pages/auth/senderEmailnvitationValidation";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -85,13 +86,14 @@ const ProtectedRoute = ({ element, requiresPortalAccess = false }) => {
 
 const isPublicRoute = (pathname) => {
     const publicPaths = ["/login", "/register", "/register-organization"];
-    return publicPaths.some(path => pathname.includes(path)) || pathname.includes("/invite-employee");
+    return publicPaths.some(path => pathname.includes(path)) || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email");
 };
 
 const publicRoutes = [
     { path: "login", element: <LoginPages /> },
     { path: "register", element: <RegisterPage /> },
     { path: "invite-employee/:token", element: <EmployeeInvitationValidation /> },
+    { path: "invite-sender-email/:token", element: <SenderEmailnvitationValidation /> },
 ];
 
 const adminRoutes = [

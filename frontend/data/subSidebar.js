@@ -23,7 +23,6 @@ export const SideBarSettings = [
     { title: "Users And Roles"},
     { title: "Reporting Tags"},
     { title: "Email Templates"},
-    { title: "Sender Email Preference"},
     { title: "Templates"},
     { title: "Zoho Integrations"},
     { title: "Direct Deposit"},

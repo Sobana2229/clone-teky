@@ -23,7 +23,6 @@ import BackupData from "./settingPages/backupData";
 import { useLocation } from "react-router-dom";
 import BrandingPages from "./settingPages/branding";
 import EmployeePortalComponents from "./settingPages/employeePortal";
-import SenderEmailPreference from "./settingPages/senderEmailPreference";
 
 function SettingPages() {
   const [activeIndex, setActiveIndex] = useState("Organisation Profile");
@@ -82,7 +81,6 @@ function SettingPages() {
         {activeIndex === "Users And Roles" && <UsersAndRoles />}
         {activeIndex === "Reporting Tags" && <ReportingTags />}
         {activeIndex === "Email Templates" && <EmailTemplates />}
-        {activeIndex === "Sender Email Preference" && <SenderEmailPreference />}
         {activeIndex === "Templates" && <Templates />}
         {activeIndex === "Zoho Integrations" && <ZohoIntegrations />}
         {activeIndex === "Direct Deposit" && <DirectDeposit />}

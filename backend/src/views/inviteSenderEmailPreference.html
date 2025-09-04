@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organization Invitation - Monthly Updates</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f8fafc;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background-color: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      padding: 40px 30px;
+      text-align: center;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .header::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+      opacity: 0.3;
+    }
+    
+    .header-content {
+      position: relative;
+      z-index: 1;
+    }
+    
+    .header h1 {
+      margin: 0 0 10px 0;
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    
+    .header p {
+      margin: 0;
+      font-size: 18px;
+      opacity: 0.95;
+      font-weight: 400;
+    }
+    
+    .content {
+      padding: 50px 40px;
+      text-align: center;
+    }
+    
+    .welcome-section {
+      margin-bottom: 40px;
+    }
+    
+    .welcome-title {
+      font-size: 24px;
+      color: #1e293b;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+    
+    .welcome-text {
+      font-size: 16px;
+      color: #64748b;
+      margin-bottom: 30px;
+      line-height: 1.7;
+    }
+    
+    .credentials-box {
+      background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 30px 0;
+      border-left: 4px solid #3b82f6;
+    }
+    
+    .credentials-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 12px;
+    }
+    
+    .password-display {
+      font-family: 'Courier New', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #dc2626;
+      background: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 2px dashed #cbd5e1;
+      margin: 8px 0;
+      letter-spacing: 1px;
+    }
+    
+    .password-note {
+      font-size: 13px;
+      color: #64748b;
+      font-style: italic;
+    }
+    
+    .cta-section {
+      margin: 40px 0;
+    }
+    
+    .invitation-btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white !important;
+      text-decoration: none;
+      padding: 18px 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 20px 0;
+      box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .invitation-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+    
+    .benefits-section {
+      margin: 40px 0;
+      text-align: left;
+    }
+    
+    .benefits-title {
+      font-size: 18px;
+      color: #1e293b;
+      margin-bottom: 20px;
+      font-weight: 600;
+      text-align: center;
+    }
+    
+    .benefit-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 8px 0;
+    }
+    
+    .benefit-icon {
+      width: 20px;
+      height: 20px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border-radius: 50%;
+      margin-right: 12px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .benefit-icon::after {
+      content: '✓';
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    
+    .benefit-text {
+      font-size: 15px;
+      color: #475569;
+    }
+    
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #cbd5e1, transparent);
+      margin: 40px 0;
+    }
+    
+    .link-fallback {
+      margin-top: 30px;
+      padding: 24px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .link-fallback-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+    
+    .link-fallback a {
+      color: #3b82f6;
+      word-break: break-all;
+      font-size: 13px;
+    }
+    
+    .footer {
+      padding: 30px 40px;
+      text-align: center;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    
+    .footer p {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      color: #64748b;
+    }
+    
+    .footer .copyright {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 16px;
+    }
+    
+    @media (max-width: 600px) {
+      .container {
+        margin: 20px 10px;
+      }
+      
+      .content {
+        padding: 40px 30px;
+      }
+      
+      .header {
+        padding: 30px 20px;
+      }
+      
+      .header h1 {
+        font-size: 26px;
+      }
+      
+      .header p {
+        font-size: 16px;
+      }
+      
+      .invitation-btn {
+        padding: 16px 28px;
+        font-size: 15px;
+      }
+      
+      .benefits-section {
+        text-align: center;
+      }
+      
+      .benefit-item {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-content">
+        <h1>You're Invited!</h1>
+        <p>Join {{organizationName}} for monthly updates</p>
+      </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="content">
+      <!-- Welcome Section -->
+      <div class="welcome-section">
+        <h2 class="welcome-title">Welcome to Our Community</h2>
+        <p class="welcome-text">
+          You've been invited to join <strong>{{organizationName}}</strong> and receive exclusive monthly updates, 
+          insights, and important information directly to your inbox.
+        </p>
+      </div>
+      
+      <!-- Call-to-Action -->
+      <div class="cta-section">
+        <a href="{{link}}" class="invitation-btn">
+          Verified
+        </a>
+      </div>
+      
+      <!-- Fallback Link -->
+      <div class="link-fallback">
+        <div class="link-fallback-title">Having trouble with the button above?</div>
+        <p style="margin: 8px 0; font-size: 13px; color: #64748b;">click link below:</p>
+        <a href="{{link}}">{{link}}</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
