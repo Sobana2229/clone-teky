@@ -206,9 +206,16 @@ function Layout() {
 
   const validPaths = [
     "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", 
-    "/salary-revision", "/form-six-teen", "/loan", "/giving", "/documents", "/reports", 
-    "/setting", "/add-employees", "/timesheet", "/attandance", "/leaves", "/templates", 
-    "/los-leaves", "/register-organization", "/invite-employee", "/employee-portal"
+    "/salary-revision", 
+    // "/form-six-teen", 
+    "/loan", "/giving", "/documents", "/reports", 
+    "/setting", "/add-employees", 
+    // "/timesheet", 
+    // "/attandance", 
+    // "/leaves", 
+    "/templates", 
+    // "/los-leaves", 
+    "/register-organization", "/invite-employee", "/employee-portal"
   ];
   
   const isValidPath = validPaths.includes(location.pathname) || 
