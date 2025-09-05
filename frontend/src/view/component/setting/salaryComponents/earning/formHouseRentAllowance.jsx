@@ -59,15 +59,15 @@ function FormHouseRentAllowance({formData, setFormData, handleInputChange}) {
                                 <div className="flex items-center">
                                     <input
                                         type="radio"
-                                        id="percentageOfCTC"
+                                        id="percentageOfBasic"
                                         name="calculationType"
-                                        value="Percentage of CTC"
-                                        checked={formData.calculationType === 'Percentage of CTC'}
+                                        value="Percentage of Basic"
+                                        checked={formData.calculationType === 'Percentage of Basic'}
                                         onChange={handleInputChange}
                                         className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                                     />
-                                    <label htmlFor="percentageOfCTC" className="ml-2 text-sm text-gray-700">
-                                        Percentage of CTC
+                                    <label htmlFor="percentageOfBasic" className="ml-2 text-sm text-gray-700">
+                                        Percentage of Basic
                                     </label>
                                 </div>
                             </div>

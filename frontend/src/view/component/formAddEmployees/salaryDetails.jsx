@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ButtonReusable from '../buttonReusable';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
-import { useParams } from 'react-router-dom';
 import { toast } from "react-toastify";
 import salaryComponentStoreManagements from '../../../store/tdPayroll/setting/salaryComponent';
 import BasicRow from './salaryDetail/basicRow';
