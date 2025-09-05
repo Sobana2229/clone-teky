@@ -53,7 +53,7 @@ function FormEarningDefault({formData, setFormData, handleInputChange, earningTy
                     />
                 </div>
 
-                {earningType == "Project Allowance" && (
+                {(earningType == "Project Allowance" || earningType == "Food Allowance" || earningType == "Holiday Allowance" || earningType == "Food Coupon" || earningType === "Research Allowance" || earningType === "Books and Periodicals Allowance" || earningType === "Fuel Allowance" || earningType === "Driver Allowance" || earningType === "Leave Travel Allowance" || earningType === "Vehicle Maintenance Allowance" || earningType === "Telephone And Internet Allowance") && (
                     <>
                         {/* Pay Type */}
                         <div>
@@ -308,7 +308,7 @@ function FormEarningDefault({formData, setFormData, handleInputChange, earningTy
                     </div>
                 </div>
 
-                {(earningType !== "Basic" && earningType !== "Dearness Allowance" && earningType !== "City Compensatory Allowance" && earningType !== "Overtime Allowance" && earningType !== "Telephone Allowance" && earningType !== "Fixed Medical Allowance" && earningType !== "Project Allowance") && (
+                {(earningType !== "Basic" && earningType !== "Dearness Allowance" && earningType !== "City Compensatory Allowance" && earningType !== "Overtime Allowance" && earningType !== "Telephone Allowance" && earningType !== "Fixed Medical Allowance" && earningType !== "Project Allowance" && earningType !== "Food Allowance" && earningType !== "Holiday Allowance" && earningType !== "Entertainment Allowance" && earningType !== "Shift Allowance") && (
                     <>
                         {/* Include this as a Flexible Benefit Plan component */}
                         <div className="flex items-start space-x-3">

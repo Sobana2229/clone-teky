@@ -126,7 +126,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                     </div>
                 </div>
 
-                {earningType !== "Commission" && (
+                {earningType == "Bonus" && (
                     <>
                         {/* Tax Deduction Preference - Only show if taxable */}
                         <div className="ml-7 space-y-2">

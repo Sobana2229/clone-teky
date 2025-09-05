@@ -66,73 +66,85 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
     }, [formData?.isTaxable]);
 
     useEffect(() => {
-        if(!dataEarning){
-            if (formData?.earningType === "Basic" || formData?.earningType === "Dearness Allowance") {
-                setFormData(prev => ({
-                    ...prev,
-                   calculationType: "Flat Amount"
-                }));
-            } else if (formData?.earningType === "Custom Allowance" || formData?.earningType === "Project Allowance") {
-                setFormData(prev => ({
-                    ...prev,
-                    calculationType: "Flat Amount",
-                    payType: 'Fixed Pay',
-                }));
+        if (!formData?.earningType) return;
+
+        let updates = {
+            isFBPComponent: false,
+            restrictFBPOverride: false,
+        };
+
+        if (!dataEarning) {
+            if (formData.earningType === "Basic" || 
+                formData.earningType === "Dearness Allowance" || 
+                formData.earningType === "Shift Allowance") {
+                updates.calculationType = "Flat Amount";
+            } else if (formData.earningType === "Custom Allowance" || 
+                    formData.earningType === "Project Allowance" || 
+                    formData.earningType === "Food Allowance" || 
+                    formData.earningType === "Holiday Allowance" || 
+                    formData.earningType === "Food Coupon" || 
+                    formData.earningType === "Research Allowance" || 
+                    formData.earningType === "Books and Periodicals Allowance" ||
+                    formData.earningType === "Fuel Allowance" ||
+                    formData.earningType === "Driver Allowance" ||
+                    formData.earningType === "Leave Travel Allowance" || 
+                    formData.earningType === "Vehicle Maintenance Allowance" ||
+                    formData.earningType === "Telephone And Internet Allowance") {
+                updates.calculationType = "Flat Amount";
+                updates.payType = "Fixed Pay";
             }
         }
-    }, [formData?.earningType]);
 
-    useEffect(() => {
-        if (formData?.earningType === "Basic" || formData?.earningType === "Dearness Allowance" || formData?.earningType === "City Compensatory Allowance") {
-            setFormData(prev => ({
-                ...prev,
+        if (formData.earningType === "Basic" || 
+            formData.earningType === "Dearness Allowance" || 
+            formData.earningType === "City Compensatory Allowance" || 
+            formData.earningType === "Shift Allowance") {
+            updates = {
+                ...updates,
                 isSalaryStructure: true,
                 isTaxable: true,
                 isProRataBasis: true,
                 considerSpk: true,
                 spkContribution: "Always",
                 showInPayslip: true,
-            }));
-        } else if (formData?.earningType === "House Rent Allowance"){
-            setFormData(prev => ({
-                ...prev,
+            };
+        } else if (formData.earningType === "House Rent Allowance") {
+            updates = {
+                ...updates,
                 isSalaryStructure: true,
                 isTaxable: true,
                 showInPayslip: true,
                 isProRataBasis: true,
-            }));
-        } else if (
-            (formData?.payType === "Fixed Pay" || formData?.payType === "One Time Pay") &&
-            formData?.earningType !== "Bonus" || formData?.earningType !== "Commission" || formData?.earningType !== "Custom Allowance"
-        ) {
-            setFormData(prev => ({
-                ...prev,
-                isSalaryStructure: true,
-                isTaxable: true,
-                showInPayslip: true,
-            }));
-        } else if (formData?.earningType === "Bonus" || formData?.earningType === "Commission") {
-            setFormData(prev => ({
-                ...prev,
-                isTaxable: true
-            }));
-        } else if (formData?.earningType === "Conveyance Allowance") {
-            setFormData(prev => ({
-                ...prev,
+            };
+        } else if (formData.earningType === "Conveyance Allowance") {
+            updates = {
+                ...updates,
                 isSalaryStructure: true,
                 isTaxable: true,
                 isProRataBasis: true,
                 showInPayslip: true,
-            }));
-        } else if (formData?.earningType === "House Rent Allowance") {
-            setFormData(prev => ({
-                ...prev,
+            };
+        } else if (formData.earningType === "Bonus" || 
+                formData.earningType === "Commission" || 
+                formData.earningType === "Gift Coupon") {
+            updates = {
+                ...updates,
+                isTaxable: true,
+            };
+        } else if ((formData.payType === "Fixed Pay" || formData.payType === "One Time Pay") &&
+                formData.earningType !== "Bonus" && 
+                formData.earningType !== "Commission" && 
+                formData.earningType !== "Custom Allowance" && 
+                formData.earningType !== "Gift Coupon") {
+            updates = {
+                ...updates,
                 isSalaryStructure: true,
                 isTaxable: true,
-            }));
+                showInPayslip: true,
+            };
         } else {
-            setFormData(prev => ({
-                ...prev,
+            updates = {
+                ...updates,
                 isSalaryStructure: false,
                 isTaxable: false,
                 isProRataBasis: false,
@@ -141,11 +153,14 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                 showInPayslip: true,
                 amount: 0,
                 maxAmount: 0,
-                isFBPComponent: false,
-                restrictFBPOverride: false,
-            }));
+            };
         }
-    }, [formData?.earningType, formData?.payType]);
+
+        setFormData(prev => ({
+            ...prev,
+            ...updates
+        }));
+    }, [formData?.earningType, formData?.payType, dataEarning]);
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -237,11 +252,11 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                             >
                                 <option value="" hidden>Select</option>
                                 {salaryComponentEarningType?.map((el, idx) => (
-                                    <option value={el}>{el}</option>
+                                    <option key={idx} value={el}>{el}</option>
                                 ))}
                             </select>
                         </div>
-                        {(formData?.earningType !== "Bonus" || formData?.earningType !== "Commission" || formData?.earningType !== "Custom Allowance") ? (
+                        {(formData?.earningType !== "Bonus" || formData?.earningType !== "Commission" || formData?.earningType !== "Custom Allowance" || formData?.earningType !== "Gift Coupon") ? (
                             <div className="h-full px-3 py-2 mt-7 flex text-sm text-black space-x-1 items-center justify-center bg-blue-100 rounded-md">
                                 <Info />
                                 <p className="">Fixed amount paid at the end of every month.</p>
@@ -251,15 +266,36 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                         )}
                     </div>
                     
-                    {(formData?.earningType !== "Bonus" || formData?.earningType !== "Commission" || formData?.earningType !== "Custom Allowance") ? (
-                        <FormEarningDefault formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} earningType={formData?.earningType} />
-                    ) : formData?.earningType === "Custom Allowance" ? (
-                        <FormCustomAllowance formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} />
-                    ) : (formData?.earningType === "Bonus" || formData?.earningType === "Commission") ? (
-                        <FormCustomBonus formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} earningType={formData?.earningType} />
-                    ) : (
-                        <></>
-                    )}
+                    {(
+                        formData?.earningType !== "Bonus" 
+                        && formData?.earningType !== "Commission" 
+                        && formData?.earningType !== "Custom Allowance" 
+                        && formData?.earningType !== "Gift Coupon") ? (
+                            <FormEarningDefault 
+                            formData={formData} 
+                            setFormData={setFormData} 
+                            handleInputChange={handleInputChange} 
+                            earningType={formData?.earningType} 
+                            />
+                        ) : formData?.earningType === "Custom Allowance" ? (
+                            <FormCustomAllowance 
+                            formData={formData} 
+                            setFormData={setFormData} 
+                            handleInputChange={handleInputChange} 
+                            />
+                        ) : (formData?.earningType === "Bonus" 
+                        || formData?.earningType === "Commission" 
+                        || formData?.earningType === "Gift Coupon") ? (
+                            <FormCustomBonus 
+                            formData={formData} 
+                            setFormData={setFormData} 
+                            handleInputChange={handleInputChange} 
+                            earningType={formData?.earningType} 
+                            />
+                        ) : (
+                            <></>
+                        )
+                    }
 
                     {/* Note */}
                     <div className="bg-orange-50 border border-orange-200 rounded-md p-4">

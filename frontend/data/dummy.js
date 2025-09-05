@@ -379,5 +379,18 @@ export const salaryComponentEarningType = [
     "Overtime Allowance",
     "Telephone Allowance",
     "Fixed Medical Allowance",
-    "Project Allowance"
+    "Project Allowance",
+    "Food Allowance",
+    "Holiday Allowance",
+    "Entertainment Allowance",
+    "Food Coupon",
+    "Gift Coupon",
+    "Research Allowance",
+    "Books and Periodicals Allowance",
+    "Shift Allowance",
+    "Fuel Allowance",
+    "Driver Allowance",
+    "Leave Travel Allowance",
+    "Vehicle Maintenance Allowance",
+    "Telephone And Internet Allowance"
 ]
