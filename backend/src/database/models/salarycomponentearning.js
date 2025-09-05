@@ -41,6 +41,9 @@ module.exports = (sequelize, DataTypes) => {
     showInPayslip: DataTypes.BOOLEAN,
     payType: DataTypes.STRING,
     taxDeductionPreference: DataTypes.STRING,
+    maxAmount: DataTypes.DECIMAL,
+    isFBPComponent: DataTypes.BOOLEAN,
+    restrictFBPOverride: DataTypes.BOOLEAN,
   }, {
     sequelize,
     modelName: 'SalaryComponentEarning',

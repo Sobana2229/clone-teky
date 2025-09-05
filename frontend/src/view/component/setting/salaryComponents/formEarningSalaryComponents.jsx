@@ -6,6 +6,8 @@ import { toast } from "react-toastify";
 import FormBasicEarning from "./earning/formBasic";
 import FormCustomAllowance from "./earning/formCustomAllowance";
 import FormCustomBonus from "./earning/formBonus";
+import { salaryComponentEarningType } from "../../../../../data/dummy";
+import FormHouseRentAllowance from "./earning/formHouseRentAllowance";
 
 function FormEarningSalaryComponents({setShowForm, showForm}) {
     const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
@@ -25,7 +27,10 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
         isProRataBasis: false,
         considerSpk: false,
         spkContribution: '',
-        showInPayslip: true
+        showInPayslip: true,
+        maxAmount: 0,
+        isFBPComponent: false,
+        restrictFBPOverride: false,
     });
 
     useEffect(() => {
@@ -89,6 +94,8 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                 spkContribution: "Always",
                 showInPayslip: true,
             }));
+        } else if (formData?.earningType === "House Rent Allowance"){
+            setFormData(dataEarning);
         } else if (
             (formData?.payType === "Fixed Pay" || formData?.payType === "One Time Pay") &&
             formData?.earningType === "Custom Allowance"
@@ -104,6 +111,12 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                 ...prev,
                 isTaxable: true
             }));
+        } else if (formData?.earningType === "House Rent Allowance") {
+            setFormData(prev => ({
+                ...prev,
+                isSalaryStructure: true,
+                isTaxable: true,
+            }));
         } else {
             setFormData(prev => ({
                 ...prev,
@@ -117,9 +130,26 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
         }
     }, [formData?.earningType, formData?.payType]);
 
-
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
+        if(name == "isFBPComponent" && checked){
+            setFormData(prev => ({
+                ...prev,
+                restrictFBPOverride: false
+            }));
+        }
+        if(name == "amount"){
+            setFormData(prev => ({
+                ...prev,
+                maxAmount: 0
+            }));
+        }
+        if(name == "maxAmount"){
+            setFormData(prev => ({
+                ...prev,
+                amount: 0
+            }));
+        }
         setFormData(prev => ({
             ...prev,
             [name]: type === 'checkbox' ? checked : value
@@ -189,9 +219,9 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                                 required
                             >
                                 <option value="" hidden>Select</option>
-                                <option value="Basic">Basic</option>
-                                <option value="Custom Allowance">Custom Allowance</option>
-                                <option value="Bonus">Bonus</option>
+                                {salaryComponentEarningType?.map((el, idx) => (
+                                    <option value={el}>{el}</option>
+                                ))}
                             </select>
                         </div>
                         {formData?.earningType === "Basic" ? (
@@ -208,6 +238,8 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                         <FormBasicEarning formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} />
                     ) : formData?.earningType === "Custom Allowance" ? (
                         <FormCustomAllowance formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} />
+                    ) : formData?.earningType === "House Rent Allowance" ? (
+                        <FormHouseRentAllowance formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} />
                     ) : formData?.earningType === "Bonus" ? (
                         <FormCustomBonus formData={formData} setFormData={setFormData} handleInputChange={handleInputChange} />
                     ) : (
