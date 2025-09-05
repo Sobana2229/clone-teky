@@ -1,4 +1,4 @@
-function FormCustomBonus({formData, setFormData, handleInputChange}) {
+function FormCustomBonus({formData, setFormData, handleInputChange, earningType }) {
     const handlePayTypeChange = (e) => {
         const { value } = e.target;
         setFormData(prev => ({
@@ -126,52 +126,56 @@ function FormCustomBonus({formData, setFormData, handleInputChange}) {
                     </div>
                 </div>
 
-                {/* Tax Deduction Preference - Only show if taxable */}
-                <div className="ml-7 space-y-2">
-                    <label className="block text-sm font-medium text-gray-700">
-                        Tax Deduction Preference <span className="text-red-500">*</span>
-                    </label>
-                    <div className="space-y-2">
-                        <div className="flex items-center">
-                            <input
-                                type="radio"
-                                id="deductSubsequent"
-                                name="taxDeductionPreference"
-                                value="subsequent"
-                                checked={formData.taxDeductionPreference === 'subsequent'}
-                                onChange={handleInputChange}
-                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                            />
-                            <div className="ml-2">
-                                <label htmlFor="deductSubsequent" className="text-sm text-gray-700">
-                                    Deduct tax in subsequent payrolls of the financial year
-                                </label>
-                                <p className="text-xs text-gray-500">
-                                    The income tax amount will be divided equally and deducted every month across the financial year.
-                                </p>
+                {earningType !== "Commission" && (
+                    <>
+                        {/* Tax Deduction Preference - Only show if taxable */}
+                        <div className="ml-7 space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">
+                                Tax Deduction Preference <span className="text-red-500">*</span>
+                            </label>
+                            <div className="space-y-2">
+                                <div className="flex items-center">
+                                    <input
+                                        type="radio"
+                                        id="deductSubsequent"
+                                        name="taxDeductionPreference"
+                                        value="subsequent"
+                                        checked={formData.taxDeductionPreference === 'subsequent'}
+                                        onChange={handleInputChange}
+                                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                                    />
+                                    <div className="ml-2">
+                                        <label htmlFor="deductSubsequent" className="text-sm text-gray-700">
+                                            Deduct tax in subsequent payrolls of the financial year
+                                        </label>
+                                        <p className="text-xs text-gray-500">
+                                            The income tax amount will be divided equally and deducted every month across the financial year.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center">
+                                    <input
+                                        type="radio"
+                                        id="deductSame"
+                                        name="taxDeductionPreference"
+                                        value="same"
+                                        checked={formData.taxDeductionPreference === 'same'}
+                                        onChange={handleInputChange}
+                                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                                    />
+                                    <div className="ml-2">
+                                        <label htmlFor="deductSame" className="text-sm text-gray-700">
+                                            Deduct tax in same payroll
+                                        </label>
+                                        <p className="text-xs text-gray-500">
+                                            The entire income tax amount will be deducted when it is paid to the employee.
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div className="flex items-center">
-                            <input
-                                type="radio"
-                                id="deductSame"
-                                name="taxDeductionPreference"
-                                value="same"
-                                checked={formData.taxDeductionPreference === 'same'}
-                                onChange={handleInputChange}
-                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                            />
-                            <div className="ml-2">
-                                <label htmlFor="deductSame" className="text-sm text-gray-700">
-                                    Deduct tax in same payroll
-                                </label>
-                                <p className="text-xs text-gray-500">
-                                    The entire income tax amount will be deducted when it is paid to the employee.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                    </>
+                )}
 
                 {/* Consider for Spk Contribution */}
                 <div className="flex items-start space-x-3">

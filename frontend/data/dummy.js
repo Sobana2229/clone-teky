@@ -360,4 +360,24 @@ export const applicableToOptions = ["Shift", "Department", "Employment Type", "U
 
 export const senderEmailSettingHeaders = ["Name", "Email Address", "", ""]
 
-export const salaryComponentEarningType = ["Basic", "Custom Allowance", "Bonus", "House Rent Allowance"]
+export const salaryComponentEarningType = [
+    "Basic", 
+    "Custom Allowance", 
+    "Bonus", 
+    "House Rent Allowance", 
+    "Dearness Allowance", 
+    "Conveyance Allowance", 
+    "Commission", 
+    "Children Education Allowance",
+    "Hostel Expenditure Allowance",
+    "Transport Allowance",
+    "Helper Allowance",
+    "Travelling Allowance",
+    "Uniform Allowance",
+    "Daily Allowance",
+    "City Compensatory Allowance",
+    "Overtime Allowance",
+    "Telephone Allowance",
+    "Fixed Medical Allowance",
+    "Project Allowance"
+]
