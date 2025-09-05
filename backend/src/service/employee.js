@@ -311,7 +311,9 @@ class ServiceEmployee {
         existingSalary = await SalaryDetail.create(body, { transaction });
       } 
       const salaryDetailUuid = existingSalary.uuid;
-      const existingSalaryDetailComponent = await SalaryDetailComponent.findOne({
+
+      // Handle Basic Component
+      const existingSalaryDetailComponentBasic = await SalaryDetailComponent.findOne({
         where: {
           organizationUuid: organizationsUuid,
           salaryDetailUuid: salaryDetailUuid,
@@ -323,14 +325,43 @@ class ServiceEmployee {
         organizationUuid: organizationsUuid,
         salaryDetailUuid: salaryDetailUuid,
         salaryComponentEarningUuid: input?.selectedBasicComponent,
-        salaryComponentReimbursementUuid: input?.selectedReimbursementComponent,
         amount: input?.basicAmount?.toString() ?? input?.basicPercentage?.toString(),
         type: "Basic"
       }
-      if (existingSalaryDetailComponent) {
-        await existingSalaryDetailComponent.update(bodySalaryDetailComponentBasic, { transaction });
+      // Remove salaryComponentReimbursementUuid from Basic component since it's not needed
+      if (input?.selectedReimbursementComponent) {
+        bodySalaryDetailComponentBasic.salaryComponentReimbursementUuid = input.selectedReimbursementComponent;
+      }
+      
+      if (existingSalaryDetailComponentBasic) {
+        await existingSalaryDetailComponentBasic.update(bodySalaryDetailComponentBasic, { transaction });
       } else {
         await SalaryDetailComponent.create(bodySalaryDetailComponentBasic, { transaction });
+      }
+
+      // Handle House Rent Allowance Component - FIXED
+      const existingSalaryDetailComponentHRA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
+          type: "House Rent Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentHRA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
+        amount: input?.hraAmount?.toString() ?? input?.hraPercentage?.toString(),
+        type: "House Rent Allowance"
+      }
+
+      if (existingSalaryDetailComponentHRA) {
+        await existingSalaryDetailComponentHRA.update(bodySalaryDetailComponentHRA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentHRA, { transaction });
       }
 
       // Custom Allowance

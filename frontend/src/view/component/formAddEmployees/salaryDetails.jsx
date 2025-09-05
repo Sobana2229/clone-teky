@@ -10,9 +10,10 @@ import BonusRows from './salaryDetail/bonusRows';
 import ReimbursementRows from './salaryDetail/reimbursementRows';
 import BenefitRows from './salaryDetail/benefitRows';
 import statutoryComponentStoreManagements from '../../../store/tdPayroll/setting/statutoryComponent';
+import HouseRentAllowanceRow from './salaryDetail/houseRentAllowanceRow';
 
 function SalaryDetails({cancel, uuid}) {
-    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent } = employeeStoreManagements();
+    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent, dataHouseRentAllowanceComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const [calculations, setCalculations] = useState({
@@ -23,6 +24,7 @@ function SalaryDetails({cancel, uuid}) {
         total: { monthly: 0, annual: 0 }
     });
     const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
+    const [selectHouseRentAllowanceComponent, setSelectHouseRentAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
     const [formData, setFormData] = useState({
@@ -30,6 +32,7 @@ function SalaryDetails({cancel, uuid}) {
         basicPercentage: '50',
         basicAmount: '',
         hraPercentage: '50',
+        hraAmount: '',
         conveyanceAmount: '',
     });
     const [reimbursements, setReimbursements] = useState({});
@@ -64,6 +67,22 @@ function SalaryDetails({cancel, uuid}) {
             }));
         }
     }, [dataEmployeeSalaryDetail, uuid]);
+
+    useEffect(() => {
+        if (dataHouseRentAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                hraAmount: dataHouseRentAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning?.[3]?.houseRentAllowance) {
+                const hraComponents = salaryComponent.earning[3].houseRentAllowance.filter(item => item.isActive);
+                const matchingComponent = hraComponents.find(
+                    component => component.uuid === dataHouseRentAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectHouseRentAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataHouseRentAllowanceComponent, salaryComponent, uuid]);
 
     useEffect(() => {
         if (dataBasicSalaryComponent) {
@@ -187,11 +206,27 @@ function SalaryDetails({cancel, uuid}) {
             basicAnnual = (fixedCTC * basicPct) / 100;
         }
         const basicMonthly = basicAnnual / 12;
-        const hraPct = parseFloat(formData.hraPercentage) || 0;
-        const conveyance = parseFloat(formData.conveyanceAmount) || 0;
-        const hraAnnual = (basicAnnual * hraPct) / 100;
+        
+        let hraAnnual = 0;
+        if (selectHouseRentAllowanceComponent) {
+            if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of CTC') {
+                const hraPct = parseFloat(formData.hraPercentage) || 0;
+                hraAnnual = (fixedCTC * hraPct) / 100;
+            } else if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of Basic') {
+                const hraPct = parseFloat(formData.hraPercentage) || 0;
+                hraAnnual = (basicAnnual * hraPct) / 100;
+            } else if (selectHouseRentAllowanceComponent.calculationType === 'Flat Amount') {
+                const hraAmount = parseFloat(formData.hraAmount) || 0;
+                hraAnnual = hraAmount * 12;
+            }
+        } else {
+            const hraPct = parseFloat(formData.hraPercentage) || 0;
+            hraAnnual = (basicAnnual * hraPct) / 100;
+        }
         const hraMonthly = hraAnnual / 12;
+        const conveyance = parseFloat(formData.conveyanceAmount) || 0;
         const conveyanceAnnual = conveyance * 12;
+        
         let customAllowancesTotal = 0;
         if (salaryComponent?.earning?.[1]?.customAllowance) {
             const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
@@ -316,8 +351,10 @@ function SalaryDetails({cancel, uuid}) {
         formData.basicPercentage, 
         formData.basicAmount, 
         formData.hraPercentage, 
+        formData.hraAmount,
         formData.conveyanceAmount, 
         selectedBasicComponent, 
+        selectHouseRentAllowanceComponent,
         customAllowances, 
         bonuses, 
         reimbursements, 
@@ -345,8 +382,10 @@ function SalaryDetails({cancel, uuid}) {
             basicPercentage: parseFloat(formData.basicPercentage) || null,
             basicAmount: parseFloat(formData.basicAmount) || null,
             hraPercentage: parseFloat(formData.hraPercentage),
+            hraAmount: parseFloat(formData.hraAmount) || null,
             conveyanceAmount: parseFloat(formData.conveyanceAmount),
             selectedBasicComponent: selectedBasicComponent?.uuid || null,
+            selectedHouseRentAllowanceComponent: selectHouseRentAllowanceComponent?.uuid || null,
             basicMonthly: calculations.basic.monthly,
             basicAnnual: calculations.basic.annual,
             hraMonthly: calculations.hra.monthly,
@@ -434,26 +473,15 @@ function SalaryDetails({cancel, uuid}) {
                                 setFormData={setFormData}
                                 calculations={calculations}
                             />
-                            
-                            <tr className="">
-                                <td className="px-6 py-2">House Rent Allowance</td>
-                                <td className="px-6 py-2">
-                                    <div className="flex items-center justify-start">
-                                        <input 
-                                            type="text" 
-                                            placeholder="0" 
-                                            value={formData.hraPercentage}
-                                            onChange={(e) => setFormData({...formData, hraPercentage: e.target.value})}
-                                            className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
-                                        />
-                                        <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
-                                            % of Basic
-                                        </div>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-2 text-center font-medium">${calculations.hra.monthly}</td>
-                                <td className="px-6 py-2 text-center font-medium">${calculations.hra.annual}</td>
-                            </tr>
+
+                            <HouseRentAllowanceRow 
+                                salaryComponent={salaryComponent}
+                                selectHouseRentAllowanceComponent={selectHouseRentAllowanceComponent}
+                                setSelectHouseRentAllowanceComponent={setSelectHouseRentAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                            />
                             
                             <tr className="">
                                 <td className="px-6 py-2">Conveyance Allowance</td>

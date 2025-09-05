@@ -12,6 +12,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataBasicSalaryComponent: null,
     dataCustomAllowanceSalaryComponent: null,
     dataBonusComponent: null,
+    dataHouseRentAllowanceComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
     lastestEmployeeAttendance: null,
@@ -158,16 +159,25 @@ const employeeStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
+            set({ dataEmployeeSalaryDetail: response?.data ?? null });
             
-            set({ dataEmployeeSalaryDetail: response?.data || null });
-            const basic = response?.data?.SalaryDetailComponents?.find((item) => item?.type === "Basic");
-            set({ dataBasicSalaryComponent: basic || null });
-            const customAllowance = response?.data?.SalaryDetailComponents?.filter((item) => item?.type === "Custom Allowance");
-            set({ dataCustomAllowanceSalaryComponent: customAllowance || null });
-            const bonus = response?.data?.SalaryDetailComponents?.filter((item) => item?.type === "Bonus");
-            set({ dataBonusComponent: bonus || null });
-            const reimbursement = response?.data?.SalaryDetailComponents?.filter((item) => item?.type === "Reimbursements");
-            set({ dataReimbursementComponent: reimbursement || null });
+            const comps = response?.data?.SalaryDetailComponents ?? [];
+            const isType = (i, t) => (i?.type ?? '').trim().toLowerCase() === t;
+            const orNull = arr => (Array.isArray(arr) && arr.length ? arr : null);
+            const basic = comps.find(i => isType(i, 'basic')) ?? null;
+            set({ dataBasicSalaryComponent: basic });
+
+            const customAllowance = comps.filter(i => isType(i, 'custom allowance'));
+            set({ dataCustomAllowanceSalaryComponent: orNull(customAllowance) });
+
+            const bonus = comps.filter(i => isType(i, 'bonus'));
+            set({ dataBonusComponent: orNull(bonus) });
+
+            const houseRentAllowance = comps.find(i => isType(i, 'house rent allowance'));     
+            set({ dataHouseRentAllowanceComponent: houseRentAllowance });
+
+            const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
+            set({ dataReimbursementComponent: orNull(reimbursement) });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
