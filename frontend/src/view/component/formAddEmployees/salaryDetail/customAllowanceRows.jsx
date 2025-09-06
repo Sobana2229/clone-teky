@@ -1,16 +1,11 @@
+import { getComponentsByKeySalaryDetail } from "../../../../../service/salaryEmployeeDetail/salaryCalculations";
+
 const CustomAllowanceRows = ({ 
   salaryComponent, 
   customAllowances, 
   setCustomAllowances, 
   basicAmount 
 }) => {
-  const getCustomAllowanceComponents = () => {    
-    if (!salaryComponent?.earning?.[1]?.customAllowance) return [];
-    const allCustomAllowances = salaryComponent?.earning[1].customAllowance;
-    const activeOnes = allCustomAllowances.filter(item => item.isActive);
-    return activeOnes;
-  };
-  
   const calculateAmount = (component, inputValue) => {
     const value = parseFloat(inputValue) || 0;
     
@@ -83,7 +78,7 @@ const CustomAllowanceRows = ({
     return <span>-</span>;
   };
   
-  const customComponents = getCustomAllowanceComponents();
+  const customComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
   
   if (customComponents.length === 0) {
     return null;

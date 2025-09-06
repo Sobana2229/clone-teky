@@ -1,4 +1,5 @@
 import React from 'react';
+import { getComponentsByKeySalaryDetail } from '../../../../../service/salaryEmployeeDetail/salaryCalculations';
 
 const BonusRows = ({ 
   salaryComponent, 
@@ -6,13 +7,6 @@ const BonusRows = ({
   setBonuses,
   calculations
 }) => {
-  const getBonusComponents = () => {    
-    if (!salaryComponent?.earning?.[2]?.bonus) return [];
-    const allBonuses = salaryComponent?.earning[2].bonus;
-    const activeOnes = allBonuses.filter(item => item.isActive);
-    return activeOnes;
-  };
-  
   const handleBonusChange = (componentUuid, field, value) => {
     setBonuses(prev => ({
       ...prev,
@@ -23,7 +17,7 @@ const BonusRows = ({
     }));
   };
   
-  const bonusComponents = getBonusComponents();
+  const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
   
   if (bonusComponents.length === 0) {
     return null;

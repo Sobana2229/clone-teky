@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { getComponentsByKeySalaryDetail } from "../../../../../service/salaryEmployeeDetail/salaryCalculations";
 
 const HouseRentAllowanceRow = ({ 
   salaryComponent, 
@@ -8,13 +9,8 @@ const HouseRentAllowanceRow = ({
   setFormData, 
   calculations 
 }) => {
-  const getHraComponents = () => {
-    if (!salaryComponent?.earning?.[3]?.houseRentAllowance) return [];
-    return salaryComponent.earning[3].houseRentAllowance.filter(item => item.isActive);
-  };
-
   useEffect(() => {
-    const hraComponents = getHraComponents();
+    const hraComponents = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
     if (hraComponents.length > 0 && !selectHouseRentAllowanceComponent) {
       handleHraComponentChange(hraComponents[0]);
     }
@@ -109,7 +105,7 @@ const HouseRentAllowanceRow = ({
     return <span>Fixed amount</span>;
   };
   
-  const hraComponents = getHraComponents();
+  const hraComponents = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
   
   return (
     <tr className="">

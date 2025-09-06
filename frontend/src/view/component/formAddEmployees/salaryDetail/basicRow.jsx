@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { getComponentsByKeySalaryDetail } from "../../../../../service/salaryEmployeeDetail/salaryCalculations";
 
 const BasicRow = ({ 
   salaryComponent, 
@@ -8,13 +9,8 @@ const BasicRow = ({
   setFormData, 
   calculations 
 }) => {
-  const getBasicComponents = () => {
-    if (!salaryComponent?.earning?.[0]?.basic) return [];
-    return salaryComponent.earning[0].basic.filter(item => item.isActive);
-  };
-
   useEffect(() => {
-    const basicComponents = getBasicComponents();
+    const basicComponents = getComponentsByKeySalaryDetail(salaryComponent, "basic");
     if (basicComponents.length > 0 && !selectedBasicComponent) {
       handleBasicComponentChange(basicComponents[0]);
     }
@@ -88,7 +84,7 @@ const BasicRow = ({
     return <span>Fixed amount</span>;
   };
   
-  const basicComponents = getBasicComponents();
+  const basicComponents = getComponentsByKeySalaryDetail(salaryComponent, "basic");
   
   return (
     <tr className="">

@@ -126,3 +126,8 @@ export const calculateStatutoryComponents = (statutoryComponentSpk, basicMonthly
     
     return { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual };
 };
+
+export const getComponentsByKeySalaryDetail = (salaryComponent, key) => {
+  const entry = salaryComponent?.earning?.find(e => e[key]);
+  return entry?.[key]?.filter(item => item.isActive) ?? [];
+};
