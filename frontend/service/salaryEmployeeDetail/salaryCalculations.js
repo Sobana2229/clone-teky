@@ -54,6 +54,54 @@ export const calculateHRA = (selectHouseRentAllowanceComponent, formData, fixedC
     };
 };
 
+export const calculateDearnessAllowance = (selectDearnessAllowance, formData, fixedCTC, basicAnnual) => {
+    let dearnessAnnual = 0;
+    if (selectDearnessAllowance) {
+        if (selectDearnessAllowance.calculationType === 'Percentage of CTC') {
+            const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
+            dearnessAnnual = (fixedCTC * dearnessPct) / 100;
+        } else if (selectDearnessAllowance.calculationType === 'Percentage of Basic') {
+            const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
+            dearnessAnnual = (basicAnnual * dearnessPct) / 100;
+        } else if (selectDearnessAllowance.calculationType === 'Flat Amount') {
+            const dearnessAmount = parseFloat(formData.dearnessAllowanceAmount) || 0;
+            dearnessAnnual = dearnessAmount * 12;
+        }
+    } else {
+        const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
+        dearnessAnnual = (basicAnnual * dearnessPct) / 100;
+    }
+    
+    return {
+        annual: dearnessAnnual,
+        monthly: dearnessAnnual / 12
+    };
+};
+
+export const calculateConveyanceAllowance = (selectConveyanceAllowance, formData, fixedCTC, basicAnnual) => {
+    let conveyanceAllowanceAnnual = 0;
+    if (selectConveyanceAllowance) {
+        if (selectConveyanceAllowance.calculationType === 'Percentage of CTC') {
+            const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
+            conveyanceAllowanceAnnual = (fixedCTC * conveyanceAllowancePct) / 100;
+        } else if (selectConveyanceAllowance.calculationType === 'Percentage of Basic') {
+            const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
+            conveyanceAllowanceAnnual = (basicAnnual * conveyanceAllowancePct) / 100;
+        } else if (selectConveyanceAllowance.calculationType === 'Flat Amount') {
+            const conveyanceAllowanceAmount = parseFloat(formData.conveyanceAllowanceAmount) || 0;
+            conveyanceAllowanceAnnual = conveyanceAllowanceAmount * 12;
+        }
+    } else {
+        const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
+        conveyanceAllowanceAnnual = (basicAnnual * conveyanceAllowancePct) / 100;
+    }
+    
+    return {
+        annual: conveyanceAllowanceAnnual,
+        monthly: conveyanceAllowanceAnnual / 12
+    };
+};
+
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
     if (!salaryComponent?.earning?.[1]?.customAllowance) return 0;
     const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);

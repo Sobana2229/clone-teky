@@ -3,6 +3,8 @@ import {
     calculateBonusAmount,
     calculateBasicSalary,
     calculateHRA,
+    calculateDearnessAllowance,
+    calculateConveyanceAllowance,
     calculateCustomAllowances,
     calculateReimbursements,
     calculateStatutoryComponents
@@ -11,7 +13,9 @@ import {
 export const useSalaryCalculations = ({
     formData,
     selectedBasicComponent,
-    selectHouseRentAllowanceComponent,
+    selectedHouseRentAllowanceComponent,
+    selectedDearnessAllowanceComponent,
+    selectedConveyanceAllowanceComponent,
     customAllowances,
     bonuses,
     reimbursements,
@@ -29,11 +33,13 @@ export const useSalaryCalculations = ({
         const basic = calculateBasicSalary(selectedBasicComponent, formData, fixedCTC);
         
         // Calculate HRA
-        const hra = calculateHRA(selectHouseRentAllowanceComponent, formData, fixedCTC, basic.annual);
+        const hra = calculateHRA(selectedHouseRentAllowanceComponent, formData, fixedCTC, basic.annual);
         
-        // Calculate conveyance
-        const conveyance = parseFloat(formData.conveyanceAmount) || 0;
-        const conveyanceAnnual = conveyance * 12;
+        // Calculate Dearness Allowance
+        const dearnessAllowance = calculateDearnessAllowance(selectedDearnessAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Conveyance Allowance
+        const conveyanceAllowance = calculateConveyanceAllowance(selectedConveyanceAllowanceComponent, formData, fixedCTC, basic.annual);
         
         // Calculate custom allowances
         const customAllowancesTotal = calculateCustomAllowances(
@@ -54,12 +60,12 @@ export const useSalaryCalculations = ({
         
         // Calculate fixed allowance
         const fixedAllowanceAnnual = Math.max(0, 
-            fixedCTC - basic.annual - hra.annual - conveyanceAnnual - customAllowancesTotal - totalReimbursementsAnnual
+            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
         );
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
         
         // Calculate gross and net salary
-        const grossSalaryAnnual = basic.annual + hra.annual + conveyanceAnnual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
+        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
         const grossSalaryMonthly = grossSalaryAnnual / 12;
         const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
         const netSalaryMonthly = netSalaryAnnual / 12;
@@ -78,9 +84,13 @@ export const useSalaryCalculations = ({
                 monthly: Math.round(hra.monthly), 
                 annual: Math.round(hra.annual) 
             },
-            conveyance: { 
-                monthly: conveyance, 
-                annual: conveyanceAnnual 
+            dearnessAllowance: { 
+                monthly: Math.round(dearnessAllowance.monthly), 
+                annual: Math.round(dearnessAllowance.annual) 
+            },
+            conveyanceAllowance: { 
+                monthly: Math.round(conveyanceAllowance.monthly), 
+                annual: Math.round(conveyanceAllowance.annual) 
             },
             fixedAllowance: { 
                 monthly: Math.round(fixedAllowanceMonthly), 
@@ -114,13 +124,19 @@ export const useSalaryCalculations = ({
         formData.basicAmount,
         formData.hraPercentage,
         formData.hraAmount,
-        formData.conveyanceAmount,
+        formData.dearnessAllowancePercentage,
+        formData.dearnessAllowanceAmount,
+        formData.conveyanceAllowancePercentage, 
+        formData.conveyanceAllowanceAmount,     
         selectedBasicComponent,
-        selectHouseRentAllowanceComponent,
+        selectedHouseRentAllowanceComponent,
+        selectedDearnessAllowanceComponent,
+        selectedConveyanceAllowanceComponent,   
         customAllowances,
         bonuses,
         reimbursements,
         statutoryComponentSpk,
         salaryComponent
+
     ]);
 };

@@ -3,21 +3,21 @@ import { getComponentsByKeySalaryDetail } from "../../../../../service/salaryEmp
 
 const HouseRentAllowanceRow = ({ 
   salaryComponent, 
-  selectHouseRentAllowanceComponent, 
-  setSelectHouseRentAllowanceComponent, 
+  selectedHouseRentAllowanceComponent, 
+  setSelectedHouseRentAllowanceComponent, 
   formData, 
   setFormData, 
   calculations 
 }) => {
   useEffect(() => {
     const hraComponents = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
-    if (hraComponents.length > 0 && !selectHouseRentAllowanceComponent) {
+    if (hraComponents.length > 0 && !selectedHouseRentAllowanceComponent) {
       handleHraComponentChange(hraComponents[0]);
     }
   }, [salaryComponent]);
   
   const handleHraComponentChange = (component) => {
-    setSelectHouseRentAllowanceComponent(component);
+    setSelectedHouseRentAllowanceComponent(component);
     if (component?.calculationType === 'Percentage of CTC') {
       setFormData(prev => ({
         ...prev,
@@ -40,7 +40,7 @@ const HouseRentAllowanceRow = ({
   };
   
   const renderCalculationInput = () => {
-    if (!selectHouseRentAllowanceComponent) {
+    if (!selectedHouseRentAllowanceComponent) {
       return (
         <div className="flex items-center justify-start">
           <input 
@@ -57,7 +57,7 @@ const HouseRentAllowanceRow = ({
       );
     }
     
-    if (selectHouseRentAllowanceComponent?.calculationType === 'Percentage of CTC') {
+    if (selectedHouseRentAllowanceComponent?.calculationType === 'Percentage of CTC') {
       return (
         <div className="flex items-center justify-start">
           <input 
@@ -72,7 +72,7 @@ const HouseRentAllowanceRow = ({
           </div>
         </div>
       );
-    } else if (selectHouseRentAllowanceComponent?.calculationType === 'Percentage of Basic') {
+    } else if (selectedHouseRentAllowanceComponent?.calculationType === 'Percentage of Basic') {
       return (
         <div className="flex items-center justify-start">
           <input 
@@ -87,7 +87,7 @@ const HouseRentAllowanceRow = ({
           </div>
         </div>
       );
-    } else if (selectHouseRentAllowanceComponent?.calculationType === 'Flat Amount') {
+    } else if (selectedHouseRentAllowanceComponent?.calculationType === 'Flat Amount') {
       return (
         <div className="flex items-center justify-center">
           <span className="mr-1">$</span>
@@ -113,7 +113,7 @@ const HouseRentAllowanceRow = ({
         <div className="relative">
           <select 
             className="w-full px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm border-2 rounded-md appearance-none cursor-pointer"
-            value={selectHouseRentAllowanceComponent?.uuid || ''}
+            value={selectedHouseRentAllowanceComponent?.uuid || ''}
             onChange={(e) => {
               const component = hraComponents.find(comp => comp.uuid === e.target.value);
               handleHraComponentChange(component);
@@ -132,7 +132,7 @@ const HouseRentAllowanceRow = ({
           </div>
         </div>
       </td>
-      {selectHouseRentAllowanceComponent?.calculationType === 'Flat Amount' ? (
+      {selectedHouseRentAllowanceComponent?.calculationType === 'Flat Amount' ? (
         <td className="px-6 py-2 text-left">Fixed amount</td>
       ) : (
         <td className="px-6 py-2">
@@ -140,9 +140,9 @@ const HouseRentAllowanceRow = ({
         </td>
       )}
       <td className="px-6 py-2">
-        {selectHouseRentAllowanceComponent?.calculationType === 'Percentage of Basic' ? (
+        {selectedHouseRentAllowanceComponent?.calculationType === 'Percentage of Basic' ? (
           <div className="text-center font-medium">${calculations.hra.monthly}</div>
-        ) : selectHouseRentAllowanceComponent?.calculationType === 'Percentage of CTC' ? (
+        ) : selectedHouseRentAllowanceComponent?.calculationType === 'Percentage of CTC' ? (
           <div className="text-center font-medium">${calculations.hra.monthly}</div>
         ) : (
           renderCalculationInput()

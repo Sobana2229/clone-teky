@@ -13,6 +13,8 @@ const employeeStoreManagements = create((set, get) => ({
     dataCustomAllowanceSalaryComponent: null,
     dataBonusComponent: null,
     dataHouseRentAllowanceComponent: null,
+    dataDearnessAllowanceComponent: null,
+    dataConveyanceAllowanceComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
     lastestEmployeeAttendance: null,
@@ -175,6 +177,14 @@ const employeeStoreManagements = create((set, get) => ({
 
             const houseRentAllowance = comps.find(i => isType(i, 'house rent allowance'));     
             set({ dataHouseRentAllowanceComponent: houseRentAllowance });
+
+            // dataDearnessAllowanceComponent
+            const dearnessAllowance = comps.find(i => isType(i, 'dearness allowance'));
+            set({ dataDearnessAllowanceComponent: dearnessAllowance });
+
+            // dataConveyanceAllowanceComponent
+            const conveyanceAllowance = comps.find(i => isType(i, 'conveyance allowance'));
+            set({ dataConveyanceAllowanceComponent: conveyanceAllowance });
 
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });

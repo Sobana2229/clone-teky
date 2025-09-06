@@ -12,13 +12,29 @@ import statutoryComponentStoreManagements from '../../../store/tdPayroll/setting
 import HouseRentAllowanceRow from './salaryDetail/houseRentAllowanceRow';
 import { useSalaryCalculations } from '../../../../service/salaryEmployeeDetail/useSalaryCalculations';
 import { useErrorHandling } from '../../../../service/salaryEmployeeDetail/useErrorHandlingSalaryCalculations';
+import DearnessAllowanceRow from './salaryDetail/dearnessAllowanceRow';
+import ConveyanceAllowanceRow from './salaryDetail/conveyanceAllowanceRow';
+import { getComponentsByKeySalaryDetail } from '../../../../service/salaryEmployeeDetail/salaryCalculations';
 
 function SalaryDetails({cancel, uuid}) {
-    const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent, dataHouseRentAllowanceComponent } = employeeStoreManagements();
+    const { 
+        updateSalaryDetailEmployee, 
+        getSalaryDetailEmployee, 
+        dataEmployeeSalaryDetail, 
+        dataBasicSalaryComponent, 
+        dataCustomAllowanceSalaryComponent, 
+        dataBonusComponent, 
+        dataReimbursementComponent, 
+        dataHouseRentAllowanceComponent,
+        dataDearnessAllowanceComponent,
+        dataConveyanceAllowanceComponent,
+    } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
-    const [selectHouseRentAllowanceComponent, setSelectHouseRentAllowanceComponent] = useState(null);
+    const [selectedHouseRentAllowanceComponent, setSelectedHouseRentAllowanceComponent] = useState(null);
+    const [selectedDearnessAllowanceComponent, setSelectedDearnessAllowanceComponent] = useState(null);
+    const [selectedConveyanceAllowanceComponent, setSelectedConveyanceAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
     const [formData, setFormData] = useState({
@@ -27,7 +43,10 @@ function SalaryDetails({cancel, uuid}) {
         basicAmount: '',
         hraPercentage: '50',
         hraAmount: '',
-        conveyanceAmount: '',
+        dearnessAllowancePercentage: '50',
+        dearnessAllowanceAmount: '',
+        conveyanceAllowancePercentage: '50',
+        conveyanceAllowanceAmount: '',
     });
     const [reimbursements, setReimbursements] = useState({});
     const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -36,13 +55,16 @@ function SalaryDetails({cancel, uuid}) {
     const calculations = useSalaryCalculations({
         formData,
         selectedBasicComponent,
-        selectHouseRentAllowanceComponent,
+        selectedHouseRentAllowanceComponent,
+        selectedDearnessAllowanceComponent,
+        selectedConveyanceAllowanceComponent,
         customAllowances,
         bonuses,
         reimbursements,
         statutoryComponentSpk,
         salaryComponent
     });
+
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
 
     useEffect(() => {
@@ -67,7 +89,8 @@ function SalaryDetails({cancel, uuid}) {
                 annualCTC: dataEmployeeSalaryDetail.annualCTC?.toString() || '',
                 basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '50',
                 hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '50',
-                conveyanceAmount: dataEmployeeSalaryDetail.conveyanceAmount?.toString() || '',
+                dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '50',
+                conveyanceAllowancePercentage: dataEmployeeSalaryDetail.conveyanceAllowancePercentage?.toString() || '50',
             }));
         }
     }, [dataEmployeeSalaryDetail, uuid]);
@@ -78,15 +101,47 @@ function SalaryDetails({cancel, uuid}) {
                 ...prevFormData,
                 hraAmount: dataHouseRentAllowanceComponent.amount?.toString() || '',
             }));
-            if (salaryComponent?.earning?.[3]?.houseRentAllowance) {
-                const hraComponents = salaryComponent.earning[3].houseRentAllowance.filter(item => item.isActive);
-                const matchingComponent = hraComponents.find(
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
+                const matchingComponent = components.find(
                     component => component.uuid === dataHouseRentAllowanceComponent.salaryComponentEarningUuid
                 );  
-                setSelectHouseRentAllowanceComponent(matchingComponent || null);
+                setSelectedHouseRentAllowanceComponent(matchingComponent || null);
             }
         }
     }, [dataHouseRentAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataDearnessAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                dearnessAllowanceAmount: dataDearnessAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "dearnessAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataDearnessAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedDearnessAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataDearnessAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataConveyanceAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                conveyanceAllowanceAmount: dataConveyanceAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "conveyanceAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataConveyanceAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedConveyanceAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataConveyanceAllowanceComponent, salaryComponent, uuid]);
 
     useEffect(() => {
         if (dataBasicSalaryComponent) {
@@ -94,9 +149,9 @@ function SalaryDetails({cancel, uuid}) {
                 ...prevFormData,
                 basicAmount: dataBasicSalaryComponent.amount?.toString() || '',
             }));
-            if (salaryComponent?.earning?.[0]?.basic) {
-                const basicComponents = salaryComponent.earning[0].basic.filter(item => item.isActive);
-                const matchingComponent = basicComponents.find(
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "basic");
+                const matchingComponent = components.find(
                     component => component.uuid === dataBasicSalaryComponent.salaryComponentEarningUuid
                 );
                 setSelectedBasicComponent(matchingComponent || null);
@@ -105,8 +160,8 @@ function SalaryDetails({cancel, uuid}) {
     }, [dataBasicSalaryComponent, salaryComponent, uuid]);
 
     useEffect(() => {
-        if (salaryComponent?.earning?.[1]?.customAllowance) {
-            const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
+        if (salaryComponent?.earning) {
+            const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
             const updatedCustomAllowances = {};
             
             activeCustomAllowances.forEach(component => {
@@ -121,8 +176,8 @@ function SalaryDetails({cancel, uuid}) {
     }, [salaryComponent, dataCustomAllowanceSalaryComponent, uuid]);
 
     useEffect(() => {
-        if (salaryComponent?.earning?.[2]?.bonus) {
-            const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
+        if (salaryComponent?.earning) {
+            const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
             const updatedBonuses = {};
             activeBonuses.forEach(component => {
                 const existingBonusData = dataBonusComponent?.find(
@@ -150,13 +205,9 @@ function SalaryDetails({cancel, uuid}) {
 
     useEffect(() => {
         let activeReimbursements = [];
-        if (salaryComponent?.earning?.[3]?.reimbursement) {
-            activeReimbursements = salaryComponent.earning[3].reimbursement.filter(
-                item => item.isActive
-            );
-        } else if (salaryComponent?.reimbursement) {
+        if (salaryComponent?.reimbursement) {
             activeReimbursements = salaryComponent.reimbursement.filter(
-                item => item.markAsActive || item.isActive
+                item => item.markAsActive === true
             );
         }
 
@@ -172,7 +223,7 @@ function SalaryDetails({cancel, uuid}) {
             });
             setReimbursements(updatedReimbursements);
         }
-    }, [salaryComponent, dataReimbursementComponent, uuid]);    
+    }, [salaryComponent, dataReimbursementComponent, uuid]);
 
     useEffect(() => {
         const dataLoaded = dataEmployeeSalaryDetail && 
@@ -201,14 +252,22 @@ function SalaryDetails({cancel, uuid}) {
             basicAmount: parseFloat(formData.basicAmount) || null,
             hraPercentage: parseFloat(formData.hraPercentage),
             hraAmount: parseFloat(formData.hraAmount) || null,
-            conveyanceAmount: parseFloat(formData.conveyanceAmount),
+            dearnessAllowancePercentage: parseFloat(formData.dearnessAllowancePercentage),
+            dearnessAllowanceAmount: parseFloat(formData.dearnessAllowanceAmount) || null,
+            conveyanceAllowancePercentage: parseFloat(formData.conveyanceAllowancePercentage),
+            conveyanceAllowanceAmount: parseFloat(formData.conveyanceAllowanceAmount) || null,
             selectedBasicComponent: selectedBasicComponent?.uuid || null,
-            selectedHouseRentAllowanceComponent: selectHouseRentAllowanceComponent?.uuid || null,
+            selectedHouseRentAllowanceComponent: selectedHouseRentAllowanceComponent?.uuid || null,
+            selectedDearnessAllowanceComponent: selectedDearnessAllowanceComponent?.uuid || null,
+            selectedConveyanceAllowanceComponent: selectedConveyanceAllowanceComponent?.uuid || null,
             basicMonthly: calculations.basic.monthly,
             basicAnnual: calculations.basic.annual,
             hraMonthly: calculations.hra.monthly,
             hraAnnual: calculations.hra.annual,
-            conveyanceAnnual: calculations.conveyance.annual,
+            dearnessAllowanceMonthly: calculations.dearnessAllowance.monthly,
+            dearnessAllowanceAnnual: calculations.dearnessAllowance.annual,
+            conveyanceAllowanceMonthly: calculations.conveyanceAllowance.monthly,
+            conveyanceAllowanceAnnual: calculations.conveyanceAllowance.annual,
             fixedAllowanceMonthly: calculations.fixedAllowance.monthly,
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
@@ -294,30 +353,30 @@ function SalaryDetails({cancel, uuid}) {
 
                             <HouseRentAllowanceRow 
                                 salaryComponent={salaryComponent}
-                                selectHouseRentAllowanceComponent={selectHouseRentAllowanceComponent}
-                                setSelectHouseRentAllowanceComponent={setSelectHouseRentAllowanceComponent}
+                                selectedHouseRentAllowanceComponent={selectedHouseRentAllowanceComponent}
+                                setSelectedHouseRentAllowanceComponent={setSelectedHouseRentAllowanceComponent}
                                 formData={formData}
                                 setFormData={setFormData}
                                 calculations={calculations}
                             />
-                            
-                            <tr className="">
-                                <td className="px-6 py-2">Conveyance Allowance</td>
-                                <td className="px-6 py-2">Fixed amount</td>
-                                <td className="px-6 py-2">
-                                    <div className="flex items-center justify-center">
-                                        <span className="mr-1">$</span>
-                                        <input 
-                                            type="text" 
-                                            placeholder="0" 
-                                            value={formData.conveyanceAmount}
-                                            onChange={(e) => setFormData({...formData, conveyanceAmount: e.target.value})}
-                                            className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-                                        />
-                                    </div>
-                                </td>
-                                <td className="px-6 py-2 text-center font-medium">${calculations.conveyance.annual}</td>
-                            </tr>
+
+                            <DearnessAllowanceRow 
+                                salaryComponent={salaryComponent}
+                                selectedDearnessAllowanceComponent={selectedDearnessAllowanceComponent}
+                                setSelectedDearnessAllowanceComponent={setSelectedDearnessAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                            />
+
+                            <ConveyanceAllowanceRow 
+                                salaryComponent={salaryComponent}
+                                selectedConveyanceAllowanceComponent={selectedConveyanceAllowanceComponent}
+                                setSelectedConveyanceAllowanceComponent={setSelectedConveyanceAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                            />
                             
                             <CustomAllowanceRows 
                                 salaryComponent={salaryComponent}
