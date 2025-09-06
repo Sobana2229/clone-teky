@@ -10,18 +10,13 @@ import ReimbursementRows from './salaryDetail/reimbursementRows';
 import BenefitRows from './salaryDetail/benefitRows';
 import statutoryComponentStoreManagements from '../../../store/tdPayroll/setting/statutoryComponent';
 import HouseRentAllowanceRow from './salaryDetail/houseRentAllowanceRow';
+import { useSalaryCalculations } from '../../../../service/salaryEmployeeDetail/useSalaryCalculations';
+import { useErrorHandling } from '../../../../service/salaryEmployeeDetail/useErrorHandlingSalaryCalculations';
 
 function SalaryDetails({cancel, uuid}) {
     const { updateSalaryDetailEmployee, getSalaryDetailEmployee, dataEmployeeSalaryDetail, dataBasicSalaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataReimbursementComponent, dataHouseRentAllowanceComponent } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
-    const [calculations, setCalculations] = useState({
-        basic: { monthly: 0, annual: 0 },
-        hra: { monthly: 0, annual: 0 },
-        conveyance: { monthly: 0, annual: 0 },
-        fixedAllowance: { monthly: 0, annual: 0 },
-        total: { monthly: 0, annual: 0 }
-    });
     const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
     const [selectHouseRentAllowanceComponent, setSelectHouseRentAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
@@ -35,10 +30,20 @@ function SalaryDetails({cancel, uuid}) {
         conveyanceAmount: '',
     });
     const [reimbursements, setReimbursements] = useState({});
-    const [hasCalculationError, setHasCalculationError] = useState(false);
     const [isDataLoaded, setIsDataLoaded] = useState(false);
-    const [errorShown, setErrorShown] = useState(false);
     const [benefits, setBenefits] = useState({});
+
+    const calculations = useSalaryCalculations({
+        formData,
+        selectedBasicComponent,
+        selectHouseRentAllowanceComponent,
+        customAllowances,
+        bonuses,
+        reimbursements,
+        statutoryComponentSpk,
+        salaryComponent
+    });
+    const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -145,7 +150,6 @@ function SalaryDetails({cancel, uuid}) {
 
     useEffect(() => {
         let activeReimbursements = [];
-
         if (salaryComponent?.earning?.[3]?.reimbursement) {
             activeReimbursements = salaryComponent.earning[3].reimbursement.filter(
                 item => item.isActive
@@ -178,191 +182,6 @@ function SalaryDetails({cancel, uuid}) {
             setIsDataLoaded(true);
         }
     }, [dataEmployeeSalaryDetail, salaryComponent, formData.annualCTC, isDataLoaded, uuid]);
-
-    useEffect(() => {
-        const ctc = parseFloat(formData.annualCTC) || 0;
-        let totalBonusAmount = 0;
-        if (salaryComponent?.earning?.[2]?.bonus) {
-            const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
-            totalBonusAmount = activeBonuses.reduce((total, component) => {
-                const bonusData = bonuses[component.uuid];
-                const amount = parseFloat(bonusData?.amount || 0);
-                return total + amount;
-            }, 0);
-        }
-        const fixedCTC = ctc - totalBonusAmount;
-        let basicAnnual = 0;
-        if (selectedBasicComponent) {
-            if (selectedBasicComponent?.calculationType === 'Percentage of CTC') {
-                const basicPct = parseFloat(formData.basicPercentage) || 0;
-                basicAnnual = (fixedCTC * basicPct) / 100;
-            } else if (selectedBasicComponent?.calculationType === 'Flat Amount') {
-                const basicAmount = parseFloat(formData.basicAmount) || 0;
-                basicAnnual = basicAmount * 12;
-            }
-        } else {        
-            const basicPct = parseFloat(formData.basicPercentage) || 0;
-            basicAnnual = (fixedCTC * basicPct) / 100;
-        }
-        const basicMonthly = basicAnnual / 12;
-        
-        let hraAnnual = 0;
-        if (selectHouseRentAllowanceComponent) {
-            if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of CTC') {
-                const hraPct = parseFloat(formData.hraPercentage) || 0;
-                hraAnnual = (fixedCTC * hraPct) / 100;
-            } else if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of Basic') {
-                const hraPct = parseFloat(formData.hraPercentage) || 0;
-                hraAnnual = (basicAnnual * hraPct) / 100;
-            } else if (selectHouseRentAllowanceComponent.calculationType === 'Flat Amount') {
-                const hraAmount = parseFloat(formData.hraAmount) || 0;
-                hraAnnual = hraAmount * 12;
-            }
-        } else {
-            const hraPct = parseFloat(formData.hraPercentage) || 0;
-            hraAnnual = (basicAnnual * hraPct) / 100;
-        }
-        const hraMonthly = hraAnnual / 12;
-        const conveyance = parseFloat(formData.conveyanceAmount) || 0;
-        const conveyanceAnnual = conveyance * 12;
-        
-        let customAllowancesTotal = 0;
-        if (salaryComponent?.earning?.[1]?.customAllowance) {
-            const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
-            customAllowancesTotal = activeCustomAllowances.reduce((total, component) => {
-                const inputValue = customAllowances[component.uuid] || component.amount || 0;
-                const value = parseFloat(inputValue) || 0;
-                
-                if (component.calculationType === 'Flat Amount') {
-                    return total + (value * 12);
-                } else if (component.calculationType === 'Percentage of Basic') {
-                    return total + ((basicAnnual * value) / 100);
-                } else if (component.calculationType === 'Percentage of CTC') {
-                    return total + ((fixedCTC * value) / 100);
-                }
-                return total;
-            }, 0);
-        }
-        let totalReimbursementsAnnual = 0;
-        let activeReimbursements = [];
-        if (salaryComponent?.earning?.[3]?.reimbursement) {
-            activeReimbursements = salaryComponent.earning[3].reimbursement.filter(item => item.isActive);
-        } else if (salaryComponent?.reimbursement) {
-            activeReimbursements = salaryComponent.reimbursement.filter(item => item.markAsActive || item.isActive);
-        }
-        
-        totalReimbursementsAnnual = activeReimbursements.reduce((total, component) => {
-            const inputValue = reimbursements[component.uuid] || 0;
-            const value = parseFloat(inputValue) || 0;
-            return total + (value * 12);
-        }, 0);
-        
-        let totalEmployerBenefitsAnnual = 0;
-        let totalEmployeeDeductionsAnnual = 0;  
-        if (statutoryComponentSpk && statutoryComponentSpk.isEnable && basicMonthly > 0) {
-            const pfWagesMonthly = basicMonthly;
-            if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
-                const employeeContributionMonthly = Math.round(pfWagesMonthly * 0.085);
-                totalEmployeeDeductionsAnnual = employeeContributionMonthly * 12;
-            }
-            if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
-                let employerContributionMonthly = 0;
-                if (pfWagesMonthly <= 500) {
-                    employerContributionMonthly = 57.50;
-                } else if (pfWagesMonthly >= 500.01 && pfWagesMonthly <= 1500) {
-                    employerContributionMonthly = Math.max(57.50, Math.round(pfWagesMonthly * 0.105));
-                } else if (pfWagesMonthly >= 1500.01 && pfWagesMonthly <= 2800) {
-                    employerContributionMonthly = Math.round(pfWagesMonthly * 0.095);
-                } else {
-                    employerContributionMonthly = Math.round(pfWagesMonthly * 0.085);
-                }
-                totalEmployerBenefitsAnnual += employerContributionMonthly * 12;
-            }
-            
-            if (statutoryComponentSpk.isAdminCharges && statutoryComponentSpk.adminFee) {
-                const adminFee = parseFloat(statutoryComponentSpk.adminFee) || 0;
-                let adminAnnual = 0;
-                if (statutoryComponentSpk.deductionCycle === 'Monthly') {
-                    adminAnnual = adminFee * 12;
-                } else if (statutoryComponentSpk.deductionCycle === 'Annually') {
-                    adminAnnual = adminFee;
-                }
-                totalEmployerBenefitsAnnual += adminAnnual;
-            }
-        }
-        
-        const fixedAllowanceAnnual = Math.max(0, fixedCTC - basicAnnual - hraAnnual - conveyanceAnnual - customAllowancesTotal - totalReimbursementsAnnual);
-        const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
-        const grossSalaryAnnual = basicAnnual + hraAnnual + conveyanceAnnual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
-        const grossSalaryMonthly = grossSalaryAnnual / 12;
-        const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
-        const netSalaryMonthly = netSalaryAnnual / 12;
-        const ctcCalculated = grossSalaryAnnual + totalBonusAmount;
-        const totalCostToCompanyAnnual = ctcCalculated + totalEmployerBenefitsAnnual;
-        const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
-        const newCalculations = {
-            basic: { monthly: Math.round(basicMonthly), annual: Math.round(basicAnnual) },
-            hra: { monthly: Math.round(hraMonthly), annual: Math.round(hraAnnual) },
-            conveyance: { monthly: conveyance, annual: conveyanceAnnual },
-            fixedAllowance: { monthly: Math.round(fixedAllowanceMonthly), annual: Math.round(fixedAllowanceAnnual) },
-            gross: { 
-                monthly: Math.round(grossSalaryMonthly), 
-                annual: Math.round(grossSalaryAnnual) 
-            },
-            net: { 
-                monthly: Math.round(netSalaryMonthly), 
-                annual: Math.round(netSalaryAnnual) 
-            },
-            total: { 
-                monthly: Math.round(ctcCalculated / 12), 
-                annual: Math.round(ctcCalculated) 
-            },
-            totalCostToCompany: {
-                monthly: Math.round(totalCostToCompanyMonthly),
-                annual: Math.round(totalCostToCompanyAnnual)
-            },
-            totalBonusAmount: totalBonusAmount,
-            totalEmployerBenefitsAnnual: totalEmployerBenefitsAnnual,
-            totalEmployeeDeductionsAnnual: totalEmployeeDeductionsAnnual,
-            fixedCTC: fixedCTC
-        };
-
-        setCalculations(newCalculations);
-        const hasError = ctc > 0 && Math.abs(ctcCalculated - ctc) > 1;
-        setHasCalculationError(hasError);
-        
-        if (hasError && isDataLoaded && !errorShown) {
-            toast.error(`Total calculated CTC ($${Math.round(ctcCalculated)}) does not match Annual CTC ($${ctc}). Please adjust the salary components.`, {
-                autoClose: 4000,
-                closeButton: false,
-                hideProgressBar: true,
-                position: "top-center",
-                theme: "colored"
-            });
-            setErrorShown(true);
-        }
-        if (!hasError && errorShown) {
-            setErrorShown(false);
-        }
-        
-    }, [
-        formData.annualCTC, 
-        formData.basicPercentage, 
-        formData.basicAmount, 
-        formData.hraPercentage, 
-        formData.hraAmount,
-        formData.conveyanceAmount, 
-        selectedBasicComponent, 
-        selectHouseRentAllowanceComponent,
-        customAllowances, 
-        bonuses, 
-        reimbursements, 
-        statutoryComponentSpk,
-        salaryComponent, 
-        isDataLoaded, 
-        errorShown,
-        uuid
-    ]);
 
     const handleSubmit = async () => {
         if (hasCalculationError) {
@@ -539,6 +358,7 @@ function SalaryDetails({cancel, uuid}) {
                         </tbody>
                     </table>
                 </div>
+                
                 {/* Show error message banner if there's a calculation error */}
                 {hasCalculationError && (
                     <div className="w-full bg-red-50 border border-red-200 rounded-lg p-4 mt-4">

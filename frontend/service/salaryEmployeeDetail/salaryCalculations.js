@@ -1,0 +1,128 @@
+export const calculateBonusAmount = (salaryComponent, bonuses) => {
+    if (!salaryComponent?.earning?.[2]?.bonus) return 0;
+    
+    const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
+    return activeBonuses.reduce((total, component) => {
+        const bonusData = bonuses[component.uuid];
+        const amount = parseFloat(bonusData?.amount || 0);
+        return total + amount;
+    }, 0);
+};
+
+export const calculateBasicSalary = (selectedBasicComponent, formData, fixedCTC) => {
+    let basicAnnual = 0;
+    if (selectedBasicComponent) {
+        if (selectedBasicComponent?.calculationType === 'Percentage of CTC') {
+            const basicPct = parseFloat(formData.basicPercentage) || 0;
+            basicAnnual = (fixedCTC * basicPct) / 100;
+        } else if (selectedBasicComponent?.calculationType === 'Flat Amount') {
+            const basicAmount = parseFloat(formData.basicAmount) || 0;
+            basicAnnual = basicAmount * 12;
+        }
+    } else {        
+        const basicPct = parseFloat(formData.basicPercentage) || 0;
+        basicAnnual = (fixedCTC * basicPct) / 100;
+    }
+
+    return {
+        annual: basicAnnual,
+        monthly: basicAnnual / 12
+    };
+};
+
+export const calculateHRA = (selectHouseRentAllowanceComponent, formData, fixedCTC, basicAnnual) => {
+    let hraAnnual = 0;
+    if (selectHouseRentAllowanceComponent) {
+        if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of CTC') {
+            const hraPct = parseFloat(formData.hraPercentage) || 0;
+            hraAnnual = (fixedCTC * hraPct) / 100;
+        } else if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of Basic') {
+            const hraPct = parseFloat(formData.hraPercentage) || 0;
+            hraAnnual = (basicAnnual * hraPct) / 100;
+        } else if (selectHouseRentAllowanceComponent.calculationType === 'Flat Amount') {
+            const hraAmount = parseFloat(formData.hraAmount) || 0;
+            hraAnnual = hraAmount * 12;
+        }
+    } else {
+        const hraPct = parseFloat(formData.hraPercentage) || 0;
+        hraAnnual = (basicAnnual * hraPct) / 100;
+    }
+    
+    return {
+        annual: hraAnnual,
+        monthly: hraAnnual / 12
+    };
+};
+
+export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
+    if (!salaryComponent?.earning?.[1]?.customAllowance) return 0;
+    const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
+    return activeCustomAllowances.reduce((total, component) => {
+        const inputValue = customAllowances[component.uuid] || component.amount || 0;
+        const value = parseFloat(inputValue) || 0;
+        if (component.calculationType === 'Flat Amount') {
+            return total + (value * 12);
+        } else if (component.calculationType === 'Percentage of Basic') {
+            return total + ((basicAnnual * value) / 100);
+        } else if (component.calculationType === 'Percentage of CTC') {
+            return total + ((fixedCTC * value) / 100);
+        }
+        return total;
+    }, 0);
+};
+
+export const calculateReimbursements = (salaryComponent, reimbursements) => {
+    let activeReimbursements = [];
+    if (salaryComponent?.earning?.[3]?.reimbursement) {
+        activeReimbursements = salaryComponent.earning[3].reimbursement.filter(item => item.isActive);
+    } else if (salaryComponent?.reimbursement) {
+        activeReimbursements = salaryComponent.reimbursement.filter(item => item.markAsActive || item.isActive);
+    }
+    
+    return activeReimbursements.reduce((total, component) => {
+        const inputValue = reimbursements[component.uuid] || 0;
+        const value = parseFloat(inputValue) || 0;
+        return total + (value * 12);
+    }, 0);
+};
+
+export const calculateStatutoryComponents = (statutoryComponentSpk, basicMonthly) => {
+    let totalEmployerBenefitsAnnual = 0;
+    let totalEmployeeDeductionsAnnual = 0;
+    if (!statutoryComponentSpk?.isEnable || basicMonthly <= 0) {
+        return { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual };
+    }
+
+    const pfWagesMonthly = basicMonthly;
+    if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
+        const employeeContributionMonthly = Math.round(pfWagesMonthly * 0.085);
+        totalEmployeeDeductionsAnnual = employeeContributionMonthly * 12;
+    }
+    
+    if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
+        let employerContributionMonthly = 0;
+        if (pfWagesMonthly <= 500) {
+            employerContributionMonthly = 57.50;
+        } else if (pfWagesMonthly >= 500.01 && pfWagesMonthly <= 1500) {
+            employerContributionMonthly = Math.max(57.50, Math.round(pfWagesMonthly * 0.105));
+        } else if (pfWagesMonthly >= 1500.01 && pfWagesMonthly <= 2800) {
+            employerContributionMonthly = Math.round(pfWagesMonthly * 0.095);
+        } else {
+            employerContributionMonthly = Math.round(pfWagesMonthly * 0.085);
+        }
+        totalEmployerBenefitsAnnual += employerContributionMonthly * 12;
+    }
+    
+    if (statutoryComponentSpk.isAdminCharges && statutoryComponentSpk.adminFee) {
+        const adminFee = parseFloat(statutoryComponentSpk.adminFee) || 0;
+        let adminAnnual = 0;
+        if (statutoryComponentSpk.deductionCycle === 'Monthly') {
+            adminAnnual = adminFee * 12;
+        } else if (statutoryComponentSpk.deductionCycle === 'Annually') {
+            adminAnnual = adminFee;
+        }
+        totalEmployerBenefitsAnnual += adminAnnual;
+    }
+    
+    return { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual };
+};
