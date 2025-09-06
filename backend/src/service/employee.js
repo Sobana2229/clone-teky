@@ -363,6 +363,56 @@ class ServiceEmployee {
       } else {
         await SalaryDetailComponent.create(bodySalaryDetailComponentHRA, { transaction });
       }
+      
+      // Handle Dearness Allowance Component
+      const existingSalaryDetailComponentDA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedDearnessAllowanceComponent,
+          type: "Dearness Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentDA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedDearnessAllowanceComponent,
+        amount: input?.dearnessAllowanceAmount?.toString() ?? input?.dearnessAllowancePercentage?.toString(),
+        type: "Dearness Allowance"
+      }
+
+      if (existingSalaryDetailComponentDA) {
+        await existingSalaryDetailComponentDA.update(bodySalaryDetailComponentDA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentDA, { transaction });
+      }
+
+      // Handle Conveyance Allowance Component
+      const existingSalaryDetailComponentCA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedConveyanceAllowanceComponent,
+          type: "Conveyance Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentCA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedConveyanceAllowanceComponent,
+        amount: input?.conveyanceAllowanceAmount?.toString() ?? input?.conveyanceAllowancePercentage?.toString(),
+        type: "Conveyance Allowance"
+      }
+
+      if (existingSalaryDetailComponentCA) {
+        await existingSalaryDetailComponentCA.update(bodySalaryDetailComponentCA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentCA, { transaction });
+      }
 
       // Custom Allowance
       await SalaryDetailComponent.destroy({
