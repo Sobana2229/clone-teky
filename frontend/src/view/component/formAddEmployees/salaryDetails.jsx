@@ -28,6 +28,7 @@ function SalaryDetails({cancel, uuid}) {
         dataHouseRentAllowanceComponent,
         dataDearnessAllowanceComponent,
         dataConveyanceAllowanceComponent,
+        dataCommissionComponent 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
@@ -37,6 +38,7 @@ function SalaryDetails({cancel, uuid}) {
     const [selectedConveyanceAllowanceComponent, setSelectedConveyanceAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
+    const [commissions, setCommissions] = useState({});
     const [formData, setFormData] = useState({
         annualCTC: '',
         basicPercentage: '50',
@@ -60,6 +62,7 @@ function SalaryDetails({cancel, uuid}) {
         selectedConveyanceAllowanceComponent,
         customAllowances,
         bonuses,
+        commissions,
         reimbursements,
         statutoryComponentSpk,
         salaryComponent
@@ -201,7 +204,35 @@ function SalaryDetails({cancel, uuid}) {
             
             setBonuses(updatedBonuses);
         }
-    }, [salaryComponent, dataBonusComponent, uuid]); 
+    }, [salaryComponent, dataBonusComponent, uuid]);
+    
+    useEffect(() => {
+        if (salaryComponent?.earning) {
+            const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission");
+            const updatedCommissions = {};
+            activeCommissions.forEach(component => {
+                const existingCommissionData = dataCommissionComponent?.find(
+                    item => item.salaryComponentEarningUuid === component.uuid
+                );
+                
+                if (existingCommissionData) {
+                    updatedCommissions[component.uuid] = {
+                        amount: existingCommissionData.amount || '',
+                        payoutDate: existingCommissionData.payoutDate 
+                            ? new Date(existingCommissionData.payoutDate).toISOString().split('T')[0]
+                            : ''
+                    };
+                } else {
+                    updatedCommissions[component.uuid] = {
+                        amount: component.amount || '',
+                        payoutDate: ''
+                    };
+                }
+            });
+            
+            setCommissions(updatedCommissions);
+        }
+    }, [salaryComponent, dataCommissionComponent, uuid]);
 
     useEffect(() => {
         let activeReimbursements = [];
@@ -274,6 +305,7 @@ function SalaryDetails({cancel, uuid}) {
             totalAnnual: calculations.total.annual,
             customAllowances: customAllowances,
             bonuses: bonuses,
+            commissions: commissions,
             reimbursements: reimbursements
         };
 
@@ -332,6 +364,8 @@ function SalaryDetails({cancel, uuid}) {
                                 salaryComponent={salaryComponent}
                                 bonuses={bonuses}
                                 setBonuses={setBonuses}
+                                commissions={commissions}
+                                setCommissions={setCommissions}
                                 calculations={calculations}
                             />
 

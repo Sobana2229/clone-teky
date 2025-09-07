@@ -466,6 +466,33 @@ class ServiceEmployee {
         }
       }
 
+      // Commission
+      await SalaryDetailComponent.destroy({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          type: "Commission"
+        },
+        transaction
+      });
+
+      if (input?.commissions && Object.keys(input.commissions).length > 0) {
+        const commissionsData = Object.entries(input.commissions).map(
+          ([componentUuid, commission]) => ({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryComponentEarningUuid: componentUuid,
+            amount: commission.amount?.toString(),
+            type: "Commission",
+            payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
+          })
+        ).filter(item => item.amount && !isNaN(item.amount));
+
+        if (commissionsData.length > 0) {
+          await SalaryDetailComponent.bulkCreate(commissionsData, { transaction });
+        }
+      }
+
       // Reimbursements
       await SalaryDetailComponent.destroy({
         where: {

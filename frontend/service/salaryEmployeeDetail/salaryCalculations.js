@@ -1,12 +1,39 @@
 export const calculateBonusAmount = (salaryComponent, bonuses) => {
-    if (!salaryComponent?.earning?.[2]?.bonus) return 0;
-    
-    const activeBonuses = salaryComponent.earning[2].bonus.filter(item => item.isActive);
-    return activeBonuses.reduce((total, component) => {
+    let totalOneTimeEarnings = 0;
+    const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
+    totalOneTimeEarnings += bonusComponents.reduce((total, component) => {
         const bonusData = bonuses[component.uuid];
         const amount = parseFloat(bonusData?.amount || 0);
         return total + amount;
     }, 0);
+    
+    const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
+    totalOneTimeEarnings += commissionComponents.reduce((total, component) => {
+        const commissionData = bonuses[component.uuid];
+        const amount = parseFloat(commissionData?.amount || 0);
+        return total + amount;
+    }, 0);
+    
+    return totalOneTimeEarnings;
+};
+
+export const calculateOneTimeEarnings = (salaryComponent, bonuses) => {
+    let totalOneTimeEarnings = 0;
+    const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
+    totalOneTimeEarnings += bonusComponents.reduce((total, component) => {
+        const bonusData = bonuses[component.uuid];
+        const amount = parseFloat(bonusData?.amount || 0);
+        return total + amount;
+    }, 0);
+
+    const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
+    totalOneTimeEarnings += commissionComponents.reduce((total, component) => {
+        const commissionData = bonuses[component.uuid];
+        const amount = parseFloat(commissionData?.amount || 0);
+        return total + amount;
+    }, 0);
+    
+    return totalOneTimeEarnings;
 };
 
 export const calculateBasicSalary = (selectedBasicComponent, formData, fixedCTC) => {
@@ -103,9 +130,8 @@ export const calculateConveyanceAllowance = (selectConveyanceAllowance, formData
 };
 
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
-    if (!salaryComponent?.earning?.[1]?.customAllowance) return 0;
-    const activeCustomAllowances = salaryComponent.earning[1].customAllowance.filter(item => item.isActive);
-    return activeCustomAllowances.reduce((total, component) => {
+    const customAllowanceComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
+    return customAllowanceComponents.reduce((total, component) => {
         const inputValue = customAllowances[component.uuid] || component.amount || 0;
         const value = parseFloat(inputValue) || 0;
         if (component.calculationType === 'Flat Amount') {
@@ -120,10 +146,9 @@ export const calculateCustomAllowances = (salaryComponent, customAllowances, bas
 };
 
 export const calculateReimbursements = (salaryComponent, reimbursements) => {
-    let activeReimbursements = [];
-    if (salaryComponent?.earning?.[3]?.reimbursement) {
-        activeReimbursements = salaryComponent.earning[3].reimbursement.filter(item => item.isActive);
-    } else if (salaryComponent?.reimbursement) {
+    const reimbursementFromEarning = getComponentsByKeySalaryDetail(salaryComponent, "reimbursement");
+    let activeReimbursements = reimbursementFromEarning;
+    if (activeReimbursements.length === 0 && salaryComponent?.reimbursement) {
         activeReimbursements = salaryComponent.reimbursement.filter(item => item.markAsActive || item.isActive);
     }
     

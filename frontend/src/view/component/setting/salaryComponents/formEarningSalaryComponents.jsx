@@ -92,6 +92,8 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                     formData.earningType === "Telephone And Internet Allowance") {
                 updates.calculationType = "Flat Amount";
                 updates.payType = "Fixed Pay";
+            } else if (formData.earningType === "Bonus" || formData.earningType === "Commission") {
+                updates.calculationType = "Flat Amount";
             }
         }
 

@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import {
-    calculateBonusAmount,
     calculateBasicSalary,
     calculateHRA,
     calculateDearnessAllowance,
     calculateConveyanceAllowance,
     calculateCustomAllowances,
     calculateReimbursements,
-    calculateStatutoryComponents
+    calculateStatutoryComponents,
+    calculateOneTimeEarnings
 } from './salaryCalculations';
 
 export const useSalaryCalculations = ({
@@ -26,7 +26,7 @@ export const useSalaryCalculations = ({
         const ctc = parseFloat(formData.annualCTC) || 0;
         
         // Calculate bonus amount
-        const totalBonusAmount = calculateBonusAmount(salaryComponent, bonuses);
+        const totalBonusAmount = calculateOneTimeEarnings(salaryComponent, bonuses);
         const fixedCTC = ctc - totalBonusAmount;
         
         // Calculate basic salary

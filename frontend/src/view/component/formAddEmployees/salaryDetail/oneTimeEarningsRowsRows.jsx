@@ -5,7 +5,9 @@ const OneTimeEarningsRows = ({
   salaryComponent, 
   bonuses, 
   setBonuses,
-  calculations
+  commissions,
+  setCommissions,
+  calculations,
 }) => {
   const handleBonusChange = (componentUuid, field, value) => {
     setBonuses(prev => ({
@@ -16,34 +18,64 @@ const OneTimeEarningsRows = ({
       }
     }));
   };
-  
+
+  const handleCommissionChange = (componentUuid, field, value) => {
+    setCommissions(prev => ({
+      ...prev,
+      [componentUuid]: {
+        ...prev[componentUuid],
+        [field]: value
+      }
+    }));
+  };
+
   const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
+  const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
   
-  if (bonusComponents.length === 0) {
+  const allOneTimeEarnings = [
+    ...bonusComponents.map(comp => ({ ...comp, type: 'bonus' })),
+    ...commissionComponents.map(comp => ({ ...comp, type: 'commission' }))
+  ];
+  
+  if (allOneTimeEarnings.length === 0) {
     return null;
   }
   
   return (
     <>
-      <tr className="">
+      <tr>
         <td className="py-5 text-lg font-medium text-black flex items-center justify-start space-x-2">
           <p>One Time Earnings </p>
-          <div className="bg-gray-50 border rounded-md text-sm px-2 text-gray-500">Year</div></td>
+          <div className="bg-gray-50 border rounded-md text-sm px-2 text-gray-500">Year</div>
+        </td>
         <td></td>
         <td></td>
         <td></td>
       </tr>
-      {bonusComponents.map((component) => {
-        const currentBonus = bonuses[component.uuid] || { amount: component.amount || '', payoutDate: '' };
+      {allOneTimeEarnings.map((component) => {
+        const isBonus = component.type === 'bonus';
+        const data = isBonus 
+          ? bonuses[component.uuid] || { amount: component.amount || '', payoutDate: '' }
+          : commissions[component.uuid] || { amount: component.amount || '', payoutDate: '' };
+        const handleChange = isBonus ? handleBonusChange : handleCommissionChange;
         return (
-          <tr key={component.uuid} className="">
+          <tr key={component.uuid}>
             <td className="px-6 py-4">
               <div className="flex flex-col space-y-2">
-                <p className="font-medium">{component.earningName}</p>
+                <div className="flex items-center space-x-2">
+                  <p className="font-medium">{component.earningName}</p>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    isBonus 
+                      ? 'bg-blue-100 text-blue-800' 
+                      : 'bg-green-100 text-green-800'
+                  }`}>
+                    {isBonus ? 'Bonus' : 'Commission'}
+                  </span>
+                </div>
                 <input 
                   type="date" 
-                  value={currentBonus.payoutDate}
-                  onChange={(e) => handleBonusChange(component.uuid, 'payoutDate', e.target.value)}
+                  value={data.payoutDate}
+                  onChange={(e) => handleChange(component.uuid, 'payoutDate', e.target.value)}
                   className="px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2 w-fit" 
                   placeholder="dd/mm/yyyy"
                 />
@@ -57,8 +89,8 @@ const OneTimeEarningsRows = ({
                 <input 
                   type="text" 
                   placeholder="0" 
-                  value={currentBonus.amount}
-                  onChange={(e) => handleBonusChange(component.uuid, 'amount', e.target.value)}
+                  value={data.amount}
+                  onChange={(e) => handleChange(component.uuid, 'amount', e.target.value)}
                   className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
                 />
               </div>
