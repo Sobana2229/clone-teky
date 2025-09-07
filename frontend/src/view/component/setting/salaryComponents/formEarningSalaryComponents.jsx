@@ -74,9 +74,16 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
         };
 
         if (!dataEarning) {
-            if (formData.earningType === "Basic" || 
-                formData.earningType === "Dearness Allowance" || 
-                formData.earningType === "Shift Allowance") {
+            if (formData.earningType === "Basic" || formData.earningType === "Dearness Allowance" || 
+                formData.earningType === "Shift Allowance" || formData.earningType === "Children Education Allowance" ||
+                formData.earningType === "Bonus" || formData.earningType === "Commission" ||
+                formData.earningType === "House Rent Allowance" || formData.earningType === "Conveyance Allowance" || 
+                formData.earningType === "Hostel Expenditure Allowance" || formData.earningType === "Transport Allowance" || 
+                formData.earningType === "Helper Allowance" || formData.earningType === "Travelling Allowance" || 
+                formData.earningType === "Uniform Allowance" || formData.earningType === "Daily Allowance" || 
+                formData.earningType === "City Compensatory Allowance" || formData.earningType === "Overtime Allowance" || 
+                formData.earningType === "Telephone Allowance" || formData.earningType === "Fixed Medical Allowance" ||
+                formData.earningType === "Gift Coupon") {
                 updates.calculationType = "Flat Amount";
             } else if (formData.earningType === "Custom Allowance" || 
                     formData.earningType === "Project Allowance" || 
@@ -92,8 +99,6 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                     formData.earningType === "Telephone And Internet Allowance") {
                 updates.calculationType = "Flat Amount";
                 updates.payType = "Fixed Pay";
-            } else if (formData.earningType === "Bonus" || formData.earningType === "Commission") {
-                updates.calculationType = "Flat Amount";
             }
         }
 

@@ -119,6 +119,14 @@ class ServiceSalaryComponent {
           earningType: "Conveyance Allowance"
         }
       })
+      const dataChildrenEducationAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Children Education Allowance"
+        }
+      })
       const dataCommission = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
@@ -148,6 +156,7 @@ class ServiceSalaryComponent {
           {houseRentAllowance: dataHouseRentAllowance},
           {dearnessAllowance: dataDearnessAllowance},
           {conveyanceAllowance: dataConveyanceAllowance},
+          {childrenEducationAllowance: dataChildrenEducationAllowance},
         ],
         reimbursement: dataReimbursement
       }

@@ -414,6 +414,31 @@ class ServiceEmployee {
         await SalaryDetailComponent.create(bodySalaryDetailComponentCA, { transaction });
       }
 
+      // Handle Children Education Allowance Component
+      const existingSalaryDetailComponentCEA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedChildrenEducationAllowanceComponent,
+          type: "Children Education Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentCEA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedChildrenEducationAllowanceComponent,
+        amount: input?.childrenEducationAllowanceAmount?.toString() ?? input?.childrenEducationAllowancePercentage?.toString(),
+        type: "Children Education Allowance"
+      }
+
+      if (existingSalaryDetailComponentCEA) {
+        await existingSalaryDetailComponentCEA.update(bodySalaryDetailComponentCEA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentCEA, { transaction });
+      }
+
       // Custom Allowance
       await SalaryDetailComponent.destroy({
         where: {

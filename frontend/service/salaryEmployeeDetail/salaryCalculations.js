@@ -129,6 +129,30 @@ export const calculateConveyanceAllowance = (selectConveyanceAllowance, formData
     };
 };
 
+export const calculateChildrenEducationAllowance = (selectChildrenEducationAllowance, formData, fixedCTC, basicAnnual) => {
+    let childrenEducationAllowanceAnnual = 0;
+    if (selectChildrenEducationAllowance) {
+        if (selectChildrenEducationAllowance.calculationType === 'Percentage of CTC') {
+            const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
+            childrenEducationAllowanceAnnual = (fixedCTC * childrenEducationAllowancePct) / 100;
+        } else if (selectChildrenEducationAllowance.calculationType === 'Percentage of Basic') {
+            const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
+            childrenEducationAllowanceAnnual = (basicAnnual * childrenEducationAllowancePct) / 100;
+        } else if (selectChildrenEducationAllowance.calculationType === 'Flat Amount') {
+            const childrenEducationAllowanceAmount = parseFloat(formData.childrenEducationAllowanceAmount) || 0;
+            childrenEducationAllowanceAnnual = childrenEducationAllowanceAmount * 12;
+        }
+    } else {
+        const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
+        childrenEducationAllowanceAnnual = (basicAnnual * childrenEducationAllowancePct) / 100;
+    }
+    
+    return {
+        annual: childrenEducationAllowanceAnnual,
+        monthly: childrenEducationAllowanceAnnual / 12
+    };
+};
+
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
     const customAllowanceComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
     return customAllowanceComponents.reduce((total, component) => {

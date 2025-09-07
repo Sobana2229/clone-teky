@@ -24,6 +24,16 @@ module.exports = {
     await queryInterface.addColumn('SalaryDetails', 'conveyanceAllowanceAnnual', {
       type: Sequelize.DECIMAL,
     });
+
+    await queryInterface.addColumn('SalaryDetails', 'childrenEducationAllowancePercentage', {
+      type: Sequelize.DECIMAL,
+    });
+    await queryInterface.addColumn('SalaryDetails', 'childrenEducationAllowanceMonthly', {
+      type: Sequelize.DECIMAL,
+    });
+    await queryInterface.addColumn('SalaryDetails', 'childrenEducationAllowanceAnnual', {
+      type: Sequelize.DECIMAL,
+    });
   },
 
   async down (queryInterface, Sequelize) {
@@ -40,5 +50,9 @@ module.exports = {
     await queryInterface.removeColumn('SalaryDetails', 'conveyanceAllowancePercentage');
     await queryInterface.removeColumn('SalaryDetails', 'conveyanceAllowanceMonthly');
     await queryInterface.removeColumn('SalaryDetails', 'conveyanceAllowanceAnnual');
+
+    await queryInterface.removeColumn('SalaryDetails', 'childrenEducationAllowancePercentage');
+    await queryInterface.removeColumn('SalaryDetails', 'childrenEducationAllowanceMonthly');
+    await queryInterface.removeColumn('SalaryDetails', 'childrenEducationAllowanceAnnual');
   }
 };

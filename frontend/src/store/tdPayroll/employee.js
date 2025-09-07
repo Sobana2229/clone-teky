@@ -15,6 +15,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataHouseRentAllowanceComponent: null,
     dataDearnessAllowanceComponent: null,
     dataConveyanceAllowanceComponent: null,
+    dataChildrenEducationAllowanceComponent: null,
     dataCommissionComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
@@ -190,6 +191,10 @@ const employeeStoreManagements = create((set, get) => ({
             // dataConveyanceAllowanceComponent
             const conveyanceAllowance = comps.find(i => isType(i, 'conveyance allowance'));
             set({ dataConveyanceAllowanceComponent: conveyanceAllowance });
+
+            // dataChildrenEducationAllowanceComponent
+            const childrenEducationAllowance = comps.find(i => isType(i, 'children education allowance'));
+            set({ dataChildrenEducationAllowanceComponent: childrenEducationAllowance });
 
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });
