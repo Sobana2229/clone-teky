@@ -5,7 +5,6 @@ import { toast } from "react-toastify";
 import salaryComponentStoreManagements from '../../../store/tdPayroll/setting/salaryComponent';
 import BasicRow from './salaryDetail/basicRow';
 import CustomAllowanceRows from './salaryDetail/customAllowanceRows';
-import BonusRows from './salaryDetail/bonusRows';
 import ReimbursementRows from './salaryDetail/reimbursementRows';
 import BenefitRows from './salaryDetail/benefitRows';
 import statutoryComponentStoreManagements from '../../../store/tdPayroll/setting/statutoryComponent';
@@ -15,6 +14,7 @@ import { useErrorHandling } from '../../../../service/salaryEmployeeDetail/useEr
 import DearnessAllowanceRow from './salaryDetail/dearnessAllowanceRow';
 import ConveyanceAllowanceRow from './salaryDetail/conveyanceAllowanceRow';
 import { getComponentsByKeySalaryDetail } from '../../../../service/salaryEmployeeDetail/salaryCalculations';
+import OneTimeEarningsRows from './salaryDetail/oneTimeEarningsRowsRows';
 
 function SalaryDetails({cancel, uuid}) {
     const { 
@@ -328,7 +328,7 @@ function SalaryDetails({cancel, uuid}) {
                                 </tr>
                         </thead>
                         <tbody>
-                            <BonusRows 
+                            <OneTimeEarningsRows 
                                 salaryComponent={salaryComponent}
                                 bonuses={bonuses}
                                 setBonuses={setBonuses}

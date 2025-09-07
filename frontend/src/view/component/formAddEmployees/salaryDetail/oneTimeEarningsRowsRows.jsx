@@ -1,7 +1,7 @@
 import React from 'react';
 import { getComponentsByKeySalaryDetail } from '../../../../../service/salaryEmployeeDetail/salaryCalculations';
 
-const BonusRows = ({ 
+const OneTimeEarningsRows = ({ 
   salaryComponent, 
   bonuses, 
   setBonuses,
@@ -83,4 +83,4 @@ const BonusRows = ({
   );
 };
 
-export default BonusRows;
+export default OneTimeEarningsRows;
