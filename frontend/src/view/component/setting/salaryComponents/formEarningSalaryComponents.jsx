@@ -89,9 +89,10 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                     formData.earningType === "Project Allowance" || 
                     formData.earningType === "Food Allowance" || 
                     formData.earningType === "Holiday Allowance" || 
+                    formData.earningType === "Entertainment Allowance" || 
                     formData.earningType === "Food Coupon" || 
                     formData.earningType === "Research Allowance" || 
-                    formData.earningType === "Books and Periodicals Allowance" ||
+                    formData.earningType === "Books And Periodicals Allowance" ||
                     formData.earningType === "Fuel Allowance" ||
                     formData.earningType === "Driver Allowance" ||
                     formData.earningType === "Leave Travel Allowance" || 

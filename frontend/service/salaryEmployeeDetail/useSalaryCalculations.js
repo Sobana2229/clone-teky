@@ -15,6 +15,18 @@ import {
     calculateOvertimeAllowance,
     calculateTelephoneAllowance,
     calculateFixedMedicalAllowance,
+    calculateProjectAllowance,
+    calculateFoodAllowance,
+    calculateHolidayAllowance,
+    calculateEntertainmentAllowance,
+    calculateFoodCoupon,
+    calculateResearchAllowance,
+    calculateBooksAndPeriodicalsAllowance,
+    calculateFuelAllowance,
+    calculateDriverAllowance,
+    calculateLeaveTravelAllowance,
+    calculateVehicleMaintenanceAllowance,
+    calculateTelephoneAndInternetAllowance,
     calculateCustomAllowances,
     calculateReimbursements,
     calculateStatutoryComponents,
@@ -38,6 +50,18 @@ export const useSalaryCalculations = ({
     selectedOvertimeAllowanceComponent,
     selectedTelephoneAllowanceComponent,
     selectedFixedMedicalAllowanceComponent,
+    selectedProjectAllowanceComponent,
+    selectedFoodAllowanceComponent,
+    selectedHolidayAllowanceComponent,
+    selectedEntertainmentAllowanceComponent,
+    selectedFoodCouponComponent,
+    selectedResearchAllowanceComponent,
+    selectedBooksAndPeriodicalsAllowanceComponent,
+    selectedFuelAllowanceComponent,
+    selectedDriverAllowanceComponent,
+    selectedLeaveTravelAllowanceComponent,
+    selectedVehicleMaintenanceAllowanceComponent,
+    selectedTelephoneAndInternetAllowanceComponent,
     customAllowances,
     bonuses,
     reimbursements,
@@ -95,6 +119,42 @@ export const useSalaryCalculations = ({
 
         // Calculate Fixed Medical Allowance
         const fixedMedicalAllowance = calculateFixedMedicalAllowance(selectedFixedMedicalAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Project Allowance
+        const projectAllowance = calculateProjectAllowance(selectedProjectAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Food Allowance
+        const foodAllowance = calculateFoodAllowance(selectedFoodAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Holiday Allowance
+        const holidayAllowance = calculateHolidayAllowance(selectedHolidayAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Entertainment Allowance
+        const entertainmentAllowance = calculateEntertainmentAllowance(selectedEntertainmentAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Food Coupon
+        const foodCoupon = calculateFoodCoupon(selectedFoodCouponComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Research Allowance
+        const researchAllowance = calculateResearchAllowance(selectedResearchAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Books And Periodicals Allowance
+        const booksAndPeriodicalsAllowance = calculateBooksAndPeriodicalsAllowance(selectedBooksAndPeriodicalsAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Fuel Allowance
+        const fuelAllowance = calculateFuelAllowance(selectedFuelAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Driver Allowance
+        const driverAllowance = calculateDriverAllowance(selectedDriverAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Leave Travel Allowance
+        const leaveTravelAllowance = calculateLeaveTravelAllowance(selectedLeaveTravelAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Vehicle Maintenance Allowance
+        const vehicleMaintenanceAllowance = calculateVehicleMaintenanceAllowance(selectedVehicleMaintenanceAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Telephone And Internet Allowance
+        const telephoneAndInternetAllowance = calculateTelephoneAndInternetAllowance(selectedTelephoneAndInternetAllowanceComponent, formData, fixedCTC, basic.annual);
         
         // Calculate custom allowances
         const customAllowancesTotal = calculateCustomAllowances(
@@ -115,12 +175,12 @@ export const useSalaryCalculations = ({
         
         // Calculate fixed allowance
         const fixedAllowanceAnnual = Math.max(0, 
-            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
+            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
         );
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
         
         // Calculate gross and net salary
-        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + uniformAllowance.annual + dailyAllowance.annual + cityCompensatoryAllowance.annual + overtimeAllowance.annual + telephoneAllowance.annual + fixedMedicalAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
+        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + uniformAllowance.annual + dailyAllowance.annual + cityCompensatoryAllowance.annual + overtimeAllowance.annual + telephoneAllowance.annual + fixedMedicalAllowance.annual + projectAllowance.annual + foodAllowance.annual + holidayAllowance.annual + entertainmentAllowance.annual + researchAllowance.annual + foodCoupon.annual + booksAndPeriodicalsAllowance.annual + fuelAllowance.annual + driverAllowance.annual + leaveTravelAllowance.annual + vehicleMaintenanceAllowance.annual + telephoneAndInternetAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
         const grossSalaryMonthly = grossSalaryAnnual / 12;
         const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
         const netSalaryMonthly = netSalaryAnnual / 12;
@@ -191,6 +251,54 @@ export const useSalaryCalculations = ({
                 monthly: Math.round(fixedMedicalAllowance.monthly), 
                 annual: Math.round(fixedMedicalAllowance.annual) 
             },
+            projectAllowance: { 
+                monthly: Math.round(projectAllowance.monthly), 
+                annual: Math.round(projectAllowance.annual) 
+            },
+            foodAllowance: { 
+                monthly: Math.round(foodAllowance.monthly), 
+                annual: Math.round(foodAllowance.annual) 
+            },
+            holidayAllowance: { 
+                monthly: Math.round(holidayAllowance.monthly), 
+                annual: Math.round(holidayAllowance.annual) 
+            },
+            entertainmentAllowance: { 
+                monthly: Math.round(entertainmentAllowance.monthly), 
+                annual: Math.round(entertainmentAllowance.annual) 
+            },
+            foodCoupon: { 
+                monthly: Math.round(foodCoupon.monthly), 
+                annual: Math.round(foodCoupon.annual) 
+            },
+            researchAllowance: { 
+                monthly: Math.round(researchAllowance.monthly), 
+                annual: Math.round(researchAllowance.annual) 
+            },
+            booksAndPeriodicalsAllowance: { 
+                monthly: Math.round(booksAndPeriodicalsAllowance.monthly), 
+                annual: Math.round(booksAndPeriodicalsAllowance.annual) 
+            },
+            fuelAllowance: { 
+                monthly: Math.round(fuelAllowance.monthly), 
+                annual: Math.round(fuelAllowance.annual) 
+            },
+            driverAllowance: { 
+                monthly: Math.round(driverAllowance.monthly), 
+                annual: Math.round(driverAllowance.annual) 
+            },
+            leaveTravelAllowance: { 
+                monthly: Math.round(leaveTravelAllowance.monthly), 
+                annual: Math.round(leaveTravelAllowance.annual) 
+            },
+            vehicleMaintenanceAllowance: { 
+                monthly: Math.round(vehicleMaintenanceAllowance.monthly), 
+                annual: Math.round(vehicleMaintenanceAllowance.annual) 
+            },
+            telephoneAndInternetAllowance: { 
+                monthly: Math.round(telephoneAndInternetAllowance.monthly), 
+                annual: Math.round(telephoneAndInternetAllowance.annual) 
+            },
             fixedAllowance: { 
                 monthly: Math.round(fixedAllowanceMonthly), 
                 annual: Math.round(fixedAllowanceAnnual) 
@@ -233,6 +341,18 @@ export const useSalaryCalculations = ({
         selectedOvertimeAllowanceComponent,
         selectedTelephoneAllowanceComponent,
         selectedFixedMedicalAllowanceComponent,
+        selectedProjectAllowanceComponent,
+        selectedFoodAllowanceComponent,
+        selectedHolidayAllowanceComponent,
+        selectedEntertainmentAllowanceComponent,
+        selectedFoodCouponComponent,
+        selectedResearchAllowanceComponent,
+        selectedBooksAndPeriodicalsAllowanceComponent,
+        selectedFuelAllowanceComponent,
+        selectedDriverAllowanceComponent,
+        selectedLeaveTravelAllowanceComponent,
+        selectedVehicleMaintenanceAllowanceComponent,
+        selectedTelephoneAndInternetAllowanceComponent,
         customAllowances,
         bonuses,
         reimbursements,

@@ -36,6 +36,18 @@ function SalaryDetails({cancel, uuid}) {
         dataOvertimeAllowanceComponent,
         dataTelephoneAllowanceComponent,
         dataFixedMedicalAllowanceComponent,
+        dataProjectAllowanceComponent,
+        dataFoodAllowanceComponent,
+        dataHolidayAllowanceComponent,
+        dataEntertainmentAllowanceComponent,
+        dataFoodCouponComponent,
+        dataResearchAllowanceComponent,
+        dataBooksAndPeriodicalsAllowanceComponent,
+        dataFuelAllowanceComponent,
+        dataDriverAllowanceComponent,
+        dataLeaveTravelAllowanceComponent,
+        dataVehicleMaintenanceAllowanceComponent,
+        dataTelephoneAndInternetAllowanceComponent,
         dataCommissionComponent 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
@@ -55,6 +67,18 @@ function SalaryDetails({cancel, uuid}) {
     const [selectedOvertimeAllowanceComponent, setSelectedOvertimeAllowanceComponent] = useState(null);
     const [selectedTelephoneAllowanceComponent, setSelectedTelephoneAllowanceComponent] = useState(null);
     const [selectedFixedMedicalAllowanceComponent, setSelectedFixedMedicalAllowanceComponent] = useState(null);
+    const [selectedProjectAllowanceComponent, setSelectedProjectAllowanceComponent] = useState(null);
+    const [selectedFoodAllowanceComponent, setSelectedFoodAllowanceComponent] = useState(null);
+    const [selectedHolidayAllowanceComponent, setSelectedHolidayAllowanceComponent] = useState(null);
+    const [selectedEntertainmentAllowanceComponent, setSelectedEntertainmentAllowanceComponent] = useState(null);
+    const [selectedFoodCouponComponent, setSelectedFoodCouponComponent] = useState(null);
+    const [selectedResearchAllowanceComponent, setSelectedResearchAllowanceComponent] = useState(null);
+    const [selectedBooksAndPeriodicalsAllowanceComponent, setSelectedBooksAndPeriodicalsAllowanceComponent] = useState(null);
+    const [selectedFuelAllowanceComponent, setSelectedFuelAllowanceComponent] = useState(null);
+    const [selectedDriverAllowanceComponent, setSelectedDriverAllowanceComponent] = useState(null);
+    const [selectedLeaveTravelAllowanceComponent, setSelectedLeaveTravelAllowanceComponent] = useState(null);
+    const [selectedVehicleMaintenanceAllowanceComponent, setSelectedVehicleMaintenanceAllowanceComponent] = useState(null);
+    const [selectedTelephoneAndInternetAllowanceComponent, setSelectedTelephoneAndInternetAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
     const [commissions, setCommissions] = useState({});
@@ -90,6 +114,30 @@ function SalaryDetails({cancel, uuid}) {
         telephoneAllowanceAmount: '',
         fixedMedicalAllowancePercentage: '50',
         fixedMedicalAllowanceAmount: '',
+        projectAllowancePercentage: '50',
+        projectAllowanceAmount: '',
+        foodAllowancePercentage: '50',
+        foodAllowanceAmount: '',
+        holidayAllowancePercentage: '50',
+        holidayAllowanceAmount: '',
+        entertainmentAllowancePercentage: '50',
+        entertainmentAllowanceAmount: '',
+        foodCouponPercentage: '50',
+        foodCouponAmount: '',
+        researchAllowancePercentage: '50',
+        researchAllowanceAmount: '',
+        booksAndPeriodicalsAllowancePercentage: '50',
+        booksAndPeriodicalsAllowanceAmount: '',
+        fuelAllowancePercentage: '50',
+        fuelAllowanceAmount: '',
+        driverAllowancePercentage: '50',
+        driverAllowanceAmount: '',
+        leaveTravelAllowancePercentage: '50',
+        leaveTravelAllowanceAmount: '',
+        vehicleMaintenanceAllowancePercentage: '50',
+        vehicleMaintenanceAllowanceAmount: '',
+        telephoneAndInternetAllowancePercentage: '50',
+        telephoneAndInternetAllowanceAmount: '',
     });
     const [reimbursements, setReimbursements] = useState({});
     const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -112,6 +160,18 @@ function SalaryDetails({cancel, uuid}) {
         selectedOvertimeAllowanceComponent,
         selectedTelephoneAllowanceComponent,
         selectedFixedMedicalAllowanceComponent,
+        selectedProjectAllowanceComponent,
+        selectedFoodAllowanceComponent,
+        selectedHolidayAllowanceComponent,
+        selectedEntertainmentAllowanceComponent,
+        selectedFoodCouponComponent,
+        selectedResearchAllowanceComponent,
+        selectedBooksAndPeriodicalsAllowanceComponent,
+        selectedFuelAllowanceComponent,
+        selectedDriverAllowanceComponent,
+        selectedLeaveTravelAllowanceComponent,
+        selectedVehicleMaintenanceAllowanceComponent,
+        selectedTelephoneAndInternetAllowanceComponent,
         customAllowances,
         bonuses,
         commissions,
@@ -157,6 +217,18 @@ function SalaryDetails({cancel, uuid}) {
                 overtimeAllowancePercentage: dataEmployeeSalaryDetail.overtimeAllowancePercentage?.toString() || '50',
                 telephoneAllowancePercentage: dataEmployeeSalaryDetail.telephoneAllowancePercentage?.toString() || '50',
                 fixedMedicalAllowancePercentage: dataEmployeeSalaryDetail.fixedMedicalAllowancePercentage?.toString() || '50',
+                projectAllowancePercentage: dataEmployeeSalaryDetail.projectAllowancePercentage?.toString() || '50',
+                foodAllowancePercentage: dataEmployeeSalaryDetail.foodAllowancePercentage?.toString() || '50',
+                holidayAllowancePercentage: dataEmployeeSalaryDetail.holidayAllowancePercentage?.toString() || '50',
+                entertainmentAllowancePercentage: dataEmployeeSalaryDetail.entertainmentAllowancePercentage?.toString() || '50',
+                foodCouponPercentage: dataEmployeeSalaryDetail.foodCouponPercentage?.toString() || '50',
+                researchAllowancePercentage: dataEmployeeSalaryDetail.researchAllowancePercentage?.toString() || '50',
+                booksAndPeriodicalsAllowancePercentage: dataEmployeeSalaryDetail.booksAndPeriodicalsAllowancePercentage?.toString() || '50',
+                fuelAllowancePercentage: dataEmployeeSalaryDetail.fuelAllowancePercentage?.toString() || '50',
+                driverAllowancePercentage: dataEmployeeSalaryDetail.driverAllowancePercentage?.toString() || '50',
+                leaveTravelAllowancePercentage: dataEmployeeSalaryDetail.leaveTravelAllowancePercentage?.toString() || '50',
+                vehicleMaintenanceAllowancePercentage: dataEmployeeSalaryDetail.vehicleMaintenanceAllowancePercentage?.toString() || '50',
+                telephoneAndInternetAllowancePercentage: dataEmployeeSalaryDetail.telephoneAndInternetAllowancePercentage?.toString() || '50',
             }));
         }
     }, [dataEmployeeSalaryDetail, uuid]);
@@ -386,6 +458,198 @@ function SalaryDetails({cancel, uuid}) {
     }, [dataFixedMedicalAllowanceComponent, salaryComponent, uuid]);
 
     useEffect(() => {
+        if (dataProjectAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                projectAllowanceAmount: dataProjectAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "projectAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataProjectAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedProjectAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataProjectAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataFoodAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                foodAllowanceAmount: dataFoodAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFoodAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedFoodAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataFoodAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataHolidayAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                holidayAllowanceAmount: dataHolidayAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "holidayAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataHolidayAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedHolidayAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataHolidayAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataEntertainmentAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                entertainmentAllowanceAmount: dataEntertainmentAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "entertainmentAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataEntertainmentAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedEntertainmentAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataEntertainmentAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataFoodCouponComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                foodCouponAmount: dataFoodCouponComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodCoupon");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFoodCouponComponent.salaryComponentEarningUuid
+                );  
+                setSelectedFoodCouponComponent(matchingComponent || null);
+            }
+        }
+    }, [dataFoodCouponComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataResearchAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                researchAllowanceAmount: dataResearchAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "researchAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataResearchAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedResearchAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataResearchAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataBooksAndPeriodicalsAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                booksAndPeriodicalsAllowanceAmount: dataBooksAndPeriodicalsAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "booksAndPeriodicalsAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataBooksAndPeriodicalsAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedBooksAndPeriodicalsAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataBooksAndPeriodicalsAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataFuelAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                fuelAllowanceAmount: dataFuelAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "fuelAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFuelAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedFuelAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataFuelAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataDriverAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                driverAllowanceAmount: dataDriverAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "driverAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataDriverAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedDriverAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataDriverAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataLeaveTravelAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                leaveTravelAllowanceAmount: dataLeaveTravelAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "leaveTravelAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataLeaveTravelAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedLeaveTravelAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataLeaveTravelAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataVehicleMaintenanceAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                vehicleMaintenanceAllowanceAmount: dataVehicleMaintenanceAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "vehicleMaintenanceAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataVehicleMaintenanceAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedVehicleMaintenanceAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataVehicleMaintenanceAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataTelephoneAndInternetAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                telephoneAndInternetAllowanceAmount: dataTelephoneAndInternetAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAndInternetAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataTelephoneAndInternetAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedTelephoneAndInternetAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataTelephoneAndInternetAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
         if (dataBasicSalaryComponent) {
             setFormData(prevFormData => ({
                 ...prevFormData,
@@ -548,6 +812,30 @@ function SalaryDetails({cancel, uuid}) {
             telephoneAllowanceAmount: parseFloat(formData.telephoneAllowanceAmount) || null,
             fixedMedicalAllowancePercentage: parseFloat(formData.fixedMedicalAllowancePercentage),
             fixedMedicalAllowanceAmount: parseFloat(formData.fixedMedicalAllowanceAmount) || null,
+            projectAllowancePercentage: parseFloat(formData.projectAllowancePercentage),
+            projectAllowanceAmount: parseFloat(formData.projectAllowanceAmount) || null,
+            foodAllowancePercentage: parseFloat(formData.foodAllowancePercentage),
+            foodAllowanceAmount: parseFloat(formData.foodAllowanceAmount) || null,
+            holidayAllowancePercentage: parseFloat(formData.holidayAllowancePercentage),
+            holidayAllowanceAmount: parseFloat(formData.holidayAllowanceAmount) || null,
+            entertainmentAllowancePercentage: parseFloat(formData.entertainmentAllowancePercentage),
+            entertainmentAllowanceAmount: parseFloat(formData.entertainmentAllowanceAmount) || null,
+            foodCouponPercentage: parseFloat(formData.foodCouponPercentage),
+            foodCouponAmount: parseFloat(formData.foodCouponAmount) || null,
+            researchAllowancePercentage: parseFloat(formData.researchAllowancePercentage),
+            researchAllowanceAmount: parseFloat(formData.researchAllowanceAmount) || null,
+            booksAndPeriodicalsAllowancePercentage: parseFloat(formData.booksAndPeriodicalsAllowancePercentage),
+            booksAndPeriodicalsAllowanceAmount: parseFloat(formData.booksAndPeriodicalsAllowanceAmount) || null,
+            fuelAllowancePercentage: parseFloat(formData.fuelAllowancePercentage),
+            fuelAllowanceAmount: parseFloat(formData.fuelAllowanceAmount) || null,
+            driverAllowancePercentage: parseFloat(formData.driverAllowancePercentage),
+            driverAllowanceAmount: parseFloat(formData.driverAllowanceAmount) || null,
+            leaveTravelAllowancePercentage: parseFloat(formData.leaveTravelAllowancePercentage),
+            leaveTravelAllowanceAmount: parseFloat(formData.leaveTravelAllowanceAmount) || null,
+            vehicleMaintenanceAllowancePercentage: parseFloat(formData.vehicleMaintenanceAllowancePercentage),
+            vehicleMaintenanceAllowanceAmount: parseFloat(formData.vehicleMaintenanceAllowanceAmount) || null,
+            telephoneAndInternetAllowancePercentage: parseFloat(formData.telephoneAndInternetAllowancePercentage),
+            telephoneAndInternetAllowanceAmount: parseFloat(formData.telephoneAndInternetAllowanceAmount) || null,
             selectedBasicComponent: selectedBasicComponent?.uuid || null,
             selectedHouseRentAllowanceComponent: selectedHouseRentAllowanceComponent?.uuid || null,
             selectedDearnessAllowanceComponent: selectedDearnessAllowanceComponent?.uuid || null,
@@ -563,6 +851,18 @@ function SalaryDetails({cancel, uuid}) {
             selectedOvertimeAllowanceComponent: selectedOvertimeAllowanceComponent?.uuid || null,
             selectedTelephoneAllowanceComponent: selectedTelephoneAllowanceComponent?.uuid || null,
             selectedFixedMedicalAllowanceComponent: selectedFixedMedicalAllowanceComponent?.uuid || null,
+            selectedProjectAllowanceComponent: selectedProjectAllowanceComponent?.uuid || null,
+            selectedFoodAllowanceComponent: selectedFoodAllowanceComponent?.uuid || null,
+            selectedHolidayAllowanceComponent: selectedHolidayAllowanceComponent?.uuid || null,
+            selectedEntertainmentAllowanceComponent: selectedEntertainmentAllowanceComponent?.uuid || null,
+            selectedFoodCouponComponent: selectedFoodCouponComponent?.uuid || null,
+            selectedResearchAllowanceComponent: selectedResearchAllowanceComponent?.uuid || null,
+            selectedBooksAndPeriodicalsAllowanceComponent: selectedBooksAndPeriodicalsAllowanceComponent?.uuid || null,
+            selectedFuelAllowanceComponent: selectedFuelAllowanceComponent?.uuid || null,
+            selectedDriverAllowanceComponent: selectedDriverAllowanceComponent?.uuid || null,
+            selectedLeaveTravelAllowanceComponent: selectedLeaveTravelAllowanceComponent?.uuid || null,
+            selectedVehicleMaintenanceAllowanceComponent: selectedVehicleMaintenanceAllowanceComponent?.uuid || null,
+            selectedTelephoneAndInternetAllowanceComponent: selectedTelephoneAndInternetAllowanceComponent?.uuid || null,
             basicMonthly: calculations.basic.monthly,
             basicAnnual: calculations.basic.annual,
             hraMonthly: calculations.hra.monthly,
@@ -593,6 +893,30 @@ function SalaryDetails({cancel, uuid}) {
             telephoneAllowanceAnnual: calculations.telephoneAllowance.annual,
             fixedMedicalAllowanceMonthly: calculations.fixedMedicalAllowance.monthly,
             fixedMedicalAllowanceAnnual: calculations.fixedMedicalAllowance.annual,
+            projectAllowanceMonthly: calculations.projectAllowance.monthly,
+            projectAllowanceAnnual: calculations.projectAllowance.annual,
+            foodAllowanceMonthly: calculations.foodAllowance.monthly,
+            foodAllowanceAnnual: calculations.foodAllowance.annual,
+            holidayAllowanceMonthly: calculations.holidayAllowance.monthly,
+            holidayAllowanceAnnual: calculations.holidayAllowance.annual,
+            entertainmentAllowanceMonthly: calculations.entertainmentAllowance.monthly,
+            entertainmentAllowanceAnnual: calculations.entertainmentAllowance.annual,
+            foodCouponMonthly: calculations.foodCoupon.monthly,
+            foodCouponAnnual: calculations.foodCoupon.annual,
+            researchAllowanceMonthly: calculations.researchAllowance.monthly,
+            researchAllowanceAnnual: calculations.researchAllowance.annual,
+            booksAndPeriodicalsAllowanceMonthly: calculations.booksAndPeriodicalsAllowance.monthly,
+            booksAndPeriodicalsAllowanceAnnual: calculations.booksAndPeriodicalsAllowance.annual,
+            fuelAllowanceMonthly: calculations.fuelAllowance.monthly,
+            fuelAllowanceAnnual: calculations.fuelAllowance.annual,
+            driverAllowanceMonthly: calculations.driverAllowance.monthly,
+            driverAllowanceAnnual: calculations.driverAllowance.annual,
+            leaveTravelAllowanceMonthly: calculations.leaveTravelAllowance.monthly,
+            leaveTravelAllowanceAnnual: calculations.leaveTravelAllowance.annual,
+            vehicleMaintenanceAllowanceMonthly: calculations.vehicleMaintenanceAllowance.monthly,
+            vehicleMaintenanceAllowanceAnnual: calculations.vehicleMaintenanceAllowance.annual,
+            telephoneAndInternetAllowanceMonthly: calculations.telephoneAndInternetAllowance.monthly,
+            telephoneAndInternetAllowanceAnnual: calculations.telephoneAndInternetAllowance.annual,
             fixedAllowanceMonthly: calculations.fixedAllowance.monthly,
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
@@ -834,6 +1158,138 @@ function SalaryDetails({cancel, uuid}) {
                                 calculations={calculations}
                                 componentKey="fixedMedicalAllowance"
                                 formFieldPrefix="fixedMedicalAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedTransportAllowanceComponent}
+                                setSelectedComponent={setSelectedProjectAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="projectAllowance"
+                                formFieldPrefix="projectAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedFoodAllowanceComponent}
+                                setSelectedComponent={setSelectedFoodAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="foodAllowance"
+                                formFieldPrefix="foodAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedHolidayAllowanceComponent}
+                                setSelectedComponent={setSelectedHolidayAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="holidayAllowance"
+                                formFieldPrefix="holidayAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedEntertainmentAllowanceComponent}
+                                setSelectedComponent={setSelectedEntertainmentAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="entertainmentAllowance"
+                                formFieldPrefix="entertainmentAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedFoodCouponComponent}
+                                setSelectedComponent={setSelectedFoodCouponComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="foodCoupon"
+                                formFieldPrefix="foodCoupon"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedResearchAllowanceComponent}
+                                setSelectedComponent={setSelectedResearchAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="researchAllowance"
+                                formFieldPrefix="researchAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedBooksAndPeriodicalsAllowanceComponent}
+                                setSelectedComponent={setSelectedBooksAndPeriodicalsAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="booksAndPeriodicalsAllowance"
+                                formFieldPrefix="booksAndPeriodicalsAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedFuelAllowanceComponent}
+                                setSelectedComponent={setSelectedFuelAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="fuelAllowance"
+                                formFieldPrefix="fuelAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedDriverAllowanceComponent}
+                                setSelectedComponent={setSelectedDriverAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="driverAllowance"
+                                formFieldPrefix="driverAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedLeaveTravelAllowanceComponent}
+                                setSelectedComponent={setSelectedLeaveTravelAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="leaveTravelAllowance"
+                                formFieldPrefix="leaveTravelAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedVehicleMaintenanceAllowanceComponent}
+                                setSelectedComponent={setSelectedVehicleMaintenanceAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="vehicleMaintenanceAllowance"
+                                formFieldPrefix="vehicleMaintenanceAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedTelephoneAndInternetAllowanceComponent}
+                                setSelectedComponent={setSelectedTelephoneAndInternetAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="telephoneAndInternetAllowance"
+                                formFieldPrefix="telephoneAndInternetAllowance"
                             />
                             
                             <CustomAllowanceRows 

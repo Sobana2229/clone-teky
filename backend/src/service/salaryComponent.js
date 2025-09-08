@@ -207,6 +207,102 @@ class ServiceSalaryComponent {
           earningType: "Fixed Medical Allowance"
         }
       })
+      const dataProjectAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Project Allowance"
+        }
+      })
+      const dataFoodAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Food Allowance"
+        }
+      })
+      const dataHolidayAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Holiday Allowance"
+        }
+      })
+      const dataEntertainmentAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Entertainment Allowance"
+        }
+      })
+      const dataFoodCoupon = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Food Coupon"
+        }
+      })
+      const dataResearchAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Research Allowance"
+        }
+      })
+      const dataBooksAndPeriodicalsAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Books And Periodicals Allowance"
+        }
+      })
+      const dataFuelAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Fuel Allowance"
+        }
+      })
+      const dataDriverAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Driver Allowance"
+        }
+      })
+      const dataLeaveTravelAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Leave Travel Allowance"
+        }
+      })
+      const dataVehicleMaintenanceAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Vehicle Maintenance Allowance"
+        }
+      })
+      const dataTelephoneAndInternetAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Telephone And Internet Allowance"
+        }
+      })
       const dataCommission = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
@@ -247,6 +343,18 @@ class ServiceSalaryComponent {
           {overtimeAllowance: dataOvertimeAllowance},
           {telephoneAllowance: dataTelephoneAllowance},
           {fixedMedicalAllowance: dataFixedMedicalAllowance},
+          {projectAllowance: dataProjectAllowance},
+          {foodAllowance: dataFoodAllowance},
+          {holidayAllowance: dataHolidayAllowance},
+          {entertainmentAllowance: dataEntertainmentAllowance},
+          {foodCoupon: dataFoodCoupon},
+          {researchAllowance: dataResearchAllowance},
+          {booksAndPeriodicalsAllowance: dataBooksAndPeriodicalsAllowance},
+          {fuelAllowance: dataFuelAllowance},
+          {driverAllowance: dataDriverAllowance},
+          {leaveTravelAllowance: dataLeaveTravelAllowance},
+          {vehicleMaintenanceAllowance: dataVehicleMaintenanceAllowance},
+          {telephoneAndInternetAllowance: dataTelephoneAndInternetAllowance},
         ],
         reimbursement: dataReimbursement
       }

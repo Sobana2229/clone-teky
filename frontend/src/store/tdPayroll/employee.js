@@ -26,6 +26,18 @@ const employeeStoreManagements = create((set, get) => ({
     dataOvertimeAllowanceComponent: null,
     dataTelephoneAllowanceComponent: null,
     dataFixedMedicalAllowanceComponent: null,
+    dataProjectAllowanceComponent: null,
+    dataFoodAllowanceComponent: null,
+    dataHolidayAllowanceComponent: null,
+    dataEntertainmentAllowanceComponent: null,
+    dataFoodCouponComponent: null,
+    dataResearchAllowanceComponent: null,
+    dataBooksAndPeriodicalsAllowanceComponent: null,
+    dataFuelAllowanceComponent: null,
+    dataDriverAllowanceComponent: null,
+    dataLeaveTravelAllowanceComponent: null,
+    dataVehicleMaintenanceAllowanceComponent: null,
+    dataTelephoneAndInternetAllowanceComponent: null,
     dataCommissionComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
@@ -245,6 +257,54 @@ const employeeStoreManagements = create((set, get) => ({
             // dataFixedMedicalAllowanceComponent
             const fixedMedicalAllowance = comps.find(i => isType(i, 'fixed medical allowance'));
             set({ dataFixedMedicalAllowanceComponent: fixedMedicalAllowance });
+
+            // dataProjectAllowanceComponent
+            const projectAllowance = comps.find(i => isType(i, 'project allowance'));
+            set({ dataProjectAllowanceComponent: projectAllowance });
+
+            // dataFoodAllowanceComponent
+            const foodAllowance = comps.find(i => isType(i, 'food allowance'));
+            set({ dataFoodAllowanceComponent: foodAllowance });
+
+            // dataHolidayAllowanceComponent
+            const holidayAllowance = comps.find(i => isType(i, 'holiday allowance'));
+            set({ dataHolidayAllowanceComponent: holidayAllowance });
+
+            // dataEntertainmentAllowanceComponent
+            const entertainmentAllowance = comps.find(i => isType(i, 'entertainment allowance'));
+            set({ dataEntertainmentAllowanceComponent: entertainmentAllowance });
+
+            // dataFoodCouponComponent
+            const foodCoupon = comps.find(i => isType(i, 'food coupon'));
+            set({ dataFoodCouponComponent: foodCoupon });
+
+            // dataResearchAllowanceComponent
+            const researchAllowance = comps.find(i => isType(i, 'research allowance'));
+            set({ dataResearchAllowanceComponent: researchAllowance });
+
+            // dataBooksAndPeriodicalsAllowanceComponent
+            const booksAndPeriodicalsAllowance = comps.find(i => isType(i, 'books and periodicals allowance component'));
+            set({ dataBooksAndPeriodicalsAllowanceComponent: booksAndPeriodicalsAllowance });
+
+            // dataFuelAllowanceComponent
+            const fuelAllowance = comps.find(i => isType(i, 'fuel allowance'));
+            set({ dataFuelAllowanceComponent: fuelAllowance });
+
+            // dataDriverAllowanceComponent
+            const driverAllowance = comps.find(i => isType(i, 'driver allowance'));
+            set({ dataDriverAllowanceComponent: driverAllowance });
+
+            // dataLeaveTravelAllowanceComponent
+            const leaveTravelAllowance = comps.find(i => isType(i, 'leave travel allowance'));
+            set({ dataLeaveTravelAllowanceComponent: leaveTravelAllowance });
+
+            // dataVehicleMaintenanceAllowanceComponent
+            const vehicleMaintenanceAllowance = comps.find(i => isType(i, 'vehicle maintenance allowance'));
+            set({ dataVehicleMaintenanceAllowanceComponent: vehicleMaintenanceAllowance });
+
+            // dataTelephoneAndInternetAllowanceComponent
+            const telephoneAndInternetAllowance = comps.find(i => isType(i, 'telephone and internet allowance'));
+            set({ dataTelephoneAndInternetAllowanceComponent: telephoneAndInternetAllowance });
 
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });

@@ -386,7 +386,7 @@ export const salaryComponentEarningType = [
     "Food Coupon",
     "Gift Coupon",
     "Research Allowance",
-    "Books and Periodicals Allowance",
+    "Books And Periodicals Allowance",
     "Shift Allowance",
     "Fuel Allowance",
     "Driver Allowance",

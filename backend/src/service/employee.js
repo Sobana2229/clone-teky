@@ -664,6 +664,306 @@ class ServiceEmployee {
         await SalaryDetailComponent.create(bodySalaryDetailComponentTLA, { transaction });
       }
 
+      // Handle Project Allowance Component
+      const existingSalaryDetailComponentPJA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedProjectAllowanceComponent,
+          type: "Project Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentPJA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedProjectAllowanceComponent,
+        amount: input?.projectAllowanceAmount?.toString() ?? input?.projectAllowancePercentage?.toString(),
+        type: "Project Allowance"
+      }
+
+      if (existingSalaryDetailComponentPJA) {
+        await existingSalaryDetailComponentPJA.update(bodySalaryDetailComponentPJA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentPJA, { transaction });
+      }
+
+      // Handle Food Allowance Component
+      const existingSalaryDetailComponentFA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
+          type: "Food Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentFA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
+        amount: input?.faoodAllowanceAmount?.toString() ?? input?.faoodAllowancePercentage?.toString(),
+        type: "Food Allowance"
+      }
+
+      if (existingSalaryDetailComponentFA) {
+        await existingSalaryDetailComponentFA.update(bodySalaryDetailComponentFA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentFA, { transaction });
+      }
+
+      // Handle Holiday Allowance Component
+      const existingSalaryDetailComponentHOA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
+          type: "Holiday Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentHOA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
+        amount: input?.holidayAllowanceAmount?.toString() ?? input?.holidayAllowancePercentage?.toString(),
+        type: "Holiday Allowance"
+      }
+
+      if (existingSalaryDetailComponentHOA) {
+        await existingSalaryDetailComponentHOA.update(bodySalaryDetailComponentHOA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentHOA, { transaction });
+      }
+
+      // Handle Entertainment Allowance Component
+      const existingSalaryDetailComponentEA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedEntertainmentAllowanceComponent,
+          type: "Entertainment Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentEA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedEntertainmentAllowanceComponent,
+        amount: input?.entertainmentAllowanceAmount?.toString() ?? input?.entertainmentAllowancePercentage?.toString(),
+        type: "Entertainment Allowance"
+      }
+
+      if (existingSalaryDetailComponentEA) {
+        await existingSalaryDetailComponentEA.update(bodySalaryDetailComponentEA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentEA, { transaction });
+      }
+
+      // Handle Food Coupon Component
+      const existingSalaryDetailComponentFC = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedFoodCouponComponent,
+          type: "Food Coupon"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentFC = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedFoodCouponComponent,
+        amount: input?.foodCouponAmount?.toString() ?? input?.foodCouponPercentage?.toString(),
+        type: "Food Coupon"
+      }
+
+      if (existingSalaryDetailComponentFC) {
+        await existingSalaryDetailComponentFC.update(bodySalaryDetailComponentFC, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentFC, { transaction });
+      }
+
+      // Handle Research Allowance Component
+      const existingSalaryDetailComponentRA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedResearchAllowanceComponent,
+          type: "Research Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentRA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedResearchAllowanceComponent,
+        amount: input?.researchAllowanceAmount?.toString() ?? input?.researchAllowancePercentage?.toString(),
+        type: "Research Allowance"
+      }
+
+      if (existingSalaryDetailComponentRA) {
+        await existingSalaryDetailComponentRA.update(bodySalaryDetailComponentRA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentRA, { transaction });
+      }
+
+      // Handle Books And Periodicals Allowance Component
+      const existingSalaryDetailComponentBPA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedBooksAndPeriodicalsAllowanceComponent,
+          type: "Books And Periodicals Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentBPA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedBooksAndPeriodicalsAllowanceComponent,
+        amount: input?.booksAndPeriodicalsAllowanceAmount?.toString() ?? input?.booksAndPeriodicalsAllowancePercentage?.toString(),
+        type: "Books And Periodicals Allowance"
+      }
+
+      if (existingSalaryDetailComponentBPA) {
+        await existingSalaryDetailComponentBPA.update(bodySalaryDetailComponentBPA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentBPA, { transaction });
+      }
+
+      // Handle Fuel Allowance Component
+      const existingSalaryDetailComponentFUA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedFuelAllowanceComponent,
+          type: "Fuel Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentFUA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedFuelAllowanceComponent,
+        amount: input?.fuelAllowanceAmount?.toString() ?? input?.fuelAllowancePercentage?.toString(),
+        type: "Fuel Allowance"
+      }
+
+      if (existingSalaryDetailComponentFUA) {
+        await existingSalaryDetailComponentFUA.update(bodySalaryDetailComponentFUA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentFUA, { transaction });
+      }
+
+      // Handle Driver Allowance Component
+      const existingSalaryDetailComponentDRA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedDriverAllowanceComponent,
+          type: "Driver Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentDRA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedDriverAllowanceComponent,
+        amount: input?.driverAllowanceAmount?.toString() ?? input?.driverAllowancePercentage?.toString(),
+        type: "Driver Allowance"
+      }
+
+      if (existingSalaryDetailComponentDRA) {
+        await existingSalaryDetailComponentDRA.update(bodySalaryDetailComponentDRA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentDRA, { transaction });
+      }
+
+      // Handle Leave Travel Allowance Component
+      const existingSalaryDetailComponentLRTA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedLeaveTravelAllowanceComponent,
+          type: "Leave Travel Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentLRTA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedLeaveTravelAllowanceComponent,
+        amount: input?.leaveTravelAllowanceAmount?.toString() ?? input?.leaveTravelAllowancePercentage?.toString(),
+        type: "Leave Travel Allowance"
+      }
+
+      if (existingSalaryDetailComponentLRTA) {
+        await existingSalaryDetailComponentLRTA.update(bodySalaryDetailComponentLRTA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentLRTA, { transaction });
+      }
+
+      // Handle Vehicle Maintenance Allowance Component
+      const existingSalaryDetailComponentVMA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedVehicleMaintenanceAllowanceComponent,
+          type: "Vehicle Maintenance Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentVMA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedVehicleMaintenanceAllowanceComponent,
+        amount: input?.vehicleMaintenanceAllowanceAmount?.toString() ?? input?.vehicleMaintenanceAllowancePercentage?.toString(),
+        type: "Vehicle Maintenance Allowance"
+      }
+
+      if (existingSalaryDetailComponentVMA) {
+        await existingSalaryDetailComponentVMA.update(bodySalaryDetailComponentVMA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentVMA, { transaction });
+      }
+
+      // Handle Telephone And Internet Allowance Component
+      const existingSalaryDetailComponentTIA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedTelephoneAndInternetAllowanceComponent,
+          type: "Telephone And Internet Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentTIA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedTelephoneAndInternetAllowanceComponent,
+        amount: input?.telephoneAndInternetAllowanceAmount?.toString() ?? input?.telephoneAndInternetAllowancePercentage?.toString(),
+        type: "Telephone And Internet Allowance"
+      }
+
+      if (existingSalaryDetailComponentTIA) {
+        await existingSalaryDetailComponentTIA.update(bodySalaryDetailComponentTIA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentTIA, { transaction });
+      }
+
       // Handle Fixed Medical Allowance Component
       const existingSalaryDetailComponentFMA = await SalaryDetailComponent.findOne({
         where: {
