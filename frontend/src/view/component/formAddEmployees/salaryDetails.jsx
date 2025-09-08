@@ -48,6 +48,7 @@ function SalaryDetails({cancel, uuid}) {
         dataLeaveTravelAllowanceComponent,
         dataVehicleMaintenanceAllowanceComponent,
         dataTelephoneAndInternetAllowanceComponent,
+        dataShiftAllowanceComponent,
         dataCommissionComponent 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
@@ -79,6 +80,7 @@ function SalaryDetails({cancel, uuid}) {
     const [selectedLeaveTravelAllowanceComponent, setSelectedLeaveTravelAllowanceComponent] = useState(null);
     const [selectedVehicleMaintenanceAllowanceComponent, setSelectedVehicleMaintenanceAllowanceComponent] = useState(null);
     const [selectedTelephoneAndInternetAllowanceComponent, setSelectedTelephoneAndInternetAllowanceComponent] = useState(null);
+    const [selectedShiftAllowanceComponent, setSelectedShiftAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
     const [commissions, setCommissions] = useState({});
@@ -138,6 +140,8 @@ function SalaryDetails({cancel, uuid}) {
         vehicleMaintenanceAllowanceAmount: '',
         telephoneAndInternetAllowancePercentage: '50',
         telephoneAndInternetAllowanceAmount: '',
+        shiftAllowancePercentage: '50',
+        shiftAllowanceAmount: '',
     });
     const [reimbursements, setReimbursements] = useState({});
     const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -172,6 +176,7 @@ function SalaryDetails({cancel, uuid}) {
         selectedLeaveTravelAllowanceComponent,
         selectedVehicleMaintenanceAllowanceComponent,
         selectedTelephoneAndInternetAllowanceComponent,
+        selectedShiftAllowanceComponent,
         customAllowances,
         bonuses,
         commissions,
@@ -229,6 +234,7 @@ function SalaryDetails({cancel, uuid}) {
                 leaveTravelAllowancePercentage: dataEmployeeSalaryDetail.leaveTravelAllowancePercentage?.toString() || '50',
                 vehicleMaintenanceAllowancePercentage: dataEmployeeSalaryDetail.vehicleMaintenanceAllowancePercentage?.toString() || '50',
                 telephoneAndInternetAllowancePercentage: dataEmployeeSalaryDetail.telephoneAndInternetAllowancePercentage?.toString() || '50',
+                shiftAllowancePercentage: dataEmployeeSalaryDetail.shiftAllowancePercentage?.toString() || '50',
             }));
         }
     }, [dataEmployeeSalaryDetail, uuid]);
@@ -650,6 +656,22 @@ function SalaryDetails({cancel, uuid}) {
     }, [dataTelephoneAndInternetAllowanceComponent, salaryComponent, uuid]);
 
     useEffect(() => {
+        if (dataShiftAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                shiftAllowanceAmount: dataShiftAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "shiftAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataShiftAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedShiftAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataShiftAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
         if (dataBasicSalaryComponent) {
             setFormData(prevFormData => ({
                 ...prevFormData,
@@ -836,6 +858,8 @@ function SalaryDetails({cancel, uuid}) {
             vehicleMaintenanceAllowanceAmount: parseFloat(formData.vehicleMaintenanceAllowanceAmount) || null,
             telephoneAndInternetAllowancePercentage: parseFloat(formData.telephoneAndInternetAllowancePercentage),
             telephoneAndInternetAllowanceAmount: parseFloat(formData.telephoneAndInternetAllowanceAmount) || null,
+            shiftAllowancePercentage: parseFloat(formData.shiftAllowancePercentage),
+            shiftAllowanceAmount: parseFloat(formData.shiftAllowanceAmount) || null,
             selectedBasicComponent: selectedBasicComponent?.uuid || null,
             selectedHouseRentAllowanceComponent: selectedHouseRentAllowanceComponent?.uuid || null,
             selectedDearnessAllowanceComponent: selectedDearnessAllowanceComponent?.uuid || null,
@@ -863,6 +887,7 @@ function SalaryDetails({cancel, uuid}) {
             selectedLeaveTravelAllowanceComponent: selectedLeaveTravelAllowanceComponent?.uuid || null,
             selectedVehicleMaintenanceAllowanceComponent: selectedVehicleMaintenanceAllowanceComponent?.uuid || null,
             selectedTelephoneAndInternetAllowanceComponent: selectedTelephoneAndInternetAllowanceComponent?.uuid || null,
+            selectedShiftAllowanceComponent: selectedShiftAllowanceComponent?.uuid || null,
             basicMonthly: calculations.basic.monthly,
             basicAnnual: calculations.basic.annual,
             hraMonthly: calculations.hra.monthly,
@@ -917,6 +942,8 @@ function SalaryDetails({cancel, uuid}) {
             vehicleMaintenanceAllowanceAnnual: calculations.vehicleMaintenanceAllowance.annual,
             telephoneAndInternetAllowanceMonthly: calculations.telephoneAndInternetAllowance.monthly,
             telephoneAndInternetAllowanceAnnual: calculations.telephoneAndInternetAllowance.annual,
+            shiftAllowanceMonthly: calculations.shiftAllowance.monthly,
+            shiftAllowanceAnnual: calculations.shiftAllowance.annual,
             fixedAllowanceMonthly: calculations.fixedAllowance.monthly,
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
@@ -1290,6 +1317,17 @@ function SalaryDetails({cancel, uuid}) {
                                 calculations={calculations}
                                 componentKey="telephoneAndInternetAllowance"
                                 formFieldPrefix="telephoneAndInternetAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedShiftAllowanceComponent}
+                                setSelectedComponent={setSelectedShiftAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="shiftAllowance"
+                                formFieldPrefix="shiftAllowance"
                             />
                             
                             <CustomAllowanceRows 

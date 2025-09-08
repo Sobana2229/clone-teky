@@ -38,6 +38,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataLeaveTravelAllowanceComponent: null,
     dataVehicleMaintenanceAllowanceComponent: null,
     dataTelephoneAndInternetAllowanceComponent: null,
+    dataShiftAllowanceComponent: null,
     dataCommissionComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
@@ -306,6 +307,10 @@ const employeeStoreManagements = create((set, get) => ({
             const telephoneAndInternetAllowance = comps.find(i => isType(i, 'telephone and internet allowance'));
             set({ dataTelephoneAndInternetAllowanceComponent: telephoneAndInternetAllowance });
 
+            // dataShiftAllowanceComponent
+            const shiftAllowance = comps.find(i => isType(i, 'shift allowance'));
+            set({ dataShiftAllowanceComponent: shiftAllowance });
+            
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });
         } catch (error) {

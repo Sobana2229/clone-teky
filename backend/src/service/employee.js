@@ -989,6 +989,31 @@ class ServiceEmployee {
         await SalaryDetailComponent.create(bodySalaryDetailComponentFMA, { transaction });
       }
 
+      // Handle Shift Allowance Component
+      const existingSalaryDetailComponentSA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedShiftAllowanceComponent,
+          type: "Shift Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentSA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedShiftAllowanceComponent,
+        amount: input?.shiftAllowanceAmount?.toString() ?? input?.shiftAllowancePercentage?.toString(),
+        type: "Shift Allowance"
+      }
+
+      if (existingSalaryDetailComponentSA) {
+        await existingSalaryDetailComponentSA.update(bodySalaryDetailComponentSA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentSA, { transaction });
+      }
+
       // Custom Allowance
       await SalaryDetailComponent.destroy({
         where: {

@@ -27,6 +27,7 @@ import {
     calculateLeaveTravelAllowance,
     calculateVehicleMaintenanceAllowance,
     calculateTelephoneAndInternetAllowance,
+    calculateShiftAllowance,
     calculateCustomAllowances,
     calculateReimbursements,
     calculateStatutoryComponents,
@@ -62,6 +63,7 @@ export const useSalaryCalculations = ({
     selectedLeaveTravelAllowanceComponent,
     selectedVehicleMaintenanceAllowanceComponent,
     selectedTelephoneAndInternetAllowanceComponent,
+    selectedShiftAllowanceComponent,
     customAllowances,
     bonuses,
     reimbursements,
@@ -155,6 +157,9 @@ export const useSalaryCalculations = ({
 
         // Calculate Telephone And Internet Allowance
         const telephoneAndInternetAllowance = calculateTelephoneAndInternetAllowance(selectedTelephoneAndInternetAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Shift Allowance
+        const shiftAllowance = calculateShiftAllowance(selectedShiftAllowanceComponent, formData, fixedCTC, basic.annual);
         
         // Calculate custom allowances
         const customAllowancesTotal = calculateCustomAllowances(
@@ -175,12 +180,12 @@ export const useSalaryCalculations = ({
         
         // Calculate fixed allowance
         const fixedAllowanceAnnual = Math.max(0, 
-            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
+            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - shiftAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
         );
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
         
         // Calculate gross and net salary
-        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + uniformAllowance.annual + dailyAllowance.annual + cityCompensatoryAllowance.annual + overtimeAllowance.annual + telephoneAllowance.annual + fixedMedicalAllowance.annual + projectAllowance.annual + foodAllowance.annual + holidayAllowance.annual + entertainmentAllowance.annual + researchAllowance.annual + foodCoupon.annual + booksAndPeriodicalsAllowance.annual + fuelAllowance.annual + driverAllowance.annual + leaveTravelAllowance.annual + vehicleMaintenanceAllowance.annual + telephoneAndInternetAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
+        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + uniformAllowance.annual + dailyAllowance.annual + cityCompensatoryAllowance.annual + overtimeAllowance.annual + telephoneAllowance.annual + fixedMedicalAllowance.annual + projectAllowance.annual + foodAllowance.annual + holidayAllowance.annual + entertainmentAllowance.annual + researchAllowance.annual + foodCoupon.annual + booksAndPeriodicalsAllowance.annual + fuelAllowance.annual + driverAllowance.annual + leaveTravelAllowance.annual + vehicleMaintenanceAllowance.annual + telephoneAndInternetAllowance.annual + shiftAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
         const grossSalaryMonthly = grossSalaryAnnual / 12;
         const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
         const netSalaryMonthly = netSalaryAnnual / 12;
@@ -299,6 +304,10 @@ export const useSalaryCalculations = ({
                 monthly: Math.round(telephoneAndInternetAllowance.monthly), 
                 annual: Math.round(telephoneAndInternetAllowance.annual) 
             },
+            shiftAllowance: { 
+                monthly: Math.round(shiftAllowance.monthly), 
+                annual: Math.round(shiftAllowance.annual) 
+            },
             fixedAllowance: { 
                 monthly: Math.round(fixedAllowanceMonthly), 
                 annual: Math.round(fixedAllowanceAnnual) 
@@ -353,6 +362,7 @@ export const useSalaryCalculations = ({
         selectedLeaveTravelAllowanceComponent,
         selectedVehicleMaintenanceAllowanceComponent,
         selectedTelephoneAndInternetAllowanceComponent,
+        selectedShiftAllowanceComponent,
         customAllowances,
         bonuses,
         reimbursements,

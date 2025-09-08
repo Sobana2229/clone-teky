@@ -662,6 +662,30 @@ export const calculateTelephoneAndInternetAllowance = (selectTelephoneAndInterne
     };
 };
 
+export const calculateShiftAllowance = (selectShiftAllowance, formData, fixedCTC, basicAnnual) => {
+    let shiftAllowanceAnnual = 0;
+    if (selectShiftAllowance) {
+        if (selectShiftAllowance.calculationType === 'Percentage of CTC') {
+            const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
+            shiftAllowanceAnnual = (fixedCTC * shiftAllowancePct) / 100;
+        } else if (selectShiftAllowance.calculationType === 'Percentage of Basic') {
+            const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
+            shiftAllowanceAnnual = (basicAnnual * shiftAllowancePct) / 100;
+        } else if (selectShiftAllowance.calculationType === 'Flat Amount') {
+            const shiftAllowanceAmount = parseFloat(formData.shiftAllowanceAmount) || 0;
+            shiftAllowanceAnnual = shiftAllowanceAmount * 12;
+        }
+    } else {
+        const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
+        shiftAllowanceAnnual = (basicAnnual * shiftAllowancePct) / 100;
+    }
+    
+    return {
+        annual: shiftAllowanceAnnual,
+        monthly: shiftAllowanceAnnual / 12
+    };
+};
+
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
     const customAllowanceComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
     return customAllowanceComponents.reduce((total, component) => {
