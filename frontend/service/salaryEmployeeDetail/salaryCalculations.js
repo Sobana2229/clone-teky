@@ -1,5 +1,7 @@
-export const calculateOneTimeEarnings = (salaryComponent, bonuses) => {
+export const calculateOneTimeEarnings = (salaryComponent, bonuses, commissions, giftCoupons) => {
     let totalOneTimeEarnings = 0;
+    
+    // Bonus
     const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
     totalOneTimeEarnings += bonusComponents.reduce((total, component) => {
         const bonusData = bonuses[component.uuid];
@@ -7,10 +9,19 @@ export const calculateOneTimeEarnings = (salaryComponent, bonuses) => {
         return total + amount;
     }, 0);
 
+    // Commission
     const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
     totalOneTimeEarnings += commissionComponents.reduce((total, component) => {
-        const commissionData = bonuses[component.uuid];
+        const commissionData = commissions[component.uuid];
         const amount = parseFloat(commissionData?.amount || 0);
+        return total + amount;
+    }, 0);
+
+    // Gift Coupon
+    const giftCouponComponents = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
+    totalOneTimeEarnings += giftCouponComponents.reduce((total, component) => {
+        const giftCouponData = giftCoupons[component.uuid];
+        const amount = parseFloat(giftCouponData?.amount || 0);
         return total + amount;
     }, 0);
     

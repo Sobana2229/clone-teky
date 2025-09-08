@@ -49,7 +49,8 @@ function SalaryDetails({cancel, uuid}) {
         dataVehicleMaintenanceAllowanceComponent,
         dataTelephoneAndInternetAllowanceComponent,
         dataShiftAllowanceComponent,
-        dataCommissionComponent 
+        dataCommissionComponent, 
+        dataGiftCouponsComponent 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
@@ -84,6 +85,7 @@ function SalaryDetails({cancel, uuid}) {
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
     const [commissions, setCommissions] = useState({});
+    const [giftCoupons, setGiftCoupons] = useState({});
     const [formData, setFormData] = useState({
         annualCTC: '',
         basicPercentage: '50',
@@ -180,6 +182,7 @@ function SalaryDetails({cancel, uuid}) {
         customAllowances,
         bonuses,
         commissions,
+        giftCoupons,
         reimbursements,
         statutoryComponentSpk,
         salaryComponent
@@ -760,6 +763,34 @@ function SalaryDetails({cancel, uuid}) {
     }, [salaryComponent, dataCommissionComponent, uuid]);
 
     useEffect(() => {
+        if (salaryComponent?.earning) {
+            const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
+            const updatedGiftCoupons = {};
+            activeGiftCoupons.forEach(component => {
+                const existingGiftCouponData = dataGiftCouponsComponent?.find(
+                    item => item.salaryComponentEarningUuid === component.uuid
+                );
+                
+                if (existingGiftCouponData) {
+                    updatedGiftCoupons[component.uuid] = {
+                        amount: existingGiftCouponData.amount || '',
+                        payoutDate: existingGiftCouponData.payoutDate 
+                            ? new Date(existingGiftCouponData.payoutDate).toISOString().split('T')[0]
+                            : ''
+                    };
+                } else {
+                    updatedGiftCoupons[component.uuid] = {
+                        amount: component.amount || '',
+                        payoutDate: ''
+                    };
+                }
+            });
+
+            setGiftCoupons(updatedGiftCoupons);
+        }
+    }, [salaryComponent, dataGiftCouponsComponent, uuid]);    
+
+    useEffect(() => {
         let activeReimbursements = [];
         if (salaryComponent?.reimbursement) {
             activeReimbursements = salaryComponent.reimbursement.filter(
@@ -951,6 +982,7 @@ function SalaryDetails({cancel, uuid}) {
             customAllowances: customAllowances,
             bonuses: bonuses,
             commissions: commissions,
+            giftCoupons: giftCoupons,
             reimbursements: reimbursements
         };
 
@@ -1011,6 +1043,8 @@ function SalaryDetails({cancel, uuid}) {
                                 setBonuses={setBonuses}
                                 commissions={commissions}
                                 setCommissions={setCommissions}
+                                giftCoupons={giftCoupons}
+                                setGiftCoupons={setGiftCoupons}
                                 calculations={calculations}
                             />
 

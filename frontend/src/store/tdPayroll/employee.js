@@ -40,6 +40,7 @@ const employeeStoreManagements = create((set, get) => ({
     dataTelephoneAndInternetAllowanceComponent: null,
     dataShiftAllowanceComponent: null,
     dataCommissionComponent: null,
+    dataGiftCouponsComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
     lastestEmployeeAttendance: null,
@@ -203,6 +204,10 @@ const employeeStoreManagements = create((set, get) => ({
             // dataCommissionComponent
             const commissionAllowance = comps.filter(i => isType(i, 'commission'));
             set({ dataCommissionComponent: commissionAllowance });
+
+            // dataGiftCouponsComponent
+            const giftCoupons = comps.filter(i => isType(i, 'gift coupon'.toLowerCase()));
+            set({ dataGiftCouponsComponent: giftCoupons });
 
             const houseRentAllowance = comps.find(i => isType(i, 'house rent allowance'));     
             set({ dataHouseRentAllowanceComponent: houseRentAllowance });

@@ -66,6 +66,8 @@ export const useSalaryCalculations = ({
     selectedShiftAllowanceComponent,
     customAllowances,
     bonuses,
+    commissions,
+    giftCoupons,
     reimbursements,
     statutoryComponentSpk,
     salaryComponent
@@ -74,8 +76,13 @@ export const useSalaryCalculations = ({
         const ctc = parseFloat(formData.annualCTC) || 0;
         
         // Calculate bonus amount
-        const totalBonusAmount = calculateOneTimeEarnings(salaryComponent, bonuses);
-        const fixedCTC = ctc - totalBonusAmount;
+        const totalOneTimeEarnings = calculateOneTimeEarnings(
+            salaryComponent, 
+            bonuses, 
+            commissions, 
+            giftCoupons
+        );
+        const fixedCTC = ctc - totalOneTimeEarnings;
         
         // Calculate basic salary
         const basic = calculateBasicSalary(selectedBasicComponent, formData, fixedCTC);
@@ -191,7 +198,7 @@ export const useSalaryCalculations = ({
         const netSalaryMonthly = netSalaryAnnual / 12;
         
         // Calculate final amounts
-        const ctcCalculated = grossSalaryAnnual + totalBonusAmount;
+        const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
         const totalCostToCompanyAnnual = ctcCalculated + totalEmployerBenefitsAnnual;
         const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
         
@@ -328,7 +335,7 @@ export const useSalaryCalculations = ({
                 monthly: Math.round(totalCostToCompanyMonthly),
                 annual: Math.round(totalCostToCompanyAnnual)
             },
-            totalBonusAmount,
+            totalOneTimeEarnings,
             totalEmployerBenefitsAnnual,
             totalEmployeeDeductionsAnnual,
             fixedCTC,
@@ -365,6 +372,8 @@ export const useSalaryCalculations = ({
         selectedShiftAllowanceComponent,
         customAllowances,
         bonuses,
+        commissions,
+        giftCoupons,
         reimbursements,
         statutoryComponentSpk,
         salaryComponent

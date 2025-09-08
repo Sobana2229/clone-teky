@@ -1093,6 +1093,33 @@ class ServiceEmployee {
         }
       }
 
+      // Gift Coupon
+      await SalaryDetailComponent.destroy({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          type: "Gift Coupon"
+        },
+        transaction
+      });
+
+      if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
+        const giftCouponData = Object.entries(input.giftCoupons).map(
+          ([componentUuid, giftCoupon]) => ({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryComponentEarningUuid: componentUuid,
+            amount: giftCoupon.amount?.toString(),
+            type: "Gift Coupon",
+            payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
+          })
+        ).filter(item => item.amount && !isNaN(item.amount));
+
+        if (giftCouponData.length > 0) {
+          await SalaryDetailComponent.bulkCreate(giftCouponData, { transaction });
+        }
+      }
+
       // Reimbursements
       await SalaryDetailComponent.destroy({
         where: {

@@ -7,6 +7,8 @@ const OneTimeEarningsRows = ({
   setBonuses,
   commissions,
   setCommissions,
+  giftCoupons,
+  setGiftCoupons,
   calculations,
 }) => {
   const handleBonusChange = (componentUuid, field, value) => {
@@ -29,17 +31,81 @@ const OneTimeEarningsRows = ({
     }));
   };
 
+  const handleGiftCouponChange = (componentUuid, field, value) => {
+    setGiftCoupons(prev => ({
+      ...prev,
+      [componentUuid]: {
+        ...prev[componentUuid],
+        [field]: value
+      }
+    }));
+  };
+
   const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
   const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
+  const giftCouponComponents = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
   
   const allOneTimeEarnings = [
     ...bonusComponents.map(comp => ({ ...comp, type: 'bonus' })),
-    ...commissionComponents.map(comp => ({ ...comp, type: 'commission' }))
+    ...commissionComponents.map(comp => ({ ...comp, type: 'commission' })),
+    ...giftCouponComponents.map(comp => ({ ...comp, type: 'giftCoupon' }))
   ];
   
   if (allOneTimeEarnings.length === 0) {
     return null;
   }
+
+  const getComponentData = (component) => {
+    switch (component.type) {
+      case 'bonus':
+        return bonuses[component.uuid] || { amount: component.amount || '', payoutDate: '' };
+      case 'commission':
+        return commissions[component.uuid] || { amount: component.amount || '', payoutDate: '' };
+      case 'giftCoupon':
+        return giftCoupons[component.uuid] || { amount: component.amount || '', payoutDate: '' };
+      default:
+        return { amount: '', payoutDate: '' };
+    }
+  };
+
+  const getHandleChange = (type) => {
+    switch (type) {
+      case 'bonus':
+        return handleBonusChange;
+      case 'commission':
+        return handleCommissionChange;
+      case 'giftCoupon':
+        return handleGiftCouponChange;
+      default:
+        return () => {};
+    }
+  };
+
+  const getTypeStyle = (type) => {
+    switch (type) {
+      case 'bonus':
+        return 'bg-blue-100 text-blue-800';
+      case 'commission':
+        return 'bg-green-100 text-green-800';
+      case 'giftCoupon':
+        return 'bg-purple-100 text-purple-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getTypeLabel = (type) => {
+    switch (type) {
+      case 'bonus':
+        return 'Bonus';
+      case 'commission':
+        return 'Commission';
+      case 'giftCoupon':
+        return 'Gift Coupon';
+      default:
+        return type;
+    }
+  };
   
   return (
     <>
@@ -53,23 +119,17 @@ const OneTimeEarningsRows = ({
         <td></td>
       </tr>
       {allOneTimeEarnings.map((component) => {
-        const isBonus = component.type === 'bonus';
-        const data = isBonus 
-          ? bonuses[component.uuid] || { amount: component.amount || '', payoutDate: '' }
-          : commissions[component.uuid] || { amount: component.amount || '', payoutDate: '' };
-        const handleChange = isBonus ? handleBonusChange : handleCommissionChange;
+        const data = getComponentData(component);
+        const handleChange = getHandleChange(component.type);
+        
         return (
           <tr key={component.uuid}>
             <td className="px-6 py-4">
               <div className="flex flex-col space-y-2">
                 <div className="flex items-center space-x-2">
                   <p className="font-medium">{component.earningName}</p>
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    isBonus 
-                      ? 'bg-blue-100 text-blue-800' 
-                      : 'bg-green-100 text-green-800'
-                  }`}>
-                    {isBonus ? 'Bonus' : 'Commission'}
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTypeStyle(component.type)}`}>
+                    {getTypeLabel(component.type)}
                   </span>
                 </div>
                 <input 

@@ -319,7 +319,14 @@ class ServiceSalaryComponent {
           earningType: "Commission"
         }
       })
-
+      const dataGiftCoupon = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Gift Coupon"
+        }
+      })
       const dataReimbursement = await SalaryComponentReimbursement.findAll({
         where: {
           organizationUuid: organizationsUuid,
@@ -364,6 +371,7 @@ class ServiceSalaryComponent {
           {vehicleMaintenanceAllowance: dataVehicleMaintenanceAllowance},
           {telephoneAndInternetAllowance: dataTelephoneAndInternetAllowance},
           {shiftAllowance: dataShiftAllowance},
+          {giftCoupon: dataGiftCoupon},
         ],
         reimbursement: dataReimbursement
       }
