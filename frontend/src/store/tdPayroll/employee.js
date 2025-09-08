@@ -17,6 +17,15 @@ const employeeStoreManagements = create((set, get) => ({
     dataConveyanceAllowanceComponent: null,
     dataChildrenEducationAllowanceComponent: null,
     dataHostelExpenditureAllowanceComponent: null,
+    dataTransportAllowanceComponent: null,
+    dataHelperAllowanceComponent: null,
+    dataTravellingAllowanceComponent: null,
+    dataUniformAllowanceComponent: null,
+    dataDailyAllowanceComponent: null,
+    dataCityCompensatoryAllowanceComponent: null,
+    dataOvertimeAllowanceComponent: null,
+    dataTelephoneAllowanceComponent: null,
+    dataFixedMedicalAllowanceComponent: null,
     dataCommissionComponent: null,
     dataReimbursementComponent: null,
     dataEmployeesOptions: null,
@@ -200,6 +209,42 @@ const employeeStoreManagements = create((set, get) => ({
             // dataHostelExpenditureAllowanceComponent
             const hostelExpenditureAllowance = comps.find(i => isType(i, 'hostel expenditure allowance'));
             set({ dataHostelExpenditureAllowanceComponent: hostelExpenditureAllowance });
+
+            // dataTransportAllowanceComponent
+            const transportAllowance = comps.find(i => isType(i, 'transport allowance'));
+            set({ dataTransportAllowanceComponent: transportAllowance });
+
+            // dataHelperAllowanceComponent
+            const helperAllowance = comps.find(i => isType(i, 'helper allowance'));
+            set({ dataHelperAllowanceComponent: helperAllowance });
+
+            // dataTravellingAllowanceComponent
+            const travellingAllowance = comps.find(i => isType(i, 'travelling allowance'));
+            set({ dataTravellingAllowanceComponent: travellingAllowance });
+
+            // dataUniformAllowanceComponent
+            const uniformAllowance = comps.find(i => isType(i, 'uniform allowance'));
+            set({ dataUniformAllowanceComponent: uniformAllowance });
+
+            // dataDailyAllowanceComponent
+            const dailyAllowance = comps.find(i => isType(i, 'daily allowance'));
+            set({ dataDailyAllowanceComponent: dailyAllowance });
+
+            // dataCityCompensatoryAllowanceComponent
+            const cityCompensatoryAllowance = comps.find(i => isType(i, 'city compensatory allowance'));
+            set({ dataCityCompensatoryAllowanceComponent: cityCompensatoryAllowance });
+
+            // dataOvertimeAllowanceComponent
+            const overtimeAllowance = comps.find(i => isType(i, 'overtime allowance'));
+            set({ dataOvertimeAllowanceComponent: overtimeAllowance });
+
+            // dataTelephoneAllowanceComponent
+            const telephoneAllowance = comps.find(i => isType(i, 'telephone allowance'));
+            set({ dataTelephoneAllowanceComponent: telephoneAllowance });
+
+            // dataFixedMedicalAllowanceComponent
+            const fixedMedicalAllowance = comps.find(i => isType(i, 'fixed medical allowance'));
+            set({ dataFixedMedicalAllowanceComponent: fixedMedicalAllowance });
 
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });

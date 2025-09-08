@@ -110,7 +110,6 @@ const EarningRow = ({
     } else if (selectedComponent?.calculationType === 'Flat Amount') {
       return (
         <div className="flex items-center justify-center">
-          <p>masuk sini?</p>
           <span className="mr-1">$</span>
           <input 
             type="text" 

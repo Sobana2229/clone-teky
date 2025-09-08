@@ -135,6 +135,78 @@ class ServiceSalaryComponent {
           earningType: "Hostel Expenditure Allowance"
         }
       })
+      const dataTransportAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Transport Allowance"
+        }
+      })
+      const dataHelperAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Helper Allowance"
+        }
+      })
+      const dataTravellingAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Travelling Allowance"
+        }
+      })
+      const dataUniformAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Uniform Allowance"
+        }
+      })
+      const dataDailyAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Daily Allowance"
+        }
+      })
+      const dataCityCompensatoryAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "City Compensatory Allowance"
+        }
+      })
+      const dataOvertimeAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Overtime Allowance"
+        }
+      })
+      const dataTelephoneAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Telephone Allowance"
+        }
+      })
+      const dataFixedMedicalAllowance = await SalaryComponentEarning.findAll({
+        where: {
+          organizationUuid: organizationsUuid,
+          isSalaryStructure: true,
+          isActive: true,
+          earningType: "Fixed Medical Allowance"
+        }
+      })
       const dataCommission = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
@@ -166,6 +238,15 @@ class ServiceSalaryComponent {
           {conveyanceAllowance: dataConveyanceAllowance},
           {childrenEducationAllowance: dataChildrenEducationAllowance},
           {hostelExpenditureAllowance: dataHostelExpenditureAllowance},
+          {transportAllowance: dataTransportAllowance},
+          {helperAllowance: dataHelperAllowance},
+          {travellingAllowance: dataTravellingAllowance},
+          {uniformAllowance: dataUniformAllowance},
+          {dailyAllowance: dataDailyAllowance},
+          {cityCompensatoryAllowance: dataCityCompensatoryAllowance},
+          {overtimeAllowance: dataOvertimeAllowance},
+          {telephoneAllowance: dataTelephoneAllowance},
+          {fixedMedicalAllowance: dataFixedMedicalAllowance},
         ],
         reimbursement: dataReimbursement
       }
