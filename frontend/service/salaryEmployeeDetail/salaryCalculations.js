@@ -1,22 +1,3 @@
-export const calculateBonusAmount = (salaryComponent, bonuses) => {
-    let totalOneTimeEarnings = 0;
-    const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
-    totalOneTimeEarnings += bonusComponents.reduce((total, component) => {
-        const bonusData = bonuses[component.uuid];
-        const amount = parseFloat(bonusData?.amount || 0);
-        return total + amount;
-    }, 0);
-    
-    const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
-    totalOneTimeEarnings += commissionComponents.reduce((total, component) => {
-        const commissionData = bonuses[component.uuid];
-        const amount = parseFloat(commissionData?.amount || 0);
-        return total + amount;
-    }, 0);
-    
-    return totalOneTimeEarnings;
-};
-
 export const calculateOneTimeEarnings = (salaryComponent, bonuses) => {
     let totalOneTimeEarnings = 0;
     const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
@@ -150,6 +131,30 @@ export const calculateChildrenEducationAllowance = (selectChildrenEducationAllow
     return {
         annual: childrenEducationAllowanceAnnual,
         monthly: childrenEducationAllowanceAnnual / 12
+    };
+};
+
+export const calculateHostelExpenditureAllowance = (selectHostelExpenditureAllowance, formData, fixedCTC, basicAnnual) => {
+    let hostelExpenditureAllowanceAnnual = 0;
+    if (selectHostelExpenditureAllowance) {
+        if (selectHostelExpenditureAllowance.calculationType === 'Percentage of CTC') {
+            const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
+            hostelExpenditureAllowanceAnnual = (fixedCTC * hostelExpenditureAllowancePct) / 100;
+        } else if (selectHostelExpenditureAllowance.calculationType === 'Percentage of Basic') {
+            const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
+            hostelExpenditureAllowanceAnnual = (basicAnnual * hostelExpenditureAllowancePct) / 100;
+        } else if (selectHostelExpenditureAllowance.calculationType === 'Flat Amount') {
+            const hostelExpenditureAllowanceAmount = parseFloat(formData.hostelExpenditureAllowanceAmount) || 0;
+            hostelExpenditureAllowanceAnnual = hostelExpenditureAllowanceAmount * 12;
+        }
+    } else {
+        const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
+        hostelExpenditureAllowanceAnnual = (basicAnnual * hostelExpenditureAllowancePct) / 100;
+    }
+    
+    return {
+        annual: hostelExpenditureAllowanceAnnual,
+        monthly: hostelExpenditureAllowanceAnnual / 12
     };
 };
 

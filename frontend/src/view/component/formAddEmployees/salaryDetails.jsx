@@ -26,6 +26,7 @@ function SalaryDetails({cancel, uuid}) {
         dataDearnessAllowanceComponent,
         dataConveyanceAllowanceComponent,
         dataChildrenEducationAllowanceComponent,
+        dataHostelExpenditureAllowanceComponent,
         dataCommissionComponent 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
@@ -35,6 +36,7 @@ function SalaryDetails({cancel, uuid}) {
     const [selectedDearnessAllowanceComponent, setSelectedDearnessAllowanceComponent] = useState(null);
     const [selectedConveyanceAllowanceComponent, setSelectedConveyanceAllowanceComponent] = useState(null);
     const [selectedChildrenEducationAllowanceComponent, setSelectedChildrenEducationAllowanceComponent] = useState(null);
+    const [selectedHostelExpenditureAllowanceComponent, setSelectedHostelExpenditureAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
     const [bonuses, setBonuses] = useState({});
     const [commissions, setCommissions] = useState({});
@@ -50,6 +52,8 @@ function SalaryDetails({cancel, uuid}) {
         conveyanceAllowanceAmount: '',
         childrenEducationAllowancePercentage: '50',
         childrenEducationAllowanceAmount: '',
+        hostelExpenditureAllowancePercentage: '50',
+        hostelExpenditureAllowanceAmount: '',
     });
     const [reimbursements, setReimbursements] = useState({});
     const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -62,6 +66,7 @@ function SalaryDetails({cancel, uuid}) {
         selectedDearnessAllowanceComponent,
         selectedConveyanceAllowanceComponent,
         selectedChildrenEducationAllowanceComponent,
+        selectedHostelExpenditureAllowanceComponent,
         customAllowances,
         bonuses,
         commissions,
@@ -97,6 +102,7 @@ function SalaryDetails({cancel, uuid}) {
                 dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '50',
                 conveyanceAllowancePercentage: dataEmployeeSalaryDetail.conveyanceAllowancePercentage?.toString() || '50',
                 childrenEducationAllowancePercentage: dataEmployeeSalaryDetail.childrenEducationAllowancePercentage?.toString() || '50',
+                hostelExpenditureAllowancePercentage: dataEmployeeSalaryDetail.hostelExpenditureAllowancePercentage?.toString() || '50',
             }));
         }
     }, [dataEmployeeSalaryDetail, uuid]);
@@ -164,6 +170,22 @@ function SalaryDetails({cancel, uuid}) {
             }
         }
     }, [dataChildrenEducationAllowanceComponent, salaryComponent, uuid]);
+
+    useEffect(() => {
+        if (dataHostelExpenditureAllowanceComponent) {
+            setFormData(prevFormData => ({
+                ...prevFormData,
+                hostelExpenditureAllowanceAmount: dataHostelExpenditureAllowanceComponent.amount?.toString() || '',
+            }));
+            if (salaryComponent?.earning) {
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "hostelExpenditureAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataHostelExpenditureAllowanceComponent.salaryComponentEarningUuid
+                );  
+                setSelectedHostelExpenditureAllowanceComponent(matchingComponent || null);
+            }
+        }
+    }, [dataHostelExpenditureAllowanceComponent, salaryComponent, uuid]);
 
     useEffect(() => {
         if (dataBasicSalaryComponent) {
@@ -308,11 +330,14 @@ function SalaryDetails({cancel, uuid}) {
             conveyanceAllowanceAmount: parseFloat(formData.conveyanceAllowanceAmount) || null,
             childrenEducationAllowancePercentage: parseFloat(formData.childrenEducationAllowancePercentage),
             childrenEducationAllowanceAmount: parseFloat(formData.childrenEducationAllowanceAmount) || null,
+            hostelExpenditureAllowancePercentage: parseFloat(formData.hostelExpenditureAllowancePercentage),
+            hostelExpenditureAllowanceAmount: parseFloat(formData.hostelExpenditureAllowanceAmount) || null,
             selectedBasicComponent: selectedBasicComponent?.uuid || null,
             selectedHouseRentAllowanceComponent: selectedHouseRentAllowanceComponent?.uuid || null,
             selectedDearnessAllowanceComponent: selectedDearnessAllowanceComponent?.uuid || null,
             selectedConveyanceAllowanceComponent: selectedConveyanceAllowanceComponent?.uuid || null,
             selectedChildrenEducationAllowanceComponent: selectedChildrenEducationAllowanceComponent?.uuid || null,
+            selectedHostelExpenditureAllowanceComponent: selectedHostelExpenditureAllowanceComponent?.uuid || null,
             basicMonthly: calculations.basic.monthly,
             basicAnnual: calculations.basic.annual,
             hraMonthly: calculations.hra.monthly,
@@ -323,6 +348,8 @@ function SalaryDetails({cancel, uuid}) {
             conveyanceAllowanceAnnual: calculations.conveyanceAllowance.annual,
             childrenEducationAllowanceMonthly: calculations.childrenEducationAllowance.monthly,
             childrenEducationAllowanceAnnual: calculations.childrenEducationAllowance.annual,
+            hostelExpenditureAllowanceMonthly: calculations.hostelExpenditureAllowance.monthly,
+            hostelExpenditureAllowanceAnnual: calculations.hostelExpenditureAllowance.annual,
             fixedAllowanceMonthly: calculations.fixedAllowance.monthly,
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
@@ -432,7 +459,8 @@ function SalaryDetails({cancel, uuid}) {
                                 componentKey="dearnessAllowance"
                                 formFieldPrefix="dearnessAllowance"
                             />
-
+                            
+                            
                             <EarningRow
                                 salaryComponent={salaryComponent}
                                 selectedComponent={selectedConveyanceAllowanceComponent}
@@ -453,6 +481,17 @@ function SalaryDetails({cancel, uuid}) {
                                 calculations={calculations}
                                 componentKey="childrenEducationAllowance"
                                 formFieldPrefix="childrenEducationAllowance"
+                            />
+
+                            <EarningRow
+                                salaryComponent={salaryComponent}
+                                selectedComponent={selectedHostelExpenditureAllowanceComponent}
+                                setSelectedComponent={setSelectedHostelExpenditureAllowanceComponent}
+                                formData={formData}
+                                setFormData={setFormData}
+                                calculations={calculations}
+                                componentKey="hostelExpenditureAllowance"
+                                formFieldPrefix="hostelExpenditureAllowance"
                             />
                             
                             <CustomAllowanceRows 

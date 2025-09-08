@@ -5,6 +5,7 @@ import {
     calculateDearnessAllowance,
     calculateConveyanceAllowance,
     calculateChildrenEducationAllowance,
+    calculateHostelExpenditureAllowance,
     calculateCustomAllowances,
     calculateReimbursements,
     calculateStatutoryComponents,
@@ -18,6 +19,7 @@ export const useSalaryCalculations = ({
     selectedDearnessAllowanceComponent,
     selectedConveyanceAllowanceComponent,
     selectedChildrenEducationAllowanceComponent,
+    selectedHostelExpenditureAllowanceComponent,
     customAllowances,
     bonuses,
     reimbursements,
@@ -45,6 +47,9 @@ export const useSalaryCalculations = ({
 
         // Calculate Children Education Allowance
         const childrenEducationAllowance = calculateChildrenEducationAllowance(selectedChildrenEducationAllowanceComponent, formData, fixedCTC, basic.annual);
+
+        // Calculate Hostel Expenditure Allowance
+        const hostelExpenditureAllowance = calculateHostelExpenditureAllowance(selectedHostelExpenditureAllowanceComponent, formData, fixedCTC, basic.annual);
         
         // Calculate custom allowances
         const customAllowancesTotal = calculateCustomAllowances(
@@ -65,12 +70,12 @@ export const useSalaryCalculations = ({
         
         // Calculate fixed allowance
         const fixedAllowanceAnnual = Math.max(0, 
-            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
+            fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
         );
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
         
         // Calculate gross and net salary
-        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
+        const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
         const grossSalaryMonthly = grossSalaryAnnual / 12;
         const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
         const netSalaryMonthly = netSalaryAnnual / 12;
@@ -100,6 +105,10 @@ export const useSalaryCalculations = ({
             childrenEducationAllowance: { 
                 monthly: Math.round(childrenEducationAllowance.monthly), 
                 annual: Math.round(childrenEducationAllowance.annual) 
+            },
+            hostelExpenditureAllowance: { 
+                monthly: Math.round(hostelExpenditureAllowance.monthly), 
+                annual: Math.round(hostelExpenditureAllowance.annual) 
             },
             fixedAllowance: { 
                 monthly: Math.round(fixedAllowanceMonthly), 
@@ -139,11 +148,14 @@ export const useSalaryCalculations = ({
         formData.conveyanceAllowanceAmount,
         formData.childrenEducationAllowancePercentage,
         formData.childrenEducationAllowanceAmount,
+        formData.hostelExpenditureAllowancePercentage,
+        formData.hostelExpenditureAllowanceAmount,
         selectedBasicComponent,
         selectedHouseRentAllowanceComponent,
         selectedDearnessAllowanceComponent,
         selectedConveyanceAllowanceComponent,
         selectedChildrenEducationAllowanceComponent,
+        selectedHostelExpenditureAllowanceComponent,
         customAllowances,
         bonuses,
         reimbursements,

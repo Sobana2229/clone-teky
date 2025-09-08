@@ -439,6 +439,31 @@ class ServiceEmployee {
         await SalaryDetailComponent.create(bodySalaryDetailComponentCEA, { transaction });
       }
 
+      // Handle Hostel Expenditure Allowance Component
+      const existingSalaryDetailComponentHEA = await SalaryDetailComponent.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          salaryDetailUuid: salaryDetailUuid,
+          salaryComponentEarningUuid: input?.selectedHostelExpenditureAllowanceComponent,
+          type: "Hostel Expenditure Allowance"
+        },
+        transaction
+      });
+
+      const bodySalaryDetailComponentHEA = {
+        organizationUuid: organizationsUuid,
+        salaryDetailUuid: salaryDetailUuid,
+        salaryComponentEarningUuid: input?.selectedHostelExpenditureAllowanceComponent,
+        amount: input?.hostelExpenditureAllowanceAmount?.toString() ?? input?.hostelExpenditureAllowancePercentage?.toString(),
+        type: "Hostel Expenditure Allowance"
+      }
+
+      if (existingSalaryDetailComponentHEA) {
+        await existingSalaryDetailComponentHEA.update(bodySalaryDetailComponentHEA, { transaction });
+      } else {
+        await SalaryDetailComponent.create(bodySalaryDetailComponentHEA, { transaction });
+      }
+
       // Custom Allowance
       await SalaryDetailComponent.destroy({
         where: {

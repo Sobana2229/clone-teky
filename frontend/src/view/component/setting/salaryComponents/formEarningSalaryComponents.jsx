@@ -123,7 +123,12 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                 showInPayslip: true,
                 isProRataBasis: true,
             };
-        } else if (formData.earningType === "Conveyance Allowance") {
+        } else if (formData.earningType === "Conveyance Allowance" || formData.earningType === "Gift Coupon" ||
+                formData.earningType === "Hostel Expenditure Allowance" || formData.earningType === "Transport Allowance" || 
+                formData.earningType === "Helper Allowance" || formData.earningType === "Travelling Allowance" || 
+                formData.earningType === "Uniform Allowance" || formData.earningType === "Daily Allowance" || 
+                formData.earningType === "City Compensatory Allowance" || formData.earningType === "Overtime Allowance" || 
+                formData.earningType === "Telephone Allowance" || formData.earningType === "Fixed Medical Allowance") {
             updates = {
                 ...updates,
                 isSalaryStructure: true,
