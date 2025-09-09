@@ -7,6 +7,7 @@ import FormExportFileLeaveAndAttendance from "./leaveAndAttendance/formExportFil
 import FormLoanName from "./loan/formLoanName";
 import ChangeShiftForm from "./leaveAndAttendance/shift/changeShiftForm";
 import FormSenderEmailPreference from "./senderEmailPreference/formSenderEmailPreference";
+import ApprovalPayRun from "./payruns/form/approvalPayRun";
 
 function FormModal({
   setShowModal, 
@@ -92,9 +93,9 @@ function FormModal({
                       <X size={18} className="text-black font-bold" />
                     </button>
                     <div className="">
-                      {formFor !== "otp" && (
+                      {(formFor !== "otp") && (
                         <h1 className="text-lg font-medium">
-                          {formFor === "shiftemployee"
+                          {(formFor === "shiftemployee" || formFor === "approvePayroll" || formFor === "recordPayment")
                             ? titleForm
                             : `${isUpdate ? "Update" : "Add New"} ${titleForm}`}
                         </h1>
@@ -162,6 +163,10 @@ function FormModal({
               <FormExportFileLeaveAndAttendance setShowModal={setShowModal} />
             ) : formFor?.toLowerCase() === 'senderemailpreference' ? (
               <FormSenderEmailPreference setShowModal={setShowModal} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+            ) : formFor?.toLowerCase() === 'approvepayroll' ? (
+              <ApprovalPayRun setShowModal={setShowModal}/>
+            ) : formFor?.toLowerCase() === 'recordpayment' ? (
+              <ApprovalPayRun setShowModal={setShowModal} isRecordPayment={true} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">

@@ -1,9 +1,9 @@
-import { Download, Plus} from "@phosphor-icons/react";
+import { ArrowLeftIcon, Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 import { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents } from "../../../../data/dummy";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const dropdownRef = useRef(null);
     useEffect(() => {
@@ -23,7 +23,15 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
             {(!isTabsNotTittle && !showUploadFile) ? (
                 <div className={`w-full flex ${needTabs ? " flex-col h-fit pt-3 space-y-3" : "h-16 items-center justify-between"} px-6 border-b`} style={{ minHeight: needTabs ? 64 : 64 }}>
                     <div className="w-full flex items-center justify-between">
-                        <h1 className="capitalize text-xl font-normal">{title}</h1>
+                        <div className="flex space-x-4 items-center justify-start">
+                            {handleBack && (
+                                <button onClick={handleBack} className="rounded-full bg-gray-100 p-1">
+                                    <ArrowLeftIcon />
+                                </button>
+                            )}
+                            <h1 className="capitalize text-xl font-normal">{title}</h1>
+                            {status && <div className="py-0.5 px-3 bg-gray-200 rounded-sm capitalize text-gray-500">{status}</div>}
+                        </div>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (
                                 <div
@@ -58,6 +66,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 )}
                                 </div>
                             )}
+                            
                             {(isDonwload && handleShowUploadForm) && (
                                 <button onClick={() => {
                                     handleShowUploadForm()

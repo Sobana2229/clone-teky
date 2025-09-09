@@ -394,3 +394,59 @@ export const salaryComponentEarningType = [
     "Vehicle Maintenance Allowance",
     "Telephone And Internet Allowance"
 ]
+
+export const tabsPayRuns = ["Run Payroll", "Payroll History"];
+
+export const payRunHeaders = ["Payment Date", "Payroll Type", "Details", ""];
+
+export const payRundummyData = [
+    {
+        date: "01/09/2025",
+        payrollType: "Payroll Type",
+        details: "Details"
+    },
+    {
+        date: "01/09/2025",
+        payrollType: "Payroll Type",
+        details: "Details"
+    }
+];
+
+export const payRunEmployeedummyData = [
+    {
+      id: "LAL21",
+      name: "ijlal alim rafif",
+      code: "LAL21",
+      paidDays: 30,
+      grossPay: 761.00,
+      deductions: 0.00,
+      taxes: 0.00,
+      benefits: 72.00,
+      reimbursements: 0.00,
+      netPay: 689.00
+    },
+    {
+      id: "JOKO12", 
+      name: "joko koko jojo",
+      code: "JOKO12",
+      paidDays: 30,
+      grossPay: 2083.00,
+      deductions: 0.00,
+      taxes: 0.00,
+      benefits: 0.00,
+      reimbursements: 0.00,
+      netPay: 2083.00
+    }
+];
+
+export const payRunEmployeeHeaders = [
+    "Employee Name",
+    "Paid Days",
+    "Gross Pay",
+    "Deductions",
+    "Taxes",
+    "Benefits",
+    "Reimbursements",
+    "Net Pay",
+    ""
+]
