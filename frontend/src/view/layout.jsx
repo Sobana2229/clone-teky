@@ -16,6 +16,7 @@ import statutoryComponentStoreManagements from "../store/tdPayroll/setting/statu
 import taxStoreManagements from "../store/tdPayroll/setting/tax";
 import loanStoreManagements from "../store/tdPayroll/loan";
 import senderEmailPreferenceStoreManagements from "../store/tdPayroll/setting/senderEmailPreference";
+import SimpleCalculator from "./component/simpleCalculator";
 
 function Layout() {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ function Layout() {
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
+  const [showCalculator, setShowCalculator] = useState(false);
   const isRootPath = location.pathname === "/";
 
   const errorHandlers = (error, storeName) => {
@@ -261,11 +263,16 @@ function Layout() {
        !location.pathname.includes("/invite-employee") &&
        !location.pathname.includes("/invite-sender-email") && (
         <>
-          <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
+          <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
           <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
         </>
       )}
-      <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container">
+      <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container relative">
+        {showCalculator && (
+          <div className="absolute bottom-0 left-3 z-50">
+            <SimpleCalculator />
+          </div>
+        )}
         <Outlet />
       </div>
     </div>

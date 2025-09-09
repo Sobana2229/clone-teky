@@ -1,9 +1,9 @@
-import { Bell, Gear, MagnifyingGlass, PintGlass, User, Wallet } from "@phosphor-icons/react";
+import { Bell, CalculatorIcon, Gear, MagnifyingGlass, PintGlass, User, Wallet } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
 import authStoreManagements from "../../store/tdPayroll/auth";
 import { useState } from "react";
 
-function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
+function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCalculator }) {
     const { user, logout } = authStoreManagements();
     const navigate = useNavigate();
     const [showProfilePopup, setShowProfilePopup] = useState(false);
@@ -46,6 +46,11 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen }) {
                     </div> */}
                 </div>
                 <div className="w-fit flex items-center justify-center h-full space-x-5">
+                    <button
+                        onClick={() => setShowCalculator(!showCalculator)}
+                    >
+                        <CalculatorIcon className="text-xl" />
+                    </button>
                     <div className="h-full flex items-center justify-center">
                         <h1>{user?.organization?.organizationDetail?.name}</h1>
                     </div>
