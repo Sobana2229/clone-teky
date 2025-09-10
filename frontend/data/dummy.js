@@ -395,6 +395,76 @@ export const salaryComponentEarningType = [
     "Telephone And Internet Allowance"
 ]
 
+export const monthlyAttributesSalaryComponent = [
+    'basicMonthly',
+    'hraMonthly', 
+    'dearnessAllowanceMonthly',
+    'conveyanceAllowanceMonthly',
+    'childrenEducationAllowanceMonthly',
+    'hostelExpenditureAllowanceMonthly',
+    'transportAllowanceMonthly',
+    'helperAllowanceMonthly',
+    'travellingAllowanceMonthly',
+    'uniformAllowanceMonthly',
+    'dailyAllowanceMonthly',
+    'cityCompensatoryAllowanceMonthly',
+    'overtimeAllowanceMonthly',
+    'telephoneAllowanceMonthly',
+    'fixedMedicalAllowanceMonthly',
+    'projectAllowanceMonthly',
+    'foodAllowanceMonthly',
+    'holidayAllowanceMonthly',
+    'entertainmentAllowanceMonthly',
+    'foodCouponMonthly',
+    'researchAllowanceMonthly',
+    'booksAndPeriodicalsAllowanceMonthly',
+    'fuelAllowanceMonthly',
+    'driverAllowanceMonthly',
+    'leaveTravelAllowanceMonthly',
+    'vehicleMaintenanceAllowanceMonthly',
+    'telephoneAndInternetAllowanceMonthly',
+    'shiftAllowanceMonthly',
+    'fixedAllowanceMonthly',
+]
+
+export const salaryComponentMonthlyMap = {
+  basicMonthly: "Basic",
+  hraMonthly: "House Rent Allowance",
+  dearnessAllowanceMonthly: "Dearness Allowance",
+  conveyanceAllowanceMonthly: "Conveyance Allowance",
+  childrenEducationAllowanceMonthly: "Children Education Allowance",
+  hostelExpenditureAllowanceMonthly: "Hostel Expenditure Allowance",
+  transportAllowanceMonthly: "Transport Allowance",
+  helperAllowanceMonthly: "Helper Allowance",
+  travellingAllowanceMonthly: "Travelling Allowance",
+  uniformAllowanceMonthly: "Uniform Allowance",
+  dailyAllowanceMonthly: "Daily Allowance",
+  cityCompensatoryAllowanceMonthly: "City Compensatory Allowance",
+  overtimeAllowanceMonthly: "Overtime Allowance",
+  telephoneAllowanceMonthly: "Telephone Allowance",
+  fixedMedicalAllowanceMonthly: "Fixed Medical Allowance",
+  projectAllowanceMonthly: "Project Allowance",
+  foodAllowanceMonthly: "Food Allowance",
+  holidayAllowanceMonthly: "Holiday Allowance",
+  entertainmentAllowanceMonthly: "Entertainment Allowance",
+  foodCouponMonthly: "Food Coupon",
+  researchAllowanceMonthly: "Research Allowance",
+  booksAndPeriodicalsAllowanceMonthly: "Books And Periodicals Allowance",
+  fuelAllowanceMonthly: "Fuel Allowance",
+  driverAllowanceMonthly: "Driver Allowance",
+  leaveTravelAllowanceMonthly: "Leave Travel Allowance",
+  vehicleMaintenanceAllowanceMonthly: "Vehicle Maintenance Allowance",
+  telephoneAndInternetAllowanceMonthly: "Telephone And Internet Allowance",
+  shiftAllowanceMonthly: "Shift Allowance",
+  fixedAllowanceMonthly: "Custom Allowance" // ← ini aku mapping ke “Custom Allowance”
+};
+
+export const payrunEarningOptions = [
+    { value: "bonus", label: "Bonus" },
+    { value: "commission", label: "Commission" }, 
+    { value: "leaveEncashment", label: "Leave Encashment" }
+];
+
 export const tabsPayRuns = ["Run Payroll", "Payroll History"];
 
 export const payRunHeaders = ["Payment Date", "Payroll Type", "Details", ""];

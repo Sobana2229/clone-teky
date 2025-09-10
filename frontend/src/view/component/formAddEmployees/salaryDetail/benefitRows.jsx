@@ -6,7 +6,6 @@ const BenefitRows = ({
   setBenefits,
   basicAmount 
 }) => {
-  
   const calculateEPFBenefits = (basicMonthly) => {
     if (!statutoryComponentSpk || !basicMonthly) {
       return [];
@@ -17,7 +16,7 @@ const BenefitRows = ({
       return benefitItems;
     }
 
-    const pfWagesMonthly = basicMonthly;
+    const pfWagesMonthly = Math.round(basicMonthly / 12);
     const getEmployerContributionRate = (monthlySalary) => {
       if (monthlySalary <= 500) {
         return { rate: 0, fixedAmount: 57.50 };

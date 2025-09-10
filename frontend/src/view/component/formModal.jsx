@@ -164,7 +164,7 @@ function FormModal({
             ) : formFor?.toLowerCase() === 'senderemailpreference' ? (
               <FormSenderEmailPreference setShowModal={setShowModal} data={data} setIsUpdate={setIsUpdate} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
             ) : formFor?.toLowerCase() === 'approvepayroll' ? (
-              <ApprovalPayRun setShowModal={setShowModal}/>
+              <ApprovalPayRun setShowModal={setShowModal} submit={submit} />
             ) : formFor?.toLowerCase() === 'recordpayment' ? (
               <ApprovalPayRun setShowModal={setShowModal} isRecordPayment={true} />
             ) : (
@@ -187,7 +187,7 @@ function FormModal({
             )
           )}
           {/* btn */}
-          {(submit && !isLoading && formFor != "loanName") && 
+          {(submit && !isLoading && formFor != "loanName" && formFor != "approvePayroll" && formFor != "recordPayment") && 
             <div className={`w-full flex flex-col justify-center items-center pb-5 px-10`}>
               <div className={`w-full flex ${formFor == "otp" && "justify-center"} space-x-5`}>
                 <button 

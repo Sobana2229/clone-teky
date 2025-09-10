@@ -1,146 +1,277 @@
-import { Pencil } from "@phosphor-icons/react";
+import { Pencil, TrashIcon } from "@phosphor-icons/react";
+import { payrunEarningOptions, salaryComponentMonthlyMap } from "../../../../../data/dummy";
+import { useState } from "react";
+import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
+import { toast } from "react-toastify";
+import { useEffect } from "react";
 
-function FormPayRunEmployeeDetail({handleView}) {  
-  return (
-    <div className="h-full space-y-5 overflow-y-auto relative">
-        {/* Header with Close Button */}
-        <div className="w-full flex justify-between items-center relative p-6 pe-10 bg-blue-50">
-            {/* Employee Info */}
-            <div className="flex flex-col items-start justify-start space-y-1">
-            <h3 className="text-lg font-medium text-blue-600">joko koko jojo</h3>
-            <p className="text-sm text-gray-600">Emp. ID: JOKO12</p>
-            </div>
-            <div className="flex flex-col items-end justify-center space-y-1">
-            <span className="text-sm text-gray-600">Net Pay</span>
-            <span className="text-2xl font-normal">₹2,083.00</span>
-            </div>
-            <button onClick={handleView} className="absolute top-3 right-3 font-bold text-gray-400 hover:text-gray-600">X</button>
-        </div>
+function FormPayRunEmployeeDetail({handleView, data}) {
+    const { createDetailEmployeePayrun } = payrunStoreManagements();
+    const monthlyFields =  data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
+    const [earnings, setEarnings] = useState([]);
 
-        {/* Payable Days */}
-        <div className="w-full h-fit px-6">
-            <div className="space-y-5">
-            <div className="flex justify-between items-center">
-                <span className="text-sm text-gray-600">Payable Days</span>
-                <span className="font-medium">30</span>
-            </div>
-            {/* Add LOP Button */}
-            <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
-                <span>+</span>
-                <span>Add LOP</span>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-            </button>
-            </div>
-        </div>
-
-        {/* Earnings Section */}
-        <div className="w-full h-fit px-6 space-y-2">
-            <div className="flex justify-between items-center border-y py-2">
-            <h4 className="text-green-600 font-medium">(+) EARNINGS</h4>
-            <span className="text-sm text-gray-500">AMOUNT</span>
-            </div>
+    useEffect(() => {
+        if (data) {
+            const existingEarnings = [];
+            if (data.bonus && parseFloat(data.bonus) > 0) {
+                existingEarnings.push({
+                    type: "bonus",
+                    amount: data.bonus.toString()
+                });
+            }
+            if (data.commission && parseFloat(data.commission) > 0) {
+                existingEarnings.push({
+                    type: "commission", 
+                    amount: data.commission.toString()
+                });
+            }
+            if (data.leaveEncashment && parseFloat(data.leaveEncashment) > 0) {
+                existingEarnings.push({
+                    type: "leaveEncashment",
+                    amount: data.leaveEncashment.toString()  
+                });
+            }
             
-            <div className="space-y-3">
-            <div className="flex justify-between">
-                <span className="text-sm">Basic</span>
-                <span className="font-medium">₹1,042.00</span>
-            </div>
-            <div className="flex justify-between">
-                <span className="text-sm">House Rent Allowance</span>
-                <span className="font-medium">₹521.00</span>
-            </div>
-            <div className="flex justify-between">
-                <span className="text-sm">Fixed Allowance</span>
-                <span className="font-medium">₹520.00</span>
-            </div>
+            setEarnings(existingEarnings);
+        } else {
+            setEarnings([]);
+        }
+    }, [data]);
+
+    const handleAddRow = () => {
+        if (earnings.length < 3) {
+            setEarnings(prev => [...prev, { type: "", amount: "" }]);
+        }
+    };
+
+    const handleChange = (idx, field, value) => {
+        setEarnings(prev =>
+            prev.map((row, i) => (i === idx ? { ...row, [field]: value } : row))
+        );
+    };
+
+    const handleRemoveRow = (idx) => {
+        setEarnings(prev => prev.filter((_, i) => i !== idx));
+    };
+
+    const getAvailableOptions = (currentIdx) => {
+        const selectedTypes = earnings
+            .map((row, idx) => idx !== currentIdx ? row.type : null)
+            .filter(type => type && type !== "");
+        return payrunEarningOptions.filter(option => !selectedTypes.includes(option.value));
+    };
+
+    const handleSubmit = async () => {
+        const formData = {
+            data,
+            earnings,
+        }
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createDetailEmployeePayrun(formData, access_token, data?.Employee?.uuid);
+        if(response){
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+            handleView();
+        }
+    };
+    return (
+        <div className="h-full flex flex-col overflow-hidden">
+            {/* Header with Close Button */}
+            <div className="w-full flex justify-between items-center relative p-6 pe-10 bg-blue-50">
+                {/* Employee Info */}
+                <div className="flex flex-col items-start justify-start space-y-1">
+                    <h3 className="text-lg font-medium text-blue-600">{data?.Employee?.firstName} {data?.Employee?.middleName} {data?.Employee?.lastName}</h3>
+                    <p className="text-sm text-gray-600">Emp. ID: {data?.Employee?.uuid}</p>
+                </div>
+                <div className="flex flex-col items-end justify-center space-y-1">
+                    <span className="text-sm text-gray-600">Net Pay</span>
+                    <span className="text-2xl font-normal">${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}</span>
+                </div>
+                <button onClick={handleView} className="absolute top-3 right-3 font-bold text-gray-400 hover:text-gray-600">X</button>
             </div>
 
-            <button className="text-blue-500 text-sm mt-3 flex items-center gap-1">
-            <span>+</span>
-            <span>Add Earning</span>
-            </button>
-        </div>
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto space-y-5 py-6">
+                {/* Payable Days */}
+                <div className="w-full h-fit px-6">
+                    <div className="space-y-5">
+                        <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-600">Payable Days</span>
+                            <span className="font-medium">{data?.payrollCalculation?.paidDays}</span>
+                        </div>
+                        {/* Add LOP Button */}
+                        <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
+                            <span>+</span>
+                            <span>Add LOP</span>
+                        </button>
+                    </div>
+                </div>
 
-        {/* Deductions Section */}
-        <div className="w-full h-fit px-6 space-y-2">
-            <div className="flex justify-between items-center border-y py-2">
-            <h4 className="text-red-600 font-medium">(-) DEDUCTIONS</h4>
-            <span className="text-sm text-gray-500">AMOUNT</span>
-            </div>
-            
-            {/* Benefits Subsection */}
-            <div className="space-y-3">
-            <h5 className="font-medium text-gray-800">Benefits</h5>
-            
-            <div className="space-y-2 ml-4">
-                <div className="space-y-1">
-                <div className="flex justify-between">
-                    <span className="text-sm">EPF Contribution</span>
-                    <span className="font-medium">₹66.00</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-xs text-gray-500 ml-4">Employer Contribution: ₹66.00</span>
-                </div>
-                </div>
-                
-                <div className="space-y-1">
-                <div className="flex justify-between">
-                    <span className="text-sm">Employee State Insurance</span>
-                    <span className="font-medium">₹6.00</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-xs text-gray-500 ml-4">Employer Contribution: ₹25.00</span>
-                </div>
-                </div>
-            </div>
-            </div>
+                {/* Earnings Section */}
+                <div className="w-full h-fit px-6 space-y-2">
+                    <div className="flex justify-between items-center border-y py-2">
+                        <h4 className="text-green-600 font-medium">(+) EARNINGS</h4>
+                        <span className="text-sm text-gray-500">AMOUNT</span>
+                    </div>
+                    
+                    <div className="space-y-3">
+                        {/* map disini */}
+                        {monthlyFields?.map((el, idx) => {
+                            if (!salaryComponentMonthlyMap[el]) return null;
+                            return (
+                                <div key={idx} className="flex justify-between">
+                                    <span className="text-sm">{salaryComponentMonthlyMap[el]}</span>
+                                    <span className="font-medium">
+                                        ${Number(data[el] || 0).toLocaleString("en-US")}
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
 
-            {/* Taxes Subsection */}
-            <div className="space-y-3 pt-4">
-            <h5 className="font-medium text-gray-800">Taxes</h5>
-            
-            <div className="space-y-2 ml-4">
-                <div className="flex justify-between">
-                <span className="text-sm">Income Tax</span>
-                <div className="flex space-x-2">
-                    <span className="font-medium">₹0.00</span>
-                    <button className="text-gray-400 hover:text-gray-600">
-                    <Pencil />
+                    {/* baris input dinamis */}
+                   {earnings.map((row, idx) => (
+                        <div key={idx} className="flex items-center justify-between gap-2">
+                            <select
+                                className="border px-2 py-1 rounded"
+                                value={row.type}
+                                onChange={e => handleChange(idx, "type", e.target.value)}
+                            >
+                                <option value="">select</option>
+                                {getAvailableOptions(idx).map(option => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <div className="flex items-center justify-center space-x-2">
+                                <div className="flex items-center justify-center space-x-1">
+                                    <p>$</p>
+                                    <input
+                                        type="number"
+                                        className="border px-2 py-1 rounded w-28 text-right"
+                                        placeholder="Amount"
+                                        value={row.amount}
+                                        onChange={e => handleChange(idx, "amount", e.target.value)}
+                                        min="0"
+                                    />
+                                </div>
+                                
+                                <button 
+                                    onClick={() => handleRemoveRow(idx)}
+                                    className="text-red-500 hover:text-red-700 px-2 py-1 border border-red-300 rounded"
+                                >
+                                    <TrashIcon />
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+
+                    <button
+                        onClick={handleAddRow}
+                        disabled={earnings.length === 3}
+                        className={`text-blue-500 text-sm mt-3 flex items-center gap-1
+                                    ${earnings.length === 3 && "hidden"}`}
+                    >
+                        <span>+</span>
+                        <span>Add Earning</span>
                     </button>
                 </div>
-                </div>
-                
-                <div className="flex justify-between">
-                <span className="text-sm">TN Professional Tax</span>
-                <span className="font-medium pe-[6%]">₹0.00</span>
-                </div>
-            </div>
-            </div>
-        </div>
 
-        {/* Net Pay Section */}
-        <div className="w-full h-fit space-y-2">
-            <div className="bg-gray-100 px-6 py-3">
-            <div className="flex justify-between items-center">
-                <span className="font-bold text-lg">NET PAY</span>
-                <span className="text-xl font-bold">₹689.00</span>
-            </div>
-            </div>
-        </div>
+                {/* Deductions Section */}
+                <div className="w-full h-fit px-6 space-y-2">
+                    <div className="flex justify-between items-center border-y py-2">
+                        <h4 className="text-red-600 font-medium">(-) DEDUCTIONS</h4>
+                        <span className="text-sm text-gray-500">AMOUNT</span>
+                    </div>
+                    
+                    {/* Benefits Subsection */}
+                    <div className="space-y-3">
+                        <h5 className="font-medium text-gray-800">Benefits</h5>
+                        
+                        <div className="space-y-2 ml-4">
+                            <div className="space-y-1">
+                                <div className="flex justify-between">
+                                    <span className="text-sm">SPK - Employee Contribution</span>
+                                    <span className="font-medium">${data?.benefitDetails?.totalEmployeeMonthly?.toLocaleString("en-US")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-500 ml-4">Employee's contribution to Employee Provident Fund</span>
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-1">
+                                <div className="flex justify-between">
+                                    <span className="text-sm">SPK - Employer Contribution</span>
+                                    <span className="font-medium">${data?.benefitDetails?.totalEmployerMonthly?.toLocaleString("en-US")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-500 ml-4">Employer's contribution to Employee Provident Fund</span>
+                                </div>
+                            </div>
 
-        {/* Action Buttons */}
-        <div className="w-full flex space-x-5 p-5 absolute bottom-0 right-0 z-30 border-t">
-            <button onClick={handleView} className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-md font-medium">
-            Save
-            </button>
-            <button onClick={handleView} className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-md font-medium">
-            Cancel
-            </button>
+                            <div className="space-y-1">
+                                <div className="flex justify-between">
+                                    <span className="text-sm">SPK Admin Charges</span>
+                                    <span className="font-medium">${data?.benefitDetails?.admin?.toLocaleString("en-US")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-500 ml-4">Administrative charges for SPK management</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Taxes Subsection */}
+                    <div className="space-y-3 pt-4">
+                        <h5 className="font-medium text-gray-800">Taxes</h5>
+                        
+                        <div className="space-y-2 ml-4">
+                            <div className="flex justify-between">
+                                <span className="text-sm">Income Tax</span>
+                                <div className="flex space-x-2">
+                                    <span className="font-medium">$0.00</span>
+                                    <button className="text-gray-400 hover:text-gray-600">
+                                        <Pencil />
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div className="flex justify-between">
+                                <span className="text-sm">TN Professional Tax</span>
+                                <span className="font-medium pe-[6%]">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Net Pay Section */}
+                <div className="w-full h-fit space-y-2">
+                    <div className="bg-gray-100 px-6 py-3">
+                        <div className="flex justify-between items-center">
+                            <span className="font-bold text-lg">NET PAY</span>
+                            <span className="text-xl font-bold">${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Action Buttons - Fixed at bottom */}
+            <div className="w-full flex space-x-5 p-5 border-t bg-white">
+                <button onClick={handleSubmit} className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-md font-medium">
+                    Save
+                </button>
+                <button onClick={handleView} className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-md font-medium">
+                    Cancel
+                </button>
+            </div>
         </div>
-    </div>
-  );
+    );
 }
 
 export default FormPayRunEmployeeDetail;

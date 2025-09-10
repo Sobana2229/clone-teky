@@ -1,0 +1,50 @@
+const { Request } = require("../../helper/request");
+const { Response } = require("../../helper/response");
+const ServicePayrun = require("../service/payrun");
+
+class ControllerPayrun {
+  static async getData(req, res, next) {
+    try {
+      const {limit, page} = req.query;
+      const pagination = new Request(req.query)
+        .generateLimitPageOffset({
+          limit,
+          page
+        })
+        .build()
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response;
+      if(uuid){
+        response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
+      }else{
+        response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async create(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response;
+      if(uuid){
+        response = await ServicePayrun.createDetailEmployeePayrun(req.body, organizationsUuid, uuid);
+      }else{
+        response = await ServicePayrun.createPayrun(req.body, organizationsUuid);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+module.exports = ControllerPayrun

@@ -1,0 +1,82 @@
+import { create } from "zustand";
+import axios from "axios";
+const baseUrl = import.meta.env.VITE_BASEURL;
+
+const payrunStoreManagements = create((set, get) => ({
+    loading: false,
+    error: null,
+    payrunThisMonth: null,
+    payrunEmployee: null,
+
+    getPayrunCurrentMonth: async (access_token, params) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/payrun", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params
+            });
+            set({ payrunThisMonth: response?.data ?? null });
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getDetailEmployeePayrun: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ payrunEmployee: response?.data ?? null });
+            return true;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createDetailEmployeePayrun: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/payrun/detail-employee/${uuid}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createPayrun: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/payrun`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    clearError: () => {
+        set({ loading: false, error: null });
+    }
+}));
+
+export default payrunStoreManagements;

@@ -21,6 +21,7 @@ module.exports = (sequelize, DataTypes) => {
       Employee.belongsTo(models.Departement, { foreignKey: 'departementUuid' });
       Employee.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
       Employee.hasOne(models.EmployeePersonalDetail, { foreignKey: 'employeeUuid' });
+      Employee.hasOne(models.SalaryDetail, { foreignKey: 'employeeUuid' });
     }
 
     comparePassword(password) {

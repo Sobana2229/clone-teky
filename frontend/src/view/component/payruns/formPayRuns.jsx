@@ -7,36 +7,73 @@ import PaginationPages from "../paginations";
 import FormPayRunEmployeeDetail from "./form/formPayRunEmployeeDetail";
 import Modal from "react-modal";
 import FormModal from "../formModal";
+import payrunStoreManagements from "../../../store/tdPayroll/payrun";
+import { useEffect } from "react";
+import dayjs from "dayjs";
+import { toast } from "react-toastify";
 
 function FormPayRuns({ handleBack }) {
+  const { payrunThisMonth, getPayrunCurrentMonth, getDetailEmployeePayrun, payrunEmployee, createPayrun } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState("Employee Summary");
   const [currentPageEmployeeSummary, setCurrentPageEmployeeSummary] = useState(1);
   const [showDetail, setShowDetail] = useState(false);
   const [showModalApproval, setShowModalApproval] = useState(false);
   const [showModalRecord, setShowModalRecord] = useState(false);
 
-  const formatCurrency = (amount) => {
-    return `₹${amount.toFixed(2)}`;
-  };
-  const totalPayrollCost = payRunEmployeedummyData.reduce((sum, emp) => sum + emp.grossPay, 0);
-  const totalNetPay = payRunEmployeedummyData.reduce((sum, emp) => sum + emp.netPay, 0);
-  const totalBenefits = payRunEmployeedummyData.reduce((sum, emp) => sum + emp.benefits, 0);
+  useEffect(() => {
+    if(!payrunThisMonth){
+      const params = {
+        limit: 10, 
+        page: currentPageEmployeeSummary,
+      };
+      const access_token = localStorage.getItem("accessToken");
+      getPayrunCurrentMonth(access_token, params);
+    }
+  }, [currentPageEmployeeSummary])
 
-  const handleView = async (uuid, item, type) => {
-    console.log(uuid);
+  const handleView = async (uuid, name) => {
+    const access_token = localStorage.getItem("accessToken");
+    if(!showDetail){
+      const response = await getDetailEmployeePayrun(access_token, uuid);
+      if(response){
+      }
+    }
     setShowDetail(!showDetail);
   }
 
-  const handleShowModal = () => {
-    // setShowModalApproval(true);
-    setShowModalRecord(true);
+  const handleShowModal = async () => {
+    setShowModalApproval(true);
   }
 
+  const handleSubmit = async (postJournalEntries) => {
+    const formData = {
+      paymentDate: payrunThisMonth?.dataPaySchedule?.payDate,
+      numberEmployees: payrunThisMonth?.countEmployees,
+      taxes: payrunThisMonth?.totalTaxesMonthly,
+      benefit: payrunThisMonth?.totalBenefitsMonthly,
+      deduction: payrunThisMonth?.totalDeductionsMonthly,
+      totalNetPay: payrunThisMonth?.totalNetMonthly,
+      payrollCost: payrunThisMonth?.totalGrossMonthly,
+      postJournalEntries: postJournalEntries
+    }
+    const access_token = localStorage.getItem("accessToken");
+    const response = await createPayrun(formData, access_token)
+    if(response){
+      toast.success(response, {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          theme: "colored"
+      })
+      setShowModalApproval(true);
+    }
+  };
   return (
     <div className="w-full h-full flex-col overflow-x-hidden flex items-start justify-start relative bg-white">
       <HeaderReusable title="Regular Payroll" handleBack={handleBack} status={"Draft"} isAddData={true} addDataTitle="Approve Payroll" handleShowModal={handleShowModal} />
       {/* Pending Tasks Section */}
-      <div className="w-full bg-orange-50 p-5 flex items-center justify-between">
+      {/* <div className="w-full bg-orange-50 p-5 flex items-center justify-between">
         <div className="h-full flex items-start justify-start space-x-2">
           <div className="bg-orange-100 rounded-full p-1">
             <TimerIcon className="text-orange-600" />
@@ -51,7 +88,7 @@ function FormPayRuns({ handleBack }) {
         <button className="text-blue-600 hover:text-blue-800 font-medium text-sm">
           View Employees
         </button>
-      </div>
+      </div> */}
 
       {/* Main Content Grid */}
       <div className="w-1/2 p-5 flex space-x-2">
@@ -59,19 +96,19 @@ function FormPayRuns({ handleBack }) {
         <div className="p-5 rounded-md bg-gray-300">
           <div className="space-y-5">
             <div className="text-sm flex space-x-3">
-              <p>Period: <span className="font-medium">September 2025</span></p>
+              <p>Period: <span className="font-medium">{dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}</span></p>
               <div className="border-s ps-3 border-gray-500">
                 <p>30 Base Days</p>
               </div>
             </div>
             <div className="flex space-x-5">
               <div className="space-y-2">
-                <div className="text-2xl font-semibold">{formatCurrency(totalPayrollCost)}</div>
+                <div className="text-2xl font-semibold">${payrunThisMonth?.totalGrossMonthly?.toLocaleString("en-US")}</div>
                 <div className="text-sm text-gray-600">PAYROLL COST</div>
               </div>
 
               <div className="space-y-2">
-                <div className="text-2xl font-semibold">{formatCurrency(totalNetPay)}</div>
+                <div className="text-2xl font-semibold">${payrunThisMonth?.totalNetMonthly?.toLocaleString("en-US")}</div>
                 <div className="text-sm text-gray-600">TOTAL NET PAY</div>
               </div>
             </div>
@@ -82,9 +119,13 @@ function FormPayRuns({ handleBack }) {
         <div className="bg-white py-5 px-7 rounded-md border">
           <div className="text-center space-y-2">
             <div className="text-sm">PAY DAY</div>
-            <div className="text-3xl font-light">01</div>
-            <div className="text-sm">OCT, 2025</div>
-            <div className="text-sm font-normal border-t pt-2">2 Employees</div>
+            <div className="text-3xl font-light">
+              {dayjs("2025-09-30T00:00:00.000Z").format("DD")}
+            </div>
+            <div className="text-sm">
+              {dayjs("2025-09-30T00:00:00.000Z").format("MMM, YYYY").toUpperCase()}
+            </div>
+            <div className="text-sm font-normal border-t pt-2">{payrunThisMonth?.countEmployees} Employees</div>
           </div>
         </div>
 
@@ -94,15 +135,15 @@ function FormPayRuns({ handleBack }) {
           <div className="space-y-2">
             <div className="flex justify-between">
               <span className="text-gray-400">Taxes</span>
-              <span className="font-normal">₹0.00</span>
+              <span className="font-normal">${payrunThisMonth?.totalTaxesMonthly?.toLocaleString("en-US")}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Benefits</span>
-              <span className="font-normal">{formatCurrency(totalBenefits)}</span>
+              <span className="font-normal">${payrunThisMonth?.totalBenefitsMonthly?.toLocaleString("en-US")}</span>
             </div>
             <div className="w-[200px] flex justify-between">
               <span className="font-normal">Total Deductions</span>
-              <span className="font-normal">₹0.00</span>
+              <span className="font-normal">${payrunThisMonth?.totalDeductionsMonthly?.toLocaleString("en-US")}</span>
             </div>
           </div>
         </div>
@@ -131,9 +172,9 @@ function FormPayRuns({ handleBack }) {
       </div>
       {activeTab === "Employee Summary" && (
         <>
-          <TableReusable dataHeaders={payRunEmployeeHeaders} dataTable={payRunEmployeedummyData} tableFor={"employeeSummary"} handleView={handleView} />
+          <TableReusable dataHeaders={payRunEmployeeHeaders} dataTable={payrunThisMonth?.listEmployees} tableFor={"employeeSummary"} handleView={handleView} />
           <div className="w-full absolute bottom-5 flex items-center justify-end">
-            <PaginationPages totalPages={10} currentPage={currentPageEmployeeSummary} setCurrentPage={setCurrentPageEmployeeSummary} />
+            <PaginationPages totalPages={payrunThisMonth?.totalPage} currentPage={currentPageEmployeeSummary} setCurrentPage={setCurrentPageEmployeeSummary} />
           </div>
         </>
       )}
@@ -144,7 +185,7 @@ function FormPayRuns({ handleBack }) {
           ${showDetail ? "translate-x-0" : "translate-x-full"}
         `}
       >
-        <FormPayRunEmployeeDetail handleView={handleView} />
+        <FormPayRunEmployeeDetail handleView={handleView} data={payrunEmployee} />
       </div>
 
       <Modal
@@ -172,6 +213,7 @@ function FormPayRuns({ handleBack }) {
           setShowModal={setShowModalApproval} 
           formFor={"approvePayroll"}
           titleForm={"Approve Payroll"}
+          submit={handleSubmit}
         />
       </Modal>
 

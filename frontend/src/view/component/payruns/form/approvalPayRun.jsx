@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
 
-function ApprovalPayRun({ setShowForm, isRecordPayment }) {
+function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
   const [postJournalEntries, setPostJournalEntries] = useState(false);
   const [paymentDate, setPaymentDate] = useState('01/09/2025');
   const [paidThroughAccount, setPaidThroughAccount] = useState('Zoho Payroll - Bank Account');
   const [sendPayslipNotification, setSendPayslipNotification] = useState(true);
 
   const handleSubmitAndApprove = () => {
-    if (isRecordPayment) {
-      console.log('Recording payment with:', {
-        paymentDate,
-        paidThroughAccount,
-        sendPayslipNotification
-      });
-    } else {
-      console.log('Payroll approved with post journal entries:', postJournalEntries);
+    if(!isRecordPayment){
+      submit(postJournalEntries);
     }
-    setShowForm(false);
   };
 
   const handleCancel = () => {
-    setShowForm(false);
+    setShowModal(false);
   };
 
   return (
