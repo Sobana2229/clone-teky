@@ -5,11 +5,11 @@ import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
 
 function RunPayroll({setShowForm}) {
-    const { payrunThisMonth, getPayrunCurrentMonth } = payrunStoreManagements();
+    const { payrunThisMonth, getPayrunData } = payrunStoreManagements();
     useEffect(() => {
         if(!payrunThisMonth){
             const access_token = localStorage.getItem("accessToken");
-            getPayrunCurrentMonth(access_token);
+            getPayrunData(access_token);
         }
     }, [payrunThisMonth])
 

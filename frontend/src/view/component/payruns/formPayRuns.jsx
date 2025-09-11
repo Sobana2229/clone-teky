@@ -13,7 +13,7 @@ import dayjs from "dayjs";
 import { toast } from "react-toastify";
 
 function FormPayRuns({ handleBack }) {
-  const { payrunThisMonth, getPayrunCurrentMonth, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun } = payrunStoreManagements();
+  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState("Employee Summary");
   const [currentPageEmployeeSummary, setCurrentPageEmployeeSummary] = useState(1);
   const [showDetail, setShowDetail] = useState(false);
@@ -29,7 +29,7 @@ function FormPayRuns({ handleBack }) {
         page: currentPageEmployeeSummary,
       };
       const access_token = localStorage.getItem("accessToken");
-      getPayrunCurrentMonth(access_token, params);
+      getPayrunData(access_token, params);
     } else {
       if (!localPayrunData) {
         setLocalPayrunData(payrunThisMonth);
@@ -112,7 +112,7 @@ function FormPayRuns({ handleBack }) {
     }
     if(response){
       const access_token = localStorage.getItem("accessToken");
-      await getPayrunCurrentMonth(access_token);
+      await getPayrunData(access_token);
       toast.success(response, {
           autoClose: 3000,
           closeButton: false,

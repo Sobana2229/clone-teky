@@ -13,8 +13,13 @@ class ControllerPayrun {
         })
         .build()
       const { organizationsUuid } = req.auth
-      const { uuid } = req.params;
-      let response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
+      const { type } = req.params;
+      let response;
+      if(type === "history"){
+        response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
+      }else{
+        response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
+      }
       new Response(response)
         .customCode(200)
         .build(res)

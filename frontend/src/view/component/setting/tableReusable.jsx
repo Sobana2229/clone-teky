@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
 import dayjs from "dayjs";
+import { statusShowGlobal } from "../../../../data/dummy";
 
 function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {
     const [openMenu, setOpenMenu] = useState(null);
@@ -809,47 +810,28 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                         <tr onClick={() => handleView(el?.uuid, "Loans", "loan")} key={idx} className="hover:bg-gray-50 cursor-pointer">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.date}</p>
+                                    <p className="text-black text-sm font-normal">{el?.paymentDate}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.payrollType}</p>
+                                    <p className="text-black text-sm font-normal">{el?.type}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.details}</p>
+                                    <p className="text-black text-sm font-normal">{el?.detail}</p>
                                 </div>
                             </td>
-                            <td className="text-black flex items-center justify-center border-b-[1px] py-2.5">
-                                <div className="relative" ref={openMenu === el?.uuid ? menuRef : null}>
-                                    <button 
-                                        onClick={() => setOpenMenu(openMenu === el?.uuid ? null : el?.uuid)}
-                                        className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                    >
-                                        <Pencil size={16} className="text-gray-600" />
-                                    </button>
-
-                                    {openMenu === el?.uuid && (
-                                        <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-                                            <button
-                                                onClick={() => handleDelete(el?.uuid)}
-                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                                            >
-                                                Delete
-                                            </button>
-                                            <button
-                                                onClick={() => {
-                                                    handleEdit(el?.uuid);
-                                                    setOpenMenu(null);
-                                                }}
-                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                            >
-                                                Edit
-                                            </button>
-                                        </div>
-                                    )}
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    {el?.status && <div className={
+                                        `py-0.5 px-3 rounded-sm capitalize
+                                        ${el?.status == "paymentDue" ? "bg-orange-200 text-orange-500" :
+                                            el?.status == "paid" ? "bg-green-200 text-green-500" :  
+                                            "bg-gray-200 text-gray-500"
+                                        }`
+                                    }>{statusShowGlobal[el?.status]}</div>}
                                 </div>
                             </td>
                         </tr>
