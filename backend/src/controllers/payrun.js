@@ -14,12 +14,7 @@ class ControllerPayrun {
         .build()
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      let response;
-      if(uuid){
-        // response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
-      }else{
-        response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
-      }
+      let response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -30,16 +25,22 @@ class ControllerPayrun {
 
   static async getDataEmployee(req, res, next) {
     try {
-      const {limit, page} = req.query;
-      const pagination = new Request(req.query)
-        .generateLimitPageOffset({
-          limit,
-          page
-        })
-        .build()
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
       let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async createDataEmployee(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.createDetailEmployeePayrun(req.body, organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -58,6 +59,19 @@ class ControllerPayrun {
       }else{
         response = await ServicePayrun.createPayrun(req.body, organizationsUuid);
       }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async delete(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.deleteCacheDetailEmployee(organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)

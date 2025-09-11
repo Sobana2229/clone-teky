@@ -31,30 +31,66 @@ class ServicePayrun {
         transaction
       });
 
-      const dataSalaryDetailEmployee = await SalaryDetail.findAll({
-        where: {
-          organizationUuid
-        },
-        include: [
-          {
-            model: Employee,
-            attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'],
-            where: {
-              joinDate: {
-                [Op.lte]: dayjs().endOf('month').toDate()
-              }
+      let dataSalaryDetailEmployee;
+      if (checkPayrun) {
+        const payrunEmployees = await PayrunEmployeeSummary.findAll({
+          where: {
+            payrunUuid: checkPayrun.uuid,
+            organizationUuid
+          },
+          attributes: ['employeeUuid'],
+          transaction
+        });
+        
+        const employeeUuids = payrunEmployees.map(pe => pe.employeeUuid);
+        dataSalaryDetailEmployee = await SalaryDetail.findAll({
+          where: {
+            organizationUuid,
+            employeeUuid: {
+              [Op.in]: employeeUuids
             }
           },
-          {
-            model: SalaryDetailComponent,
-            where: {
-              type: "Reimbursements",
+          include: [
+            {
+              model: Employee,
+              attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
             },
-            required: false
-          }
-        ],
-        transaction
-      });
+            {
+              model: SalaryDetailComponent,
+              where: {
+                type: "Reimbursements",
+              },
+              required: false
+            }
+          ],
+          transaction
+        });
+      } else {
+        dataSalaryDetailEmployee = await SalaryDetail.findAll({
+          where: {
+            organizationUuid
+          },
+          include: [
+            {
+              model: Employee,
+              attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'],
+              where: {
+                joinDate: {
+                  [Op.lte]: dayjs().endOf('month').toDate()
+                }
+              }
+            },
+            {
+              model: SalaryDetailComponent,
+              where: {
+                type: "Reimbursements",
+              },
+              required: false
+            }
+          ],
+          transaction
+        });
+      }
 
       const dataSpk = await StatutoryComponentSpk.findOne({
         where: {organizationUuid},
@@ -335,13 +371,14 @@ class ServicePayrun {
       }
 
       const payrunUuid = newPayrun.uuid;
+      const employeeUuids = input.data.listEmployees.map(emp => emp.employeeUuid);
       const employees = await Employee.findAll({
         attributes: ['uuid'],
         where: {
-          organizationUuid,
-          joinDate: {
-            [Op.lte]: dayjs().endOf('month').toDate()
-          }
+          uuid: {
+            [Op.in]: employeeUuids
+          },
+          organizationUuid
         },
         transaction
       });
@@ -436,6 +473,24 @@ class ServicePayrun {
       return checkPayrun?.status === "paymentDue"
         ? "Payrun updated and payment record created successfully"
         : "Payrun updated successfully";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteCacheDetailEmployee(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      await PayrunEmployeeSummary.destroy({
+        where: {
+          employeeUuid: uuid,
+          organizationUuid
+        },
+        transaction
+      });
+      await transaction.commit();
+      return 'Payrun employee summary deleted successfully';
     } catch (error) {
       await transaction.rollback();
       throw error;

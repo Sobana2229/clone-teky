@@ -25,7 +25,7 @@ function RunPayroll({setShowForm}) {
                         payrunThisMonth?.checkPayrun?.status == "paid" ? "bg-green-200 text-green-500" : 
                         "bg-gray-200 text-gray-500"
                     }`
-                }>{statusShowGlobal[payrunThisMonth?.checkPayrun?.status]}</div>
+                }>{statusShowGlobal[payrunThisMonth?.checkPayrun?.status ?? "draft"]}</div>
             </div>
             <div className="w-1/2 border-s border-gray-500 rounded-md shadow-md p-5 space-y-10">
                 <div className="w-full flex items-center justify-between">

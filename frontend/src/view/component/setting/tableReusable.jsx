@@ -918,7 +918,10 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 <td className="text-black flex items-center justify-center border-b-[1px] py-2.5">
                                     <div className="relative" ref={openMenu === el?.employeeUuid ? menuRef : null}>
                                         <button 
-                                            onClick={() => setOpenMenu(openMenu === el?.employeeUuid ? null : el?.employeeUuid)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setOpenMenu(openMenu === el?.employeeUuid ? null : el?.employeeUuid);
+                                            }}
                                             className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
                                         >
                                             <Pencil size={16} className="text-gray-600" />
@@ -927,12 +930,16 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                         {openMenu === el?.employeeUuid && (
                                             <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                                                 <button
-                                                    onClick={() => handleDelete(el?.employeeUuid)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDelete(el?.employeeUuid);
+                                                    }}
                                                     className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                                                 >
                                                     Delete
                                                 </button>
-                                                <button
+
+                                                {/* <button
                                                     onClick={() => {
                                                         handleEdit(el?.employeeUuid);
                                                         setOpenMenu(null);
@@ -940,7 +947,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                     className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                                 >
                                                     Edit
-                                                </button>
+                                                </button> */}
                                             </div>
                                         )}
                                     </div>
