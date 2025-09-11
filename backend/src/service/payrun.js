@@ -281,19 +281,47 @@ class ServicePayrun {
   static async createPayrun(input, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
-      const newPayrun = await Payrun.create({
-        paymentDate: input.paymentDate,
-        numberEmployees: input.numberEmployees,
-        taxes: input.taxes,
-        benefit: input.benefit,
-        deduction: input.deduction,
-        totalNetPay: input.totalNetPay,
-        payrollCost: input.payrollCost,
-        postJournalEntries: input.postJournalEntries,
-        organizationUuid,
-        status: "paymentDue",
-        type: "Regular Payroll"
-      }, { transaction });
+      const checkPayrun = await Payrun.findOne({
+        where: {
+          organizationUuid,
+          paymentDate: {
+            [Op.lte]: dayjs().endOf('month').toDate()
+          }
+        },
+        transaction
+      });
+
+      let newPayrun;
+      if (checkPayrun) {
+        await checkPayrun.update({
+          paymentDate: input.paymentDate,
+          numberEmployees: input.numberEmployees,
+          taxes: input.taxes,
+          benefit: input.benefit,
+          deduction: input.deduction,
+          totalNetPay: input.totalNetPay,
+          payrollCost: input.payrollCost,
+          postJournalEntries: input.postJournalEntries,
+          status: "paymentDue",
+          type: "Regular Payroll"
+        }, { transaction });
+
+        newPayrun = checkPayrun;
+      } else {
+        newPayrun = await Payrun.create({
+          paymentDate: input.paymentDate,
+          numberEmployees: input.numberEmployees,
+          taxes: input.taxes,
+          benefit: input.benefit,
+          deduction: input.deduction,
+          totalNetPay: input.totalNetPay,
+          payrollCost: input.payrollCost,
+          postJournalEntries: input.postJournalEntries,
+          organizationUuid,
+          status: "paymentDue",
+          type: "Regular Payroll"
+        }, { transaction });
+      }
 
       const payrunUuid = newPayrun.uuid;
       const employees = await Employee.findAll({
