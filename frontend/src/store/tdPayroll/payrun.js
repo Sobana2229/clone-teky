@@ -7,6 +7,7 @@ const payrunStoreManagements = create((set, get) => ({
     error: null,
     payrunThisMonth: null,
     payrunEmployee: null,
+    payrunData: null,
 
     getPayrunCurrentMonth: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -28,7 +29,7 @@ const payrunStoreManagements = create((set, get) => ({
     getDetailEmployeePayrun: async (access_token, uuid) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/${uuid}`, {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/detail-employee/${uuid}`, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
@@ -67,6 +68,22 @@ const payrunStoreManagements = create((set, get) => ({
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getPayrun: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/payrun", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },         
+            });
+            set({ payrunData: response?.data ?? null });
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {

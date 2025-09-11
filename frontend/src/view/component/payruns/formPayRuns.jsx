@@ -19,6 +19,7 @@ function FormPayRuns({ handleBack }) {
   const [showDetail, setShowDetail] = useState(false);
   const [showModalApproval, setShowModalApproval] = useState(false);
   const [showModalRecord, setShowModalRecord] = useState(false);
+  const [earnings, setEarnings] = useState([]);
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -54,7 +55,9 @@ function FormPayRuns({ handleBack }) {
       deduction: payrunThisMonth?.totalDeductionsMonthly,
       totalNetPay: payrunThisMonth?.totalNetMonthly,
       payrollCost: payrunThisMonth?.totalGrossMonthly,
-      postJournalEntries: postJournalEntries
+      postJournalEntries: postJournalEntries,
+      data: payrunThisMonth,
+      earnings
     }
     const access_token = localStorage.getItem("accessToken");
     const response = await createPayrun(formData, access_token)
@@ -66,7 +69,7 @@ function FormPayRuns({ handleBack }) {
           position: "top-center",
           theme: "colored"
       })
-      setShowModalApproval(true);
+      handleBack();
     }
   };
   return (
@@ -185,7 +188,7 @@ function FormPayRuns({ handleBack }) {
           ${showDetail ? "translate-x-0" : "translate-x-full"}
         `}
       >
-        <FormPayRunEmployeeDetail handleView={handleView} data={payrunEmployee} />
+        <FormPayRunEmployeeDetail handleView={handleView} data={payrunEmployee} setEarnings={setEarnings} earnings={earnings} />
       </div>
 
       <Modal

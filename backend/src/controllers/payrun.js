@@ -16,10 +16,30 @@ class ControllerPayrun {
       const { uuid } = req.params;
       let response;
       if(uuid){
-        response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
+        // response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
       }else{
         response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
       }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getDataEmployee(req, res, next) {
+    try {
+      const {limit, page} = req.query;
+      const pagination = new Request(req.query)
+        .generateLimitPageOffset({
+          limit,
+          page
+        })
+        .build()
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)

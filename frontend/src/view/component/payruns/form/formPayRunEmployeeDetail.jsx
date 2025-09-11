@@ -5,10 +5,9 @@ import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import { toast } from "react-toastify";
 import { useEffect } from "react";
 
-function FormPayRunEmployeeDetail({handleView, data}) {
+function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings}) {
     const { createDetailEmployeePayrun } = payrunStoreManagements();
     const monthlyFields =  data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
-    const [earnings, setEarnings] = useState([]);
 
     useEffect(() => {
         if (data) {
@@ -149,26 +148,28 @@ function FormPayRunEmployeeDetail({handleView, data}) {
                                     </option>
                                 ))}
                             </select>
-                            <div className="flex items-center justify-center space-x-2">
-                                <div className="flex items-center justify-center space-x-1">
-                                    <p>$</p>
-                                    <input
-                                        type="number"
-                                        className="border px-2 py-1 rounded w-28 text-right"
-                                        placeholder="Amount"
-                                        value={row.amount}
-                                        onChange={e => handleChange(idx, "amount", e.target.value)}
-                                        min="0"
-                                    />
+                            {row.type && (
+                                <div className="flex items-center justify-center space-x-2">
+                                    <div className="flex items-center justify-center space-x-1">
+                                        <p>$</p>
+                                        <input
+                                            type="number"
+                                            className="border px-2 py-1 rounded w-28 text-right"
+                                            placeholder="Amount"
+                                            value={row.amount}
+                                            onChange={e => handleChange(idx, "amount", e.target.value)}
+                                            min="0"
+                                        />
+                                    </div>
+                                    
+                                    <button 
+                                        onClick={() => handleRemoveRow(idx)}
+                                        className="text-red-500 hover:text-red-700 px-2 py-1 border border-red-300 rounded"
+                                    >
+                                        <TrashIcon />
+                                    </button>
                                 </div>
-                                
-                                <button 
-                                    onClick={() => handleRemoveRow(idx)}
-                                    className="text-red-500 hover:text-red-700 px-2 py-1 border border-red-300 rounded"
-                                >
-                                    <TrashIcon />
-                                </button>
-                            </div>
+                            )}
                         </div>
                     ))}
 
