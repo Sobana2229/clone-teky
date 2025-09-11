@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 import { useEffect, useRef, useState } from "react";
-import { dropDownSalaryComponents } from "../../../../data/dummy";
+import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
 
 function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status}) {
     const [showDropdown, setShowDropdown] = useState(false);
@@ -30,13 +30,20 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 </button>
                             )}
                             <h1 className="capitalize text-xl font-normal">{title}</h1>
-                            {status && <div className="py-0.5 px-3 bg-gray-200 rounded-sm capitalize text-gray-500">{status}</div>}
+                            {status && <div className={
+                                `py-0.5 px-3 rounded-sm capitalize
+                                ${status == "paymentDue" ? "bg-orange-200 text-orange-500" :
+                                    status == "paid" ? "bg-green-200 text-green-500" :  
+                                    "bg-gray-200 text-gray-500"
+                                }`
+                            }>{statusShowGlobal[status]}</div>}
                         </div>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (
                                 <div
                                     ref={dropdownRef}
-                                    className="relative capitalize bg-[#3F8DFB] py-2 px-4 text-white text-base rounded-md flex space-x-2 items-center justify-center"
+                                    className={`relative capitalize py-2 px-4 
+                                        ${ status != "paid" ? "bg-[#3F8DFB]  text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
                                 >
                                 <button
                                     onClick={() => {

@@ -459,6 +459,12 @@ export const salaryComponentMonthlyMap = {
   fixedAllowanceMonthly: "Custom Allowance" // ← ini aku mapping ke “Custom Allowance”
 };
 
+export const statusShowGlobal = {
+  draft: "Draft",
+  paymentDue: "Payment Due",
+  paid: "Paid",
+};
+
 export const payrunEarningOptions = [
     { value: "bonus", label: "Bonus" },
     { value: "commission", label: "Commission" }, 

@@ -164,7 +164,7 @@ class PayrollHelper {
     };
   }
 
-  static createPayrunSummaryPayload(organizationUuid, employeeUuid, data, earnings, benefitDetails) {
+  static createPayrunSummaryPayload(organizationUuid, employeeUuid, data, earnings, benefitDetails, payrunUuid = null) {
     const earningsObject = {};
     earnings.forEach(earning => {
       if (earning.type && earning.amount) {
@@ -173,7 +173,8 @@ class PayrollHelper {
     });
 
     return {
-      organizationUuid: organizationUuid,
+      organizationUuid,
+      payrunUuid: payrunUuid,
       employeeUuid: employeeUuid,
       paidDay: data.payrollCalculation?.paidDays || 30,
       ...monthlyAttributesSalaryComponent.reduce((acc, field) => {

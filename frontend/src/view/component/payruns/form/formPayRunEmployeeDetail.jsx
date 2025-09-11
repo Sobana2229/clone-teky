@@ -104,10 +104,12 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings}) {
                             <span className="font-medium">{data?.payrollCalculation?.paidDays}</span>
                         </div>
                         {/* Add LOP Button */}
-                        <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
-                            <span>+</span>
-                            <span>Add LOP</span>
-                        </button>
+                        {data?.checkPayrun?.status === "draft" && (
+                            <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
+                                <span>+</span>
+                                <span>Add LOP</span>
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -139,6 +141,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings}) {
                             <select
                                 className="border px-2 py-1 rounded"
                                 value={row.type}
+                                disabled={data?.checkPayrun?.status !== "draft"}
                                 onChange={e => handleChange(idx, "type", e.target.value)}
                             >
                                 <option value="">select</option>
@@ -157,31 +160,36 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings}) {
                                             className="border px-2 py-1 rounded w-28 text-right"
                                             placeholder="Amount"
                                             value={row.amount}
+                                            disabled={data?.checkPayrun?.status !== "draft"}
                                             onChange={e => handleChange(idx, "amount", e.target.value)}
                                             min="0"
                                         />
                                     </div>
                                     
-                                    <button 
-                                        onClick={() => handleRemoveRow(idx)}
-                                        className="text-red-500 hover:text-red-700 px-2 py-1 border border-red-300 rounded"
-                                    >
-                                        <TrashIcon />
-                                    </button>
+                                    {data?.checkPayrun?.status === "draft" && (
+                                        <button 
+                                            onClick={() => handleRemoveRow(idx)}
+                                            className="text-red-500 hover:text-red-700 px-2 py-1 border border-red-300 rounded"
+                                        >
+                                            <TrashIcon />
+                                        </button>
+                                    )}
                                 </div>
                             )}
                         </div>
                     ))}
 
-                    <button
-                        onClick={handleAddRow}
-                        disabled={earnings.length === 3}
-                        className={`text-blue-500 text-sm mt-3 flex items-center gap-1
-                                    ${earnings.length === 3 && "hidden"}`}
-                    >
-                        <span>+</span>
-                        <span>Add Earning</span>
-                    </button>
+                    {data?.checkPayrun?.status === "draft" && (
+                        <button
+                            onClick={handleAddRow}
+                            disabled={earnings.length === 3}
+                            className={`text-blue-500 text-sm mt-3 flex items-center gap-1
+                                        ${earnings.length === 3 && "hidden"}`}
+                        >
+                            <span>+</span>
+                            <span>Add Earning</span>
+                        </button>
+                    )}
                 </div>
 
                 {/* Deductions Section */}
@@ -264,9 +272,11 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings}) {
 
             {/* Action Buttons - Fixed at bottom */}
             <div className="w-full flex space-x-5 p-5 border-t bg-white">
-                <button onClick={handleSubmit} className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-md font-medium">
-                    Save
-                </button>
+                {data?.checkPayrun?.status === "draft" && (
+                    <button onClick={handleSubmit} className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-md font-medium">
+                        Save
+                    </button>
+                )}
                 <button onClick={handleView} className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-md font-medium">
                     Cancel
                 </button>

@@ -1,14 +1,28 @@
 import React, { useState } from 'react';
+import payrunStoreManagements from '../../../../store/tdPayroll/payrun';
 
 function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
+  const { payrunThisMonth } = payrunStoreManagements();
   const [postJournalEntries, setPostJournalEntries] = useState(false);
-  const [paymentDate, setPaymentDate] = useState('01/09/2025');
-  const [paidThroughAccount, setPaidThroughAccount] = useState('Zoho Payroll - Bank Account');
-  const [sendPayslipNotification, setSendPayslipNotification] = useState(true);
+  const [formDataRecord, setFormDataRecord] = useState({
+    paymentDate: '',
+    paidThroughAccount: 'Bank Account',
+    sendPayslipNotification: false,
+    countEmployees: payrunThisMonth?.countEmployees
+  });
+
+  const handleInputChange = (field, value) => {
+    setFormDataRecord(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
 
   const handleSubmitAndApprove = () => {
     if(!isRecordPayment){
       submit(postJournalEntries);
+    }else{
+      submit(formDataRecord);
     }
   };
 
@@ -73,17 +87,11 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
             </label>
             <div className="relative">
               <input
-                type="text"
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
+                type="date"
+                value={formDataRecord.paymentDate}
+                onChange={(e) => handleInputChange('paymentDate', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="dd/mm/yyyy"
               />
-              <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
             </div>
           </div>
 
@@ -93,11 +101,11 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
               Paid Through Account
             </label>
             <select
-              value={paidThroughAccount}
-              onChange={(e) => setPaidThroughAccount(e.target.value)}
+              value={formDataRecord.paidThroughAccount}
+              onChange={(e) => handleInputChange('paidThroughAccount', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
             >
-              <option value="Zoho Payroll - Bank Account">Zoho Payroll - Bank Account</option>
+              <option value="Bank Account">Bank Account</option>
               <option value="Cash Account">Cash Account</option>
               <option value="Other Bank Account">Other Bank Account</option>
             </select>
@@ -111,7 +119,7 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
             </div>
             <div className="flex justify-between items-center py-2 border-b border-gray-200">
               <span className="text-sm text-gray-600">Cash</span>
-              <span className="text-sm text-gray-600">2</span>
+              <span className="text-sm text-gray-600">{formDataRecord?.countEmployees}</span>
             </div>
           </div>
 
@@ -121,8 +129,8 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
               <input
                 type="checkbox"
                 id="sendPayslipNotification"
-                checked={sendPayslipNotification}
-                onChange={(e) => setSendPayslipNotification(e.target.checked)}
+                checked={formDataRecord.sendPayslipNotification}
+                onChange={(e) => handleInputChange('sendPayslipNotification', e.target.checked)}
                 className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
               />
               <div>
@@ -159,11 +167,7 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
       <div className="w-full flex space-x-3 pt-4 border-t">
         <button
           onClick={handleSubmitAndApprove}
-          className={`px-6 py-2 text-white font-medium rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-            isRecordPayment 
-              ? 'bg-red-500 hover:bg-red-600 focus:ring-red-500' 
-              : 'bg-blue-500 hover:bg-blue-600 focus:ring-blue-500'
-          }`}
+          className={`px-6 py-2 text-white font-medium rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-blue-500 hover:bg-blue-600 focus:ring-blue-500`}
         >
           {isRecordPayment ? 'Confirm' : 'Submit and Approve'}
         </button>

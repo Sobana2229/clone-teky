@@ -2,6 +2,7 @@ import { Info } from "@phosphor-icons/react";
 import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import { useEffect } from "react";
 import dayjs from "dayjs";
+import { statusShowGlobal } from "../../../../data/dummy";
 
 function RunPayroll({setShowForm}) {
     const { payrunThisMonth, getPayrunCurrentMonth } = payrunStoreManagements();
@@ -18,7 +19,13 @@ function RunPayroll({setShowForm}) {
                 <h1 className="font-medium text-xl">
                     Process Pay Run for {dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}
                 </h1>
-                <div className="py-0.5 px-3 bg-gray-200 rounded-md capitalize">Draft</div>
+                <div className={
+                    `py-0.5 px-3 rounded-sm capitalize
+                    ${payrunThisMonth?.checkPayrun?.status == "paymentDue" ? "bg-orange-200 text-orange-500" : 
+                        payrunThisMonth?.checkPayrun?.status == "paid" ? "bg-green-200 text-green-500" : 
+                        "bg-gray-200 text-gray-500"
+                    }`
+                }>{statusShowGlobal[payrunThisMonth?.checkPayrun?.status]}</div>
             </div>
             <div className="w-1/2 border-s border-gray-500 rounded-md shadow-md p-5 space-y-10">
                 <div className="w-full flex items-center justify-between">
@@ -37,7 +44,9 @@ function RunPayroll({setShowForm}) {
                         </div>
                     </div>
 
-                    <button onClick={() => setShowForm(true)} className="py-2 px-3 bg-blue-500 rounded-md text-white">Create Pay</button>
+                    <button onClick={() => setShowForm(true)} className="py-2 px-3 bg-blue-500 rounded-md text-white">{
+                        payrunThisMonth?.checkPayrun?.status ? "View Detail" : "Create Pay"
+                    }</button>
                 </div>
                 <div className="flex items-center justify-start space-x-2">
                     <Info/>

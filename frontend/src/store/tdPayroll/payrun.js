@@ -62,7 +62,8 @@ const payrunStoreManagements = create((set, get) => ({
     createPayrun: async (formData, access_token, uuid) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + `/td-payroll/payrun`, formData, {
+            const url = uuid ? `/td-payroll/payrun/${uuid}` : '/td-payroll/payrun'
+            const {data: response} = await axios.post(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

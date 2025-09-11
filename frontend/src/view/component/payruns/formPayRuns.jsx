@@ -43,25 +43,39 @@ function FormPayRuns({ handleBack }) {
   }
 
   const handleShowModal = async () => {
-    setShowModalApproval(true);
+    if(payrunThisMonth?.checkPayrun?.status == "paymentDue"){
+      setShowModalRecord(true);
+    }else if(payrunThisMonth?.checkPayrun?.status == "paid"){
+      console.log("send paylip");
+    }else{
+      setShowModalApproval(true);
+    }
   }
 
-  const handleSubmit = async (postJournalEntries) => {
-    const formData = {
-      paymentDate: payrunThisMonth?.dataPaySchedule?.payDate,
-      numberEmployees: payrunThisMonth?.countEmployees,
-      taxes: payrunThisMonth?.totalTaxesMonthly,
-      benefit: payrunThisMonth?.totalBenefitsMonthly,
-      deduction: payrunThisMonth?.totalDeductionsMonthly,
-      totalNetPay: payrunThisMonth?.totalNetMonthly,
-      payrollCost: payrunThisMonth?.totalGrossMonthly,
-      postJournalEntries: postJournalEntries,
-      data: payrunThisMonth,
-      earnings
-    }
+  const handleSubmit = async (input) => {
+    let response;
     const access_token = localStorage.getItem("accessToken");
-    const response = await createPayrun(formData, access_token)
+    if(payrunThisMonth?.checkPayrun?.status == "paymentDue"){
+      response = await createPayrun(input, access_token, payrunThisMonth?.checkPayrun?.uuid)
+    }
+    else{
+      const formData = {
+        paymentDate: payrunThisMonth?.dataPaySchedule?.payDate,
+        numberEmployees: payrunThisMonth?.countEmployees,
+        taxes: payrunThisMonth?.totalTaxesMonthly,
+        benefit: payrunThisMonth?.totalBenefitsMonthly,
+        deduction: payrunThisMonth?.totalDeductionsMonthly,
+        totalNetPay: payrunThisMonth?.totalNetMonthly,
+        payrollCost: payrunThisMonth?.totalGrossMonthly,
+        postJournalEntries: input,
+        data: payrunThisMonth,
+        earnings
+      }
+      response = await createPayrun(formData, access_token)
+    }
     if(response){
+      const access_token = localStorage.getItem("accessToken");
+      await getPayrunCurrentMonth(access_token);
       toast.success(response, {
           autoClose: 3000,
           closeButton: false,
@@ -74,7 +88,13 @@ function FormPayRuns({ handleBack }) {
   };
   return (
     <div className="w-full h-full flex-col overflow-x-hidden flex items-start justify-start relative bg-white">
-      <HeaderReusable title="Regular Payroll" handleBack={handleBack} status={"Draft"} isAddData={true} addDataTitle="Approve Payroll" handleShowModal={handleShowModal} />
+      <HeaderReusable title="Regular Payroll" handleBack={handleBack} status={
+        payrunThisMonth?.checkPayrun?.status ?? "Draft"
+      } isAddData={true} addDataTitle={
+        payrunThisMonth?.checkPayrun?.status === "paymentDue" ? "Record Payment" : 
+        payrunThisMonth?.checkPayrun?.status === "paid" ? "Send Payslip" : 
+        "Submit and Approve"
+      } handleShowModal={handleShowModal} />
       {/* Pending Tasks Section */}
       {/* <div className="w-full bg-orange-50 p-5 flex items-center justify-between">
         <div className="h-full flex items-start justify-start space-x-2">
@@ -175,7 +195,7 @@ function FormPayRuns({ handleBack }) {
       </div>
       {activeTab === "Employee Summary" && (
         <>
-          <TableReusable dataHeaders={payRunEmployeeHeaders} dataTable={payrunThisMonth?.listEmployees} tableFor={"employeeSummary"} handleView={handleView} />
+          <TableReusable dataHeaders={payRunEmployeeHeaders} dataTable={payrunThisMonth} tableFor={"employeeSummary"} handleView={handleView} />
           <div className="w-full absolute bottom-5 flex items-center justify-end">
             <PaginationPages totalPages={payrunThisMonth?.totalPage} currentPage={currentPageEmployeeSummary} setCurrentPage={setCurrentPageEmployeeSummary} />
           </div>
@@ -245,6 +265,7 @@ function FormPayRuns({ handleBack }) {
           setShowModal={setShowModalRecord} 
           formFor={"recordPayment"}
           titleForm={"Record Payment"}
+          submit={handleSubmit}
         />
       </Modal>
     </div>

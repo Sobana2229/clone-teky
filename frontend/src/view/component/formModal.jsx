@@ -166,7 +166,7 @@ function FormModal({
             ) : formFor?.toLowerCase() === 'approvepayroll' ? (
               <ApprovalPayRun setShowModal={setShowModal} submit={submit} />
             ) : formFor?.toLowerCase() === 'recordpayment' ? (
-              <ApprovalPayRun setShowModal={setShowModal} isRecordPayment={true} />
+              <ApprovalPayRun setShowModal={setShowModal} submit={submit} isRecordPayment={true} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">

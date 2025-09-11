@@ -54,7 +54,7 @@ class ControllerPayrun {
       const { uuid } = req.params;
       let response;
       if(uuid){
-        response = await ServicePayrun.createDetailEmployeePayrun(req.body, organizationsUuid, uuid);
+        response = await ServicePayrun.modifyPayrun(req.body, organizationsUuid, uuid);
       }else{
         response = await ServicePayrun.createPayrun(req.body, organizationsUuid);
       }

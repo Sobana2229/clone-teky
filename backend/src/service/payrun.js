@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun } = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -13,6 +13,16 @@ class ServicePayrun {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
+      const checkPayrun = await Payrun.findOne({
+        where: {
+          organizationUuid,
+          paymentDate: {
+            [Op.lte]: dayjs().endOf('month').toDate()
+          }
+        },
+        attributes: ['uuid', 'status'],
+        transaction
+      });
       const dataPaySchedule = await PaySchedule.findOne({
         where: {
           organizationUuid
@@ -145,7 +155,8 @@ class ServicePayrun {
         listEmployees,
         page,
         totalData,
-        totalPage
+        totalPage,
+        checkPayrun,
       };
 
       return result;
@@ -372,7 +383,7 @@ class ServicePayrun {
               organizationUuid, 
               employee.uuid, 
               payrunUuid, 
-            
+              transaction,
             );
           }
         } else {
@@ -387,6 +398,7 @@ class ServicePayrun {
               organizationUuid, 
               employee.uuid, 
               payrunUuid, 
+              transaction
             );
           }
         }
@@ -394,6 +406,36 @@ class ServicePayrun {
       
       await transaction.commit();
       return 'Payrun created successfully with preserved earnings';
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async modifyPayrun(input, organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const checkPayrun = await Payrun.findByPk(uuid, { transaction });
+      if (!checkPayrun) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`Payrun not found`)
+          .build();
+      };
+      if(checkPayrun?.status === "paymentDue"){
+        await PayrunRecordPayment.create({
+          ...input,
+          organizationUuid,
+          payrunUuid: checkPayrun?.uuid
+        }, { transaction });
+      }
+      checkPayrun.status = "paid";
+      await checkPayrun.save({ transaction });
+
+      await transaction.commit();
+      return checkPayrun?.status === "paymentDue"
+        ? "Payrun updated and payment record created successfully"
+        : "Payrun updated successfully";
     } catch (error) {
       await transaction.rollback();
       throw error;
