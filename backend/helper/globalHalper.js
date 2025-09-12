@@ -127,6 +127,29 @@ const getEmployerContributionRate = (monthlySalary) => {
   }
 };
 
+const createWeekendScheduleData = (weekendSchedule, shiftUuid, organizationUuid) => {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const weeks = ['All', '1st', '2nd', '3rd', '4th', '5th'];
+  const scheduleData = [];
+  for (const day of days) {
+    const dayData = weekendSchedule[day] || {};
+    for (const week of weeks) {
+      const value = dayData[week];
+      if (value && value !== false) {
+        scheduleData.push({
+          organizationUuid,
+          shiftUuid,
+          dayOfWeek: day,
+          weekNumber: week,
+          scheduleType: value === true ? 'Full Day' : value
+        });
+      }
+    }
+  }
+  
+  return scheduleData;
+};
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -138,5 +161,6 @@ module.exports = {
     getUTCOffset,
     parseCSVFromRequest,
     generateLoanNumber,
-    getEmployerContributionRate
+    getEmployerContributionRate,
+    createWeekendScheduleData,
 }

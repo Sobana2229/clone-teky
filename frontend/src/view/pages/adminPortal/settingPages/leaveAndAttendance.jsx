@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
-import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
+import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, getDefaultWeekendSchedule, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
@@ -12,7 +12,7 @@ import dayjs from "dayjs";
 import PaginationPages from '../../../component/paginations';
 import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
-import { formatAttendanceResponse, transformEligibility } from '../../../../../helper/globalHelper';
+import { convertWeekendScheduleFromAPI, formatAttendanceResponse, transformEligibility } from '../../../../../helper/globalHelper';
 import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
 import FormAttendancePolicy from '../../../component/leaveAndAttendance/formAttendancePolicy';
 
@@ -95,6 +95,10 @@ function LeaveAndAttendance() {
                 coreWorkingHours: response?.CoreHoursSlotShifts?.length > 0,
                 coreHoursSlots: response?.CoreHoursSlotShifts || [{ from: '', to: '' }],
                 weekendBasedOn: response?.weekendBasedOn || 'location',
+                halfWorkingDay: response?.halfWorkingDay || false,
+                weekendSchedule: response?.WeekendScheduleShifts 
+                    ? convertWeekendScheduleFromAPI(response.WeekendScheduleShifts)
+                    : getDefaultWeekendSchedule(),
                 eligibilityCriteria: transformEligibility(response?.EligibilityCriteriaShifts) || [{ field: 'Locations', value: [] }]
             }
             setTempUuid(uuid);
@@ -168,7 +172,7 @@ function LeaveAndAttendance() {
                 <GuideLeaveAndAttendance handleConfiguration={handleConfiguration} />
             ) : (
                 <>
-                    <HeaderLeaveAndAttendance section={sectionActive} handleConfiguration={handleConfiguration} handleShowForm={handleShowForm} activeForm={formSection} handleOption={handleFileAction} showFormUpload={showUploadFile} />
+                    <HeaderLeaveAndAttendance section={sectionActive} handleConfiguration={handleConfiguration} handleShowForm={handleShowForm} activeForm={formSection} handleOption={handleFileAction} showFormUpload={showUploadFile} isUpdate={tempData ? true : false} />
                     {showUploadFile ? (
                         <div className='w-full flex items-start justify-start p-5'>
                             <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={sectionActive} />     

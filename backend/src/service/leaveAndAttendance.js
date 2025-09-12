@@ -2,11 +2,11 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
-const { parseCSVFromRequest } = require('../../helper/globalHalper');
+const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
 
 class ServiceLeaveAndAttendance {
   static async list(pagination, organizationsUuid, type) {
@@ -95,6 +95,7 @@ class ServiceLeaveAndAttendance {
                 {model: Departement},
               ]
             },
+            {model: WeekendScheduleShift},
           ],
           transaction
         });
@@ -263,6 +264,18 @@ class ServiceLeaveAndAttendance {
           }
         }
       }
+
+      if (input.weekendSchedule && Object.keys(input.weekendSchedule).length > 0) {
+        const weekendScheduleData = createWeekendScheduleData(
+          input.weekendSchedule, 
+          newestShift.uuid, 
+          organizationsUuid
+        );
+        
+        if (weekendScheduleData.length > 0) {
+          await WeekendScheduleShift.bulkCreate(weekendScheduleData, { transaction });
+        }
+      }
       await transaction.commit();
       return `success create ${type}`;
     } catch (error) {
@@ -425,7 +438,7 @@ class ServiceLeaveAndAttendance {
     try {
       const existingShift = await Shift.findByPk(uuid, { transaction });
       if (!existingShift) {
-        new Throw()
+        throw new Throw()
           .customCode(404)
           .customMessage("Shift Not Found")
           .build();
@@ -444,7 +457,7 @@ class ServiceLeaveAndAttendance {
       });
 
       if (updatedRows === 0) {
-        new Throw()
+        throw new Throw()
           .customCode(400)
           .customMessage("Failed to update shift")
           .build();
@@ -454,8 +467,7 @@ class ServiceLeaveAndAttendance {
         where: { shiftUuid: uuid },
         transaction
       });
-
-       if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
+      if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
         const validCoreHours = input.coreHoursSlots.filter(element => 
           element.from && element.to && 
           element.from.trim() !== '' && element.to.trim() !== ''
@@ -474,9 +486,11 @@ class ServiceLeaveAndAttendance {
         where: { shiftUuid: uuid },
         transaction
       });
-
       if (input.eligibilityCriteria && input.eligibilityCriteria.length > 0) {
         for (const element of input.eligibilityCriteria) {
+          if (!element.value || element.value.length === 0) {
+            continue;
+          }
           if (element.field === "Locations") {
             for (const loc of element.value) {
               await EligibilityCriteriaShift.create({
@@ -498,6 +512,21 @@ class ServiceLeaveAndAttendance {
               }, { transaction });
             }
           }
+        }
+      }
+
+      await WeekendScheduleShift.destroy({
+        where: { shiftUuid: uuid },
+        transaction
+      });
+      if (input.weekendSchedule && Object.keys(input.weekendSchedule).length > 0) {
+        const weekendScheduleData = createWeekendScheduleData(
+          input.weekendSchedule, 
+          uuid, 
+          organizationsUuid
+        );
+        if (weekendScheduleData.length > 0) {
+          await WeekendScheduleShift.bulkCreate(weekendScheduleData, { transaction });
         }
       }
 

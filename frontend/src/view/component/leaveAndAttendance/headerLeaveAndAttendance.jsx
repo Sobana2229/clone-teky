@@ -2,7 +2,7 @@ import { ArrowDown, CalendarBlankIcon, CaretLeftIcon, DotsThree, Funnel, X } fro
 import React, { useEffect, useRef, useState } from "react";
 import { fileOptions, LeaveAndAttandanceLocations } from "../../../../data/dummy";
 
-function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm, activeForm, handleOption, showFormUpload}) {
+function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm, activeForm, handleOption, showFormUpload, isUpdate=false}) {
     const [showFilter, setShowFilter] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const [showYearDropdown, setShowYearDropdown] = useState(false);
@@ -53,7 +53,7 @@ function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm,
             <div className="flex items-center justify-between p-1">
               {/* filter old */}
               <div className="flex items-center justify-center px-5">
-                <h2 className="text-lg font-medium text-gray-800 capitalize">{showFormUpload ? `${section} - Select File` : `add ${section}`} </h2>
+                <h2 className="text-lg font-medium text-gray-800 capitalize">{showFormUpload ? `${section} - Select File` : `${isUpdate ? "Update" : "Add"} ${section}`} </h2>
               </div>
             </div>
           </div>

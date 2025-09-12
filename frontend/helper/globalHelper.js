@@ -117,3 +117,45 @@ export const getWeekData = (weekDate) => {
         };
     });
 };
+
+export const convertWeekendScheduleFromAPI = (weekendScheduleShifts) => {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const weeks = ['All', '1st', '2nd', '3rd', '4th', '5th'];
+  const weekendSchedule = {};
+  days.forEach(day => {
+    weekendSchedule[day] = {};
+    weeks.forEach(week => {
+      weekendSchedule[day][week] = false;
+    });
+  });
+  if (weekendScheduleShifts && Array.isArray(weekendScheduleShifts)) {
+    weekendScheduleShifts.forEach(schedule => {
+      if (schedule.dayOfWeek && schedule.weekNumber && schedule.scheduleType) {
+        weekendSchedule[schedule.dayOfWeek][schedule.weekNumber] = schedule.scheduleType;
+      }
+    });
+  }
+  return weekendSchedule;
+};
+
+export const processEligibilityCriteria = (eligibilityCriteriaShifts) => {
+    if (!eligibilityCriteriaShifts || eligibilityCriteriaShifts.length === 0) {
+      return [{ field: 'Locations', value: [] }];
+    }
+    const grouped = eligibilityCriteriaShifts.reduce((acc, criteria) => {
+      const existingField = acc.find(item => item.field === criteria.field); 
+      if (existingField) {
+        const value = criteria.field === 'Locations' 
+          ? { value: criteria.cityId, label: criteria.cityName || `City ${criteria.cityId}` }
+          : { value: criteria.departmentUuid, label: criteria.departmentName || `Department ${criteria.departmentUuid}` };
+        existingField.value.push(value);
+      } else {
+        const value = criteria.field === 'Locations' 
+          ? { value: criteria.cityId, label: criteria.cityName || `City ${criteria.cityId}` }
+          : { value: criteria.departmentUuid, label: criteria.departmentName || `Department ${criteria.departmentUuid}` };
+        acc.push({ field: criteria.field, value: [value] });
+      }
+      return acc;
+    }, []);
+    return grouped.length > 0 ? grouped : [{ field: 'Locations', value: [] }];
+};

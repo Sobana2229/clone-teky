@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       Shift.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       Shift.hasMany(models.EligibilityCriteriaShift, { foreignKey: "shiftUuid" })
       Shift.hasMany(models.CoreHoursSlotShift, { foreignKey: "shiftUuid" })
+      Shift.hasMany(models.WeekendScheduleShift, { foreignKey: "shiftUuid" })
     }
   }
   Shift.init({
@@ -34,6 +35,10 @@ module.exports = (sequelize, DataTypes) => {
     weekendBasedOn: DataTypes.STRING,
     fromTime: DataTypes.TIME,
     toTime: DataTypes.TIME,
+    halfWorkingDay: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    }
   }, {
     sequelize,
     modelName: 'Shift',

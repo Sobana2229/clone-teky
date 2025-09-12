@@ -526,3 +526,13 @@ export const payRunEmployeeHeaders = [
     "Net Pay",
     ""
 ]
+
+export const getDefaultWeekendSchedule = () => ({
+  Sunday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
+  Monday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
+  Tuesday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
+  Wednesday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
+  Thursday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
+  Friday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
+  Saturday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false }
+});

@@ -25,7 +25,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
     defineWeekendDays: false,
     halfWorkingDay: false,
     weekendSchedule: {
-      Sunday: { All: false, '1st': 'Full Day', '2nd': false, '3rd': false, '4th': false, '5th': false },
+      Sunday: { All: false, '1st': 'false', '2nd': false, '3rd': false, '4th': false, '5th': false },
       Monday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
       Tuesday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
       Wednesday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
@@ -111,7 +111,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
     <div className="w-full h-screen overflow-y-scroll flex items-start justify-normal pb-32">
       <div className="w-full space-y-6 bg-white p-6">
         {/* Scrollable Content */}
-        <div className="w-1/2 flex-1 overflow-y-auto">
+        <div className="w-1/2 flex-1">
           <div className="p-6 space-y-6">
             {/* Shift Name and Color */}
             <div className="grid grid-cols-2 gap-6">
