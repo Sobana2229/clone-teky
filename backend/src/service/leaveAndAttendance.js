@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -102,33 +102,40 @@ class ServiceLeaveAndAttendance {
       }else if(type == "attendance"){
         data = await Attendance.findOne({
           where: {
-            uuid: uuid,
+            uuid,
             organizationUuid: organizationsUuid
           },
-          include:[
-            { model: AttendanceAndDepartment,
-              include: [
-                {model: Departement},
-              ]
+          include: [
+            {
+              model: AttendanceAndDepartment,
+              include: [{ model: Departement }]
             },
-            { model: AttendanceAndEmploymentType,
-              include: [
-                {model: EmploymentType},
-              ]
+            {
+              model: AttendanceAndEmploymentType,
+              include: [{ model: EmploymentType }]
             },
-            { model: AttendanceAndUser,
+            {
+              model: AttendanceAndUser,
               include: [
                 {
                   model: Employee,
                   attributes: ['firstName', 'middleName', 'lastName']
-                },
+                }
               ]
             },
-            { model: AttendanceAndShift,
+            {
+              model: AttendanceAndShift,
+              include: [{ model: Shift }]
+            },
+            {
+              model: AttendanceGracePeriodRule,
               include: [
-                {model: Shift},
+                {
+                  model: AttendanceGracePeriodRuleCondition,
+                  as: 'gracePeriodRuleCondition'
+                }
               ]
-            },
+            }
           ],
           transaction
         });
@@ -337,6 +344,45 @@ class ServiceLeaveAndAttendance {
             },
             { transaction }
           );
+        }
+      }
+
+      if (input?.gracePeriodPolicy && input?.gracePeriodRules?.length) {
+        for (let ruleIndex = 0; ruleIndex < input.gracePeriodRules.length; ruleIndex++) {
+          const rule = input.gracePeriodRules[ruleIndex];
+          const gracePeriodRule = await AttendanceGracePeriodRule.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: newestAttendance.uuid,
+            ruleOrder: ruleIndex + 1,
+            deviationType: rule.deviationType,
+            deviationCount: rule.deviationCount,
+            timePeriod: rule.timePeriod,
+            multipleValue: rule.multipleValue,
+            multiplePeriod: rule.multiplePeriod,
+            deductDays: rule.deductDays,
+            leaveTypes: rule.leaveTypes
+          }, { transaction });
+
+          if (rule.deviationConditions) {
+            const conditionMapping = {
+              'lateCheckIn': 'lateCheckIn',
+              'earlyCheckOut': 'earlyCheckOut', 
+              'lessWorkingHours': 'lessWorkingHours',
+              'lessCoreHours': 'lessCoreHours'
+            };
+
+            for (const [conditionKey, conditionData] of Object.entries(rule.deviationConditions)) {
+              if (conditionData?.enabled) {
+                await AttendanceGracePeriodRuleCondition.create({
+                  organizationUuid: organizationsUuid,
+                  gracePeriodRuleUuid: gracePeriodRule.uuid,
+                  conditionType: conditionMapping[conditionKey] || conditionKey,
+                  enabled: conditionData.enabled,
+                  time: conditionData.time
+                }, { transaction });
+              }
+            }
+          }
         }
       }
       await transaction.commit();

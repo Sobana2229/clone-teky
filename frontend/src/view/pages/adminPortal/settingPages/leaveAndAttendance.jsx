@@ -120,11 +120,42 @@ function LeaveAndAttendance() {
                 imposeMaximumHoursPerDay: response?.imposeMaximumHoursPerDay || false,
                 maxHoursPerDay: response?.maxHoursPerDay || null,
                 roundOff: response?.roundOff || false,
-                roundOffFirstCheckIn: response?.roundOffFirstCheckIn || "",
-                roundOffLastCheckOut: response?.roundOffLastCheckOut || "",
-                roundOffWorkedHours: response?.roundOffWorkedHours || "",
+                roundOffFirstCheckIn: response?.roundOffFirstCheckIn || null,
+                roundOffLastCheckOut: response?.roundOffLastCheckOut || null,
+                roundOffWorkedHours: response?.roundOffWorkedHours || null,
                 gracePeriodPolicy: response?.gracePeriodPolicy || false,
-            }
+                gracePeriodRules: response?.AttendanceGracePeriodRules?.map(rule => {
+                    // Create default conditions structure
+                    const deviationConditions = {
+                    lateCheckIn: { enabled: false, time: '' },
+                    earlyCheckOut: { enabled: false, time: '' },
+                    lessWorkingHours: { enabled: false, time: '' },
+                    lessCoreHours: { enabled: false, time: '' }
+                    };
+
+                    // Populate from database conditions
+                    rule.gracePeriodRuleCondition?.forEach(condition => {
+                    if (deviationConditions.hasOwnProperty(condition.conditionTy)) {
+                        deviationConditions[condition.conditionTy] = {
+                        enabled: condition.enabled || false,
+                        time: condition.time || ''
+                        };
+                    }
+                    });
+
+                    return {
+                    id: rule.uuid,
+                    deviationType: rule.deviationType || 'more-than',
+                    deviationCount: rule.deviationCount || 0,
+                    timePeriod: rule.timePeriod || 'week',
+                    multipleValue: rule.multipleValue || 1,
+                    multiplePeriod: rule.multiplePeriod || 'month',
+                    deductDays: parseFloat(rule.deductDays) || 0.5,
+                    leaveTypes: rule.leaveTypes || [],
+                    deviationConditions: deviationConditions
+                    };
+                }) || []
+            };
             setTempUuid(uuid);
             setTempData(formData);
             setIsUpdate(true);

@@ -25,10 +25,11 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
     imposeMaximumHoursPerDay: data.imposeMaximumHoursPerDay || false,
     maxHoursPerDay: data.maxHoursPerDay || null,
     roundOff: data.roundOff || false,
-    roundOffFirstCheckIn: data.roundOffFirstCheckIn || "",
-    roundOffLastCheckOut: data.roundOffLastCheckOut || "",
-    roundOffWorkedHours: data.roundOffWorkedHours || "",
+    roundOffFirstCheckIn: data.roundOffFirstCheckIn || null,
+    roundOffLastCheckOut: data.roundOffLastCheckOut || null,
+    roundOffWorkedHours: data.roundOffWorkedHours || null,
     gracePeriodPolicy: data.gracePeriodPolicy || false,
+    gracePeriodRules: data.gracePeriodRules || [], 
   });
   const [showDropdown, setShowDropdown] = useState(false);
   const [showSelectDropdown, setShowSelectDropdown] = useState(false);

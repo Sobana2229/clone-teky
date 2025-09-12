@@ -536,3 +536,14 @@ export const getDefaultWeekendSchedule = () => ({
   Friday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
   Saturday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false }
 });
+
+export const allLeaveTypesAttendace  = [
+    'Annual Leaves',
+    'Brunei Public Holiday', 
+    'Bruneian Sick leave',
+    'Casual Leave',
+    'Maternity Leave',
+    'Sick Leave',
+    'Study Leave',
+    'Absent'
+];
