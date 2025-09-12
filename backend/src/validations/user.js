@@ -23,7 +23,7 @@ class ValidationUser extends ValidationIndex {
   withFirstName() {
     this.field.firstName = z.string({
       message: "Please enter your first name"
-    })
+    }).min(1, { message: `Please enter your first name` });
     return this
   }
 
@@ -37,7 +37,7 @@ class ValidationUser extends ValidationIndex {
   withLastName() {
     this.field.lastName = z.string({
       message: "Please enter your last name"
-    })
+   }).min(1, { message: `Please enter your last name` });
     return this
   }
 
@@ -86,14 +86,14 @@ class ValidationUser extends ValidationIndex {
   withCompanyName() {
     this.field.companyName = z.string({
       message: "Please enter your company name"
-    })
+    }).min(1, { message: `Please enter your company name` });
     return this
   }
 
   withPhoneNumber() {
     this.field.phoneNumber = z.string({
       message: "Please enter your phone number"
-    })
+    }).min(1, { message: `Please enter your phone number` });
     return this
   }
 
@@ -107,10 +107,10 @@ class ValidationUser extends ValidationIndex {
   }
 
   withEmail() {
-    this.field.email = z.string({
-      message: "Please enter your email"
-    })
-    return this
+    this.field.email = z.string()
+      .nonempty({ message: "Please enter your email" })
+      .email({ message: "Please enter a valid email" });
+    return this;
   }
 
   withType() {
@@ -121,17 +121,17 @@ class ValidationUser extends ValidationIndex {
   }
 
   withCountry() {
-    this.field.country = z.number({
-      required_error: "Please enter your country"
-    }).int({ message: "Country must be an integer" })
-    return this
+    this.field.country = z.number()
+      .nullable()
+      .refine(val => val !== null, { message: "Please enter your country" });
+    return this;
   }
 
   withState() {
-    this.field.state = z.number({
-      required_error: "Please enter your state"
-    }).int({ message: "State must be an integer" })
-    return this
+    this.field.state = z.number()
+      .nullable()
+      .refine(val => val !== null, { message: "Please enter your state" });
+    return this;
   }
 
   withPassword() {

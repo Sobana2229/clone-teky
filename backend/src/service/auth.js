@@ -201,8 +201,15 @@ class ServiceAuth {
     const transaction = await sequelize.transaction();
     try {
       new ValidationUser(input)
+      .withFirstName()
+      .withLastName()
+      .withCompanyName()
+      .withPhoneNumber()
+      .withPassword()
       .withEmail()
       .withType()
+      .withCountry()
+      .withState()
       .withAgreedToTerms()
       .build()
 

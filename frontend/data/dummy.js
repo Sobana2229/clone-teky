@@ -547,3 +547,20 @@ export const allLeaveTypesAttendace  = [
     'Study Leave',
     'Absent'
 ];
+
+export const validateField = (name, value) => {
+    switch (name) {
+        case 'firstName':
+        case 'lastName':
+        case 'companyName':
+            return value.trim().length > 0;
+        case 'email':
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        case 'phoneNumber':
+            return value.trim().length > 0 && value.trim().length <= 7;
+        case 'password':
+            return Object.values(passwordErrors).every(valid => valid);
+        default:
+            return false;
+    }
+};

@@ -164,7 +164,7 @@ function LoginPages() {
                 <img 
                     src="/bannerAuth.png" 
                     alt="Login Banner" 
-                    className="absolute right-5 top-0w-full h-full object-contain rounded-[5%] overflow-hidden"
+                    className="absolute right-5 top-0 w-full h-full object-contain rounded-[5%] overflow-hidden"
                 />
             </div>
         </div>

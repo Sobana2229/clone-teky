@@ -61,9 +61,10 @@ const authStoreManagements = create((set, get) => ({
         set({ loading: true, error: null });
         try {
             const body = {
-                email: formData.email,
+                ...formData,
                 type: "user",
-                agreedToTerms: formData.agreedToTerms
+                state: formData.state ? Number(formData.state) : null,
+                country: formData.country ? Number(formData.country) : null,
             }
             const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/registration-otp", body);
             if (response?.message?.toLowerCase().includes("success")) {
