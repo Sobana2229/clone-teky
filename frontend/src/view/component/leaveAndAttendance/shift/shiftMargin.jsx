@@ -36,7 +36,7 @@ function ShiftMargin({formData, setFormData, handleChange}) {
                         Hours before the shift starts
                         </label>
                         <input
-                        type="text"
+                        type="time"
                         name="shiftMarginBefore"
                         value={formData.shiftMarginBefore}
                         onChange={handleChange}
@@ -49,7 +49,7 @@ function ShiftMargin({formData, setFormData, handleChange}) {
                         Hours after the shift ends
                         </label>
                         <input
-                        type="text"
+                        type="time"
                         name="shiftMarginAfter"
                         value={formData.shiftMarginAfter}
                         onChange={handleChange}

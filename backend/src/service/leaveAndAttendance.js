@@ -455,8 +455,12 @@ class ServiceLeaveAndAttendance {
         transaction
       });
 
-      if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
-        for (const element of input.coreHoursSlots) {
+       if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
+        const validCoreHours = input.coreHoursSlots.filter(element => 
+          element.from && element.to && 
+          element.from.trim() !== '' && element.to.trim() !== ''
+        );
+        for (const element of validCoreHours) {
           await CoreHoursSlotShift.create({
             organizationUuid: organizationsUuid,
             shiftUuid: uuid,
