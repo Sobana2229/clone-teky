@@ -90,9 +90,18 @@ function LoginPages() {
                                 {String(error)?.includes("not found") && (
                                     <span className="text-xs text-red-500">This account cannot be found. please use a different account or <Link to="/register" className="text-blue-500">sign up</Link> for a new account.</span>
                                 )}
-                                <button className="text-blue-600 text-sm hover:underline">
-                                    Change
-                                </button>
+                                {showPassword && (
+                                    <button onClick={() => {
+                                        setShowPassword(false);
+                                        setFormData(prev => ({
+                                            ...prev,
+                                            email: ""
+                                        }));
+                                        clearError();
+                                    }} className="text-blue-600 text-sm hover:underline">
+                                        Change
+                                    </button>
+                                )}
                             </div>
                         </div>
                         {showPassword && (
