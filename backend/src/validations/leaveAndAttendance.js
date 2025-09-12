@@ -6,24 +6,24 @@ class ValidationLeaveAndAttendance extends ValidationIndex {
     super("Holiday", input)
   }
 
-  withHolidayName(type) {
-    this.field.holidayName = z.string({
+  withName(type) {
+    this.field[`${type}Name`] = z.string({
       required_error: `Please enter your ${type} name`
     }).min(1, { message: `Please enter your ${type} name` });
     return this
   }
 
   withStartDate(type) {
-    this.field.startDate = z.coerce.date({
+    this.field[type == "holiday" ? "startDate" : "fromTime"] = z.string({
       required_error: `Please enter your ${type} start date`
-    });
+    }).min(1, { message: `Please enter your ${type} start time` });
     return this
   }
 
   withEndDate(type) {
-    this.field.endDate = z.coerce.date({
+    this.field[type == "holiday" ? "endDate" : "toTime"]  = z.string({
       required_error: `Please enter your ${type} end date`
-    });
+    }).min(1, { message: `Please enter your ${type} end date` });
     return this
   }
 

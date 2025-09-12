@@ -157,7 +157,7 @@ class ServiceLeaveAndAttendance {
     const transaction = await sequelize.transaction();
     try {
       new ValidationLeaveAndAttendance(input)
-        .withHolidayName(type)
+        .withName(type)
         .withStartDate(type)
         .withEndDate(type)
         .withWorkLocation(type)
@@ -208,6 +208,12 @@ class ServiceLeaveAndAttendance {
   static async createShift(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      new ValidationLeaveAndAttendance(input)
+        .withName(type)
+        .withStartDate(type)
+        .withEndDate(type)
+        .build();
+
       const newestShift = await Shift.create({
         organizationUuid: organizationsUuid,
         shiftName: input.shiftName,
@@ -218,7 +224,11 @@ class ServiceLeaveAndAttendance {
       }, { transaction });
 
       if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
-        for (const element of input.coreHoursSlots) {
+        const validCoreHours = input.coreHoursSlots.filter(element => 
+          element.from && element.to && 
+          element.from.trim() !== '' && element.to.trim() !== ''
+        );
+        for (const element of validCoreHours) {
           await CoreHoursSlotShift.create({
             organizationUuid: organizationsUuid,
             shiftUuid: newestShift.uuid,
@@ -360,7 +370,7 @@ class ServiceLeaveAndAttendance {
     const transaction = await sequelize.transaction();
     try {
       new ValidationLeaveAndAttendance(input)
-        .withHolidayName(type)
+        .withName(type)
         .withStartDate(type)
         .withEndDate(type)
         .withWorkLocation(type)
