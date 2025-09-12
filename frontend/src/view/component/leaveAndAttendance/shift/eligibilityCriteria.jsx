@@ -7,7 +7,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
     const { 
         departementOptions, 
         fetchOrganizationSetting, 
-        countryOptions,
+        cityOptions,
     } = organizationStoreManagements();
     const dropdownRefs = useRef({});
 
@@ -19,9 +19,9 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
     }, []);
 
     useEffect(() => {
-        if(countryOptions?.length === 0) {
+        if(cityOptions?.length === 0) {
             const access_token = localStorage.getItem("accessToken");
-            fetchOrganizationSetting("country", access_token, false, null, true);
+            fetchOrganizationSetting("city", access_token, false, null, true);
         }
     }, []);
     
@@ -56,7 +56,7 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
             case 'Departments':
                 return departementOptions || [];
             case 'Locations':
-                return countryOptions || [];
+                return cityOptions || [];
             default:
                 return [];
         }

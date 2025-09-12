@@ -12,7 +12,9 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       EligibilityCriteriaShift.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       EligibilityCriteriaShift.belongsTo(models.Shift, { foreignKey: 'shiftUuid' });
-      EligibilityCriteriaShift.belongsTo(models.Country, { foreignKey: 'countryId' });
+      EligibilityCriteriaShift.belongsTo(models.City, {
+        foreignKey: 'cityId'
+      });
       EligibilityCriteriaShift.belongsTo(models.Departement, { foreignKey: 'departmentUuid' });
     }
   }
@@ -38,7 +40,7 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
-    countryId: {
+    cityId: {
       type: DataTypes.INTEGER,
     },
     departmentUuid: {

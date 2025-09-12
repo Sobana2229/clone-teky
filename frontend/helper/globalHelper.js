@@ -43,14 +43,6 @@ export const formatZohoDateFull = (dateStr) => {
 }
   
 export const transformEligibility = (data) => {
-    function getCountryName(id) {
-        return id?.toString() || "";
-    }
-
-    function getDepartmentName(uuid) {
-        return uuid || "";
-    }
-
     if (!data) return [];
     const grouped = {};
     for (const item of data) {
@@ -58,10 +50,10 @@ export const transformEligibility = (data) => {
             grouped[item.field] = [];
         }
 
-        if (item.field === "Locations" && item.Country) {
+        if (item.field === "Locations" && item.City) {
             grouped[item.field].push({
-                value: item.Country.id,
-                label: item.Country.name,
+                value: item.City.id,
+                label: item.City.name,
             });
         }
 

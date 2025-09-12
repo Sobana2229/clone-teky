@@ -16,7 +16,7 @@ const organizationStoreManagements = create((set, get) => ({
     shiftOptions: [],
     employeeOptions: [],
     workLocationOptions: [],
-    countryOptions: [],
+    cityOptions: [],
     isEnabledWebPortal: false,
     isEnabledSelfInput: false,
     organizationDetail: null,
@@ -97,7 +97,7 @@ const organizationStoreManagements = create((set, get) => ({
                     shift: { key: "shiftOptions", label: "New Shift" },
                     employee: { key: "employeeOptions", label: "New Employee" },
                     "work-location": { key: "workLocationOptions", label: "New Work Location" },
-                    country: { key: "countryOptions" },
+                    city: { key: "cityOptions" },
                     "nature-of-business": { key: "natureOfBusinessOptions", label: "New Nature of Business" },
                     "bank-name": { key: "bankNameOptions", label: "New Bank Name" },
                 };

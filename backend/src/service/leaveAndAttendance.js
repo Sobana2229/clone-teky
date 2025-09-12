@@ -91,7 +91,7 @@ class ServiceLeaveAndAttendance {
             { model: CoreHoursSlotShift },
             { model: EligibilityCriteriaShift,
               include: [
-                {model: Country},
+                {model: City},
                 {model: Departement},
               ]
             },
@@ -236,7 +236,7 @@ class ServiceLeaveAndAttendance {
                 organizationUuid: organizationsUuid,
                 shiftUuid: newestShift.uuid,
                 field: element.field,
-                countryId: loc.value,
+                cityId: loc.value,
                 departmentUuid: null,
               }, { transaction });
             }
@@ -246,7 +246,7 @@ class ServiceLeaveAndAttendance {
                 organizationUuid: organizationsUuid,
                 shiftUuid: newestShift.uuid,
                 field: element.field,
-                countryId: null,
+                cityId: null,
                 departmentUuid: dept.value,
               }, { transaction });
             }
@@ -469,7 +469,7 @@ class ServiceLeaveAndAttendance {
                 organizationUuid: organizationsUuid,
                 shiftUuid: uuid,
                 field: element.field,
-                countryId: loc.value,
+                cityId: loc.value,
                 departmentUuid: null,
               }, { transaction });
             }
@@ -479,7 +479,7 @@ class ServiceLeaveAndAttendance {
                 organizationUuid: organizationsUuid,
                 shiftUuid: uuid,
                 field: element.field,
-                countryId: null,
+                cityId: null,
                 departmentUuid: dept.value,
               }, { transaction });
             }

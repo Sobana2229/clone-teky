@@ -588,8 +588,8 @@ class ServiceOrganization {
       if(type.toLowerCase() == "work-location"){
         data = this.getWorkLocation({organizationUuid});
       };
-      if(type.toLowerCase() == "country"){
-        data = this.getCountry({organizationUuid});
+      if(type.toLowerCase() == "city"){
+        data = this.getCity({organizationUuid});
       };
       if(type.toLowerCase() == "employee-portal"){
         data = this.getEmployeePortal({organizationUuid});
@@ -925,16 +925,18 @@ class ServiceOrganization {
     }
   }
 
-  static async getCountry({organizationUuid, isSetting = false, pagination, uuid}) {
+  static async getCity({organizationUuid, isSetting = false, pagination, uuid}) {
     const transaction = await sequelize.transaction();
     try {
-      const organizationData = await Organizations.findByPk(organizationUuid, {transaction});
-      const countryData = await Country.findByPk(organizationData?.countryId, {transaction});
-      await transaction.commit();
-      return {
-        value: countryData.id,
-        label: countryData.name,
-      };
+      const cityList = await WorkLocation.findAll({
+        where: {organizationUuid}, 
+        include: [{model: City}],
+        transaction
+      });
+      return cityList.map(c => ({
+        value: c?.City?.id,
+        label: c?.City?.name,
+      }));
     } catch (error) {
       throw error;
     }
