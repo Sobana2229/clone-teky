@@ -306,10 +306,15 @@ class ServiceEmployee {
         transaction
       });
       if (existingSalary) {
-        await existingSalary.update(body, { transaction });
+        await existingSalary.destroy({ 
+          transaction,
+          cascade: true,
+          force: true
+        });
+        existingSalary = await SalaryDetail.create(body, { transaction });
       } else {
         existingSalary = await SalaryDetail.create(body, { transaction });
-      } 
+      }
       const salaryDetailUuid = existingSalary.uuid;
 
       // Handle Basic Component

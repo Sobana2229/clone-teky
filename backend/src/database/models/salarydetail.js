@@ -14,6 +14,8 @@ module.exports = (sequelize, DataTypes) => {
       SalaryDetail.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
       SalaryDetail.hasMany(models.SalaryDetailComponent, {
         foreignKey: "salaryDetailUuid",
+        onDelete: 'CASCADE',
+        hooks: true
       })
     }
   }
