@@ -12,9 +12,24 @@ const authStoreManagements = create((set, get) => ({
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/auths", formData);
             localStorage.setItem("accessToken", response?.data?.accessToken);
+            if(response?.data === "user found"){
+                return response?.data;
+            }
             if (response?.message?.toLowerCase().includes("success")) {
                 return "success login";
             }
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    forgotPassword: async (formData, type) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/auths/forgot-password/${type}`, formData);
+            return response?.data;
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {

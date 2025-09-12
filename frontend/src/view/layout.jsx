@@ -41,7 +41,7 @@ function Layout() {
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
-      if(pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) return;
+      if(pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) return;
       navigate("/login");
       return
     }
@@ -62,7 +62,7 @@ function Layout() {
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if((pathname == "/register" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return
+    if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return
     toast.error(`${storeName}: ${msg}`, {
       autoClose: 3000,
       closeButton: false,
@@ -73,7 +73,7 @@ function Layout() {
   };
 
   const isPublicPath = (pathname) => {
-    const publicPaths = ["/login", "/register", "/register-organization"];
+    const publicPaths = ["/login", "/register", "/forgot-password", "/register-organization"];
     return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email");
   };
 
@@ -134,12 +134,12 @@ function Layout() {
     }
   }
 
-  useEffect(() => {
-    if (authError) {
-      errorHandlers(authError, 'Auth');
-      clearAuthError();
-    }
-  }, [authError]);
+  // useEffect(() => {
+  //   if (authError) {
+  //     errorHandlers(authError, 'Auth');
+  //     clearAuthError();
+  //   }
+  // }, [authError]);
 
   useEffect(() => {
     if (configurationError) {
@@ -237,7 +237,7 @@ function Layout() {
     matchPath("/invite-sender-email/:token", location.pathname) || 
     location.pathname.startsWith("/employee-portal");
 
-  const isLoginPage = ["/login", "/register"].includes(location.pathname);
+  const isLoginPage = ["/login", "/register", "/forgot-password"].includes(location.pathname);
 
   if (isLoginPage) {
     return (

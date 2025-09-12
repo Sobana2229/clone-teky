@@ -59,6 +59,23 @@ class ControllerAuth {
     }
   }
 
+  static async forgotPassword(req, res, next) {
+    try {
+      const { type } = req.params;
+      let response;
+      if(type == "resendOtp"){
+        response = await ServiceAuth.resendOtp(req.body)
+      } else if(type){
+        response = await ServiceAuth.forgotPassword(req.body, type)
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async submitRegister(req, res, next) {
     try {
       const response = await ServiceAuth.submitRegister(req.body)

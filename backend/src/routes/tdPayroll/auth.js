@@ -10,5 +10,6 @@ route.post('/logout', MiddlewareAuth.authentication, ControllerAuth.logout);
 route.post('/register', ControllerAuth.submitRegister)
 route.post('/registration-otp', ControllerAuth.registerOtp)
 route.post('/registration-resend-otp', ControllerAuth.resendOtp)
+route.post('/forgot-password/:type', ControllerAuth.forgotPassword)
 
 module.exports = route

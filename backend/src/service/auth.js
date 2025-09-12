@@ -22,18 +22,37 @@ const { Throw } = require('../../helper/response')
 const ValidationUser = require('../validations/user')
 const path = require('path')
 const fs = require('fs')
+const { verify } = require('../../helper/jwt')
+const { getToken } = require('../middlewares/auth')
 
 class ServiceAuth {
   static async login(input) {
     const transaction = await sequelize.transaction();
     try {
+      const { email, password, remember } = input
+      if(!email){
+        throw new Throw()
+            .customCode(400)
+            .customMessage("Please enter a valid email address")
+            .build();
+      }
+      if (email && (!password || password.trim() === '')) {
+        const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
+        if (!foundUser) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("user not found")
+            .build();
+        }
+        await transaction.commit();
+        return "user found";
+      }
       new ValidationUser(input)
         .withEmail()
         .withPassword()
         .withRemember()
         .build()
 
-      const { email, password, remember } = input
       const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
       const foundEmployee = await Employee.findOne({ 
         where: { email, status: "active" }, 
@@ -48,7 +67,7 @@ class ServiceAuth {
       });
       if (!foundUser && !foundEmployee) {
         throw new Throw()
-          .customCode(401)
+          .customCode(400)
           .customMessage("Please check your email or password, try again.")
           .build();
       }
@@ -92,7 +111,7 @@ class ServiceAuth {
       
       if (!user) {
         throw new Throw()
-          .customCode(401)
+          .customCode(400)
           .customMessage("Please check your email or password, try again.")
           .build();
       }
@@ -253,6 +272,104 @@ class ServiceAuth {
       });
 
       await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw error
+    }
+  }
+
+  static async forgotPassword(input, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type !== "resetPassword"){
+        new ValidationUser(input)
+          .withEmail()
+          .build()
+      }
+
+      const { email, otp, accessToken, newPassword } = input;
+      if(type === "sendOtp"){
+        const user = await RegisterOtp.findOne({ where: { email }, transaction })
+        const otp = generateOtp();
+        if(user){
+          await RegisterOtp.update(
+            { otp },
+            { where: { email }, transaction }
+          );
+        }else{
+          await RegisterOtp.create(
+            { email, otp, type: "user" }, 
+            { transaction }
+          );
+        }
+
+        const viewsPath = path.join(__dirname, '../views/sendOtp.html');
+        let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+        viewsTemplate = viewsTemplate.replace('{{otp}}', otp);
+        await mailer.sendMail({
+          from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+          to: `${email}`,
+          subject: "Tekydoct Payroll - OTP",
+          html: viewsTemplate
+        });
+
+        await transaction.commit();
+        return "OTP sent to email";
+      } else if(type === "verifyOtp"){  
+        const user = await User.findOne({
+          where: { email },
+          transaction
+        });
+        const registerOtp = await RegisterOtp.findOne({
+          where: { email, type: "user" },
+          transaction
+        });
+        if (!registerOtp) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Please request registration otp first`)
+            .build();
+        }
+  
+        const isOtpValid = registerOtp.comparePassword(otp);
+        if (!isOtpValid) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Invalid OTP`)
+            .build();
+        }
+        const token = user.generateToken(false)
+        await transaction.commit();
+        return token;
+      } else if(type === "resetPassword"){
+        const { uuid } = await verify(getToken(`Bearer ${accessToken}`));
+        if (!uuid) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Invalid token`)
+            .build();
+        }
+
+        const user = await User.findByPk(uuid, { transaction });
+        if (!user) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(`User not found`)
+            .build();
+        }
+
+        await user.update(
+          { 
+            password: newPassword
+          },
+          { 
+            transaction,
+          }
+        );
+        
+        await transaction.commit();
+        return "Password updated successfully";
+      }
     } catch (error) {
       await transaction.rollback();
       throw error
