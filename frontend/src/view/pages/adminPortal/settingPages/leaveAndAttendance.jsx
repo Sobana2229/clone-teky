@@ -154,7 +154,11 @@ function LeaveAndAttendance() {
                     leaveTypes: rule.leaveTypes || [],
                     deviationConditions: deviationConditions
                     };
-                }) || []
+                }) || [],
+                regularizationPolicy: response?.regularizationPolicy || "allow-anytime",
+                regularizationDaysLimit: response?.regularizationDaysLimit || 5,
+                restrictRegularizationDays: response?.restrictRegularizationDays || false,
+                maxRegularizationDaysPerMonth: response?.maxRegularizationDaysPerMonth || null,
             };
             setTempUuid(uuid);
             setTempData(formData);

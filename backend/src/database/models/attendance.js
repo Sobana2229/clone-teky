@@ -49,7 +49,11 @@ module.exports = (sequelize, DataTypes) => {
     roundOffFirstCheckIn: DataTypes.INTEGER,
     roundOffLastCheckOut: DataTypes.INTEGER,
     roundOffWorkedHours: DataTypes.INTEGER,
-    gracePeriodPolicy: DataTypes.BOOLEAN
+    gracePeriodPolicy: DataTypes.BOOLEAN,
+    regularizationPolicy: DataTypes.STRING,
+    regularizationDaysLimit: DataTypes.DECIMAL,
+    restrictRegularizationDays: DataTypes.BOOLEAN,
+    maxRegularizationDaysPerMonth: DataTypes.DECIMAL,
   }, {
     sequelize,
     modelName: 'Attendance',

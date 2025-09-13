@@ -8,6 +8,7 @@ import ImposeMaximumHours from "./attendance/imposeMaximumHours";
 import RoundOff from "./attendance/roundOff";
 import GracePeriodPolicy from "./attendance/gracePeriodPolicy";
 import StrictmodeAttendance from "./attendance/strictmodeAttendance";
+import RegularizationSettings from "./attendance/regularizationSetting";
 
 function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
   const { loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
@@ -29,7 +30,11 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
     roundOffLastCheckOut: data.roundOffLastCheckOut || null,
     roundOffWorkedHours: data.roundOffWorkedHours || null,
     gracePeriodPolicy: data.gracePeriodPolicy || false,
-    gracePeriodRules: data.gracePeriodRules || [], 
+    gracePeriodRules: data.gracePeriodRules || [],
+    regularizationPolicy: data.regularizationPolicy || "allow-anytime",
+    regularizationDaysLimit: data.regularizationDaysLimit || 5,
+    restrictRegularizationDays: data.restrictRegularizationDays || false,
+    maxRegularizationDaysPerMonth: data.maxRegularizationDaysPerMonth || null,
   });
   const [showDropdown, setShowDropdown] = useState(false);
   const [showSelectDropdown, setShowSelectDropdown] = useState(false);
@@ -251,6 +256,13 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
 
           {/* Grace period policy */}
           <GracePeriodPolicy formData={formData} setFormData={setFormData} handleToggleChange={handleToggleChange} />
+
+          <RegularizationSettings 
+            formData={formData} 
+            setFormData={setFormData} 
+            handleToggleChange={handleToggleChange} 
+            handleChange={handleChange} 
+          />
         </div>
 
         {/* Submit Buttons */}

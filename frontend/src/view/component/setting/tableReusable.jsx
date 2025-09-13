@@ -663,7 +663,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     <p className="text-black text-sm font-normal">{el?.workingHoursCalculation !== "every-valid-check" ? "First check-in and last check-out" : "Every valid check-in and check-out"}</p>
                                 </div>
                             </td>
-                            <td className="text-black flex items-center justify-center border-b-[1px] py-2">
+                            <td className="text-black flex items-center justify-center border-b-[1px] py-[20%]">
                                 <div className="relative" ref={openMenu === el?.uuid ? menuRef : null}>
                                     <button 
                                         onClick={() => setOpenMenu(openMenu === el?.uuid ? null : el?.uuid)}
