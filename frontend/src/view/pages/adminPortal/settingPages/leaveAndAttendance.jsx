@@ -85,11 +85,17 @@ function LeaveAndAttendance() {
     }, [sectionActive]);
 
     const handleConfiguration = (section) => {
-        if(section === sectionActive) {
-            setSectionActive("")
+        if(sideMenuActive) {
+            setSideMenuActive("");
+            setSectionActive("");
             return;
         }
-        setSectionActive(section)
+        
+        if(section === sectionActive) {
+            setSectionActive("");
+            return;
+        }
+        setSectionActive(section);
     }
 
     const handleShowForm = (section) => {

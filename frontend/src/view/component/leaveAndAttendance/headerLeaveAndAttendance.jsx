@@ -61,11 +61,11 @@ function HeaderLeaveAndAttendance({section, sideMenuActive, handleConfiguration,
           <div className="w-full bg-white border-b py-2 border-gray-200">
             <div className="flex items-center justify-between p-2">
               {/* filter old */}
-              <button onClick={() => handleConfiguration(section === "attendance" && sideMenuActive ? sideMenuActive : section)} className="flex items-center justify-center space-x-2 ps-3">
+              <button onClick={() => handleConfiguration(section)} className="flex items-center justify-center space-x-2 ps-3">
                 <div className="w-6 h-6 flex items-center justify-center bg-blue-50 rounded-full">
                   <CaretLeftIcon weight="fill" className="text-sm font-bold text-blue-500" />
                 </div>
-                <h2 className="text-lg font-medium text-gray-800 capitalize">{section === "attendance" && sideMenuActive ? sideMenuActive : section}</h2>
+                <h2 className="text-lg font-medium text-gray-800 capitalize">{sideMenuActive || section}</h2>
               </button>
               
               <div className="flex items-center space-x-5">
