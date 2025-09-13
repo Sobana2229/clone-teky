@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
-import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, getDefaultWeekendSchedule, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, leaveTypeLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
+import { attendanceBreakLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, getDefaultWeekendSchedule, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, leaveTypeLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
@@ -16,11 +16,12 @@ import { convertWeekendScheduleFromAPI, formatAttendanceResponse, transformCrite
 import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
 import FormAttendancePolicy from '../../../component/leaveAndAttendance/formAttendancePolicy';
 import FormLeaveType from '../../../component/leaveAndAttendance/formLeaveType';
+import FormAttendanceBreak from '../../../component/leaveAndAttendance/formAttendanceBreak ';
 
 function LeaveAndAttendance() {
-    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData, leaveTypesData, changeStatusLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
+    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData, leaveTypesData, changeStatusLeaveAndAttendance, attendanceBreakData } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
-    const [sideMenuActive, setSideMenuActive] = useState("Specific Policies");
+    const [sideMenuActive, setSideMenuActive] = useState("");
     const [formSection, setFormSection] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [showUploadFile, setShowUploadFile] = useState(false);
@@ -30,6 +31,7 @@ function LeaveAndAttendance() {
     const [tempData, setTempData] = useState({});
     const [tempUuid, setTempUuid] = useState(null);
     const isSectionEmpty = () => {
+        if(sectionActive === "attendance" && sideMenuActive === "Break") return !attendanceBreakData?.list || attendanceBreakData.list.length === 0;
         switch(sectionActive) {
             case "holiday":
                 return !holidayData?.list || holidayData.list.length === 0;
@@ -47,12 +49,20 @@ function LeaveAndAttendance() {
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         if(sectionActive && isSectionEmpty()) {
-            fetchLeaveAndAttendance(access_token, sectionActive, currentPage);
+            fetchLeaveAndAttendance(access_token, sectionActive === "attendance" && sideMenuActive === "Break" ? "attendanceBreak" : sectionActive, currentPage);
         }
-    }, [currentPage, sectionActive]);
+    }, [currentPage, sectionActive, sideMenuActive]);
 
     useEffect(() => {
         setCurrentPage(1);
+    }, [sectionActive]);
+
+    useEffect(() => {
+        if(sectionActive === "attendance"){
+            setSideMenuActive("Specific Policies");
+        }else{
+            setSideMenuActive("");
+        }
     }, [sectionActive]);
 
     const handleConfiguration = (section) => {
@@ -71,12 +81,16 @@ function LeaveAndAttendance() {
         }
         resetFormState();
         setShowUploadFile(false);
-        setFormSection(section);
+        if(sectionActive === "attendance" && sideMenuActive === "Break") {
+            setFormSection("Break");
+        } else {
+            setFormSection(section);
+        }
     }
-
     const handleEdit = async (uuid) => {        
         const access_token = localStorage.getItem("accessToken");
-        const response = await fetchOneLeaveAndAttendance(access_token, sectionActive, uuid);
+        const queryType = (sectionActive === "attendance" && sideMenuActive === "Break") ? "attendanceBreak" : sectionActive;
+        const response = await fetchOneLeaveAndAttendance(access_token, queryType, uuid);
         if(sectionActive == "holiday"){
             const formData = {
                 holidayName: response?.holidayName,
@@ -108,7 +122,7 @@ function LeaveAndAttendance() {
             setTempData(formData);
             setIsUpdate(true);
             setFormSection(sectionActive);
-        }else if(sectionActive == "attendance"){                
+        }else if(sectionActive == "attendance" && sideMenuActive !== "Break"){                
             const formData = {
                 settingsName: response?.settingsName || "",
                 applicableTo: response?.applicableTo || "Shift",
@@ -163,8 +177,34 @@ function LeaveAndAttendance() {
             setTempUuid(uuid);
             setTempData(formData);
             setIsUpdate(true);
-            setFormSection(sectionActive);
-        } else if(sectionActive == "leaveTypes"){
+            setFormSection("attendance");
+        } else if(sectionActive === "attendance" && sideMenuActive === "Break") {
+            const formData = {
+                name: response?.name || "",
+                color: response?.color || "#3B82F6",
+                icon: response?.icon || "Coffee",
+                type: response?.type || "paid",
+                mode: response?.mode || "automatic",
+                allocateBreakTime: response?.allocateBreakTime || "fixed-time",
+                fromTime: response?.fromTime || "09:00",
+                toTime: response?.toTime || "06:00",
+                allowedDuration: response?.allowedDuration || "09:00",
+                automaticallyMarkBreaks: response?.automaticallyMarkBreaks || false,
+                applicableShifts: response?.applicableShifts?.map(shift => shift.name) || [],
+                timeSlots: response?.timeSlots && response.timeSlots.length > 0 
+                    ? response.timeSlots.map(slot => ({
+                        startTime: slot.startTime,
+                        endTime: slot.endTime
+                    }))
+                    : [{ startTime: "", endTime: "" }]
+            };
+            
+            setTempUuid(uuid);
+            setTempData(formData);
+            setIsUpdate(true);
+            setFormSection("Break");
+        }
+        else if(sectionActive == "leaveTypes"){
             const formData = {
                 leaveName: response?.leaveName || "",
                 code: response?.code || "",
@@ -211,7 +251,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const response = await changeStatusLeaveAndAttendance(access_token, type, uuid);
         if(response){ 
-            await fetchLeaveAndAttendance(access_token, sectionActive, 1);
+            await fetchLeaveAndAttendance(access_token, sectionActive === "attendance" && sideMenuActive === "Break" ? "attendanceBreak" : sectionActive, 1);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -239,7 +279,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const response = await deleteLeaveAndAttendance(access_token, sectionActive, uuid)
         if(response){
-            await fetchLeaveAndAttendance(access_token, sectionActive, 1);
+            await fetchLeaveAndAttendance(access_token, sectionActive === "attendance" && sideMenuActive === "Break" ? "attendanceBreak" : sectionActive, 1);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -254,15 +294,14 @@ function LeaveAndAttendance() {
         setIsUpdate(false);
         setTempData({});
         setTempUuid(null);
-    }
-
+    }  
     return (
         <div className={`w-full h-full flex-col flex items-center ${sectionActive ? "justify-start" : "justify-center"}`}>
             {!sectionActive ? (
                 <GuideLeaveAndAttendance handleConfiguration={handleConfiguration} />
             ) : (
                 <>
-                    <HeaderLeaveAndAttendance section={sectionActive} handleConfiguration={handleConfiguration} handleShowForm={handleShowForm} activeForm={formSection} handleOption={handleFileAction} showFormUpload={showUploadFile} isUpdate={tempData ? true : false} />
+                    <HeaderLeaveAndAttendance section={sectionActive} sideMenuActive={sideMenuActive} handleConfiguration={handleConfiguration} handleShowForm={handleShowForm} activeForm={formSection} handleOption={handleFileAction} showFormUpload={showUploadFile} isUpdate={tempData ? true : false} />
                     {showUploadFile ? (
                         <div className='w-full flex items-start justify-start p-5'>
                             <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={sectionActive} />     
@@ -287,6 +326,35 @@ function LeaveAndAttendance() {
                             {sectionActive === "attendance" && sideMenuActive === "Attendance Policy" ? (
                                 <div className="w-full h-full relative">
                                     <FormAttendancePolicy />
+                                </div>
+                            ) : sectionActive === "attendance" && sideMenuActive === "Break" ? (
+                                <div className="w-full h-full relative">
+                                    <TableReusable dataHeaders={
+                                        sectionActive === "attendance" && sideMenuActive === "Break" ? attendanceBreakLeaveAndAttandanceHeaders :
+                                        sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
+                                        sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
+                                        sectionActive == "attendance" ? attendanceLeaveAndAttandanceHeaders :
+                                        sectionActive == "leaveTypes" ? leaveTypeLeaveAndAttandanceHeaders :
+                                        []
+                                    } dataTable={
+                                        sectionActive === "attendance" && sideMenuActive === "Break" ? attendanceBreakData?.list :
+                                        sectionActive == "holiday" ? holidayData?.list :
+                                        sectionActive == "shift" ? shiftData?.list :
+                                        sectionActive == "attendance" ? attendanceData?.list :
+                                        sectionActive == "leaveTypes" ? leaveTypesData?.list :
+                                        []
+                                    } tableFor={sectionActive === "attendance" && sideMenuActive === "Break" ? "attendanceBreak" : sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} handleChangeActiveStatus={handleChangeActiveStatus} />
+
+                                    <div className="w-full absolute bottom-5 flex items-center justify-end">
+                                        <PaginationPages totalPages={
+                                            sectionActive === "attendance" && sideMenuActive === "Break" ? attendanceBreakData?.totalPage :
+                                            sectionActive == "holiday" ? holidayData?.totalPage :
+                                            sectionActive == "shift" ? shiftData?.totalPage :
+                                            sectionActive == "attendance" ? attendanceData?.totalPage :
+                                            sectionActive == "leaveTypes" ? leaveTypesData?.totalPage :
+                                            1
+                                        } currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                                    </div>
                                 </div>
                             ) : (
                                 <div className="w-full h-full relative">
@@ -322,6 +390,7 @@ function LeaveAndAttendance() {
                         {formSection === "shift" && <FormShift handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                         {formSection === "attendance" && <FormAttendance handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                         {formSection === "leaveTypes" && <FormLeaveType handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
+                        {(formSection === "Break" || (sectionActive === "attendance" && sideMenuActive === "Break" && formSection === "attendance")) && <FormAttendanceBreak handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     </div>
                 </>
             )}

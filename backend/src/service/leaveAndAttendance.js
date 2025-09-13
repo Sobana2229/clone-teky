@@ -2,14 +2,14 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, AttendanceBreakTimeSlot } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
 const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
 
 class ServiceLeaveAndAttendance {
-    static async list(pagination, organizationsUuid, type) {
+  static async list(pagination, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
@@ -38,6 +38,18 @@ class ServiceLeaveAndAttendance {
         options.include = [
           { 
             model: CriteriaBasedEmployees,
+          }
+        ];
+      }
+      if (type === "attendanceBreak") {
+        options.include = [
+          { 
+            model: AttendanceBreakApplicableShift,
+            as: 'applicableShifts'
+          },
+          {
+            model: AttendanceBreakTimeSlot,
+            as: 'timeSlots'
           }
         ];
       }
@@ -74,7 +86,11 @@ class ServiceLeaveAndAttendance {
           limit
         });
       }
-
+      if (type === "attendanceBreak") {
+        totalData = await AttendanceBreak.count({ where: options.where, transaction });
+        totalPage = Math.ceil(limit ? totalData / limit : 1);
+        data = await AttendanceBreak.findAll({ ...options, offset, limit });
+      }
       await transaction.commit();
       return new List(data)
         .customPage(page)
@@ -180,6 +196,26 @@ class ServiceLeaveAndAttendance {
                   attributes: ['uuid', 'name']
                 }
               ]
+            }
+          ],
+          transaction
+        });
+      } else if(type == "attendanceBreak"){
+        data = await AttendanceBreak.findOne({
+          where: {
+            uuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include: [
+            {
+              model: AttendanceBreakApplicableShift,
+              as: 'applicableShifts',
+              attributes: ['uuid', 'name']
+            },
+            {
+              model: AttendanceBreakTimeSlot,
+              as: 'timeSlots',
+              attributes: ['uuid', 'startTime', 'endTime']
             }
           ],
           transaction
@@ -438,7 +474,7 @@ class ServiceLeaveAndAttendance {
     }
   }
 
- static async createLeaveTypes(input, organizationsUuid, type) {
+  static async createLeaveTypes(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
       const newestLeaveType = await LeaveTypes.create({
@@ -661,6 +697,145 @@ class ServiceLeaveAndAttendance {
     }
   }
 
+  static async createAttendanceBreak(input, organizationsUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const newestAttendanceBreak = await AttendanceBreak.create({
+        organizationUuid: organizationsUuid,
+        name: input.name,
+        color: input.color,
+        icon: input.icon,
+        type: input.type,
+        mode: input.mode,
+        allocateBreakTime: input.allocateBreakTime,
+        fromTime: input.fromTime,
+        toTime: input.toTime,
+        allowedDuration: input.allowedDuration,
+        automaticallyMarkBreaks: input.automaticallyMarkBreaks,
+        isActive: true
+      }, { transaction });
+
+      if (input.applicableShifts && input.applicableShifts.length > 0) {
+        for (const shiftName of input.applicableShifts) {
+          await AttendanceBreakApplicableShift.create({
+            organizationUuid: organizationsUuid,
+            attendanceBreakUuid: newestAttendanceBreak.uuid,
+            name: shiftName
+          }, { transaction });
+        }
+      }
+
+      if (input.mode === 'manual' && input.timeSlots && input.timeSlots.length > 0) {
+        for (const timeSlot of input.timeSlots) {
+          if (timeSlot.startTime && timeSlot.endTime) {
+            await AttendanceBreakTimeSlot.create({
+              organizationUuid: organizationsUuid,
+              attendanceBreakUuid: newestAttendanceBreak.uuid,
+              startTime: timeSlot.startTime,
+              endTime: timeSlot.endTime
+            }, { transaction });
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async updateAttendanceBreak(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingAttendanceBreak = await AttendanceBreak.findByPk(uuid, { transaction });
+      if (!existingAttendanceBreak) {
+        throw new Error("Attendance Break Not Found");
+      }
+
+      await existingAttendanceBreak.update({
+        name: input.name,
+        color: input.color,
+        icon: input.icon,
+        type: input.type,
+        mode: input.mode,
+        allocateBreakTime: input.allocateBreakTime,
+        fromTime: input.fromTime,
+        toTime: input.toTime,
+        allowedDuration: input.allowedDuration,
+        automaticallyMarkBreaks: input.automaticallyMarkBreaks
+      }, { transaction });
+
+      await AttendanceBreakApplicableShift.destroy({
+        where: { attendanceBreakUuid: uuid },
+        transaction
+      });
+
+      await AttendanceBreakTimeSlot.destroy({
+        where: { attendanceBreakUuid: uuid },
+        transaction
+      });
+
+      if (input.applicableShifts && input.applicableShifts.length > 0) {
+        for (const shiftName of input.applicableShifts) {
+          await AttendanceBreakApplicableShift.create({
+            organizationUuid: organizationsUuid,
+            attendanceBreakUuid: uuid,
+            name: shiftName
+          }, { transaction });
+        }
+      }
+
+      if (input.mode === 'manual' && input.timeSlots && input.timeSlots.length > 0) {
+        for (const timeSlot of input.timeSlots) {
+          if (timeSlot.startTime && timeSlot.endTime) {
+            await AttendanceBreakTimeSlot.create({
+              organizationUuid: organizationsUuid,
+              attendanceBreakUuid: uuid,
+              startTime: timeSlot.startTime,
+              endTime: timeSlot.endTime
+            }, { transaction });
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success update ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteAttendanceBreak(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingAttendanceBreak = await AttendanceBreak.findByPk(uuid, { transaction });
+      if (!existingAttendanceBreak) {
+        throw new Error("Attendance Break Not Found");
+      }
+
+      await AttendanceBreakApplicableShift.destroy({
+        where: { attendanceBreakUuid: uuid },
+        transaction
+      });
+
+      await AttendanceBreakTimeSlot.destroy({
+        where: { attendanceBreakUuid: uuid },
+        transaction
+      });
+
+      await existingAttendanceBreak.destroy({ transaction });
+
+      await transaction.commit();
+      return `success delete ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async hendleStatus(organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -683,7 +858,26 @@ class ServiceLeaveAndAttendance {
         );
         await transaction.commit();
       }
+      if(type === "attendanceBreak"){
+        const existingAttendanceBreak = await AttendanceBreak.findOne({
+          where: {
+            uuid,
+            organizationUuid: organizationsUuid
+          },
+          transaction
+        });
+        if (!existingAttendanceBreak) {
+          throw new Error("Attendance Break not found");
+        }
 
+        const newStatus = !existingAttendanceBreak.isActive;
+        await existingAttendanceBreak.update(
+          { isActive: newStatus },
+          { transaction }
+        );
+        await transaction.commit();
+      }
+      
       return "Status updated successfully";
     } catch (error) {
       await transaction.rollback();

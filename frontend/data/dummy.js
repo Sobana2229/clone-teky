@@ -325,7 +325,20 @@ export const holidayLeaveAndAttandanceHeaders = ["Holiday Name", "Date", "Descri
 export const shiftLeaveAndAttandanceHeaders = ["Shift name", "Shift time", ""]
 
 export const attendanceLeaveAndAttandanceHeaders = ["Settings name", "Settings type", "Total hours calculation", ""]
-export const attendanceLeaveAndAttandanceSidebar = ["Specific Policies", "Attendance Policy"]
+
+export const attendanceBreakLeaveAndAttandanceHeaders = ["Break name", "Allowed duration", "Time range", "Type", "Mode", "Status", ""]
+
+export const attendanceLeaveAndAttandanceSidebar = ["Specific Policies", "Attendance Policy", "Break"]
+
+export const colorOptions = [
+    '#3B82F6', '#EF4444', '#10B981', '#F59E0B', 
+    '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'
+];
+
+export const availableShifts = [
+    "General", "Full Time", "Lenient Shift", "Freelancer", 
+    "FTP Testing Shift", "Strict Shift (Late)", "Part Time"
+];
 
 export const leaveTypeLeaveAndAttandanceHeaders = ["Leave Name", "Leave type",	"Unit",	"Status", ""]
 

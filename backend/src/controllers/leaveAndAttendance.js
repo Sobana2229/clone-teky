@@ -51,6 +51,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.createLeaveTypes(req?.body, organizationsUuid, type);
       } else if(type === "attendance-policy"){
         response = await ServiceLeaveAndAttendance.createAttendancePolicy(req?.body, organizationsUuid, type);
+      } else if(type === "attendanceBreak"){
+        response = await ServiceLeaveAndAttendance.createAttendanceBreak(req?.body, organizationsUuid, type);
       }
       new Response(response)
         .customCode(200)
@@ -73,6 +75,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.updateAttendance(req?.body, organizationsUuid, type, uuid);
       } else if(type === "leaveTypes"){
         response = await ServiceLeaveAndAttendance.updateLeaveTypes(req?.body, organizationsUuid, type, uuid);
+      } else if(type === "attendanceBreak"){
+        response = await ServiceLeaveAndAttendance.updateAttendanceBreak(req?.body, organizationsUuid, type, uuid);
       }
       new Response(response)
         .customCode(200)
@@ -95,6 +99,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.deleteAttendance(organizationsUuid, type, uuid);
       } else if(type === "leaveTypes"){
         response = await ServiceLeaveAndAttendance.deleteLeaveTypes(organizationsUuid, type, uuid);
+      } else if(type === "attendanceBreak"){
+        response = await ServiceLeaveAndAttendance.deleteAttendanceBreak(organizationsUuid, type, uuid);
       }
       new Response(response)
         .customCode(200)
@@ -108,10 +114,7 @@ class ControllerLeaveAndAttendance {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response;
-      if(type === "leaveTypes"){
-        response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid);
-      }
+      let response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid);
       new Response(response)
         .customCode(200)
         .build(res)

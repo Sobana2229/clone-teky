@@ -7,6 +7,7 @@ import ButtonReusable from "../buttonReusable";
 import EligibilityCriteria from "./shift/eligibilityCriteria";
 import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
 import { toast } from "react-toastify";
+import { colorOptions } from "../../../../data/dummy";
 
 function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
   const { loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
@@ -41,11 +42,6 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
   });
   const [showDropdown, setShowDropdown] = useState({});
   const dropdownRef = useRef(null);
-
-  const colorOptions = [
-    '#3B82F6', '#EF4444', '#10B981', '#F59E0B', 
-    '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'
-  ];
 
   useEffect(() => {
     if (data) {

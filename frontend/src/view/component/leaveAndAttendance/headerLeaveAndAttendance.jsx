@@ -2,7 +2,7 @@ import { ArrowDown, CalendarBlankIcon, CaretLeftIcon, DotsThree, Funnel, X } fro
 import React, { useEffect, useRef, useState } from "react";
 import { fileOptions, LeaveAndAttandanceLocations } from "../../../../data/dummy";
 
-function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm, activeForm, handleOption, showFormUpload, isUpdate=false}) {
+function HeaderLeaveAndAttendance({section, sideMenuActive, handleConfiguration, handleShowForm, activeForm, handleOption, showFormUpload, isUpdate=false}) {
     const [showFilter, setShowFilter] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const [showYearDropdown, setShowYearDropdown] = useState(false);
@@ -53,7 +53,7 @@ function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm,
             <div className="flex items-center justify-between p-1">
               {/* filter old */}
               <div className="flex items-center justify-center px-5">
-                <h2 className="text-lg font-medium text-gray-800 capitalize">{showFormUpload ? `${section} - Select File` : `${isUpdate ? "Update" : "Add"} ${section}`} </h2>
+                <h2 className="text-lg font-medium text-gray-800 capitalize">{showFormUpload ? `${section === "attendance" && sideMenuActive ? sideMenuActive : section} - Select File` : `${isUpdate ? "Update" : "Add"} ${section === "attendance" && sideMenuActive ? sideMenuActive : section}`} </h2>
               </div>
             </div>
           </div>
@@ -61,11 +61,11 @@ function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm,
           <div className="w-full bg-white border-b py-2 border-gray-200">
             <div className="flex items-center justify-between p-2">
               {/* filter old */}
-              <button onClick={() => handleConfiguration(section)} className="flex items-center justify-center space-x-2 ps-3">
+              <button onClick={() => handleConfiguration(section === "attendance" && sideMenuActive ? sideMenuActive : section)} className="flex items-center justify-center space-x-2 ps-3">
                 <div className="w-6 h-6 flex items-center justify-center bg-blue-50 rounded-full">
                   <CaretLeftIcon weight="fill" className="text-sm font-bold text-blue-500" />
                 </div>
-                <h2 className="text-lg font-medium text-gray-800 capitalize">{section}</h2>
+                <h2 className="text-lg font-medium text-gray-800 capitalize">{section === "attendance" && sideMenuActive ? sideMenuActive : section}</h2>
               </button>
               
               <div className="flex items-center space-x-5">
@@ -73,7 +73,8 @@ function HeaderLeaveAndAttendance({section, handleConfiguration, handleShowForm,
                   <div className="flex items-center justify-center bg-blue-600 text-white hover:bg-blue-700 relative rounded-md">
                     <button onClick={
                       ()=> {
-                        handleShowForm(section)
+                        const sectionToPass = section === "attendance" && sideMenuActive ? sideMenuActive : section;
+                        handleShowForm(sectionToPass)
                       }}
                       className="px-3 py-1.5"
                     >
