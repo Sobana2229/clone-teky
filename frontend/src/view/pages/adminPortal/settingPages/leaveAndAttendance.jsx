@@ -20,7 +20,7 @@ import FormLeaveType from '../../../component/leaveAndAttendance/formLeaveType';
 function LeaveAndAttendance() {
     const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData, leaveTypesData, changeStatusLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
-    const [sideMenuActive, setSideMenuActive] = useState("Attendance Policy");
+    const [sideMenuActive, setSideMenuActive] = useState("Specific Policies");
     const [formSection, setFormSection] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [showUploadFile, setShowUploadFile] = useState(false);
