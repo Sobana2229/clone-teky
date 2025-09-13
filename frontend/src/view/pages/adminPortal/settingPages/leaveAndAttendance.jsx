@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GuideLeaveAndAttendance from '../../../component/leaveAndAttendance/guideLeaveAndAttendance';
 import HeaderLeaveAndAttendance from '../../../component/leaveAndAttendance/headerLeaveAndAttendance';
 import TableReusable from '../../../component/setting/tableReusable';
-import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, getDefaultWeekendSchedule, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
+import { attendanceLeaveAndAttandanceHeaders, attendanceLeaveAndAttandanceSidebar, getDefaultWeekendSchedule, holidayLeaveAndAttandanceDummy, holidayLeaveAndAttandanceHeaders, leaveTypeLeaveAndAttandanceHeaders, shiftLeaveAndAttandanceHeaders } from '../../../../../data/dummy';
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
@@ -12,12 +12,13 @@ import dayjs from "dayjs";
 import PaginationPages from '../../../component/paginations';
 import FormHoliday from '../../../component/leaveAndAttendance/formHoliday';
 import FormShift from '../../../component/leaveAndAttendance/formShift';
-import { convertWeekendScheduleFromAPI, formatAttendanceResponse, transformEligibility } from '../../../../../helper/globalHelper';
+import { convertWeekendScheduleFromAPI, formatAttendanceResponse, transformCriteriaBasedEmployees, transformEligibility } from '../../../../../helper/globalHelper';
 import FormAttendance from '../../../component/leaveAndAttendance/formAttendance';
 import FormAttendancePolicy from '../../../component/leaveAndAttendance/formAttendancePolicy';
+import FormLeaveType from '../../../component/leaveAndAttendance/formLeaveType';
 
 function LeaveAndAttendance() {
-    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData } = leaveAndAttendanceStoreManagements();
+    const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData, leaveTypesData, changeStatusLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
     const [sectionActive, setSectionActive] = useState("");
     const [sideMenuActive, setSideMenuActive] = useState("Attendance Policy");
     const [formSection, setFormSection] = useState("");
@@ -36,6 +37,8 @@ function LeaveAndAttendance() {
                 return !shiftData?.list || shiftData.list.length === 0;
             case "attendance":
                 return !attendanceData?.list || attendanceData.list.length === 0;
+            case "leaveTypes":
+                return !leaveTypesData?.list || leaveTypesData.list.length === 0;
             default:
                 return true;
         }
@@ -125,15 +128,12 @@ function LeaveAndAttendance() {
                 roundOffWorkedHours: response?.roundOffWorkedHours || null,
                 gracePeriodPolicy: response?.gracePeriodPolicy || false,
                 gracePeriodRules: response?.AttendanceGracePeriodRules?.map(rule => {
-                    // Create default conditions structure
                     const deviationConditions = {
                     lateCheckIn: { enabled: false, time: '' },
                     earlyCheckOut: { enabled: false, time: '' },
                     lessWorkingHours: { enabled: false, time: '' },
                     lessCoreHours: { enabled: false, time: '' }
                     };
-
-                    // Populate from database conditions
                     rule.gracePeriodRuleCondition?.forEach(condition => {
                     if (deviationConditions.hasOwnProperty(condition.conditionTy)) {
                         deviationConditions[condition.conditionTy] = {
@@ -164,6 +164,61 @@ function LeaveAndAttendance() {
             setTempData(formData);
             setIsUpdate(true);
             setFormSection(sectionActive);
+        } else if(sectionActive == "leaveTypes"){
+            const formData = {
+                leaveName: response?.leaveName || "",
+                code: response?.code || "",
+                selectType: response?.selectType || "",
+                description: response?.description || "",
+                showDescription: response?.description ? true : false,
+                leaveAllocation: response?.leaveAllocation || "",
+                leaveDays: response?.leaveDays || null,
+                proRateBalance: response?.proRateBalance || false,
+                resetLeaveBalance: response?.resetLeaveBalance || false,
+                resetFrequency: response?.resetFrequency || "",
+                carryForwardUnused: response?.carryForwardUnused || false,
+                maxCarryForwardDays: response?.maxCarryForwardDays || null,
+                encashRemaining: response?.encashRemaining || false,
+                maxEncashmentDays: response?.maxEncashmentDays || null,
+                allowNegativeBalance: response?.allowNegativeBalance || false,
+                negativeBalanceType: response?.negativeBalanceType || "Year End Limit",
+                allowPastDates: response?.allowPastDates || true,
+                pastDateLimit: response?.pastDateLimit || "no-limit",
+                pastDaysLimit: response?.pastDaysLimit || null,
+                allowFutureDates: response?.allowFutureDates || true,
+                futureDateLimit: response?.futureDateLimit || "no-limit",
+                futureDaysLimit: response?.futureDaysLimit || null,
+                applicableTo: response?.applicableTo || "all-employees",
+                criteriaBasedEmployees: transformCriteriaBasedEmployees(response?.CriteriaBasedEmployees) || [
+                    { field: 'Locations', value: [] }
+                ],
+                postponeLeaveCredits: response?.postponeLeaveCredits || false,
+                postponeDays: response?.postponeDays || null,
+                postponePeriod: response?.postponePeriod || "Year",
+                effectiveDate: response?.effectiveDate || "",
+                hasExpiryDate: response?.hasExpiryDate || false,
+                expiryDate: response?.expiryDate || "",
+            };
+
+            setTempUuid(uuid);
+            setTempData(formData);
+            setIsUpdate(true);
+            setFormSection(sectionActive);
+        }
+    }
+
+    const handleChangeActiveStatus = async (uuid, item, type) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await changeStatusLeaveAndAttendance(access_token, type, uuid);
+        if(response){ 
+            await fetchLeaveAndAttendance(access_token, sectionActive, 1);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
         }
     }
 
@@ -239,18 +294,21 @@ function LeaveAndAttendance() {
                                         sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
                                         sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
                                         sectionActive == "attendance" ? attendanceLeaveAndAttandanceHeaders :
+                                        sectionActive == "leaveTypes" ? leaveTypeLeaveAndAttandanceHeaders :
                                         []
                                     } dataTable={
                                         sectionActive == "holiday" ? holidayData?.list :
                                         sectionActive == "shift" ? shiftData?.list :
                                         sectionActive == "attendance" ? attendanceData?.list :
+                                        sectionActive == "leaveTypes" ? leaveTypesData?.list :
                                         []
-                                    } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} />
+                                    } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} handleChangeActiveStatus={handleChangeActiveStatus} />
                                     <div className="w-full absolute bottom-5 flex items-center justify-end">
                                         <PaginationPages totalPages={
                                             sectionActive == "holiday" ? holidayData?.totalPage :
                                             sectionActive == "shift" ? shiftData?.totalPage :
                                             sectionActive == "attendance" ? attendanceData?.totalPage :
+                                            sectionActive == "leaveTypes" ? leaveTypesData?.totalPage :
                                             1
                                         } currentPage={currentPage} setCurrentPage={setCurrentPage} />
                                     </div>
@@ -263,6 +321,7 @@ function LeaveAndAttendance() {
                         {formSection === "holiday" && <FormHoliday handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                         {formSection === "shift" && <FormShift handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                         {formSection === "attendance" && <FormAttendance handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
+                        {formSection === "leaveTypes" && <FormLeaveType handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     </div>
                 </>
             )}

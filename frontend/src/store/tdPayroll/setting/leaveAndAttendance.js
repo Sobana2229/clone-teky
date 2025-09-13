@@ -10,7 +10,7 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
     shiftData: [],
     attendanceData: [],
     attendancePolicyData: [],
-
+    leaveTypesData: [],
     fetchWorkLocationOptions: async (access_token) => {
         set({ loading: true, error: null });
         try {
@@ -75,6 +75,22 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
         }
     },
 
+    changeStatusLeaveAndAttendance: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.patch(baseUrl + `/td-payroll/leave-and-attendance/${type}/${uuid}`, {}, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });            
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     fetchLeaveAndAttendance: async (access_token, type, currentPage) => {
         const params = {
             limit: 10, 
@@ -100,6 +116,9 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
                     break;
                 case 'attendance-policy':
                     set({ attendancePolicyData: response?.data ?? null });
+                    break;
+                case 'leaveTypes':
+                    set({ leaveTypesData: response?.data ?? null });
                     break;
                 default:
                     break;

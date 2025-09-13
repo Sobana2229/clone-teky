@@ -2,14 +2,14 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
 const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
 
 class ServiceLeaveAndAttendance {
-  static async list(pagination, organizationsUuid, type) {
+    static async list(pagination, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
@@ -34,6 +34,13 @@ class ServiceLeaveAndAttendance {
           { model: AttendanceAndShift },
         ];
       }
+      if (type === "leaveTypes") {
+        options.include = [
+          { 
+            model: CriteriaBasedEmployees,
+          }
+        ];
+      }
 
       let totalData = 0;
       let totalPage = 1;
@@ -55,6 +62,17 @@ class ServiceLeaveAndAttendance {
       }
       if (type === "attendance-policy") {
         return data = await AttendancePolicy.findOne({ ...options, offset, limit });
+      }
+
+      if (type === "leaveTypes") {
+        totalData = await LeaveTypes.count({ where: options.where, transaction });
+        totalPage = Math.ceil(limit ? totalData / limit : 1);
+        data = await LeaveTypes.findAll({
+          ...options,
+          attributes: ['uuid', 'leaveName', 'leaveAllocation', 'selectType', 'createdAt', 'isActive'],
+          offset,
+          limit
+        });
       }
 
       await transaction.commit();
@@ -133,6 +151,33 @@ class ServiceLeaveAndAttendance {
                 {
                   model: AttendanceGracePeriodRuleCondition,
                   as: 'gracePeriodRuleCondition'
+                }
+              ]
+            }
+          ],
+          transaction
+        });
+      }else if(type == "leaveTypes"){
+        data = await LeaveTypes.findOne({
+          where: {
+            uuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include: [
+            {
+              model: CriteriaBasedEmployees,
+              include: [
+                {
+                  model: City,
+                  attributes: ['id', 'name']
+                },
+                {
+                  model: Departement,
+                  attributes: ['uuid', 'name']
+                },
+                {
+                  model: Designation,
+                  attributes: ['uuid', 'name']
                 }
               ]
             }
@@ -387,6 +432,259 @@ class ServiceLeaveAndAttendance {
       }
       await transaction.commit();
       return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+ static async createLeaveTypes(input, organizationsUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const newestLeaveType = await LeaveTypes.create({
+        organizationUuid: organizationsUuid,
+        leaveName: input.leaveName,
+        code: input.code,
+        selectType: input.selectType,
+        description: input.description,
+        leaveAllocation: input.leaveAllocation,
+        leaveDays: input.leaveDays,
+        proRateBalance: input.proRateBalance,
+        resetLeaveBalance: input.resetLeaveBalance,
+        resetFrequency: input.resetFrequency,
+        carryForwardUnused: input.carryForwardUnused,
+        maxCarryForwardDays: input.maxCarryForwardDays,
+        encashRemaining: input.encashRemaining,
+        maxEncashmentDays: input.maxEncashmentDays,
+        allowNegativeBalance: input.allowNegativeBalance,
+        negativeBalanceType: input.negativeBalanceType,
+        allowPastDates: input.allowPastDates,
+        pastDateLimit: input.pastDateLimit,
+        pastDaysLimit: input.pastDaysLimit,
+        allowFutureDates: input.allowFutureDates,
+        futureDateLimit: input.futureDateLimit,
+        futureDaysLimit: input.futureDaysLimit,
+        applicableTo: input.applicableTo,
+        postponeLeaveCredits: input.postponeLeaveCredits,
+        postponeDays: input.postponeDays,
+        postponePeriod: input.postponePeriod,
+        effectiveDate: input.effectiveDate,
+        hasExpiryDate: input.hasExpiryDate,
+        expiryDate: input.expiryDate,
+        isActive: true,
+      }, { transaction });
+
+      if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
+        for (const criteria of input.criteriaBasedEmployees) {
+          if (criteria.field === "Locations") {
+            for (const location of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: newestLeaveType.uuid,
+                field: criteria.field,
+                cityId: location.value,
+                departmentUuid: null,
+                designationUuid: null,
+                genderValue: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Departments") {
+            for (const department of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: newestLeaveType.uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: department.value,
+                designationUuid: null,
+                genderValue: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Designations") {
+            for (const designation of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: newestLeaveType.uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: null,
+                designationUuid: designation.value,
+                genderValue: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Gender") {
+            for (const gender of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: newestLeaveType.uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: null,
+                designationUuid: null,
+                genderValue: gender.value
+              }, { transaction });
+            }
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async updateLeaveTypes(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
+      if (!existingLeaveType) {
+        throw new Error("Leave Type Not Found");
+      }
+      await existingLeaveType.update({
+        leaveName: input.leaveName,
+        code: input.code,
+        selectType: input.selectType,
+        description: input.description,
+        leaveAllocation: input.leaveAllocation,
+        leaveDays: input.leaveDays,
+        proRateBalance: input.proRateBalance,
+        resetLeaveBalance: input.resetLeaveBalance,
+        resetFrequency: input.resetFrequency,
+        carryForwardUnused: input.carryForwardUnused,
+        maxCarryForwardDays: input.maxCarryForwardDays,
+        encashRemaining: input.encashRemaining,
+        maxEncashmentDays: input.maxEncashmentDays,
+        allowNegativeBalance: input.allowNegativeBalance,
+        negativeBalanceType: input.negativeBalanceType,
+        allowPastDates: input.allowPastDates,
+        pastDateLimit: input.pastDateLimit,
+        pastDaysLimit: input.pastDaysLimit,
+        allowFutureDates: input.allowFutureDates,
+        futureDateLimit: input.futureDateLimit,
+        futureDaysLimit: input.futureDaysLimit,
+        applicableTo: input.applicableTo,
+        postponeLeaveCredits: input.postponeLeaveCredits,
+        postponeDays: input.postponeDays,
+        postponePeriod: input.postponePeriod,
+        effectiveDate: input.effectiveDate,
+        hasExpiryDate: input.hasExpiryDate,
+        expiryDate: input.expiryDate
+      }, { transaction });
+
+      await CriteriaBasedEmployees.destroy({
+        where: { leaveTypeUuid: uuid },
+        transaction
+      });
+
+      if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
+        for (const criteria of input.criteriaBasedEmployees) {
+          if (criteria.field === "Locations") {
+            for (const location of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: uuid,
+                field: criteria.field,
+                cityId: location.value,
+                departmentUuid: null,
+                designationUuid: null,
+                genderValue: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Departments") {
+            for (const department of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: department.value,
+                designationUuid: null,
+                genderValue: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Designations") {
+            for (const designation of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: null,
+                designationUuid: designation.value,
+                genderValue: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Gender") {
+            for (const gender of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: null,
+                designationUuid: null,
+                genderValue: gender.value
+              }, { transaction });
+            }
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success update ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteLeaveTypes(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
+      if (!existingLeaveType) {
+        throw new Error("Leave Type Not Found");
+      }
+      await CriteriaBasedEmployees.destroy({
+        where: { leaveTypeUuid: uuid },
+        transaction
+      });
+      await existingLeaveType.destroy({ transaction });
+      await transaction.commit();
+      return `success delete ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async hendleStatus(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type === "leaveTypes"){
+        const existingLeaveType = await LeaveTypes.findOne({
+          where: {
+            uuid,
+            organizationUuid: organizationsUuid
+          },
+          transaction
+        });
+        if (!existingLeaveType) {
+          throw new Error("LeaveType not found");
+        }
+
+        const newStatus = !existingLeaveType.isActive;
+        await existingLeaveType.update(
+          { isActive: newStatus },
+          { transaction }
+        );
+        await transaction.commit();
+      }
+
+      return "Status updated successfully";
     } catch (error) {
       await transaction.rollback();
       throw error;

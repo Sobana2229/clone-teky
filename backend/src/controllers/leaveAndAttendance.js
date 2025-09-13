@@ -47,6 +47,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.createShift(req?.body, organizationsUuid, type);
       } else if(type === "attendance"){
         response = await ServiceLeaveAndAttendance.createAttendance(req?.body, organizationsUuid, type);
+      } else if(type === "leaveTypes"){
+        response = await ServiceLeaveAndAttendance.createLeaveTypes(req?.body, organizationsUuid, type);
       } else if(type === "attendance-policy"){
         response = await ServiceLeaveAndAttendance.createAttendancePolicy(req?.body, organizationsUuid, type);
       }
@@ -69,6 +71,8 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.updateShift(req?.body, organizationsUuid, type, uuid);
       } else if(type === "attendance"){
         response = await ServiceLeaveAndAttendance.updateAttendance(req?.body, organizationsUuid, type, uuid);
+      } else if(type === "leaveTypes"){
+        response = await ServiceLeaveAndAttendance.updateLeaveTypes(req?.body, organizationsUuid, type, uuid);
       }
       new Response(response)
         .customCode(200)
@@ -89,6 +93,24 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.deleteShift(organizationsUuid, type, uuid);
       } else if(type === "attendance"){
         response = await ServiceLeaveAndAttendance.deleteAttendance(organizationsUuid, type, uuid);
+      } else if(type === "leaveTypes"){
+        response = await ServiceLeaveAndAttendance.deleteLeaveTypes(organizationsUuid, type, uuid);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async hendleStatus(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(type === "leaveTypes"){
+        response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid);
       }
       new Response(response)
         .customCode(200)

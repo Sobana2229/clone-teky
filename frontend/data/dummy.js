@@ -223,6 +223,11 @@ export const benefitsDataElegantTemplate = [
 ];
 
 export const employeeGender = ["male", "female", "other"];
+export const employeeGenderOptions = [
+    {value: "male", label: "Male"},
+    {value: "female", label: "Female"},
+    {value: "other", label: "Other"},
+];
 
 export const tableHeadEmployee = [
     "action",
@@ -237,11 +242,22 @@ export const monthNames = ['January', 'February', 'March', 'April', 'May', 'June
 export const weekDays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 export const moduleLeaveAndAttendance = [
+    // success
+    // {
+    //     id: 'leaveTypes',
+    //     title: 'Leave Types',
+    //     description: '',
+    //     status: 'completed',
+    //     buttons: [
+    //         { text: 'Configure Now', type: 'primary' },
+    //         { text: 'Mark as Completed', type: 'secondary' }
+    //     ]
+    // },
     {
         id: 'leaveTypes',
         title: 'Leave Types',
-        description: '',
-        status: 'completed',
+        description: 'Configure Leave Type schedules and manage public Leave Types for your organization.',
+        status: 'pending',
         buttons: [
             { text: 'Configure Now', type: 'primary' },
             { text: 'Mark as Completed', type: 'secondary' }
@@ -311,6 +327,8 @@ export const shiftLeaveAndAttandanceHeaders = ["Shift name", "Shift time", ""]
 export const attendanceLeaveAndAttandanceHeaders = ["Settings name", "Settings type", "Total hours calculation", ""]
 export const attendanceLeaveAndAttandanceSidebar = ["Attendance Policy", "Specific Policies"]
 
+export const leaveTypeLeaveAndAttandanceHeaders = ["Leave Name", "Leave type",	"Unit",	"Status", ""]
+
 export const holidayLeaveAndAttandanceDummy = [
     {
         uuid: "120893aksdjaksjd",
@@ -355,6 +373,8 @@ export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type"
 export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
 
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
+
+export const fieldOptionsCriteriaBasedEmployees = ['Locations', 'Departments', 'Designations', 'Gender'];
 
 export const applicableToOptions = ["Shift", "Department", "Employment Type", "User"];
 
@@ -546,6 +566,16 @@ export const allLeaveTypesAttendace  = [
     'Sick Leave',
     'Study Leave',
     'Absent'
+];
+
+export const leaveTypeOptions = [
+    { value: "paid", label: "Paid" },
+    { value: "unpaid", label: "Unpaid" },
+];
+
+export const allocationOptions = [
+    { value: "monthly", label: "Monthly" },
+    { value: "yearly", label: "Yearly" },
 ];
 
 export const validateField = (name, value) => {

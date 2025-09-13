@@ -8,5 +8,6 @@ route.post('/upload-file/:type', ControllerLeaveAndAttendance.uploadFile);
 route.get('/:type/:uuid', ControllerLeaveAndAttendance.findOne);
 route.put('/:type/:uuid', ControllerLeaveAndAttendance.update);
 route.delete('/:type/:uuid', ControllerLeaveAndAttendance.delete);
+route.patch('/:type/:uuid', ControllerLeaveAndAttendance.hendleStatus);
 
 module.exports = route;

@@ -159,3 +159,42 @@ export const processEligibilityCriteria = (eligibilityCriteriaShifts) => {
     }, []);
     return grouped.length > 0 ? grouped : [{ field: 'Locations', value: [] }];
 };
+
+export const transformCriteriaBasedEmployees = (criteriaData) => {
+  if (!criteriaData || criteriaData.length === 0) {
+    return [{ field: 'Locations', value: [] }];
+  }
+  const groupedCriteria = criteriaData.reduce((acc, item) => {
+    if (!acc[item.field]) {
+      acc[item.field] = [];
+    }
+    if (item.field === 'Locations' && item.City) {
+      acc[item.field].push({
+        value: item.City.uuid,
+        label: item.City.name
+      });
+    } else if (item.field === 'Departments' && item.Departement) {
+      acc[item.field].push({
+        value: item.Departement.uuid,
+        label: item.Departement.name
+      });
+    } else if (item.field === 'Designations' && item.Designation) {
+      acc[item.field].push({
+        value: item.Designation.uuid,
+        label: item.Designation.name
+      });
+    } else if (item.field === 'Gender') {
+      acc[item.field].push({
+        value: item.genderValue,
+        label: item.genderValue === 'male' ? 'Male' : 'Female'
+      });
+    }
+
+    return acc;
+  }, {});
+  
+  return Object.keys(groupedCriteria).map(field => ({
+    field: field,
+    value: groupedCriteria[field]
+  }));
+};
