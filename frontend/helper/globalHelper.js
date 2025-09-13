@@ -198,3 +198,35 @@ export const transformCriteriaBasedEmployees = (criteriaData) => {
     value: groupedCriteria[field]
   }));
 };
+
+export const transformApplicableForFromDatabase = (applicableForData) => {
+  const grouped = {};
+  
+  applicableForData.forEach(item => {
+    if (!grouped[item.field]) {
+      grouped[item.field] = [];
+    }
+    
+    if (item.field === 'Locations' && item.city) {
+      grouped[item.field].push({
+        value: item.cityId,
+        label: item.city.name
+      });
+    } else if (item.field === 'Departments' && item.department) {
+      grouped[item.field].push({
+        value: item.departmentUuid,
+        label: item.department.name
+      });
+    } else if (item.field === 'Shift' && item.shift) {
+      grouped[item.field].push({
+        value: item.shiftUuid,
+        label: item.shift.shiftName
+      });
+    }
+  });
+  
+  return Object.keys(grouped).map(field => ({
+    field: field,
+    value: grouped[field]
+  }));
+};

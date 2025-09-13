@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, AttendanceBreakTimeSlot } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, AttendanceBreakTimeSlot, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -53,6 +53,37 @@ class ServiceLeaveAndAttendance {
           }
         ];
       }
+      if (type === "leaveTypeHoliday") {
+        options.include = [
+          { 
+            model: LeaveTypeHolidayApplicableFor,
+            as: 'applicableFor',
+            include: [
+              {
+                model: City,
+                as: 'city',
+                attributes: ['id', 'name'],
+              },
+              {
+                model: Shift,
+                as: 'shift',
+                attributes: ['uuid', 'shiftName']
+              }
+            ]
+          },
+          { 
+            model: Organizations,
+            as: "organizationDetail",
+            attributes: ['uuid', 'name'],
+            include: [
+              {
+                model: Country,
+                attributes: ['id', 'name'],
+              },
+            ]
+          }
+        ];
+      }
 
       let totalData = 0;
       let totalPage = 1;
@@ -75,7 +106,6 @@ class ServiceLeaveAndAttendance {
       if (type === "attendance-policy") {
         return data = await AttendancePolicy.findOne({ ...options, offset, limit });
       }
-
       if (type === "leaveTypes") {
         totalData = await LeaveTypes.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
@@ -90,6 +120,11 @@ class ServiceLeaveAndAttendance {
         totalData = await AttendanceBreak.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await AttendanceBreak.findAll({ ...options, offset, limit });
+      }
+      if (type === "leaveTypeHoliday") {
+        totalData = await LeaveTypeHoliday.count({ where: options.where, transaction });
+        totalPage = Math.ceil(limit ? totalData / limit : 1);
+        data = await LeaveTypeHoliday.findAll({ ...options, offset, limit });
       }
       await transaction.commit();
       return new List(data)
@@ -216,6 +251,32 @@ class ServiceLeaveAndAttendance {
               model: AttendanceBreakTimeSlot,
               as: 'timeSlots',
               attributes: ['uuid', 'startTime', 'endTime']
+            }
+          ],
+          transaction
+        });
+      } else if(type == "leaveTypeHoliday"){
+        data = await LeaveTypeHoliday.findOne({
+          where: {
+            uuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include: [
+            {
+              model: LeaveTypeHolidayApplicableFor,
+              as: 'applicableFor',
+              include: [
+                {
+                  model: City,
+                  as: 'city',
+                  attributes: ['id', 'name']
+                },
+                {
+                  model: Shift,
+                  as: 'shift',
+                  attributes: ['uuid', 'shiftName']
+                }
+              ]
             }
           ],
           transaction
@@ -827,6 +888,138 @@ class ServiceLeaveAndAttendance {
       });
 
       await existingAttendanceBreak.destroy({ transaction });
+
+      await transaction.commit();
+      return `success delete ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async createLeaveTypeHoliday(input, organizationsUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const newestHoliday = await LeaveTypeHoliday.create({
+        organizationUuid: organizationsUuid,
+        name: input.name,
+        date: input.date,
+        classification: input.classification,
+        description: input.description,
+        reminderDays: input.reminderDays,
+        notifyEmployees: input.notifyEmployees,
+        reprocessLeaveApplications: input.reprocessLeaveApplications
+      }, { transaction });
+
+      if (input.applicableFor && input.applicableFor.length > 0) {
+        for (const criteria of input.applicableFor) {
+          if (criteria.field === "Locations") {
+            for (const location of criteria.value) {
+              await LeaveTypeHolidayApplicableFor.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeHolidayUuid: newestHoliday.uuid,
+                field: criteria.field,
+                cityId: location.value,
+                departmentUuid: null,
+                shiftUuid: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Shift") {
+            for (const shift of criteria.value) {
+              await LeaveTypeHolidayApplicableFor.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeHolidayUuid: newestHoliday.uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: null,
+                shiftUuid: shift.value
+              }, { transaction });
+            }
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async updateLeaveTypeHoliday(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingHoliday = await LeaveTypeHoliday.findByPk(uuid, { transaction });
+      if (!existingHoliday) {
+        throw new Error("Leave Type Holiday Not Found");
+      }
+
+      await existingHoliday.update({
+        name: input.name,
+        date: input.date,
+        classification: input.classification,
+        description: input.description,
+        reminderDays: input.reminderDays,
+        notifyEmployees: input.notifyEmployees,
+        reprocessLeaveApplications: input.reprocessLeaveApplications
+      }, { transaction });
+
+      await LeaveTypeHolidayApplicableFor.destroy({
+        where: { leaveTypeHolidayUuid: uuid },
+        transaction
+      });
+
+      if (input.applicableFor && input.applicableFor.length > 0) {
+        for (const criteria of input.applicableFor) {
+          if (criteria.field === "Locations") {
+            for (const location of criteria.value) {
+              await LeaveTypeHolidayApplicableFor.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeHolidayUuid: uuid,
+                field: criteria.field,
+                cityId: location.value,
+                departmentUuid: null,
+                shiftUuid: null
+              }, { transaction });
+            }
+          } else if (criteria.field === "Shift") {
+            for (const shift of criteria.value) {
+              await LeaveTypeHolidayApplicableFor.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeHolidayUuid: uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: null,
+                shiftUuid: shift.value
+              }, { transaction });
+            }
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success update ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteLeaveTypeHoliday(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingHoliday = await LeaveTypeHoliday.findByPk(uuid, { transaction });
+      if (!existingHoliday) {
+        throw new Error("Leave Type Holiday Not Found");
+      }
+
+      await LeaveTypeHolidayApplicableFor.destroy({
+        where: { leaveTypeHolidayUuid: uuid },
+        transaction
+      });
+
+      await existingHoliday.destroy({ transaction });
 
       await transaction.commit();
       return `success delete ${type}`;

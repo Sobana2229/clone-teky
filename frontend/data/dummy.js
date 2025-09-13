@@ -328,7 +328,11 @@ export const attendanceLeaveAndAttandanceHeaders = ["Settings name", "Settings t
 
 export const attendanceBreakLeaveAndAttandanceHeaders = ["Break name", "Allowed duration", "Time range", "Type", "Mode", "Status", ""]
 
+export const leaveTypeHolidayLeaveAndAttandanceHeaders = ["Name", "Date", "Location", "Shifts", "Classification", "Description", ""]
+
 export const attendanceLeaveAndAttandanceSidebar = ["Specific Policies", "Attendance Policy", "Break"]
+
+export const leaveTypesLeaveAndAttandanceSidebar = ["Leave and Policy", "Holiday"]
 
 export const colorOptions = [
     '#3B82F6', '#EF4444', '#10B981', '#F59E0B', 

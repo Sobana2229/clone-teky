@@ -157,13 +157,6 @@ function FormAttendanceBreak({handleShowForm, section, data = {}, tempUuid, isUp
     <div className="w-full h-screen overflow-y-scroll flex items-start justify-normal pb-32">
       <div className="w-1/2">
         <div className="w-full space-y-6 bg-white p-6">
-          {/* Header */}
-          <div className="mb-6">
-            <h2 className="text-lg font-medium text-gray-900">
-              {isUpdate ? 'Edit Break' : 'Add Break'}
-            </h2>
-          </div>
-
           {/* Name, Color, and Icon */}
           <div className="flex items-center justify-start space-x-2">
             <div className="space-y-2">
