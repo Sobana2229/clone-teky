@@ -230,3 +230,16 @@ export const transformApplicableForFromDatabase = (applicableForData) => {
     value: grouped[field]
   }));
 };
+
+function flagEmojiToCountryCode(emoji) {
+  if (!emoji) return "";
+  return [...emoji]
+    .map(char => String.fromCodePoint(char.codePointAt(0) - 127397))
+    .join("")
+    .toLowerCase();
+}
+
+export const flagImage = ({ emoji, country, className = "" }) => {
+  const code = flagEmojiToCountryCode(emoji);
+  return `https://flagcdn.com/w20/${code}.png`
+};

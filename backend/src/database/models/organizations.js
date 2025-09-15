@@ -10,6 +10,7 @@ module.exports = (sequelize, DataTypes) => {
       Organizations.belongsTo(models.City, { foreignKey: 'cityId' });
       Organizations.belongsTo(models.BankName, { foreignKey: 'bankNameUuid' });
       Organizations.belongsTo(models.NatureOfBusiness, { foreignKey: 'natureOfBusinessesUuid' });
+      Organizations.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
     }
   }
 
@@ -64,6 +65,29 @@ module.exports = (sequelize, DataTypes) => {
     bankAccountName: DataTypes.STRING,
     bankAccountNumber: DataTypes.STRING,
     website: DataTypes.STRING,
+    companyEmail: DataTypes.STRING,
+    companyPhone: DataTypes.STRING,
+    phoneCode: DataTypes.STRING,
+    flagIso: DataTypes.STRING,
+    dateFormat: DataTypes.STRING,
+    workLocationName: DataTypes.STRING,
+    addressDetail: DataTypes.STRING,
+    branchName: DataTypes.STRING,
+    accountType: DataTypes.STRING,
+    currency: DataTypes.STRING,
+    phoneCodeContactPerson: DataTypes.STRING,
+    phoneContactPerson: DataTypes.STRING,
+    workEmailContactPerson: DataTypes.STRING,
+    firstName: DataTypes.STRING,
+    lastName: DataTypes.STRING,
+    designationUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "designationUuid is required" },
+        isUUID: 4
+      }
+    },
   }, {
     sequelize,
     modelName: 'Organizations',

@@ -169,6 +169,11 @@ class ServiceOrganization {
         .withBankAccountName()
         .withBankAccountNumber()
         .withWebsite()
+        .withCompanyEmail()
+        .withCompanyPhone()
+        .withPhoneCode()
+        .withFlagIso()
+        .withDateFormat()
         .build()  
 
       const organizationDetail = await Organizations.findByPk(organizationUuid, {transaction});
@@ -192,6 +197,22 @@ class ServiceOrganization {
         bankAccountName: input?.bankAccountName,
         bankAccountNumber: input?.bankAccountNumber,
         website: input?.website,
+        companyEmail: input?.companyEmail,
+        companyPhone: input?.companyPhone,
+        phoneCode: input?.phoneCode,
+        flagIso: input?.flagIso,
+        dateFormat: input?.dateFormat,
+        workLocationName: input?.workLocationName,
+        addressDetail: input?.addressDetail,
+        branchName: input?.branchName,
+        accountType: input?.accountType,
+        currency: input?.currency,
+        phoneCodeContactPerson: input?.phoneCodeContactPerson,
+        phoneContactPerson: input?.phoneContactPerson,
+        workEmailContactPerson: input?.workEmailContactPerson,
+        firstName: input?.firstName,
+        lastName: input?.lastName,
+        designationUuid: input?.designationUuid,
       }
       
       await organizationDetail.update(body, { transaction });
@@ -514,22 +535,26 @@ class ServiceOrganization {
       });
 
       const organizationDetail = await Organizations.findByPk(organizationUuid, {
-        include: [{ model: Country }, { model: State }, { model: City }, { model: Industry }],
+        include: [{ model: Country }, { model: State }, { model: City }, { model: Industry }, { model: Designation }],
         transaction,
       });
 
       const foreignWorkers = await EmployeePersonalDetail.count({
         where: {
           organizationUuid,
-          citizenshipCategory: { [Op.ne]: "local" }
+          citizenshipCategory: {
+            [Op.notIn]: ["Local", "Permanent Resident"],
+          },
         },
         transaction,
       });
-
+      
       const localWorkers = await EmployeePersonalDetail.count({
         where: {
           organizationUuid,
-          citizenshipCategory: "local",
+          citizenshipCategory: {
+            [Op.in]: ["Local", "Permanent Resident"],
+          },
         },
         transaction,
       });

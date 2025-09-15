@@ -23,9 +23,10 @@ import BackupData from "./settingPages/backupData";
 import { useLocation } from "react-router-dom";
 import BrandingPages from "./settingPages/branding";
 import EmployeePortalComponents from "./settingPages/employeePortal";
+import OrganisationSetting from "./settingPages/organisationSetting";
 
 function SettingPages() {
-  const [activeIndex, setActiveIndex] = useState("Organisation Profile");
+  const [activeIndex, setActiveIndex] = useState("Organisation");
   const location = useLocation();
 
   useEffect(() => {
@@ -63,6 +64,7 @@ function SettingPages() {
         </div>
       </div>
       <div className="flex-1 h-full overflow-y-hidden">
+        {activeIndex === "Organisation" && <OrganisationSetting />}
         {activeIndex === "Organisation Profile" && <OrganisationProfile />}
         {activeIndex === "Branding" && <BrandingPages />}
         {activeIndex === "Work Locations" && <WorkLocations />}

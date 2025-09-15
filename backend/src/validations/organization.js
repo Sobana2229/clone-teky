@@ -27,10 +27,45 @@ class ValidationOrganization extends ValidationIndex {
     return this
   }
 
-   withWebsite() {
+  withWebsite() {
     this.field.website = z.string({
       message: `Please enter your website`
     }).min(1, { message: `Please enter your website` });
+    return this
+  }
+
+  withCompanyEmail() {
+    this.field.companyEmail = z.string({
+      message: `Please enter your Company Email`
+    }).min(1, { message: `Please enter your Company Email` });
+    return this
+  }
+
+  withCompanyPhone() {
+    this.field.companyPhone = z.string({
+      message: `Please enter your Company Phone`
+    }).min(1, { message: `Please enter your Company Phone` });
+    return this
+  }
+
+  withPhoneCode() {
+    this.field.phoneCode = z.string({
+      message: `Please enter your Phone Code`
+    }).min(1, { message: `Please enter your Phone Code` });
+    return this
+  }
+
+  withFlagIso() {
+    this.field.flagIso = z.string({
+      message: `Please enter your Flag Iso`
+    }).min(1, { message: `Please enter your Flag Iso` });
+    return this
+  }
+  
+  withDateFormat() {
+    this.field.dateFormat = z.string({
+      message: `Please enter your Date Format`
+    }).min(1, { message: `Please enter your Date Format` });
     return this
   }
 

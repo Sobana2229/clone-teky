@@ -5,6 +5,7 @@ export const SideBarApprovals = [
 ];
 
 export const SideBarSettings = [
+    { title: "Organisation"},
     { title: "Organisation Profile"},
     { title: "Branding"},
     { title: "Work Locations"},
@@ -28,3 +29,5 @@ export const SideBarSettings = [
     { title: "Direct Deposit"},
     { title: "Backup Data"},
 ];
+
+export const OrganisationTopBarSettings = [ "Organisation Profile",  "Branding", "Work Locations", "Departments", "Designations" ]

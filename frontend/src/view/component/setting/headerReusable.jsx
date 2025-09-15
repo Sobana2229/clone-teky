@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 import { useEffect, useRef, useState } from "react";
-import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
+import { dropDownSalaryComponents } from "../../../../data/dummy";
 
 function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status}) {
     const [showDropdown, setShowDropdown] = useState(false);
@@ -29,7 +29,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                     <ArrowLeftIcon />
                                 </button>
                             )}
-                            <h1 className="capitalize text-xl font-normal">{title}</h1>
+                            <h1 className="capitalize text-xl font-medium">{title}</h1>
                             {status && <div className={
                                 `py-0.5 px-3 rounded-sm capitalize
                                 ${status == "paymentDue" ? "bg-orange-200 text-orange-500" :

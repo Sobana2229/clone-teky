@@ -10,16 +10,17 @@ class ServiceCountry {
       const totalData = await Country.count()
       const totalPage = Math.ceil(limit ? totalData / limit : 1)
       const data = await Country.findAll({
-        attributes: ['id', 'phonecode', 'name'],
+        attributes: ['id', 'phonecode', 'name', "emoji", 'emojiU', 'iso3'],
         offset,
         limit
       })
       const formattedData= data.map(c => ({
         value: c.id,
         label: `+${c.phonecode}`,
-        name: c.name
+        name: c.name,
+        emoji: c.emoji,
+        iso: c.iso3,
       }));
-
       return new List(formattedData)
         .customPage(page)
         .customTotalData(totalData)
