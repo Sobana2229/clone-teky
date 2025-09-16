@@ -1,21 +1,18 @@
 import CardSetting from "../../../component/setting/cardSetting";
-import { dummyLoops } from "../../../../../data/dummy";
-import HeaderReusable from "../../../component/setting/headerReusable";
 import { useLocation } from "react-router-dom";
-import zohoStore from "../../../../store/zohoStoreManagement";
 import { useEffect, useState } from "react";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
-import PaginationPages from "../../../component/paginations";
 import Modal from "react-modal";
-import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
-import FormWorkLocation from "../../../component/setting/Organisation/formWorkLocation";
 import UploadFormFile from "../../../component/uploadFormFile";
+import SimpleModalMessage from "../../../component/simpleModalMessage";
+import { modalConfirmDeleteWorkLocation } from "../../../../../data/dummy";
 
-function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, setFormData}) {
+function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, setFormData, tempUuid}) {
     const {pathname} = useLocation();
     const { fetchOrganizationSetting, workLocationList, loading, deleteOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
     const [showUploadFile, setShowUploadFile] = useState(false);
+    const [showModalConfirm, setShowModalConfirm] = useState(false);
 
     useEffect(() => {
         if(workLocationList.length === 0){
@@ -54,6 +51,7 @@ function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, s
             if(workLocationData){ 
                 const body = {
                     workLocationName: workLocationData?.workLocationName,
+                    addressDetail: workLocationData?.addressDetail,
                     addressLine1: workLocationData?.addressLine1,
                     addressLine2: workLocationData?.addressLine2,
                     state: workLocationData?.stateId,
@@ -73,11 +71,17 @@ function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, s
                 position: "top-center",
                 theme: "colored"
             })
+            setShowModalConfirm(false);
         }
     };
 
     const handleShowUploadForm = () => {
         setShowUploadFile(!showUploadFile);
+    }
+
+    const handleShowModalConfirm = (uuid, type) => {
+        setShowModalConfirm(!showModalConfirm);
+        setTempUuid(uuid);
     }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
@@ -90,12 +94,44 @@ function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, s
                     <div className={`w-full grid grid-cols-4 items-start justify-start gap-5`}>
                         {workLocationList?.list?.map((el, idx) => {
                             return (
-                                <CardSetting key={el?.uuid} data={el} cardFor="workLocations" handleEdit={handleEdit} handleActionPopUp={handleActionPopUp} />     
+                                <CardSetting key={el?.uuid} data={el} cardFor="workLocations" handleEdit={handleEdit} handleActionPopUp={handleShowModalConfirm} />     
                             )
                         })}
                     </div>
                 </div>
             )}
+
+            <Modal
+                isOpen={showModalConfirm}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                },
+                }}>
+                <SimpleModalMessage 
+                    message={modalConfirmDeleteWorkLocation} 
+                    showModal={showModalConfirm} 
+                    setShowModal={setShowModalConfirm} 
+                    handleConfirm={handleActionPopUp}
+                    title={"Work Location"}
+                    isDelete={true}
+                    tempUuid={tempUuid}
+                />
+            </Modal>
         </div>
     );
 }

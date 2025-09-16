@@ -6,11 +6,6 @@ export const SideBarApprovals = [
 
 export const SideBarSettings = [
     { title: "Organisation"},
-    { title: "Organisation Profile"},
-    { title: "Branding"},
-    { title: "Work Locations"},
-    { title: "Departments"},
-    { title: "Designations"},
     { title: "Statutory Components"},
     { title: "Salary Components"},
     { title: "Employee Portal"},

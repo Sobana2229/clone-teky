@@ -41,19 +41,27 @@ function SettingPages() {
   return (
     <div className="w-full h-full flex items-center justify-start">
       <div className="w-[15%] h-full overflow-y-scroll flex items-center justify-center border-r">
-        <div className="w-full h-full flex flex-col items-start justify-start py-5 px-3 space-y-2">
-          <h1 className="w-full text-left px-3 text-2xl">Settings</h1>
-          <div className="w-full flex flex-col pb-10 space-y-1">
+        <div className="w-full h-full flex flex-col items-start justify-start py-5 space-y-2 bg-blue-td-50">
+          <div className="w-full flex items-center justify-center py-4 border-b-2">
+            <div className="flex items-center justify-center">
+              <img 
+                src="/logo.png" 
+                alt="TEKYDOCT Logo" 
+                className="w-[200px]"
+              />
+            </div>
+          </div>
+          <div className="w-full flex flex-col pb-10 space-y-1 px-3 ">
             {SideBarSettings?.map((el, idx) => {
               const isActive = activeIndex === el?.title;
               return (
                 <button
                   key={idx}
                   onClick={() => setActiveIndex(el?.title)}
-                  className={`w-full py-2 px-4 text-left transition-all duration-300 rounded-md ${
+                  className={`w-full py-2 px-4 text-left transition-all duration-300 ${
                     isActive
-                      ? "bg-[#3F8DFB] text-white"
-                      : "bg-white text-black hover:bg-[#a4d1ff] hover:text-white"
+                      ? "border-l-2 border-blue-td-500 bg-blue-td-100 text-blue-td-500"
+                      : "text-black hover:bg-blue-td-100 hover:text-blue-td-500"
                   }`}
                 >
                   {el?.title}
@@ -65,11 +73,6 @@ function SettingPages() {
       </div>
       <div className="flex-1 h-full overflow-y-hidden">
         {activeIndex === "Organisation" && <OrganisationSetting />}
-        {activeIndex === "Organisation Profile" && <OrganisationProfile />}
-        {activeIndex === "Branding" && <BrandingPages />}
-        {activeIndex === "Work Locations" && <WorkLocations />}
-        {activeIndex === "Departments" && <Departments />}
-        {activeIndex === "Designations" && <Designations />}
         {activeIndex === "Statutory Components" && <StatutoryComponents />}
         {activeIndex === "Salary Components" && <SalaryComponents />}
         {activeIndex === "Employee Portal" && <EmployeePortalComponents />}

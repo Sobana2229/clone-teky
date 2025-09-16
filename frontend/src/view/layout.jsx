@@ -261,11 +261,12 @@ function Layout() {
       {!location.pathname.includes("/templates") && 
        location.pathname !== "/register-organization" && 
        !location.pathname.includes("/invite-employee") &&
-       !location.pathname.includes("/invite-sender-email") &&
-       !location.pathname.includes("/setting") && (
+       !location.pathname.includes("/invite-sender-email") && (
         <>
           <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
-          <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
+          {!location.pathname.includes("/setting") && (
+            <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
+          )}
         </>
       )}
       <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container relative">

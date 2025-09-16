@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, Download, Plus} from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareLeft, Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 import { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents } from "../../../../data/dummy";
@@ -23,10 +23,10 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
             {(!isTabsNotTittle && !showUploadFile) ? (
                 <div className={`w-full flex ${needTabs ? " flex-col h-fit pt-3 space-y-3" : "h-16 items-center justify-between"} px-6 border-b`} style={{ minHeight: needTabs ? 64 : 64 }}>
                     <div className="w-full flex items-center justify-between">
-                        <div className="flex space-x-4 items-center justify-start">
+                        <div className="flex space-x-3 items-center justify-start">
                             {handleBack && (
-                                <button onClick={handleBack} className="rounded-full bg-gray-100 p-1">
-                                    <ArrowLeftIcon />
+                                <button onClick={handleBack} className="text-2xl flex items-center justify-center">
+                                    <ArrowSquareLeft  />
                                 </button>
                             )}
                             <h1 className="capitalize text-xl font-medium">{title}</h1>

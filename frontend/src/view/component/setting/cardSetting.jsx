@@ -54,13 +54,13 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
                             <div className="absolute right-0 mt-2 w-40 bg-white shadow-lg rounded-md border z-50">
                                 <button
                                     onClick={() => handleAction(data?.uuid, true)}
-                                    className="w-full text-left px-4 py-2 hover:bg-gray-100 text-blue-600"
+                                    className="w-full text-left text-black px-4 py-2 duration-100 ease-in-out transition-all hover:bg-blue-td-50 hover:text-blue-600 hover:border-l-4 hover:border-blue-td-600"
                                 >
                                     Delete
                                 </button>
                                 <button
                                     onClick={() => handleAction(data?.uuid)}
-                                    className="w-full text-left px-4 py-2 hover:bg-gray-100"
+                                    className="w-full text-left text-black px-4 py-2 duration-100 ease-in-out transition-all hover:bg-blue-td-50 hover:text-blue-600 hover:border-l-4 hover:border-blue-td-600"
                                 >
                                     Mark as {data?.status== "inactive" ? "Active" : 'Inactive'}
                                 </button>

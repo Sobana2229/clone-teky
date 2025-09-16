@@ -12,8 +12,10 @@ import FormModal from "../../../component/formModal";
 import Designations from "./designations";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 function OrganisationSetting() {
+    const navigate = useNavigate();
     const { fetchOrganizationSetting, designationList, loading, deleteOrganizationSetting, createOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
     const [activeIdx, setActiveIdx] = useState(0);
     const [showFormOrganizationProfiles, setShowFormOrganizationProfiles] = useState("");
@@ -75,8 +77,8 @@ function OrganisationSetting() {
     }
 
     return (
-        <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden">
-            <HeaderReusable title={"Organisation Profiles"} />
+        <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
+            <HeaderReusable title={"Organisation Profiles"}  handleBack={() => navigate(-1)} />
             {!showFormOrganizationProfiles ? (
                 <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 px-2 flex-col min-h-0">
                     <div className="w-full flex-1 py-5 space-y-5 overflow-y-scroll pe-2 min-h-0">
@@ -101,7 +103,7 @@ function OrganisationSetting() {
                                 })}
                             </div>
                             {activeIdx !== 0 && (
-                                <div className="flex items-center justify-center space-x-5">
+                                <div className="flex items-center justify-center space-x-4">
                                     <button onClick={() => {
                                         if(activeIdx == 2){
                                             setFormData({});
@@ -125,7 +127,7 @@ function OrganisationSetting() {
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
                             {activeIdx === 0 && <OrganisationProfile handleShowForm={handleShowForm} />}
-                            {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
+                            {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} tempUuid={tempUuid} />}
                             {activeIdx === 2 && <Departments handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
                             {activeIdx === 3 && <Designations handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
                         </div>

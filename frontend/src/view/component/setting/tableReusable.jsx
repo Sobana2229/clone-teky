@@ -44,13 +44,13 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
                                 {el?.name}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 {el?.departmentCode}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 {el?.totalEmployee}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 {/* {el?.description} */}
                                 <div 
                                     key={idx}
@@ -116,10 +116,10 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
                                 {el?.name}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 {el?.totalEmployee}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px] flex items-center space-x-2">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px] flex items-center space-x-2">
                                 <button
                                     className="h-8 w-8 text-lg flex items-center justify-center rounded-md bg-gray-td-100 text-gray-td-600 duration-300 ease-in-out transition-all hover:bg-blue-100 hover:text-blue-td-600"
                                     onClick={() =>{

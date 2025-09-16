@@ -1,4 +1,4 @@
-import { EnvelopeSimple, Info, MapPin, Suitcase } from "@phosphor-icons/react";
+import { EnvelopeSimple, Info, MagnifyingGlass, MapPin, Suitcase } from "@phosphor-icons/react";
 import { useState } from "react";
 import { flagImage } from "../../../helper/globalHelper";
 
@@ -30,6 +30,8 @@ function ReuseableInput({
         return <Suitcase />
       case "location":
         return <MapPin />
+      case "search":
+        return <MagnifyingGlass />
       default:
         return null;
     }

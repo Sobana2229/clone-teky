@@ -55,7 +55,7 @@ function Designations({handleShowFormDepartments, setIsUpdate, setTempUuid, setF
         setShowUploadFile(!showUploadFile);
     }
     return (
-        <div className="w-full h-[750px] flex-col flex items-start justify-start relative bg-white rounded-3xl overflow-hidden">
+        <div className="w-full h-[720px] flex-col flex items-start justify-start relative bg-white rounded-3xl overflow-hidden">
 
             {showUploadFile ? (
                 <div className='w-full flex items-start justify-start p-5'>

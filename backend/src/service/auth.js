@@ -155,7 +155,7 @@ class ServiceAuth {
     const transaction = await sequelize.transaction();
     try {
       let user = await User.findByPk(uuid,{
-        attributes: ['name', 'isRegisterDone','uuid'],
+        attributes: ['name', 'isRegisterDone','uuid', 'email'],
         include: [
           {
             model: Role,
