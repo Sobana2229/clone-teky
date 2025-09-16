@@ -19,6 +19,7 @@ import CustomOption from "../customOption";
 import FormModal from "../formModal";
 import ButtonReusable from "../buttonReusable";
 import ReuseableInput from "../reuseableInput";
+import { CustomToast } from "../customToast";
 
 function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrganizationProfiles}) {
     const { loading, fetchoOganizationDetail, organizationDetail, updateOganizationDetail, createOrganizationSetting, natureOfBusinessOptions, fetchOrganizationSetting, bankNameOptions, designationOptions } = organizationStoreManagements();
@@ -294,12 +295,16 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         const response = await updateOganizationDetail(data, token);
         if(response){
             await fetchoOganizationDetail(token);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
             });
             setShowFormOrganizationProfiles(false)
         }
@@ -310,15 +315,19 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         const access_token = localStorage.getItem("accessToken");
         const response = await createOrganizationSetting(formData, "nature-of-business", access_token);
         if(response){
-          await fetchOrganizationSetting("nature-of-business", access_token);
-          toast.success(response, {
-            autoClose: 3000,
-            closeButton: false,
-            hideProgressBar: true,
-            position: "top-center",
-            theme: "colored"
-          })
-          setModalNatureOfBusiness(false);
+            await fetchOrganizationSetting("nature-of-business", access_token);
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            setModalNatureOfBusiness(false);
         }
     }
 
@@ -338,15 +347,19 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         const access_token = localStorage.getItem("accessToken");
         const response = await createOrganizationSetting(formData, "bank-name", access_token);
         if(response){
-          await fetchOrganizationSetting("bank-name", access_token);
-          toast.success(response, {
-            autoClose: 3000,
-            closeButton: false,
-            hideProgressBar: true,
-            position: "top-center",
-            theme: "colored"
-          })
-          setModalBankName(false);
+            await fetchOrganizationSetting("bank-name", access_token);
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            setModalBankName(false);
         }
     }
 
@@ -377,15 +390,19 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         const access_token = localStorage.getItem("accessToken");
         const response = await createOrganizationSetting(formData, "designation", access_token);
         if(response){
-          await fetchOrganizationSetting("designation", access_token);
-          toast.success(response, {
-            autoClose: 3000,
-            closeButton: false,
-            hideProgressBar: true,
-            position: "top-center",
-            theme: "colored"
-          })
-          setModalDesignation(false);
+            await fetchOrganizationSetting("designation", access_token);
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            setModalDesignation(false);
         }
     }
 

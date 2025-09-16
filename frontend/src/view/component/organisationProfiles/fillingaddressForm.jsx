@@ -3,6 +3,7 @@ import ButtonReusable from '../buttonReusable';
 import leaveAndAttendanceStoreManagements from '../../../store/tdPayroll/setting/leaveAndAttendance';
 import organizationStoreManagements from '../../../store/tdPayroll/setting/organization';
 import { toast } from "react-toastify";
+import { CustomToast } from '../customToast';
 
 function FillingaddressForm({ setShowModal }) {
   const { 
@@ -25,12 +26,16 @@ function FillingaddressForm({ setShowModal }) {
     if(response){
       await fetchOrganizationSetting("work-location", access_token, true);
       await fetchoOganizationDetail(access_token);
-      toast.success(response, {
-          autoClose: 3000,
-          closeButton: false,
-          hideProgressBar: true,
-          position: "top-center",
-          theme: "colored"
+      toast(<CustomToast message={response} status={"success"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
       });
       handleCancel();
     }

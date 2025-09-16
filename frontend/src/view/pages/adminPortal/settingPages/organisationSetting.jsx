@@ -13,6 +13,7 @@ import Designations from "./designations";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { CustomToast } from "../../../component/customToast";
 
 function OrganisationSetting() {
     const navigate = useNavigate();
@@ -44,13 +45,17 @@ function OrganisationSetting() {
         const response = await createOrganizationSetting(formData, "designation", access_token);
         if(response){
             await fetchOrganizationSetting("designation", access_token, true);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
             setModalDesignation(false);
         }
     }
@@ -66,13 +71,17 @@ function OrganisationSetting() {
                 name: "",
             });
             setModalDesignation(false);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
         }
     }
 

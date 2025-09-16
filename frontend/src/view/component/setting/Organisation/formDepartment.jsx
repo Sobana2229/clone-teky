@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
+import { CustomToast } from "../../customToast";
 
 function FormDepartment({ setShowModal, isSetting=false, data=null, setIsUpdate, isUpdate=false, setTempUuid, tempUuid }) {
   const { createOrganizationSetting, fetchOrganizationSetting, updateOrganizationSetting, deleteOrganizationSetting } = organizationStoreManagements();
@@ -36,13 +37,17 @@ function FormDepartment({ setShowModal, isSetting=false, data=null, setIsUpdate,
     }
     if(response){
       await fetchOrganizationSetting("departement", access_token, isSetting);
-      toast.success(response, {
+      toast(<CustomToast message={response} status={"success"} />, {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,
         position: "top-center",
-        theme: "colored"
-      })
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
       setShowModal(false);
     }
   }

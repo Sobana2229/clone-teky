@@ -9,6 +9,7 @@ import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { toast } from "react-toastify";
 import UploadFormFile from "../../../component/uploadFormFile";
+import { CustomToast } from "../../../component/customToast";
 
 function Designations({handleShowFormDepartments, setIsUpdate, setTempUuid, setFormData}) {
     const {pathname} = useLocation();
@@ -41,13 +42,17 @@ function Designations({handleShowFormDepartments, setIsUpdate, setTempUuid, setF
         const response = await deleteOrganizationSetting("designation", access_token, uuid);
         if(response){ 
             await fetchOrganizationSetting("designation", access_token, true);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
         }
     };
 

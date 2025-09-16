@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import UploadFormFile from "../../../component/uploadFormFile";
 import SimpleModalMessage from "../../../component/simpleModalMessage";
 import { modalConfirmDeleteWorkLocation } from "../../../../../data/dummy";
+import { CustomToast } from "../../../component/customToast";
 
 function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, setFormData, tempUuid}) {
     const {pathname} = useLocation();
@@ -64,13 +65,17 @@ function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, s
         }
         if(response){ 
             await fetchOrganizationSetting("work-location", access_token, true);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
             setShowModalConfirm(false);
         }
     };
@@ -80,8 +85,12 @@ function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, s
     }
 
     const handleShowModalConfirm = (uuid, type) => {
-        setShowModalConfirm(!showModalConfirm);
-        setTempUuid(uuid);
+        if(type === "status"){
+            handleActionPopUp(uuid, false);
+        }else{
+            setShowModalConfirm(!showModalConfirm);
+            setTempUuid(uuid);
+        }
     }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">

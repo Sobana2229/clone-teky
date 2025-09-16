@@ -6,6 +6,7 @@ import organizationStoreManagements from "../../../../store/tdPayroll/setting/or
 import { toast } from "react-toastify";
 import ReuseableInput from "../../reuseableInput";
 import ButtonReusable from "../../buttonReusable";
+import { CustomToast } from "../../customToast";
 
 function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {  
   const { createOrganizationSetting, fetchOrganizationSetting, updateOrganizationSetting, organizationDetail, loading } = organizationStoreManagements();
@@ -112,12 +113,16 @@ function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {
         } else {
           await fetchOrganizationSetting("work-location", access_token);
         }
-        toast.success(typeof response === 'string' ? response : "Data saved successfully", {
+        toast(<CustomToast message={typeof response === 'string' ? response : "Data saved successfully"} status={"success"} />, {
           autoClose: 3000,
           closeButton: false,
           hideProgressBar: true,
           position: "top-center",
-          theme: "colored"
+          style: {
+            background: 'transparent',
+            boxShadow: 'none',
+            padding: 0
+          }
         });
         if (setUuid) {
           setUuid("");

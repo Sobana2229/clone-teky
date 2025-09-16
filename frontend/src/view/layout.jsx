@@ -17,6 +17,7 @@ import taxStoreManagements from "../store/tdPayroll/setting/tax";
 import loanStoreManagements from "../store/tdPayroll/loan";
 import senderEmailPreferenceStoreManagements from "../store/tdPayroll/setting/senderEmailPreference";
 import SimpleCalculator from "./component/simpleCalculator";
+import { CustomToast } from "./component/customToast";
 
 function Layout() {
   const navigate = useNavigate();
@@ -62,14 +63,32 @@ function Layout() {
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return
-    toast.error(`${storeName}: ${msg}`, {
-      autoClose: 3000,
-      closeButton: false,
-      hideProgressBar: true,
-      position: "top-center",
-      theme: "colored"
-    });
+    if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return;
+    if(error?.includes("marked as the filing address")){
+      toast(<CustomToast message={`${storeName}: ${msg}`} status={"warning"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }else{
+      toast(<CustomToast message={`${storeName}: ${msg}`} status={"error"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
   };
 
   const isPublicPath = (pathname) => {
