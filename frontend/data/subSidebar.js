@@ -30,4 +30,4 @@ export const SideBarSettings = [
     { title: "Backup Data"},
 ];
 
-export const OrganisationTopBarSettings = [ "Organisation Profile",  "Branding", "Work Locations", "Departments", "Designations" ]
+export const OrganisationTopBarSettings = [ "Organisation Profile", "Work Locations", "Departments", "Designations" ]

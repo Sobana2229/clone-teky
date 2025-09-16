@@ -1,11 +1,12 @@
-import { workLocations } from "../../../../data/dummy";
-import { DotsThree, Pencil, User} from "@phosphor-icons/react";
-import { truncateText } from "../../../../helper/globalHelper";
+import { DotsThreeOutline, Flag, Pencil, User} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import ReuseableInput from "../reuseableInput";
+import organizationStoreManagements from "../../../store/tdPayroll/setting/organization";
 
 function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
     const [menuOpen, setMenuOpen] = useState(false)
     const menuRef = useRef(null)
+    const { organizationDetail } = organizationStoreManagements();
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -13,9 +14,9 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
             setMenuOpen(false)
         }
         }
-        document.addEventListener("mousedown", handleClickOutside)
+            document.addEventListener("mousedown", handleClickOutside)
         return () => {
-        document.removeEventListener("mousedown", handleClickOutside)
+            document.removeEventListener("mousedown", handleClickOutside)
         }
     }, [])
 
@@ -24,27 +25,30 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
         handleActionPopUp(uuid, type);
     }
     return (
-      <div className=" bg-white w-full rounded-md border-[1px] shadow-md space-y-4">
+      <div className={`bg-white w-full rounded-lg overflow-hidden shadow-md space-y-4 border-l-8 ${data?.isAddressFilled ? "border-green-td-600" : "border-blue-td-600"}`}>
         <div className="w-full h-fit p-5 space-y-5">
             <div className="w-full flex items-center justify-between">
-                <h1 className="font-bold text-lg">
-                    {cardFor === "workLocations" ? data?.workLocationName :
-                    cardFor === "organisationProfile" ? data?.name :  ""}
-                </h1>
+                <div className="flex items-center justify-start space-x-3">
+                    <h1 className="font-bold text-base">{data?.workLocationName}</h1>
+                    {data?.isAddressFilled && (
+                        <div className="flex justify-start items-center space-x-1 text-green-td-500">
+                            <Flag weight="fill" />
+                            <p>{data?.isAddressFilled && "Filling Address"}</p>
+                        </div>
+                    )}
+                </div>
                 <div className="flex items-center justify-center space-x-2">
                     <button onClick={() => {
                         handleEdit(data?.uuid)
-                    }} className="h-9 w-9 flex items-center justify-center rounded-full bg-[#F5F5F5]">
+                    }} className="">
                         <Pencil className="text-base" />
                     </button>
+                    <button onClick={() => {
+                        setMenuOpen(!menuOpen) 
+                    }} className="">
+                        <DotsThreeOutline weight="fill" className="text-base rotate-90" />
+                    </button>
                     <div className="relative" ref={menuRef}>
-                        {/* <button
-                            onClick={() => setMenuOpen(!menuOpen)}
-                            className="h-9 w-9 flex items-center justify-center rounded-full bg-[#F5F5F5]"
-                        >
-                            <DotsThree className="text-lg" />
-                        </button> */}
-
                         {/* Dropdown menu */}
                         {menuOpen && (
                             <div className="absolute right-0 mt-2 w-40 bg-white shadow-lg rounded-md border z-50">
@@ -58,61 +62,54 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
                                     onClick={() => handleAction(data?.uuid)}
                                     className="w-full text-left px-4 py-2 hover:bg-gray-100"
                                 >
-                                    Mark as Inactive
+                                    Mark as {data?.status== "inactive" ? "Active" : 'Inactive'}
                                 </button>
                             </div>
                         )}
                     </div>
                 </div>
             </div>
-           {cardFor === "workLocations" ? (
-                <> 
-                    {data && (
-                        <div className="w-full flex flex-col space-y-3">        
-                            <p className="text-sm font-normal">{data?.addressLine1}</p>
-                            <p className="text-sm font-normal">{data?.addressLine2}</p>
-                            <div className="w-full flex items-center justify-start space-x-2">
-                                <p className="text-sm font-normal">{data?.City?.name}</p>
-                                <p className="text-sm font-normal">{data?.State?.name}</p>
-                                <p className="text-sm font-normal">{data?.postalCode}</p>
-                            </div>
-                        </div>
-                    )}
-                </>
-                ) : cardFor === "organisationProfile" ? (
-                <> 
-                    {data && (
-                        <div className="w-full flex flex-col space-y-3">        
-                            <p className="text-sm font-normal">{data?.addressLine1}</p>
-                            <p className="text-sm font-normal">{data?.addressLine2}</p>
-                            <div className="w-full flex items-center justify-start space-x-2">
-                                <p className="text-sm font-normal">{data?.city}</p>
-                                <p className="text-sm font-normal">{data?.state}</p>
-                                <p className="text-sm font-normal">{data?.pincode}</p>
-                            </div>
-                        </div>
-                    )}
-                </>
-                ) : (
+            {data && (
                 <div className="w-full flex flex-col space-y-3">
-                    <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
-                    <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
-                    <p className="text-sm font-normal">{truncateText(workLocations?.addressDummy)}</p>
+                    <ReuseableInput
+                        id="addressLine1"
+                        name="addressLine1"
+                        placeholder="Address Line 1..."
+                        value={data?.addressLine1}
+                        required
+                        isIcon={true}
+                        iconFor={"location"}
+                        isDisabled={true}
+                    />
+                    <ReuseableInput
+                        id="addressLine2"
+                        name="addressLine2"
+                        placeholder="Address Line 2..."
+                        value={data?.addressLine2}
+                        required
+                        isIcon={true}
+                        iconFor={"location"}
+                        isDisabled={true}
+                    />
+                    <ReuseableInput
+                        id="businessLocation"
+                        name="businessLocation"
+                        placeholder="Business Location..."
+                        value={organizationDetail?.Country?.name}
+                        required
+                        flagIso={organizationDetail?.flagIso}
+                        isDisabled={true}
+                    />
                 </div>
             )}
         </div>
-        {(cardFor !== "organisationProfile") && (
-            <div className="w-full flex items-center justify-between ps-5 relative">
-                <div className="flex items-center justify-center space-x-2 pb-2">
-                    <User />
-                    <p>{data?.totalEmployee}</p>
-                    <p>Employees</p>
-                </div>
-                {data?.isAddressFilled && (
-                    <div className="absolute bottom-0 right-0 py-1 px-4 bg-teal-500 text-white text-sm rounded-tl-lg">Filing Address</div>
-                )}
+        <div className="w-full flex items-center justify-end ps-5 relative">
+            <div className={`flex items-center text-xs justify-center ${data?.isAddressFilled ? "text-green-td-600 bg-green-td-50 border-green-td-600" : "text-blue-td-600 bg-blue-td-50 border-blue-td-600"} space-x-1 p-1.5  border-l-4`}>
+                <User className="text-base" />
+                <p>{data?.totalEmployee}</p>
+                <p>Employees</p>
             </div>
-        )}
+        </div>
     </div>
   );
 }

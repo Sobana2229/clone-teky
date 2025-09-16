@@ -12,20 +12,9 @@ import { toast } from "react-toastify";
 import FormWorkLocation from "../../../component/setting/Organisation/formWorkLocation";
 import UploadFormFile from "../../../component/uploadFormFile";
 
-function WorkLocations() {
+function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, setFormData}) {
     const {pathname} = useLocation();
     const { fetchOrganizationSetting, workLocationList, loading, deleteOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
-    const [isUpdate, setIsUpdate] = useState(false);
-    const [isCreate, setIsCreate] = useState(false);
-    const [tempUuid, setTempUuid] = useState("");
-    const [formData, setFormData] = useState({
-        workLocationName: "",
-        addressLine1: "",
-        addressLine2: "",
-        state: "",
-        city: "",
-        pincode: ""
-    });
     const [showUploadFile, setShowUploadFile] = useState(false);
 
     useEffect(() => {
@@ -34,20 +23,6 @@ function WorkLocations() {
             fetchOrganizationSetting("work-location", access_token, true);
         }
     }, [pathname]);
-
-    const showCreateForm = () => {
-        setIsCreate(true);
-        setIsUpdate(false);
-        setTempUuid("");
-        setFormData({
-            workLocationName: "",
-            addressLine1: "",
-            addressLine2: "",
-            state: "",
-            city: "",
-            pincode: ""
-        });
-    }
 
     const handleEdit = async (uuid) => {
         setIsUpdate(true);
@@ -62,28 +37,11 @@ function WorkLocations() {
                 state: response?.stateId,
                 city: response?.cityId,
                 pincode: response?.postalCode,
+                addressDetail: response?.addressDetail,
             });
+            handleShowFormWorkLocations('Work Locations', true);
         }
     }
-    
-    const handleRefreshData = async () => {
-        const access_token = localStorage.getItem("accessToken");
-        await fetchOrganizationSetting("work-location", access_token, true);
-    };
-
-    const handleCloseForm = () => {
-        setIsCreate(false);
-        setIsUpdate(false);
-        setTempUuid("");
-        setFormData({
-            workLocationName: "",
-            addressLine1: "",
-            addressLine2: "",
-            state: "",
-            city: "",
-            pincode: ""
-        });
-    };
 
     const handleActionPopUp = async (uuid, isDelete) => {
         let response;
@@ -101,7 +59,7 @@ function WorkLocations() {
                     state: workLocationData?.stateId,
                     city: workLocationData?.cityId,
                     pincode: workLocationData?.postalCode,
-                    status: "inactive"
+                    status: workLocationData?.status === "active" ? "inactive" : "active"
                 }
                 response = await updateOrganizationSetting(body, "work-location", access_token, uuid);
             }
@@ -123,43 +81,19 @@ function WorkLocations() {
     }
     return (
         <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title={
-                isUpdate 
-                    ? "Update Work Location" 
-                    : isCreate 
-                    ? "Add Work Location" 
-                    : "Work Locations"
-            } isAddData={true} addDataTitle="add work locations" isDonwload={true} needIconAddData={true} handleShowModal={showCreateForm} handleShowUploadForm={handleShowUploadForm} showUploadFile={showUploadFile} />
-
             {showUploadFile ? (
                 <div className='w-full flex items-start justify-start p-5'>
                     <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={"work-location"} />     
                 </div>
             ) : (
-                <div className="w-full grid grid-cols-3 items-start justify-start p-5 gap-5">
-                    {isUpdate ? (
-                        <FormWorkLocation 
-                            setClose={handleCloseForm}
-                            isSetting={true} 
-                            data={formData} 
-                            uuid={tempUuid} 
-                            setUuid={setTempUuid}
-                            onUpdateSuccess={handleRefreshData}
-                        />
-                    ) : isCreate ? (
-                        <FormWorkLocation 
-                            setClose={handleCloseForm}
-                            formFor={"worklocations"}
-                            titleForm={"Work Locations"}
-                            onUpdateSuccess={handleRefreshData}
-                        />
-                    ) : (
-                        workLocationList?.list?.map((el, idx) => {
+                <div className={`w-full`}>
+                    <div className={`w-full grid grid-cols-4 items-start justify-start gap-5`}>
+                        {workLocationList?.list?.map((el, idx) => {
                             return (
                                 <CardSetting key={el?.uuid} data={el} cardFor="workLocations" handleEdit={handleEdit} handleActionPopUp={handleActionPopUp} />     
                             )
-                        })
-                    )}
+                        })}
+                    </div>
                 </div>
             )}
         </div>

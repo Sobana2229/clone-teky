@@ -59,6 +59,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.ENUM('active', 'inactive'),
       defaultValue: 'active',
     },
+    addressDetail: DataTypes.STRING,
   }, {
     sequelize,
     modelName: 'WorkLocation',

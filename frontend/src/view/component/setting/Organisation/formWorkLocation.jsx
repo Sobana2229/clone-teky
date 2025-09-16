@@ -4,9 +4,11 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 import { toast } from "react-toastify";
+import ReuseableInput from "../../reuseableInput";
+import ButtonReusable from "../../buttonReusable";
 
 function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {  
-  const { createOrganizationSetting, fetchOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
+  const { createOrganizationSetting, fetchOrganizationSetting, updateOrganizationSetting, organizationDetail, loading } = organizationStoreManagements();
   const { user } = authStoreManagements();
   const { 
     fetchStateData,
@@ -15,12 +17,13 @@ function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {
     city 
   } = configurationStoreManagements();
   const [formData, setFormData] = useState({
-    workLocationName: "",
-    addressLine1: "",
-    addressLine2: "",
-    state: "",
-    city: "",
-    pincode: ""
+    workLocationName: data?.workLocationName ||"",
+    addressLine1: data?.addressLine1 ||"",
+    addressLine2: data?.addressLine2 ||"",
+    state: data?.state ||"",
+    city: data?.city ||"",
+    pincode: data?.pincode ||"",
+    addressDetail: data?.addressDetail ||"",
   });
 
   useEffect(() => {
@@ -36,7 +39,8 @@ function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {
         addressLine2: "",
         state: "",
         city: "",
-        pincode: ""
+        pincode: "",
+        addressDetail: ""
       });
     }
   }, [data, uuid]);
@@ -132,122 +136,140 @@ function FormWorkLocation({setClose, data, uuid, setUuid, onUpdateSuccess}) {
   };
 
   const handleCancel = () => {
+    setUuid("");
     setClose(false);
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6 bg-white">
-      <div className="space-y-5">
-        {/* Work Location Name */}
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Work Location Name
-            <span className="text-blue-500 ml-1">*</span>
-          </label>
-          <input
-            type="text"
-            name="workLocationName"
-            value={formData.workLocationName}
-            onChange={handleInputChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="Enter work location name"
-          />
-        </div>
-
-        {/* address */}
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
-              Address
-              <span className="text-blue-500 ml-1">*</span>
-            </label>
-            <input
-              type="text"
-              name="addressLine1"
-              value={formData.addressLine1}
-              onChange={handleInputChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="address 1"
-            />
-          </div>
-
-          <div className="">
-            <input
-              type="text"
-              name="addressLine2"
-              value={formData.addressLine2}
-              onChange={handleInputChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="address 2"
-            />
-          </div>
-        </div>
-
-        {/* State, City, Pincode */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="relative">
-            <select
-              value={formData.state}
-              onChange={handleStateSelect}
-              className="w-full p-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              style={{ textOverflow: 'ellipsis' }}
-            >
-              <option value="" disabled hidden>Select District</option>
-                {stateData?.map((state) => (
-                  <option key={state?.id} value={state?.id}>{state?.name}</option> 
-                ))}
-            </select>
-            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
-          </div>
-
-          <div className="relative">
-            <select
-              value={formData.city}
-              onChange={handleCitySelect}
-              disabled={!formData.state}
-              className="w-full p-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            >
-              <option value="" disabled hidden>Select City</option>
-                {city?.map((cityItem) => (
-                  <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option> 
-                ))}
-            </select>
-            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
-          </div>
-
-          <input
-            type="text"
-            name="pincode"
-            value={formData.pincode}
-            onChange={handleInputChange}
-            placeholder="600013"
-            className="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center justify-between pt-6 border-t">
-          <div className="flex space-x-4">
-            <button
-              type="button"
-              onClick={handleSave}
-              className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
-            >
-              Save
-            </button>
-            {setClose && (
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="px-6 py-2 bg-white text-gray-700 border duration-300 ease-in-out transition-all border-gray-300 rounded-md hover:bg-gray-50"
+    <div className="w-1/2 p-6 bg-white">
+      <div className="w-full space-y-5">
+        <label className="block text-xl font-bold">
+            Organisation Address<span className="text-blue-td-500">*</span>
+        </label>
+        <div className="w-full flex flex-col space-y-5">
+            {/* Work Location Name */}
+            <div className="flex-1 min-w-64 space-y-2">
+                <ReuseableInput
+                  id="workLocationName"
+                  name="workLocationName"
+                  placeholder="Work Location Name..."
+                  value={formData.workLocationName}
+                  onChange={handleInputChange}
+                  required
+                  isIcon={true}
+                  iconFor={"location"}
+                />
+            </div>
+            {/* Address Detail */}
+            <div className="flex-1 min-w-64 space-y-2">
+                <ReuseableInput
+                  id="addressDetail"
+                  name="addressDetail"
+                  placeholder="Address Detail..."
+                  value={formData.addressDetail}
+                  onChange={handleInputChange}
+                  required
+                  isIcon={true}
+                  iconFor={"location"}
+                />
+            </div>
+            {/* Address Line 1 */}
+            <div className="flex-1 min-w-64 space-y-2">
+                <ReuseableInput
+                  id="addressLine1"
+                  name="addressLine1"
+                  placeholder="Address Line 1..."
+                  value={formData.addressLine1}
+                  onChange={handleInputChange}
+                  required
+                  isIcon={true}
+                  iconFor={"location"}
+                />
+            </div>
+            {/* Address Line 1 */}
+            <div className="flex-1 min-w-64 space-y-2">
+                <ReuseableInput
+                  id="addressLine2"
+                  name="addressLine2"
+                  placeholder="Address Line 2..."
+                  value={formData.addressLine2}
+                  onChange={handleInputChange}
+                  required
+                  isIcon={true}
+                  iconFor={"location"}
+                />
+            </div>
+            {/* City */}
+            <div className="flex-1 min-w-64 space-y-2">
+                <ReuseableInput
+                  id="city"
+                  name="city"
+                  placeholder="City..."
+                  value={formData.city}
+                  onChange={handleCitySelect}
+                  required
+                  as="select"
+                  isIcon={true}
+                  iconFor={"location"}
                 >
-                Cancel
-              </button>
-            )}
+                  <option value="" disabled hidden>Select City</option>
+                  {city?.map((cityItem) => (
+                      <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option> 
+                  ))}
+                </ReuseableInput>
+            </div>
+            {/* State, Pincode */}
+            <div className="flex flex-wrap gap-4">
+                <ReuseableInput
+                  id="pincode"
+                  name="pincode"
+                  placeholder="Postal Code..."
+                  value={formData.pincode}
+                  onChange={handleInputChange}
+                  required
+                  isIcon={true}
+                  iconFor={"location"}
+                />
+                <ReuseableInput
+                  id="state"
+                  name="state"
+                  placeholder="District..."
+                  value={formData.state}
+                  onChange={handleStateSelect}
+                  required
+                  as="select"
+                  isIcon={true}
+                  iconFor={"location"}
+                >
+                  <option value="" disabled hidden>Select District</option>
+                  {stateData?.map((state) => (
+                      <option key={state?.id} value={state?.id}>{state?.name}</option> 
+                  ))}
+                </ReuseableInput>
+            </div>
+            {/* Business Location */}
+            <div className="flex-1 min-w-64 space-y-2">
+                <ReuseableInput
+                  id="businessLocation"
+                  name="businessLocation"
+                  placeholder="Business Location..."
+                  value={organizationDetail?.Country?.name}
+                  required
+                  flagIso={organizationDetail?.flagIso}
+                  isDisabled={true}
+                />
+            </div>
+        </div>
+        {/* Action Buttons */}
+        {/* Submit Button */}
+        <div className="flex items-center justify-between pt-6 border-t">
+          <div className="w-1/2 flex items-center justify-between">
+            <div className="flex items-start justify-start space-x-4">
+                <ButtonReusable title={"save"} action={handleSave} isLoading={loading} />
+                {!loading && <ButtonReusable title={"cancel"} action={handleCancel} isBLue={false} />}
+            </div>
           </div>
-          <p className="text-sm text-blue-500">
-            * indicates mandatory fields
-          </p>
+          <p className="text-red-td-400 text-sm">* indicates mandatory fields</p>
         </div>
       </div>
     </div>

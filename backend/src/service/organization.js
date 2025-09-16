@@ -406,7 +406,8 @@ class ServiceOrganization {
         stateId: input.state,
         cityId: input.city,
         postalCode: input.pincode,
-        organizationUuid: organizationUuid
+        organizationUuid: organizationUuid,
+        addressDetail: input.addressDetail
       };
       
       if(uuid){

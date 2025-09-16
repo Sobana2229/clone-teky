@@ -70,11 +70,6 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         phoneContactPerson: "",
     });
     const [logoPreview, setLogoPreview] = useState(null);
-    const [separatorOptions] = useState([
-        { value: "-", label: "-", format: "DD-MM-YYYY" },
-        { value: ".", label: ".", format: "DD.MM.YYYY" },
-        { value: "/", label: "/", format: "DD/MM/YYYY" }
-    ]);
     const [existingLogo, setExistingLogo] = useState(null);
     const [modalNatureOfBusiness, setModalNatureOfBusiness] = useState(false);
     const [modalBankName, setModalBankName] = useState(false);
@@ -310,55 +305,6 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         }
     };
 
-    const handleStateSelect = async (e) => {
-        const value = e.target.value;
-        if (value) {
-            setFormData(prev => ({
-                ...prev,
-                state: value,
-                city: ""
-            }));
-        await fetchCityData(value);
-        } else {
-            setFormData(prev => ({
-                ...prev,
-                state: '',
-                city: ''
-            }));
-        }
-    };
-
-    const handleCitySelect = (e) => {
-        const value = e.target.value;
-        setFormData(prev => ({
-            ...prev,
-            city: value
-        }));
-    };
-
-    const getDateFormat = (separator) => {
-        const option = separatorOptions.find(opt => opt.value === separator);
-        return option ? option.format : "DD-MM-YYYY";
-    };
-
-    const formatDateBySeparator = (date, separator) => {
-        if (!date) return "";
-        return dayjs(date).format(getDateFormat(separator));
-    };
-
-    const handleFieldSeparatorChange = (e) => {
-        const newSeparator = e.target.value;
-        const newDateFormat = organizationDetail?.createdAt 
-            ? formatDateBySeparator(organizationDetail.createdAt, newSeparator)
-            : "";
-        
-        setFormData(prev => ({
-            ...prev,
-            fieldSeparator: newSeparator,
-            dateFormat: newDateFormat
-        }));
-    };
-
     const handleNatureOfBusinessSubmit = async (name) => {
         const formData = { name };
         const access_token = localStorage.getItem("accessToken");
@@ -441,7 +387,33 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
           })
           setModalDesignation(false);
         }
-      }
+    }
+
+    const handleStateSelect = async (e) => {
+        const value = e.target.value;
+        if (value) {
+        setFormData(prev => ({
+            ...prev,
+            state: value,
+            city: ""
+        }));
+        await fetchCityData(value);
+        } else {
+        setFormData(prev => ({
+            ...prev,
+            state: '',
+            city: ''
+        }));
+        }
+    };
+
+    const handleCitySelect = (e) => {
+        const value = e.target.value;
+        setFormData(prev => ({
+        ...prev,
+        city: value
+        }));
+    };
 
     const CustomControl = (props) => (
         <components.Control {...props}>
@@ -784,7 +756,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                             name="city"
                                             placeholder="City..."
                                             value={formData.city}
-                                            onChange={handleInputChange}
+                                            onChange={handleCitySelect}
                                             required
                                             as="select"
                                             isIcon={true}
@@ -803,7 +775,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                             name="state"
                                             placeholder="District..."
                                             value={formData.state}
-                                            onChange={handleInputChange}
+                                            onChange={handleStateSelect}
                                             required
                                             as="select"
                                             isIcon={true}
@@ -1077,384 +1049,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                     </div>
                                 </div>
                             </div>
-                        ) : (
-                            <div className="w-full flex flex-col space-y-5">
-                                {/* bottom done */}
-                                <div className="flex flex-wrap gap-4">
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="rocNumber" className="block text-base font-light">
-                                            ROC Number<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            disabled
-                                            id="rocNumber"
-                                            name="rocNumber"
-                                            placeholder="ROC Number..."
-                                            value={formData.rocNumber || ""}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                </div>
-                                {/* Business Location and Industry */}
-                                <div className="flex flex-wrap gap-4">
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="rocNumber" className="block text-base font-light">
-                                            TAP Account No<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            disabled
-                                            id="tapAccountNo"
-                                            name="tapAccountNo"
-                                            placeholder="TAP Account No..."
-                                            value={formData.tapAccountNo || ""}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="rocNumber" className="block text-base font-light">
-                                            SCP Account No<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            disabled
-                                            id="scpAccountNo"
-                                            name="scpAccountNo"
-                                            placeholder="SCP Account No..."
-                                            value={formData.scpAccountNo || ""}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="rocNumber" className="block text-base font-light">
-                                            Incorporation Date<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            type="date"
-                                            disabled
-                                            id="incorporationDate"
-                                            name="incorporationDate"
-                                            placeholder="SCP Account No..."
-                                            value={formData.incorporationDate || ""}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="flex flex-wrap gap-4">
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="rocNumber" className="block text-base font-light">
-                                            No. of Local Workers<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            disabled
-                                            id="localWorkers"
-                                            name="localWorkers"
-                                            placeholder="Local Workers..."
-                                            value={formData.localWorkers}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="rocNumber" className="block text-base font-light">
-                                            No. of Foreign Workers<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            disabled
-                                            id="foreignWorkers"
-                                            name="foreignWorkers"
-                                            placeholder="Foreign Workers..."
-                                            value={formData.foreignWorkers}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                            <label htmlFor="rocNumber" className="block text-base font-light">
-                                                Nature of Business<span className="text-blue-td-500">*</span>
-                                            </label>
-                                            <Select
-                                                options={natureOfBusinessOptions}
-                                                onChange={handleNatureOfBusinessSelect}
-                                                value={natureOfBusinessOptions?.find(option => option.value === formData.natureOfBusinessesUuid) || null}
-                                                className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
-                                                classNames={{
-                                                control: () =>
-                                                    "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
-                                                valueContainer: () => "!px-2 !py-1",
-                                                indicatorsContainer: () => "!px-1",
-                                                }}
-                                                styles={{
-                                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                                }}
-                                                components={{ 
-                                                Option: (props) => (
-                                                    <CustomOption 
-                                                        props={props} 
-                                                        onCreateNew={() => setModalNatureOfBusiness(true)}
-                                                        createNewLabel="New Nature of Business"
-                                                    />
-                                                )
-                                                }}
-                                                menuPortalTarget={document.body}
-                                                filterOption={(option, rawInput) => {
-                                                if (option.value === "create-new-data") {
-                                                    return true;
-                                                }
-                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                                <div className="flex flex-wrap gap-4">          
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="industry" className="block text-base font-light">
-                                            Industry<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <select 
-                                            name="industry" 
-                                            id="industry"
-                                            value={formData.industry}
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        >
-                                            <option name="" id="" hidden>Select The Industry</option>
-                                            {industry?.map(el => {
-                                                return (
-                                                    <option value={el.uuid} key={el.uuid}>{el.name}</option>
-                                                )
-                                            })}
-                                        </select>
-                                    </div>
-                                </div>
-
-                                {/* Date Format and Field Separator */}
-                                <div className="flex flex-wrap gap-4">
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="dateFormat" className="block text-base font-light">
-                                            Date Format<span className="text-blue-td-500">*</span>
-                                        </label>
-                                        <input
-                                            disabled
-                                            type="text"
-                                            id="dateFormat"
-                                            name="dateFormat"
-                                            value={formData.dateFormat}
-                                            placeholder="Date will be formatted based on separator"
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base bg-gray-50"
-                                        />
-                                        <p className="text-gray-500 text-xs">
-                                            Format: {getDateFormat(formData.fieldSeparator)} 
-                                            <span className="ml-2 text-gray-400">
-                                                (Example: {dayjs().format(getDateFormat(formData.fieldSeparator))})
-                                            </span>
-                                        </p>
-                                    </div>
-                                    <div className="flex-1 min-w-64 space-y-2">
-                                        <label htmlFor="fieldSeparator" className="block text-base font-light">
-                                            Field Separator
-                                        </label>
-                                        <div className="relative">
-                                            <select
-                                                id="fieldSeparator"
-                                                name="fieldSeparator"
-                                                value={formData.fieldSeparator}
-                                                onChange={handleFieldSeparatorChange}
-                                                className="w-full px-2 py-2 border border-gray-300 rounded-md text-base appearance-none focus:ring-2 focus:ring-blue-td-500 focus:border-transparent"
-                                            >
-                                                {separatorOptions.map((option) => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Organisation Address */}
-                                <div className="space-y-2">
-                                    <label className="block text-base font-semibold">
-                                        Organisation Address<span className="text-blue-td-500">*</span>
-                                    </label>
-                                    <p className="text-gray-600 text-sm font-light">This will be considered as the address of your primary work location.</p>
-                                    <div className="space-y-4">
-                                        <input
-                                            type="text"
-                                            id="addressLine1"
-                                            name="addressLine1"
-                                            value={formData.addressLine1}
-                                            placeholder="Address Line 1"
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                        <input
-                                            type="text"
-                                            id="addressLine2"
-                                            name="addressLine2"
-                                            value={formData.addressLine2}
-                                            placeholder="Address Line 2"
-                                            onChange={handleInputChange}
-                                            className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                        />
-                                    </div>
-                                    
-                                    {/* State, City, Pincode */}
-                                    <div className="grid grid-cols-3 gap-3">
-                                        <div className="relative">
-                                            <select
-                                            value={formData.state}
-                                            onChange={handleStateSelect}
-                                            className="w-full p-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-td-500 focus:border-transparent"
-                                            style={{ textOverflow: 'ellipsis' }}
-                                            >
-                                            <option value="" disabled hidden>Select District</option>
-                                                {stateData?.map((state) => (
-                                                <option key={state?.id} value={state?.id}>{state?.name}</option> 
-                                                ))}
-                                            </select>
-                                            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
-                                        </div>
-
-                                        <div className="relative">
-                                            <select
-                                            value={formData.city}
-                                            onChange={handleCitySelect}
-                                            disabled={!formData.state}
-                                            className="w-full p-3 border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-blue-td-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-                                            >
-                                            <option value="" disabled hidden>Select City</option>
-                                                {city?.map((cityItem) => (
-                                                <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option> 
-                                                ))}
-                                            </select>
-                                            <CaretDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
-                                        </div>
-
-                                        <input
-                                            type="text"
-                                            name="pincode"
-                                            value={formData.pincode}
-                                            onChange={handleInputChange}
-                                            placeholder="600013"
-                                            className="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-td-500 focus:border-transparent"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Bank Account Details */}
-                                <div className="space-y-2">
-                                    <label className="block text-base font-semibold">
-                                        Bank Account Details<span className="text-blue-td-500">*</span>
-                                    </label>
-                                    <div className="flex flex-wrap gap-4">
-                                        <div className="flex-1 min-w-64 space-y-2">
-                                            <label htmlFor="rocNumber" className="block text-base font-light">
-                                                Bank Name<span className="text-blue-td-500">*</span>
-                                            </label>
-                                            <Select
-                                                options={bankNameOptions}
-                                                onChange={handleBankNameSelect}
-                                                value={bankNameOptions?.find(option => option.value === formData.bankNameUuid) || null}
-                                                className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
-                                                classNames={{
-                                                control: () =>
-                                                    "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
-                                                valueContainer: () => "!px-2 !py-1",
-                                                indicatorsContainer: () => "!px-1",
-                                                }}
-                                                styles={{
-                                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                                }}
-                                                components={{ 
-                                                Option: (props) => (
-                                                    <CustomOption 
-                                                        props={props} 
-                                                        onCreateNew={() => setModalBankName(true)}
-                                                        createNewLabel="New Nature of Business"
-                                                    />
-                                                )
-                                                }}
-                                                menuPortalTarget={document.body}
-                                                filterOption={(option, rawInput) => {
-                                                if (option.value === "create-new-data") {
-                                                    return true;
-                                                }
-                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                                }}
-                                            />
-                                        </div>
-                                        <div className="flex-1 min-w-64 space-y-2">
-                                            <label htmlFor="rocNumber" className="block text-base font-light">
-                                                Bank Account Name<span className="text-blue-td-500">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                id="bankAccountName"
-                                                name="bankAccountName"
-                                                placeholder="Bank Account Name..."
-                                                value={formData.bankAccountName}
-                                                onChange={handleInputChange}
-                                                className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                            />
-                                        </div>
-                                        <div className="flex-1 min-w-64 space-y-2">
-                                            <label htmlFor="rocNumber" className="block text-base font-light">
-                                                Bank Account Number<span className="text-blue-td-500">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                id="bankAccountNumber"
-                                                name="bankAccountNumber"
-                                                placeholder="Foreign Workers..."
-                                                value={formData.bankAccountNumber}
-                                                onChange={handleInputChange}
-                                                className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="block text-base font-semibold">
-                                        Contact Person<span className="text-blue-td-500">*</span>
-                                    </label>
-                                    <div className="flex flex-wrap gap-4">
-                                        <div className="flex-1 min-w-64 space-y-2">
-                                            <label htmlFor="rocNumber" className="block text-base font-light">
-                                                Website<span className="text-blue-td-500">*</span>
-                                            </label>
-                                            {formData.website ? (
-                                                <a href={formData?.website} target="_blank">
-                                                    <div className="py-2 px-2 w-fit bg-blue-50 rounded-md text-blue-400">
-                                                        {formData?.website}
-                                                    </div>
-                                                </a>
-                                            ) : (
-                                                <input
-                                                    type="text"
-                                                    id="website"
-                                                    name="website"
-                                                    placeholder="Bank Account Name..."
-                                                    value={formData.website}
-                                                    onChange={handleInputChange}
-                                                    className="w-full px-2 py-2 border border-gray-300 rounded-md text-base"
-                                                />
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                        ) : null}
                     </div>
                     {/* Submit Button */}
                     <div className="w-1/2 flex items-center justify-between pt-5 border-t-[1px]">
