@@ -56,7 +56,7 @@ export const workLocations = {
 
 export const dummyLoops = [1,2,3,4,5]
 
-export const dapartementHeaders = ["Department Name", "Department Code", "Total Employees", ""]
+export const dapartementHeaders = ["Department Name", "Department Code", "Total Employees", "Description", "Action"]
 
 export const dapartementDummy = [
     {

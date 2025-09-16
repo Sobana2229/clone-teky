@@ -131,7 +131,7 @@ function ReuseableInput({
               {showTooltip && (
                 <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
                   <h1 className="text-sm font-medium">{label}</h1>
-                  <p className="text-xs">{infoDescription}</p>
+                  <p className="text-xs w-full whitespace-normal">{infoDescription}</p>
                   <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
                 </div>
               )}

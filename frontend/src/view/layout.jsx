@@ -261,7 +261,8 @@ function Layout() {
       {!location.pathname.includes("/templates") && 
        location.pathname !== "/register-organization" && 
        !location.pathname.includes("/invite-employee") &&
-       !location.pathname.includes("/invite-sender-email") && (
+       !location.pathname.includes("/invite-sender-email") &&
+       !location.pathname.includes("/setting") && (
         <>
           <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
           <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />

@@ -6,6 +6,10 @@ import OrganisationProfileForm from "../../../component/organisationProfiles/org
 import WorkLocations from "./workLocations";
 import { Plus, PlusSquare } from "@phosphor-icons/react";
 import WorkLocationForm from "../../../component/organisationProfiles/workLocationForm";
+import Departments from "./departments";
+import Modal from "react-modal";
+import FormModal from "../../../component/formModal";
+
 
 function OrganisationSetting() {
     const [activeIdx, setActiveIdx] = useState(0);
@@ -13,12 +17,17 @@ function OrganisationSetting() {
     const [isUpdate, setIsUpdate] = useState(false);
     const [tempUuid, setTempUuid] = useState("");
     const [formData, setFormData] = useState({});
+    const [modalDepartement, setModalDepartement] = useState(false);
 
     const handleShowForm = (formFor, isEdit) => {
         if(!isEdit){
             setFormData({});
         }
-        setShowFormOrganizationProfiles(formFor);
+        if(formFor == "Departments"){
+            setModalDepartement(true);
+        }else{
+            setShowFormOrganizationProfiles(formFor);
+        }
     }
 
     return (
@@ -47,18 +56,25 @@ function OrganisationSetting() {
                                     );
                                 })}
                             </div>
-                            {activeIdx === 1 && (
-                                <button onClick={() => handleShowForm(OrganisationTopBarSettings[activeIdx])} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
+                            {activeIdx !== 0 && (
+                                <button onClick={() => {
+                                    if(activeIdx !== 1){
+                                        setFormData({});
+                                        setModalDepartement(true);
+                                    }else{
+                                        handleShowForm(OrganisationTopBarSettings[activeIdx]);
+                                    }
+                                }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
                                     <PlusSquare className="text-lg" />
                                     <p>add {OrganisationTopBarSettings[activeIdx]}</p>
                                 </button>
                             )}
                         </div>
-
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
                             {activeIdx === 0 && <OrganisationProfile handleShowForm={handleShowForm} />}
                             {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
+                            {activeIdx === 2 && <Departments handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
                         </div>
                     </div>
                 </div>
@@ -72,6 +88,40 @@ function OrganisationSetting() {
                     )}
                 </>
             )}
+
+            <Modal
+                isOpen={modalDepartement}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                },
+                }}>
+                <FormModal
+                    setShowModal={setModalDepartement} 
+                    titleForm={"Departement"}
+                    isSetting={true}
+                    formFor={"departement"}
+                    data={formData}
+                    isUpdate={isUpdate}
+                    tempUuid={tempUuid}
+                    setIsUpdate={setIsUpdate}
+                    setTempUuid={setTempUuid}
+                />
+            </Modal>
         </div>
     );
 }

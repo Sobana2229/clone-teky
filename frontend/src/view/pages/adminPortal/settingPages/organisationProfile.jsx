@@ -553,7 +553,7 @@ function OrganisationProfile({handleShowForm}) {
                                             {showTooltip && (
                                                 <div className="absolute w-[300px] h-fit -top-4 -left-[310px] bg-white text-black font-light p-2 rounded-md space-y-2">
                                                     <h1 className="text-sm font-medium">Visual Card</h1>
-                                                    <p className="text-xs">
+                                                    <p className="text-xs w-full whitespace-normal">
                                                         This card is for visual representation only and has no functional use.
                                                     </p>
                                                     <div className="absolute w-3 h-3 rotate-45 bg-white top-5 -translate-y-1/2 -right-1"></div>

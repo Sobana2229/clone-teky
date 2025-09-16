@@ -39,7 +39,7 @@ function SettingPages() {
 
 
   return (
-    <div className="w-full h-full flex items-center justify-start pt-12">
+    <div className="w-full h-full flex items-center justify-start">
       <div className="w-[15%] h-full overflow-y-scroll flex items-center justify-center border-r">
         <div className="w-full h-full flex flex-col items-start justify-start py-5 px-3 space-y-2">
           <h1 className="w-full text-left px-3 text-2xl">Settings</h1>
