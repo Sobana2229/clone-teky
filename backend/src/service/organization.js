@@ -252,6 +252,37 @@ class ServiceOrganization {
     }
   }
 
+  static async updateFillingLocation(input, organizationUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const organization = await Organizations.findByPk(organizationUuid, { transaction });
+      if (!organization) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`Organization not found`)
+          .build();
+      }
+      await organization.update({ workLocationUuid: input?.workLocationUuid }, { transaction });
+      await WorkLocation.update(
+        { isAddressFilled: false },
+        { where: { organizationUuid }, transaction }
+      );
+      const workLocation = await WorkLocation.findByPk(input?.workLocationUuid, { transaction });
+      if (!workLocation) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`WorkLocation not found`)
+          .build();
+      }
+      await workLocation.update({ isAddressFilled: true }, { transaction });
+      await transaction.commit();
+      return "success update Filling Location";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async serviceDepartement(input, type, organizationUuid, uuid, isDelete=false) {
     const transaction = await sequelize.transaction();
     try {
@@ -535,7 +566,7 @@ class ServiceOrganization {
       });
 
       const organizationDetail = await Organizations.findByPk(organizationUuid, {
-        include: [{ model: Country }, { model: State }, { model: City }, { model: Industry }, { model: Designation }],
+        include: [{ model: Country }, { model: State }, { model: City }, { model: Industry }, { model: Designation }, { model: WorkLocation }],
         transaction,
       });
 

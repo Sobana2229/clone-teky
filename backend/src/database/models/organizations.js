@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) => {
       Organizations.belongsTo(models.BankName, { foreignKey: 'bankNameUuid' });
       Organizations.belongsTo(models.NatureOfBusiness, { foreignKey: 'natureOfBusinessesUuid' });
       Organizations.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
+      Organizations.belongsTo(models.WorkLocation, { foreignKey: 'workLocationUuid' });
     }
   }
 
@@ -36,6 +37,9 @@ module.exports = (sequelize, DataTypes) => {
       }
     },
     industryUuid: {
+      type: DataTypes.UUID,
+    },
+    workLocationUuid: {
       type: DataTypes.UUID,
     },
     addressLine1: DataTypes.STRING,

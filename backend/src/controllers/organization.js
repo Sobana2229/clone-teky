@@ -47,6 +47,22 @@ class ControllerOrganization {
     }
   }
 
+  static async updateOrganizationDetail(req, res, next) {
+    try {
+      const { organizationsUuid, uuid } = req.auth
+      const { type } = req.params;
+      let response;
+      if(type == "filling-address"){
+        response = await ServiceOrganization.updateFillingLocation(req.body, organizationsUuid, type);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async getSetting(req, res, next) {
     try {
       const {limit, page} = req.query

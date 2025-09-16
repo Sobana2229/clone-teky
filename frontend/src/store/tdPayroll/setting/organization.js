@@ -53,10 +53,11 @@ const organizationStoreManagements = create((set, get) => ({
         }
     },
 
-    updateOganizationDetail: async (formData, access_token) => {
+    updateOganizationDetail: async (formData, access_token, type) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.put(baseUrl + "/td-payroll/organization", formData, {
+            let url = type ? `/td-payroll/organization/${type}` : "/td-payroll/organization";
+            const {data: response} = await axios.put(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

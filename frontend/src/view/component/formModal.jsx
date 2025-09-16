@@ -8,6 +8,7 @@ import FormLoanName from "./loan/formLoanName";
 import ChangeShiftForm from "./leaveAndAttendance/shift/changeShiftForm";
 import FormSenderEmailPreference from "./senderEmailPreference/formSenderEmailPreference";
 import ApprovalPayRun from "./payruns/form/approvalPayRun";
+import FillingaddressForm from "./organisationProfiles/fillingaddressForm";
 
 function FormModal({
   setShowModal, 
@@ -80,7 +81,7 @@ function FormModal({
   return (
     <>
       <div className="w-full h-full flex items-center justify-center">
-        <div className={`w-[600px] bg-white rounded-lg shadow-lg ${
+        <div className={`${formFor == "fillingaddress" ? "w-[700px]" : "w-[600px]"} bg-white rounded-lg shadow-lg ${
           formFor?.toLowerCase() !== 'worklocations' && "space-y-5"
         }`}>
           <>
@@ -89,16 +90,26 @@ function FormModal({
               <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
                 {!isExportFile && (
                   <>
-                    <button onClick={() => setShowModal(false)}>
-                      <X size={18} className="text-black font-bold" />
-                    </button>
+                    {formFor !== "fillingaddress" && (
+                      <button onClick={() => setShowModal(false)}>
+                        <X size={18} className="text-black font-bold" />
+                      </button>
+                    )}
                     <div className="">
-                      {(formFor !== "otp") && (
+                      {(formFor !== "otp" && formFor !== "fillingaddress") && (
                         <h1 className="text-lg font-medium">
                           {(formFor === "shiftemployee" || formFor === "approvePayroll" || formFor === "recordPayment")
                             ? titleForm
                             : `${isUpdate ? "Update" : "Add New"} ${titleForm}`}
                         </h1>
+                      )}
+                      {formFor == "fillingaddress" && (
+                        <div className="flex items-center space-x-2">
+                          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                          </svg>
+                          <h2 className="text-lg font-medium text-gray-800">Edit Filing Location</h2>
+                        </div>
                       )}
                     </div>
                   </>
@@ -167,6 +178,8 @@ function FormModal({
               <ApprovalPayRun setShowModal={setShowModal} submit={submit} />
             ) : formFor?.toLowerCase() === 'recordpayment' ? (
               <ApprovalPayRun setShowModal={setShowModal} submit={submit} isRecordPayment={true} />
+            ) : formFor?.toLowerCase() === 'fillingaddress' ? (
+              <FillingaddressForm setShowModal={setShowModal} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">

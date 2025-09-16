@@ -70,6 +70,8 @@ function OrganisationProfile({handleShowForm}) {
     });
     const [logoPreview, setLogoPreview] = useState(null);
     const [existingLogo, setExistingLogo] = useState(null);
+    const [modalFillingAddress, setModalFillingAddress] = useState(false);
+    const [showTooltip, setShowTooltip] = useState(false);
 
     useEffect(() => {
         if (phoneNumberData?.length === 0) {
@@ -516,8 +518,7 @@ function OrganisationProfile({handleShowForm}) {
                                 {/* Top Section - Bank Name & Contactless */}
                                 <div className="flex justify-between items-start">
                                     <div>
-                                        <h3 className="text-lg font-medium">Bank Name</h3>
-                                        <p>
+                                        <p className="text-lg font-medium">
                                             {bankNameOptions?.find(
                                                 (option) => option.value === formData.bankNameUuid
                                             )?.label || ""}
@@ -540,9 +541,26 @@ function OrganisationProfile({handleShowForm}) {
                                 </div>
 
                                 {/* Bottom Section - Company Name */}
-                                <div className="flex justify-between items-end border-t border-gray-td-50 pt-5">
-                                    <div>
+                                <div className="flex justify-between items-center w-full pt-5">
+                                    <div className="w-full flex items-center justify-between">
                                         <p className="text-sm font-medium">{formData.bankAccountName}</p>
+                                        <div
+                                            className="px-[9px] py-[9px] relative"
+                                            onMouseEnter={() => setShowTooltip(true)}
+                                            onMouseLeave={() => setShowTooltip(false)}
+                                        >
+                                            <Info className="text-xl" />
+                                            {showTooltip && (
+                                                <div className="absolute w-[300px] h-fit -top-4 -left-[310px] bg-white text-black font-light p-2 rounded-md space-y-2">
+                                                    <h1 className="text-sm font-medium">Visual Card</h1>
+                                                    <p className="text-xs">
+                                                        This card is for visual representation only and has no functional use.
+                                                    </p>
+                                                    <div className="absolute w-3 h-3 rotate-45 bg-white top-5 -translate-y-1/2 -right-1"></div>
+                                                </div>
+                                            )}
+                                        </div>
+
                                     </div>
                                 </div>
                             </div>
@@ -550,9 +568,9 @@ function OrganisationProfile({handleShowForm}) {
                     </div>
                 </div>
 
-                {/* Organisation Address */}
+                {/* Filling Address */}
                 <div className="flex-1 bg-white p-5 rounded-md relative">
-                    <button onClick={() => handleShowForm("organisation profile")} className="absolute top-3 right-3">
+                    <button onClick={() => setModalFillingAddress(true)} className="absolute top-3 right-3">
                         <NotePencilIcon className="text-3xl" />
                     </button>
                     <label className="block text-lg font-medium">Filling Address</label>
@@ -562,7 +580,7 @@ function OrganisationProfile({handleShowForm}) {
                             id="addressLine1"
                             name="addressLine1"
                             placeholder="Address Line 1..."
-                            value={formData.addressLine1}
+                            value={organizationDetail?.WorkLocation?.addressLine1}
                             required
                             isDisabled={true}
                         />
@@ -570,7 +588,7 @@ function OrganisationProfile({handleShowForm}) {
                             id="addressLine2"
                             name="addressLine2"
                             placeholder="Address Line 2..."
-                            value={formData.addressLine2}
+                            value={organizationDetail?.WorkLocation?.addressLine2}
                             required
                             isDisabled={true}
                         />
@@ -579,23 +597,23 @@ function OrganisationProfile({handleShowForm}) {
                                 id="pincode"
                                 name="pincode"
                                 placeholder="Postal Code..."
-                                value={formData.pincode}
+                                value={organizationDetail?.WorkLocation?.postalCode}
                                 required
                                 isDisabled={true}
                             />
                             <ReuseableInput
                                 id="state"
                                 name="state"
-                                placeholder="Select The Distric..."
-                                value={formData.state}
+                                placeholder="District..."
+                                value={stateData?.find((s) => s.id === organizationDetail?.WorkLocation?.stateId)?.name || ""}
                                 required
                                 isDisabled={true}
                             />
                             <ReuseableInput
                                 id="city"
                                 name="city"
-                                placeholder="Select The City..."
-                                value={formData.city}
+                                placeholder="City..."
+                                value={city?.find((s) => s.id === organizationDetail?.WorkLocation?.cityId)?.name || ""}
                                 required
                                 isDisabled={true}
                             />
@@ -603,8 +621,34 @@ function OrganisationProfile({handleShowForm}) {
                     </div>
                 </div>
             </div>
-        </div>
 
+            <Modal
+                isOpen={modalFillingAddress}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                    overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                    },
+                    content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                    },
+                }}>
+                <FormModal
+                    setShowModal={setModalFillingAddress} 
+                    formFor={"fillingaddress"}
+                />
+            </Modal>
+        </div>
     );
 }
 

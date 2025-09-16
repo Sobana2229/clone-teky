@@ -12,6 +12,7 @@ route.put(
 );
 route.get('/:type', ControllerOrganization.get);
 route.post('/:type', ControllerOrganization.create);
+route.put('/:type', ControllerOrganization.updateOrganizationDetail);
 route.get('/setting/:type', ControllerOrganization.getSetting);
 route.post('/upload-file/:type', ControllerOrganization.uploadFile);
 route.get('/:type/:uuid', ControllerOrganization.getSetting);
