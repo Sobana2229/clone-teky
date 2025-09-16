@@ -67,7 +67,7 @@ export const dapartementDummy = [
     }
 ]
 
-export const designationsHeaders = ["Designation Name", "Total Employees", ""]
+export const designationsHeaders = ["Designation Name", "Total Employees", "Action"]
 
 export const designationsDummy = [
     {

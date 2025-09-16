@@ -55,7 +55,7 @@ function Departments({handleShowFormDepartments, setIsUpdate, setTempUuid, setFo
         setShowUploadFile(!showUploadFile);
     }
     return (
-        <div className="w-full h-[750px] flex-col flex items-start justify-start relative bg-white rounded-md">
+        <div className="w-full h-[750px] flex-col flex items-start justify-start relative bg-white rounded-3xl overflow-hidden">
             {showUploadFile ? (
                 <div className='w-full flex items-start justify-start p-5'>
                     <UploadFormFile handleShowForm={handleShowUploadForm} sampleFile={"departement"} />     

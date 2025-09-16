@@ -4,20 +4,24 @@ import HeaderReusable from "../../../component/setting/headerReusable";
 import OrganisationProfile from "./organisationProfile";
 import OrganisationProfileForm from "../../../component/organisationProfiles/organisationProfileForm";
 import WorkLocations from "./workLocations";
-import { Plus, PlusSquare } from "@phosphor-icons/react";
+import { BoxArrowUp, Plus, PlusSquare } from "@phosphor-icons/react";
 import WorkLocationForm from "../../../component/organisationProfiles/workLocationForm";
 import Departments from "./departments";
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
-
+import Designations from "./designations";
+import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
+import { toast } from "react-toastify";
 
 function OrganisationSetting() {
+    const { fetchOrganizationSetting, designationList, loading, deleteOrganizationSetting, createOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
     const [activeIdx, setActiveIdx] = useState(0);
     const [showFormOrganizationProfiles, setShowFormOrganizationProfiles] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [tempUuid, setTempUuid] = useState("");
     const [formData, setFormData] = useState({});
     const [modalDepartement, setModalDepartement] = useState(false);
+    const [modalDesignation, setModalDesignation] = useState(false);
 
     const handleShowForm = (formFor, isEdit) => {
         if(!isEdit){
@@ -25,8 +29,48 @@ function OrganisationSetting() {
         }
         if(formFor == "Departments"){
             setModalDepartement(true);
+        }else if(formFor == "Designations"){
+            setModalDesignation(true);
         }else{
             setShowFormOrganizationProfiles(formFor);
+        }
+    }
+
+    const handleCreateDesignation = async (name) => {
+        const formData = { name }
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createOrganizationSetting(formData, "designation", access_token);
+        if(response){
+            await fetchOrganizationSetting("designation", access_token, true);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
+            setModalDesignation(false);
+        }
+    }
+
+    const submitEditDesignation = async () => {
+        setIsUpdate(false);
+        setTempUuid("");
+        const access_token = localStorage.getItem("accessToken");
+        let response = await updateOrganizationSetting(formData, "designation", access_token, tempUuid);
+        if(response){
+            await fetchOrganizationSetting("designation", access_token, true);
+            setFormData({
+                name: "",
+            });
+            setModalDesignation(false);
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            })
         }
     }
 
@@ -57,17 +101,25 @@ function OrganisationSetting() {
                                 })}
                             </div>
                             {activeIdx !== 0 && (
-                                <button onClick={() => {
-                                    if(activeIdx !== 1){
-                                        setFormData({});
-                                        setModalDepartement(true);
-                                    }else{
-                                        handleShowForm(OrganisationTopBarSettings[activeIdx]);
-                                    }
-                                }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
-                                    <PlusSquare className="text-lg" />
-                                    <p>add {OrganisationTopBarSettings[activeIdx]}</p>
-                                </button>
+                                <div className="flex items-center justify-center space-x-5">
+                                    <button onClick={() => {
+                                        if(activeIdx == 2){
+                                            setFormData({});
+                                            setModalDepartement(true);
+                                        }else if(activeIdx == 3){
+                                            setFormData({});
+                                            setModalDesignation(true);
+                                        }else{
+                                            handleShowForm(OrganisationTopBarSettings[activeIdx]);
+                                        }
+                                    }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
+                                        <PlusSquare className="text-lg" />
+                                        <p>add {OrganisationTopBarSettings[activeIdx]}</p>
+                                    </button>
+                                    <button className="p-2 rounded-md transition-all bg-blue-td-50 text-blue-td-600 shadow-md flex items-center justify-center space-x-2 capitalize">
+                                        <BoxArrowUp className="text-xl" /> 
+                                    </button>
+                                </div>
                             )}
                         </div>
                         {/* Content area */}
@@ -75,6 +127,7 @@ function OrganisationSetting() {
                             {activeIdx === 0 && <OrganisationProfile handleShowForm={handleShowForm} />}
                             {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
                             {activeIdx === 2 && <Departments handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
+                            {activeIdx === 3 && <Designations handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
                         </div>
                     </div>
                 </div>
@@ -118,6 +171,43 @@ function OrganisationSetting() {
                     data={formData}
                     isUpdate={isUpdate}
                     tempUuid={tempUuid}
+                    setIsUpdate={setIsUpdate}
+                    setTempUuid={setTempUuid}
+                />
+            </Modal>
+
+            <Modal
+                isOpen={modalDesignation}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                },
+                }}>
+                <FormModal
+                    setShowModal={setModalDesignation} 
+                    submit={handleCreateDesignation}
+                    submitEdit={submitEditDesignation}
+                    isSingle={true}
+                    label={"Designation"}
+                    titleForm={"Designation"}
+                    isUpdate={isUpdate}
+                    tempUuid={tempUuid}
+                    data={formData}
+                    setData={setFormData}
                     setIsUpdate={setIsUpdate}
                     setTempUuid={setTempUuid}
                 />
