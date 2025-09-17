@@ -7,6 +7,7 @@ import CustomOption from "../customOption";
 import FormModal from "../formModal";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
+import ReuseableInput from "../reuseableInput";
 
 function LoanForm({setShowForm}) {
     const { getLoan, loanNameOptions, createLoans } = loanStoreManagements();
@@ -15,6 +16,7 @@ function LoanForm({setShowForm}) {
         loanNameUuid: "",
         employeeUuid: "", 
         loanAmount: "",
+        payslipName: "",
         disbursementDate: "",
         reason: "",
         exemptFromPerquisite: false,
@@ -23,6 +25,7 @@ function LoanForm({setShowForm}) {
         instalmentAmount: ""
     });
     const [modalLoans, setModalLoans] = useState(false);
+    const [isLoanAdvance, setIsLoanAdvance] = useState(false);
 
     useEffect(() => {
         if(loanNameOptions?.length == 0){
@@ -38,12 +41,30 @@ function LoanForm({setShowForm}) {
         }
     }, []);
 
+    useEffect(() => {
+        const findLoan = loanNameOptions.find(loan => loan.value == formData?.loanNameUuid);
+        if(findLoan?.label == 'Salary Advance'){
+            setIsLoanAdvance(true);
+        } else {
+            setIsLoanAdvance(false);
+        }
+    }, [formData?.loanNameUuid]);
+
     const handleInputChange = (field, value) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        if (field && typeof field === 'object' && field.target) {
+            const { name, value: eTargetValue } = field.target;
+            setFormData(prev => ({
+                ...prev,
+                [name]: eTargetValue
+            }));
+        } else {
+            setFormData(prev => ({
+                ...prev,
+                [field]: value
+            }));
+        }
     };
+
 
     const handleLoanSelect = async (selectedOption) => {
         if(selectedOption.value == "create-new-data"){
@@ -95,6 +116,7 @@ function LoanForm({setShowForm}) {
             loanNameUuid: "",
             employeeUuid: "", 
             loanAmount: "",
+            payslipName: "",
             disbursementDate: "",
             reason: "",
             exemptFromPerquisite: false,
@@ -110,43 +132,55 @@ function LoanForm({setShowForm}) {
             <HeaderReusable title="Create Loan" />
             
             <div className="w-full p-6 items-start justify-start bg-white">
-                <div className="w-1/2 space-y-6">  
-                    {/* Loan Name */}
-                    <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                            Reimbursement Type
-                        </label>
-                        <Select
-                            options={loanNameOptions}
-                            onChange={handleLoanSelect}
-                            className='w-1/2 bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
-                            classNames={{
-                            control: () =>
-                                    "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
-                                valueContainer: () => "!px-2 !py-1",
-                                indicatorsContainer: () => "!px-1",
-                            }}
-                            styles={{
-                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                            }}
-                            components={{ 
-                            Option: (props) => (
-                                <CustomOption 
-                                props={props} 
-                                onCreateNew={() => setModalLoans(true)}
-                                createNewLabel="New Designation"
-                                />
-                            )
-                            }}
-                            menuPortalTarget={document.body}
-                            filterOption={(option, rawInput) => {
-                                if (option.value === "create-new-data") {
-                                    return true;
-                                }
-                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                            }}
+                <div className="w-1/2 space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Loan Name */}
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-700">
+                                Earning Type
+                            </label>
+                            <Select
+                                options={loanNameOptions}
+                                onChange={handleLoanSelect}
+                                className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+                                classNames={{
+                                control: () =>
+                                        "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
+                                    valueContainer: () => "!px-2 !py-1",
+                                    indicatorsContainer: () => "!px-1",
+                                }}
+                                styles={{
+                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                }}
+                                components={{ 
+                                Option: (props) => (
+                                    <CustomOption 
+                                    props={props} 
+                                    onCreateNew={() => setModalLoans(true)}
+                                    createNewLabel="New Designation"
+                                    />
+                                )
+                                }}
+                                menuPortalTarget={document.body}
+                                filterOption={(option, rawInput) => {
+                                    if (option.value === "create-new-data") {
+                                        return true;
+                                    }
+                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                }}
+                            />
+                            <p className="text-sm text-gray-500">Perquisite Rate: {formData?.perquisiteRate} %</p>
+                        </div>
+                        {/* payslip name */}
+                        <ReuseableInput
+                            label="Payslip Name"
+                            id="payslipName"
+                            name="payslipName"
+                            placeholder="Payslip Name..."
+                            value={formData.payslipName}
+                            onChange={handleInputChange}
+                            required
                         />
-                        <p className="text-sm text-gray-500">Perquisite Rate: {formData?.perquisiteRate} %</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -190,7 +224,7 @@ function LoanForm({setShowForm}) {
                         {/* Loan Amount */}
                         <div className="space-y-2">
                             <label className="block text-sm font-medium text-gray-700">
-                                Loan Amount<span className="text-red-500">*</span>
+                                {isLoanAdvance ? "Advance" : "Loan"} Amount<span className="text-red-500">*</span>
                                 <span className="ml-1 text-gray-400 cursor-help" title="Enter loan amount in rupiah">ⓘ</span>
                             </label>
                             <div className="relative">
@@ -258,10 +292,10 @@ function LoanForm({setShowForm}) {
                         <h3 className="text-lg font-medium text-gray-900">Repayments</h3>
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* EMI Deduction Start Date */}
+                            {/* Deduction Start Date */}
                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
-                                    EMI Deduction Start Date
+                                    Deduction Start Date
                                     <span className="text-red-500">*</span>
                                     <span className="ml-1 text-gray-400 cursor-help" title="Enter EMI deduction start date">ⓘ</span>
                                 </label>

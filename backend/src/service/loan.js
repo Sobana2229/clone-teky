@@ -76,7 +76,6 @@ class Serviceloan {
     try {
       if(type == "option"){
         const loanNameData = await LoanName.findAll({
-          where: { organizationUuid },
           order: [['createdAt', 'DESC']],
           transaction
         });
@@ -88,9 +87,6 @@ class Serviceloan {
         }));
       }else{
         const data = await LoanName.findAll({
-          where: {
-            organizationUuid
-          }
         }, { transaction })
         await transaction.commit()
         return data;
@@ -111,6 +107,7 @@ class Serviceloan {
         .withLoanNameUuid()
         .withPerquisiteRate()
         .withReason()
+        .withPayslipName()
         .build()
 
       await Loan.create({

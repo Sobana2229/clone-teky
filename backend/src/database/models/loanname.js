@@ -10,7 +10,7 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      LoanName.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
+      // LoanName.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
     }
   }
   LoanName.init({
@@ -18,14 +18,6 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4
-    },
-    organizationUuid: {
-      type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "organizationUuid is required" },
-        isUUID: 4
-      }
     },
     name: DataTypes.STRING,
     perquisiteRate: DataTypes.DECIMAL
