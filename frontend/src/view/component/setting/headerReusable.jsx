@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, ArrowSquareLeft, Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 import { useEffect, useRef, useState } from "react";
-import { dropDownSalaryComponents } from "../../../../data/dummy";
+import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
 
 function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status}) {
     const [showDropdown, setShowDropdown] = useState(false);
