@@ -86,11 +86,6 @@ module.exports = (sequelize, DataTypes) => {
     lastName: DataTypes.STRING,
     designationUuid: {
       type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "designationUuid is required" },
-        isUUID: 4
-      }
     },
   }, {
     sequelize,
