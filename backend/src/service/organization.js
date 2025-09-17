@@ -159,22 +159,22 @@ class ServiceOrganization {
   static async updateOrganization(input, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
-      new ValidationOrganization(input)
-        .withName("Company")
-        .withIndustry()
-        .withAddressLine1()
-        .withCityUpdate()
-        .withStateUpdate()
-        .withPincode()
-        .withBankAccountName()
-        .withBankAccountNumber()
-        .withWebsite()
-        .withCompanyEmail()
-        .withCompanyPhone()
-        .withPhoneCode()
-        .withFlagIso()
-        .withDateFormat()
-        .build()  
+      // new ValidationOrganization(input)
+      //   .withName("Company")
+      //   .withIndustry()
+      //   .withAddressLine1()
+      //   .withCityUpdate()
+      //   .withStateUpdate()
+      //   .withPincode()
+      //   .withBankAccountName()
+      //   .withBankAccountNumber()
+      //   .withWebsite()
+      //   .withCompanyEmail()
+      //   .withCompanyPhone()
+      //   .withPhoneCode()
+      //   .withFlagIso()
+      //   .withDateFormat()
+      //   .build()  
 
       const organizationDetail = await Organizations.findByPk(organizationUuid, {transaction});
       if (!organizationDetail) {
