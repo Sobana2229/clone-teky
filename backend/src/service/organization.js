@@ -186,14 +186,14 @@ class ServiceOrganization {
 
       const body = {
         name: input?.name,
-        industryUuid: input?.industry,
+        industryUuid: input?.industry ?? null,
         addressLine1: input?.addressLine1,
         addressLine2: input?.addressLine2,
         stateId: input?.state,
         cityId: input?.city,
         postalCode: input?.pincode,
-        bankNameUuid: input?.bankNameUuid,
-        natureOfBusinessesUuid: input?.natureOfBusinessesUuid,
+        bankNameUuid: input?.bankNameUuid ?? null,
+        natureOfBusinessesUuid: input?.natureOfBusinessesUuid ?? null,
         bankAccountName: input?.bankAccountName,
         bankAccountNumber: input?.bankAccountNumber,
         website: input?.website,
@@ -212,7 +212,7 @@ class ServiceOrganization {
         workEmailContactPerson: input?.workEmailContactPerson,
         firstName: input?.firstName,
         lastName: input?.lastName,
-        designationUuid: input?.designationUuid,
+        designationUuid: input?.designationUuid ?? null,
       }
       
       await organizationDetail.update(body, { transaction });
