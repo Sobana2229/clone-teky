@@ -129,48 +129,52 @@ const EarningRow = ({
   const calculationValue = calculations[componentKey];
   
   return (
-    <tr className="">
-      <td className="px-6 py-2">
-        <div className="relative">
-          <select 
-            className="w-full px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm border-2 rounded-md appearance-none cursor-pointer"
-            value={selectedComponent?.uuid || ''}
-            onChange={(e) => {
-              const component = components.find(comp => comp.uuid === e.target.value);
-              handleComponentChange(component);
-            }}
-          >
-            {components.map((component) => (
-              <option key={component.uuid} value={component.uuid}>
-                {component.earningName}
-              </option>
-            ))}
-          </select>
-          <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
-      </td>
-      {selectedComponent?.calculationType === 'Flat Amount' ? (
-        <td className="px-6 py-2 text-left">Fixed amount</td>
-      ) : (
-        <td className="px-6 py-2">
-          {renderCalculationInput()}
-        </td>
+    <>
+      {components.length > 0 && (
+        <tr className="">
+          <td className="px-6 py-2">
+            <div className="relative">
+              <select 
+                className="w-full px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm border-2 rounded-md appearance-none cursor-pointer"
+                value={selectedComponent?.uuid || ''}
+                onChange={(e) => {
+                  const component = components.find(comp => comp.uuid === e.target.value);
+                  handleComponentChange(component);
+                }}
+              >
+                {components.map((component) => (
+                  <option key={component.uuid} value={component.uuid}>
+                    {component.earningName}
+                  </option>
+                ))}
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+          </td>
+          {selectedComponent?.calculationType === 'Flat Amount' ? (
+            <td className="px-6 py-2 text-left">Fixed amount</td>
+          ) : (
+            <td className="px-6 py-2">
+              {renderCalculationInput()}
+            </td>
+          )}
+          <td className="px-6 py-2">
+            {selectedComponent?.calculationType === 'Percentage of Basic' || selectedComponent?.calculationType === 'Percentage of CTC' ? (
+              <div className="text-center font-medium">${calculationValue?.monthly || 0}</div>
+            ) : selectedComponent?.calculationType === 'Flat Amount' ? (
+              renderCalculationInput()
+            ) : (
+              <div className="text-center font-medium">${calculationValue?.monthly || 0}</div>
+            )}
+          </td>
+          <td className="px-6 py-2 text-center font-medium">${calculationValue?.annual || 0}</td>
+        </tr>
       )}
-      <td className="px-6 py-2">
-        {selectedComponent?.calculationType === 'Percentage of Basic' || selectedComponent?.calculationType === 'Percentage of CTC' ? (
-          <div className="text-center font-medium">${calculationValue?.monthly || 0}</div>
-        ) : selectedComponent?.calculationType === 'Flat Amount' ? (
-          renderCalculationInput()
-        ) : (
-          <div className="text-center font-medium">${calculationValue?.monthly || 0}</div>
-        )}
-      </td>
-      <td className="px-6 py-2 text-center font-medium">${calculationValue?.annual || 0}</td>
-    </tr>
+    </>
   );
 };
 

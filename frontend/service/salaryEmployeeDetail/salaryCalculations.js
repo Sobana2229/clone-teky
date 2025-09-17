@@ -29,18 +29,20 @@ export const calculateOneTimeEarnings = (salaryComponent, bonuses, commissions, 
 };
 
 export const calculateBasicSalary = (selectedBasicComponent, formData, fixedCTC) => {
+    if (!selectedBasicComponent) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let basicAnnual = 0;
-    if (selectedBasicComponent) {
-        if (selectedBasicComponent?.calculationType === 'Percentage of CTC') {
-            const basicPct = parseFloat(formData.basicPercentage) || 0;
-            basicAnnual = (fixedCTC * basicPct) / 100;
-        } else if (selectedBasicComponent?.calculationType === 'Flat Amount') {
-            const basicAmount = parseFloat(formData.basicAmount) || 0;
-            basicAnnual = basicAmount * 12;
-        }
-    } else {        
+    if (selectedBasicComponent.calculationType === 'Percentage of CTC') {
         const basicPct = parseFloat(formData.basicPercentage) || 0;
         basicAnnual = (fixedCTC * basicPct) / 100;
+    } else if (selectedBasicComponent.calculationType === 'Flat Amount') {
+        const basicAmount = parseFloat(formData.basicAmount) || 0;
+        basicAnnual = basicAmount * 12;
     }
 
     return {
@@ -50,21 +52,23 @@ export const calculateBasicSalary = (selectedBasicComponent, formData, fixedCTC)
 };
 
 export const calculateHRA = (selectHouseRentAllowanceComponent, formData, fixedCTC, basicAnnual) => {
+    if (!selectHouseRentAllowanceComponent) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let hraAnnual = 0;
-    if (selectHouseRentAllowanceComponent) {
-        if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of CTC') {
-            const hraPct = parseFloat(formData.hraPercentage) || 0;
-            hraAnnual = (fixedCTC * hraPct) / 100;
-        } else if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of Basic') {
-            const hraPct = parseFloat(formData.hraPercentage) || 0;
-            hraAnnual = (basicAnnual * hraPct) / 100;
-        } else if (selectHouseRentAllowanceComponent.calculationType === 'Flat Amount') {
-            const hraAmount = parseFloat(formData.hraAmount) || 0;
-            hraAnnual = hraAmount * 12;
-        }
-    } else {
+    if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of CTC') {
+        const hraPct = parseFloat(formData.hraPercentage) || 0;
+        hraAnnual = (fixedCTC * hraPct) / 100;
+    } else if (selectHouseRentAllowanceComponent.calculationType === 'Percentage of Basic') {
         const hraPct = parseFloat(formData.hraPercentage) || 0;
         hraAnnual = (basicAnnual * hraPct) / 100;
+    } else if (selectHouseRentAllowanceComponent.calculationType === 'Flat Amount') {
+        const hraAmount = parseFloat(formData.hraAmount) || 0;
+        hraAnnual = hraAmount * 12;
     }
     
     return {
@@ -74,21 +78,23 @@ export const calculateHRA = (selectHouseRentAllowanceComponent, formData, fixedC
 };
 
 export const calculateDearnessAllowance = (selectDearnessAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectDearnessAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let dearnessAnnual = 0;
-    if (selectDearnessAllowance) {
-        if (selectDearnessAllowance.calculationType === 'Percentage of CTC') {
-            const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
-            dearnessAnnual = (fixedCTC * dearnessPct) / 100;
-        } else if (selectDearnessAllowance.calculationType === 'Percentage of Basic') {
-            const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
-            dearnessAnnual = (basicAnnual * dearnessPct) / 100;
-        } else if (selectDearnessAllowance.calculationType === 'Flat Amount') {
-            const dearnessAmount = parseFloat(formData.dearnessAllowanceAmount) || 0;
-            dearnessAnnual = dearnessAmount * 12;
-        }
-    } else {
+    if (selectDearnessAllowance.calculationType === 'Percentage of CTC') {
+        const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
+        dearnessAnnual = (fixedCTC * dearnessPct) / 100;
+    } else if (selectDearnessAllowance.calculationType === 'Percentage of Basic') {
         const dearnessPct = parseFloat(formData.dearnessAllowancePercentage) || 0;
         dearnessAnnual = (basicAnnual * dearnessPct) / 100;
+    } else if (selectDearnessAllowance.calculationType === 'Flat Amount') {
+        const dearnessAmount = parseFloat(formData.dearnessAllowanceAmount) || 0;
+        dearnessAnnual = dearnessAmount * 12;
     }
     
     return {
@@ -98,21 +104,23 @@ export const calculateDearnessAllowance = (selectDearnessAllowance, formData, fi
 };
 
 export const calculateConveyanceAllowance = (selectConveyanceAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectConveyanceAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let conveyanceAllowanceAnnual = 0;
-    if (selectConveyanceAllowance) {
-        if (selectConveyanceAllowance.calculationType === 'Percentage of CTC') {
-            const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
-            conveyanceAllowanceAnnual = (fixedCTC * conveyanceAllowancePct) / 100;
-        } else if (selectConveyanceAllowance.calculationType === 'Percentage of Basic') {
-            const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
-            conveyanceAllowanceAnnual = (basicAnnual * conveyanceAllowancePct) / 100;
-        } else if (selectConveyanceAllowance.calculationType === 'Flat Amount') {
-            const conveyanceAllowanceAmount = parseFloat(formData.conveyanceAllowanceAmount) || 0;
-            conveyanceAllowanceAnnual = conveyanceAllowanceAmount * 12;
-        }
-    } else {
+    if (selectConveyanceAllowance.calculationType === 'Percentage of CTC') {
+        const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
+        conveyanceAllowanceAnnual = (fixedCTC * conveyanceAllowancePct) / 100;
+    } else if (selectConveyanceAllowance.calculationType === 'Percentage of Basic') {
         const conveyanceAllowancePct = parseFloat(formData.conveyanceAllowancePercentage) || 0;
         conveyanceAllowanceAnnual = (basicAnnual * conveyanceAllowancePct) / 100;
+    } else if (selectConveyanceAllowance.calculationType === 'Flat Amount') {
+        const conveyanceAllowanceAmount = parseFloat(formData.conveyanceAllowanceAmount) || 0;
+        conveyanceAllowanceAnnual = conveyanceAllowanceAmount * 12;
     }
     
     return {
@@ -122,21 +130,23 @@ export const calculateConveyanceAllowance = (selectConveyanceAllowance, formData
 };
 
 export const calculateChildrenEducationAllowance = (selectChildrenEducationAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectChildrenEducationAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let childrenEducationAllowanceAnnual = 0;
-    if (selectChildrenEducationAllowance) {
-        if (selectChildrenEducationAllowance.calculationType === 'Percentage of CTC') {
-            const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
-            childrenEducationAllowanceAnnual = (fixedCTC * childrenEducationAllowancePct) / 100;
-        } else if (selectChildrenEducationAllowance.calculationType === 'Percentage of Basic') {
-            const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
-            childrenEducationAllowanceAnnual = (basicAnnual * childrenEducationAllowancePct) / 100;
-        } else if (selectChildrenEducationAllowance.calculationType === 'Flat Amount') {
-            const childrenEducationAllowanceAmount = parseFloat(formData.childrenEducationAllowanceAmount) || 0;
-            childrenEducationAllowanceAnnual = childrenEducationAllowanceAmount * 12;
-        }
-    } else {
+    if (selectChildrenEducationAllowance.calculationType === 'Percentage of CTC') {
+        const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
+        childrenEducationAllowanceAnnual = (fixedCTC * childrenEducationAllowancePct) / 100;
+    } else if (selectChildrenEducationAllowance.calculationType === 'Percentage of Basic') {
         const childrenEducationAllowancePct = parseFloat(formData.childrenEducationAllowancePercentage) || 0;
         childrenEducationAllowanceAnnual = (basicAnnual * childrenEducationAllowancePct) / 100;
+    } else if (selectChildrenEducationAllowance.calculationType === 'Flat Amount') {
+        const childrenEducationAllowanceAmount = parseFloat(formData.childrenEducationAllowanceAmount) || 0;
+        childrenEducationAllowanceAnnual = childrenEducationAllowanceAmount * 12;
     }
     
     return {
@@ -146,21 +156,23 @@ export const calculateChildrenEducationAllowance = (selectChildrenEducationAllow
 };
 
 export const calculateHostelExpenditureAllowance = (selectHostelExpenditureAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectHostelExpenditureAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let hostelExpenditureAllowanceAnnual = 0;
-    if (selectHostelExpenditureAllowance) {
-        if (selectHostelExpenditureAllowance.calculationType === 'Percentage of CTC') {
-            const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
-            hostelExpenditureAllowanceAnnual = (fixedCTC * hostelExpenditureAllowancePct) / 100;
-        } else if (selectHostelExpenditureAllowance.calculationType === 'Percentage of Basic') {
-            const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
-            hostelExpenditureAllowanceAnnual = (basicAnnual * hostelExpenditureAllowancePct) / 100;
-        } else if (selectHostelExpenditureAllowance.calculationType === 'Flat Amount') {
-            const hostelExpenditureAllowanceAmount = parseFloat(formData.hostelExpenditureAllowanceAmount) || 0;
-            hostelExpenditureAllowanceAnnual = hostelExpenditureAllowanceAmount * 12;
-        }
-    } else {
+    if (selectHostelExpenditureAllowance.calculationType === 'Percentage of CTC') {
+        const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
+        hostelExpenditureAllowanceAnnual = (fixedCTC * hostelExpenditureAllowancePct) / 100;
+    } else if (selectHostelExpenditureAllowance.calculationType === 'Percentage of Basic') {
         const hostelExpenditureAllowancePct = parseFloat(formData.hostelExpenditureAllowancePercentage) || 0;
         hostelExpenditureAllowanceAnnual = (basicAnnual * hostelExpenditureAllowancePct) / 100;
+    } else if (selectHostelExpenditureAllowance.calculationType === 'Flat Amount') {
+        const hostelExpenditureAllowanceAmount = parseFloat(formData.hostelExpenditureAllowanceAmount) || 0;
+        hostelExpenditureAllowanceAnnual = hostelExpenditureAllowanceAmount * 12;
     }
     
     return {
@@ -170,21 +182,23 @@ export const calculateHostelExpenditureAllowance = (selectHostelExpenditureAllow
 };
 
 export const calculateTransportAllowance = (selectTransportAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectTransportAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let transportAllowanceAnnual = 0;
-    if (selectTransportAllowance) {
-        if (selectTransportAllowance.calculationType === 'Percentage of CTC') {
-            const transportAllowancePct = parseFloat(formData.transportAllowancePercentage) || 0;
-            transportAllowanceAnnual = (fixedCTC * transportAllowancePct) / 100;
-        } else if (selectTransportAllowance.calculationType === 'Percentage of Basic') {
-            const transportAllowancePct = parseFloat(formData.transportAllowancePercentage) || 0;
-            transportAllowanceAnnual = (basicAnnual * transportAllowancePct) / 100;
-        } else if (selectTransportAllowance.calculationType === 'Flat Amount') {
-            const transportAllowanceAmount = parseFloat(formData.transportAllowanceAmount) || 0;
-            transportAllowanceAnnual = transportAllowanceAmount * 12;
-        }
-    } else {
+    if (selectTransportAllowance.calculationType === 'Percentage of CTC') {
+        const transportAllowancePct = parseFloat(formData.transportAllowancePercentage) || 0;
+        transportAllowanceAnnual = (fixedCTC * transportAllowancePct) / 100;
+    } else if (selectTransportAllowance.calculationType === 'Percentage of Basic') {
         const transportAllowancePct = parseFloat(formData.transportAllowancePercentage) || 0;
         transportAllowanceAnnual = (basicAnnual * transportAllowancePct) / 100;
+    } else if (selectTransportAllowance.calculationType === 'Flat Amount') {
+        const transportAllowanceAmount = parseFloat(formData.transportAllowanceAmount) || 0;
+        transportAllowanceAnnual = transportAllowanceAmount * 12;
     }
     
     return {
@@ -194,21 +208,23 @@ export const calculateTransportAllowance = (selectTransportAllowance, formData, 
 };
 
 export const calculateHelperAllowance = (selectHelperAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectHelperAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let helperAllowanceAnnual = 0;
-    if (selectHelperAllowance) {
-        if (selectHelperAllowance.calculationType === 'Percentage of CTC') {
-            const helperAllowancePct = parseFloat(formData.helperAllowancePercentage) || 0;
-            helperAllowanceAnnual = (fixedCTC * helperAllowancePct) / 100;
-        } else if (selectHelperAllowance.calculationType === 'Percentage of Basic') {
-            const helperAllowancePct = parseFloat(formData.helperAllowancePercentage) || 0;
-            helperAllowanceAnnual = (basicAnnual * helperAllowancePct) / 100;
-        } else if (selectHelperAllowance.calculationType === 'Flat Amount') {
-            const helperAllowanceAmount = parseFloat(formData.helperAllowanceAmount) || 0;
-            helperAllowanceAnnual = helperAllowanceAmount * 12;
-        }
-    } else {
+    if (selectHelperAllowance.calculationType === 'Percentage of CTC') {
+        const helperAllowancePct = parseFloat(formData.helperAllowancePercentage) || 0;
+        helperAllowanceAnnual = (fixedCTC * helperAllowancePct) / 100;
+    } else if (selectHelperAllowance.calculationType === 'Percentage of Basic') {
         const helperAllowancePct = parseFloat(formData.helperAllowancePercentage) || 0;
         helperAllowanceAnnual = (basicAnnual * helperAllowancePct) / 100;
+    } else if (selectHelperAllowance.calculationType === 'Flat Amount') {
+        const helperAllowanceAmount = parseFloat(formData.helperAllowanceAmount) || 0;
+        helperAllowanceAnnual = helperAllowanceAmount * 12;
     }
     
     return {
@@ -218,21 +234,23 @@ export const calculateHelperAllowance = (selectHelperAllowance, formData, fixedC
 };
 
 export const calculateTravellingAllowance = (selectTravellingAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectTravellingAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let travellingAllowanceAnnual = 0;
-    if (selectTravellingAllowance) {
-        if (selectTravellingAllowance.calculationType === 'Percentage of CTC') {
-            const travellingAllowancePct = parseFloat(formData.travellingAllowancePercentage) || 0;
-            travellingAllowanceAnnual = (fixedCTC * travellingAllowancePct) / 100;
-        } else if (selectTravellingAllowance.calculationType === 'Percentage of Basic') {
-            const travellingAllowancePct = parseFloat(formData.travellingAllowancePercentage) || 0;
-            travellingAllowanceAnnual = (basicAnnual * travellingAllowancePct) / 100;
-        } else if (selectTravellingAllowance.calculationType === 'Flat Amount') {
-            const travellingAllowanceAmount = parseFloat(formData.travellingAllowanceAmount) || 0;
-            travellingAllowanceAnnual = travellingAllowanceAmount * 12;
-        }
-    } else {
+    if (selectTravellingAllowance.calculationType === 'Percentage of CTC') {
+        const travellingAllowancePct = parseFloat(formData.travellingAllowancePercentage) || 0;
+        travellingAllowanceAnnual = (fixedCTC * travellingAllowancePct) / 100;
+    } else if (selectTravellingAllowance.calculationType === 'Percentage of Basic') {
         const travellingAllowancePct = parseFloat(formData.travellingAllowancePercentage) || 0;
         travellingAllowanceAnnual = (basicAnnual * travellingAllowancePct) / 100;
+    } else if (selectTravellingAllowance.calculationType === 'Flat Amount') {
+        const travellingAllowanceAmount = parseFloat(formData.travellingAllowanceAmount) || 0;
+        travellingAllowanceAnnual = travellingAllowanceAmount * 12;
     }
     
     return {
@@ -242,21 +260,23 @@ export const calculateTravellingAllowance = (selectTravellingAllowance, formData
 };
 
 export const calculateUniformAllowance = (selectUniformAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectUniformAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let uniformAllowanceAnnual = 0;
-    if (selectUniformAllowance) {
-        if (selectUniformAllowance.calculationType === 'Percentage of CTC') {
-            const uniformAllowancePct = parseFloat(formData.uniformAllowancePercentage) || 0;
-            uniformAllowanceAnnual = (fixedCTC * uniformAllowancePct) / 100;
-        } else if (selectUniformAllowance.calculationType === 'Percentage of Basic') {
-            const uniformAllowancePct = parseFloat(formData.uniformAllowancePercentage) || 0;
-            uniformAllowanceAnnual = (basicAnnual * uniformAllowancePct) / 100;
-        } else if (selectUniformAllowance.calculationType === 'Flat Amount') {
-            const uniformAllowanceAmount = parseFloat(formData.uniformAllowanceAmount) || 0;
-            uniformAllowanceAnnual = uniformAllowanceAmount * 12;
-        }
-    } else {
+    if (selectUniformAllowance.calculationType === 'Percentage of CTC') {
+        const uniformAllowancePct = parseFloat(formData.uniformAllowancePercentage) || 0;
+        uniformAllowanceAnnual = (fixedCTC * uniformAllowancePct) / 100;
+    } else if (selectUniformAllowance.calculationType === 'Percentage of Basic') {
         const uniformAllowancePct = parseFloat(formData.uniformAllowancePercentage) || 0;
         uniformAllowanceAnnual = (basicAnnual * uniformAllowancePct) / 100;
+    } else if (selectUniformAllowance.calculationType === 'Flat Amount') {
+        const uniformAllowanceAmount = parseFloat(formData.uniformAllowanceAmount) || 0;
+        uniformAllowanceAnnual = uniformAllowanceAmount * 12;
     }
     
     return {
@@ -266,21 +286,23 @@ export const calculateUniformAllowance = (selectUniformAllowance, formData, fixe
 };
 
 export const calculateDailyAllowance = (selectDailyAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectDailyAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let dailyAllowanceAnnual = 0;
-    if (selectDailyAllowance) {
-        if (selectDailyAllowance.calculationType === 'Percentage of CTC') {
-            const dailyAllowancePct = parseFloat(formData.dailyAllowancePercentage) || 0;
-            dailyAllowanceAnnual = (fixedCTC * dailyAllowancePct) / 100;
-        } else if (selectDailyAllowance.calculationType === 'Percentage of Basic') {
-            const dailyAllowancePct = parseFloat(formData.dailyAllowancePercentage) || 0;
-            dailyAllowanceAnnual = (basicAnnual * dailyAllowancePct) / 100;
-        } else if (selectDailyAllowance.calculationType === 'Flat Amount') {
-            const dailyAllowanceAmount = parseFloat(formData.dailyAllowanceAmount) || 0;
-            dailyAllowanceAnnual = dailyAllowanceAmount * 12;
-        }
-    } else {
+    if (selectDailyAllowance.calculationType === 'Percentage of CTC') {
+        const dailyAllowancePct = parseFloat(formData.dailyAllowancePercentage) || 0;
+        dailyAllowanceAnnual = (fixedCTC * dailyAllowancePct) / 100;
+    } else if (selectDailyAllowance.calculationType === 'Percentage of Basic') {
         const dailyAllowancePct = parseFloat(formData.dailyAllowancePercentage) || 0;
         dailyAllowanceAnnual = (basicAnnual * dailyAllowancePct) / 100;
+    } else if (selectDailyAllowance.calculationType === 'Flat Amount') {
+        const dailyAllowanceAmount = parseFloat(formData.dailyAllowanceAmount) || 0;
+        dailyAllowanceAnnual = dailyAllowanceAmount * 12;
     }
     
     return {
@@ -290,21 +312,23 @@ export const calculateDailyAllowance = (selectDailyAllowance, formData, fixedCTC
 };
 
 export const calculateCityCompensatoryAllowance = (selectCityCompensatoryAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectCityCompensatoryAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let cityCompensatoryAllowanceAnnual = 0;
-    if (selectCityCompensatoryAllowance) {
-        if (selectCityCompensatoryAllowance.calculationType === 'Percentage of CTC') {
-            const cityCompensatoryAllowancePct = parseFloat(formData.cityCompensatoryAllowancePercentage) || 0;
-            cityCompensatoryAllowanceAnnual = (fixedCTC * cityCompensatoryAllowancePct) / 100;
-        } else if (selectCityCompensatoryAllowance.calculationType === 'Percentage of Basic') {
-            const cityCompensatoryAllowancePct = parseFloat(formData.cityCompensatoryAllowancePercentage) || 0;
-            cityCompensatoryAllowanceAnnual = (basicAnnual * cityCompensatoryAllowancePct) / 100;
-        } else if (selectCityCompensatoryAllowance.calculationType === 'Flat Amount') {
-            const cityCompensatoryAllowanceAmount = parseFloat(formData.cityCompensatoryAllowanceAmount) || 0;
-            cityCompensatoryAllowanceAnnual = cityCompensatoryAllowanceAmount * 12;
-        }
-    } else {
+    if (selectCityCompensatoryAllowance.calculationType === 'Percentage of CTC') {
+        const cityCompensatoryAllowancePct = parseFloat(formData.cityCompensatoryAllowancePercentage) || 0;
+        cityCompensatoryAllowanceAnnual = (fixedCTC * cityCompensatoryAllowancePct) / 100;
+    } else if (selectCityCompensatoryAllowance.calculationType === 'Percentage of Basic') {
         const cityCompensatoryAllowancePct = parseFloat(formData.cityCompensatoryAllowancePercentage) || 0;
         cityCompensatoryAllowanceAnnual = (basicAnnual * cityCompensatoryAllowancePct) / 100;
+    } else if (selectCityCompensatoryAllowance.calculationType === 'Flat Amount') {
+        const cityCompensatoryAllowanceAmount = parseFloat(formData.cityCompensatoryAllowanceAmount) || 0;
+        cityCompensatoryAllowanceAnnual = cityCompensatoryAllowanceAmount * 12;
     }
     
     return {
@@ -314,21 +338,23 @@ export const calculateCityCompensatoryAllowance = (selectCityCompensatoryAllowan
 };
 
 export const calculateOvertimeAllowance = (selectOvertimeAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectOvertimeAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let overtimeAllowanceAnnual = 0;
-    if (selectOvertimeAllowance) {
-        if (selectOvertimeAllowance.calculationType === 'Percentage of CTC') {
-            const overtimeAllowancePct = parseFloat(formData.overtimeAllowancePercentage) || 0;
-            overtimeAllowanceAnnual = (fixedCTC * overtimeAllowancePct) / 100;
-        } else if (selectOvertimeAllowance.calculationType === 'Percentage of Basic') {
-            const overtimeAllowancePct = parseFloat(formData.overtimeAllowancePercentage) || 0;
-            overtimeAllowanceAnnual = (basicAnnual * overtimeAllowancePct) / 100;
-        } else if (selectOvertimeAllowance.calculationType === 'Flat Amount') {
-            const overtimeAllowanceAmount = parseFloat(formData.overtimeAllowanceAmount) || 0;
-            overtimeAllowanceAnnual = overtimeAllowanceAmount * 12;
-        }
-    } else {
+    if (selectOvertimeAllowance.calculationType === 'Percentage of CTC') {
+        const overtimeAllowancePct = parseFloat(formData.overtimeAllowancePercentage) || 0;
+        overtimeAllowanceAnnual = (fixedCTC * overtimeAllowancePct) / 100;
+    } else if (selectOvertimeAllowance.calculationType === 'Percentage of Basic') {
         const overtimeAllowancePct = parseFloat(formData.overtimeAllowancePercentage) || 0;
         overtimeAllowanceAnnual = (basicAnnual * overtimeAllowancePct) / 100;
+    } else if (selectOvertimeAllowance.calculationType === 'Flat Amount') {
+        const overtimeAllowanceAmount = parseFloat(formData.overtimeAllowanceAmount) || 0;
+        overtimeAllowanceAnnual = overtimeAllowanceAmount * 12;
     }
     
     return {
@@ -338,21 +364,23 @@ export const calculateOvertimeAllowance = (selectOvertimeAllowance, formData, fi
 };
 
 export const calculateTelephoneAllowance = (selectTelephoneAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectTelephoneAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let telephoneAllowanceAnnual = 0;
-    if (selectTelephoneAllowance) {
-        if (selectTelephoneAllowance.calculationType === 'Percentage of CTC') {
-            const telephoneAllowancePct = parseFloat(formData.telephoneAllowancePercentage) || 0;
-            telephoneAllowanceAnnual = (fixedCTC * telephoneAllowancePct) / 100;
-        } else if (selectTelephoneAllowance.calculationType === 'Percentage of Basic') {
-            const telephoneAllowancePct = parseFloat(formData.telephoneAllowancePercentage) || 0;
-            telephoneAllowanceAnnual = (basicAnnual * telephoneAllowancePct) / 100;
-        } else if (selectTelephoneAllowance.calculationType === 'Flat Amount') {
-            const telephoneAllowanceAmount = parseFloat(formData.telephoneAllowanceAmount) || 0;
-            telephoneAllowanceAnnual = telephoneAllowanceAmount * 12;
-        }
-    } else {
+    if (selectTelephoneAllowance.calculationType === 'Percentage of CTC') {
+        const telephoneAllowancePct = parseFloat(formData.telephoneAllowancePercentage) || 0;
+        telephoneAllowanceAnnual = (fixedCTC * telephoneAllowancePct) / 100;
+    } else if (selectTelephoneAllowance.calculationType === 'Percentage of Basic') {
         const telephoneAllowancePct = parseFloat(formData.telephoneAllowancePercentage) || 0;
         telephoneAllowanceAnnual = (basicAnnual * telephoneAllowancePct) / 100;
+    } else if (selectTelephoneAllowance.calculationType === 'Flat Amount') {
+        const telephoneAllowanceAmount = parseFloat(formData.telephoneAllowanceAmount) || 0;
+        telephoneAllowanceAnnual = telephoneAllowanceAmount * 12;
     }
     
     return {
@@ -362,21 +390,23 @@ export const calculateTelephoneAllowance = (selectTelephoneAllowance, formData, 
 };
 
 export const calculateFixedMedicalAllowance = (selectFixedMedicalAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectFixedMedicalAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let fixedMedicalAllowanceAnnual = 0;
-    if (selectFixedMedicalAllowance) {
-        if (selectFixedMedicalAllowance.calculationType === 'Percentage of CTC') {
-            const fixedMedicalAllowancePct = parseFloat(formData.fixedMedicalAllowancePercentage) || 0;
-            fixedMedicalAllowanceAnnual = (fixedCTC * fixedMedicalAllowancePct) / 100;
-        } else if (selectFixedMedicalAllowance.calculationType === 'Percentage of Basic') {
-            const fixedMedicalAllowancePct = parseFloat(formData.fixedMedicalAllowancePercentage) || 0;
-            fixedMedicalAllowanceAnnual = (basicAnnual * fixedMedicalAllowancePct) / 100;
-        } else if (selectFixedMedicalAllowance.calculationType === 'Flat Amount') {
-            const fixedMedicalAllowanceAmount = parseFloat(formData.fixedMedicalAllowanceAmount) || 0;
-            fixedMedicalAllowanceAnnual = fixedMedicalAllowanceAmount * 12;
-        }
-    } else {
+    if (selectFixedMedicalAllowance.calculationType === 'Percentage of CTC') {
+        const fixedMedicalAllowancePct = parseFloat(formData.fixedMedicalAllowancePercentage) || 0;
+        fixedMedicalAllowanceAnnual = (fixedCTC * fixedMedicalAllowancePct) / 100;
+    } else if (selectFixedMedicalAllowance.calculationType === 'Percentage of Basic') {
         const fixedMedicalAllowancePct = parseFloat(formData.fixedMedicalAllowancePercentage) || 0;
         fixedMedicalAllowanceAnnual = (basicAnnual * fixedMedicalAllowancePct) / 100;
+    } else if (selectFixedMedicalAllowance.calculationType === 'Flat Amount') {
+        const fixedMedicalAllowanceAmount = parseFloat(formData.fixedMedicalAllowanceAmount) || 0;
+        fixedMedicalAllowanceAnnual = fixedMedicalAllowanceAmount * 12;
     }
     
     return {
@@ -386,21 +416,23 @@ export const calculateFixedMedicalAllowance = (selectFixedMedicalAllowance, form
 };
 
 export const calculateProjectAllowance = (selectProjectAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectProjectAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let projectAllowanceAnnual = 0;
-    if (selectProjectAllowance) {
-        if (selectProjectAllowance.calculationType === 'Percentage of CTC') {
-            const projectAllowancePct = parseFloat(formData.projectAllowancePercentage) || 0;
-            projectAllowanceAnnual = (fixedCTC * projectAllowancePct) / 100;
-        } else if (selectProjectAllowance.calculationType === 'Percentage of Basic') {
-            const projectAllowancePct = parseFloat(formData.projectAllowancePercentage) || 0;
-            projectAllowanceAnnual = (basicAnnual * projectAllowancePct) / 100;
-        } else if (selectProjectAllowance.calculationType === 'Flat Amount') {
-            const projectAllowanceAmount = parseFloat(formData.projectAllowanceAmount) || 0;
-            projectAllowanceAnnual = projectAllowanceAmount * 12;
-        }
-    } else {
+    if (selectProjectAllowance.calculationType === 'Percentage of CTC') {
+        const projectAllowancePct = parseFloat(formData.projectAllowancePercentage) || 0;
+        projectAllowanceAnnual = (fixedCTC * projectAllowancePct) / 100;
+    } else if (selectProjectAllowance.calculationType === 'Percentage of Basic') {
         const projectAllowancePct = parseFloat(formData.projectAllowancePercentage) || 0;
         projectAllowanceAnnual = (basicAnnual * projectAllowancePct) / 100;
+    } else if (selectProjectAllowance.calculationType === 'Flat Amount') {
+        const projectAllowanceAmount = parseFloat(formData.projectAllowanceAmount) || 0;
+        projectAllowanceAnnual = projectAllowanceAmount * 12;
     }
     
     return {
@@ -410,21 +442,23 @@ export const calculateProjectAllowance = (selectProjectAllowance, formData, fixe
 };
 
 export const calculateFoodAllowance = (selectFoodAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectFoodAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let foodAllowanceAnnual = 0;
-    if (selectFoodAllowance) {
-        if (selectFoodAllowance.calculationType === 'Percentage of CTC') {
-            const foodAllowancePct = parseFloat(formData.foodAllowancePercentage) || 0;
-            foodAllowanceAnnual = (fixedCTC * foodAllowancePct) / 100;
-        } else if (selectFoodAllowance.calculationType === 'Percentage of Basic') {
-            const foodAllowancePct = parseFloat(formData.foodAllowancePercentage) || 0;
-            foodAllowanceAnnual = (basicAnnual * foodAllowancePct) / 100;
-        } else if (selectFoodAllowance.calculationType === 'Flat Amount') {
-            const foodAllowanceAmount = parseFloat(formData.foodAllowanceAmount) || 0;
-            foodAllowanceAnnual = foodAllowanceAmount * 12;
-        }
-    } else {
+    if (selectFoodAllowance.calculationType === 'Percentage of CTC') {
+        const foodAllowancePct = parseFloat(formData.foodAllowancePercentage) || 0;
+        foodAllowanceAnnual = (fixedCTC * foodAllowancePct) / 100;
+    } else if (selectFoodAllowance.calculationType === 'Percentage of Basic') {
         const foodAllowancePct = parseFloat(formData.foodAllowancePercentage) || 0;
         foodAllowanceAnnual = (basicAnnual * foodAllowancePct) / 100;
+    } else if (selectFoodAllowance.calculationType === 'Flat Amount') {
+        const foodAllowanceAmount = parseFloat(formData.foodAllowanceAmount) || 0;
+        foodAllowanceAnnual = foodAllowanceAmount * 12;
     }
     
     return {
@@ -434,21 +468,23 @@ export const calculateFoodAllowance = (selectFoodAllowance, formData, fixedCTC, 
 };
 
 export const calculateHolidayAllowance = (selectHolidayAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectHolidayAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let holidayAllowanceAnnual = 0;
-    if (selectHolidayAllowance) {
-        if (selectHolidayAllowance.calculationType === 'Percentage of CTC') {
-            const holidayAllowancePct = parseFloat(formData.holidayAllowancePercentage) || 0;
-            holidayAllowanceAnnual = (fixedCTC * holidayAllowancePct) / 100;
-        } else if (selectHolidayAllowance.calculationType === 'Percentage of Basic') {
-            const holidayAllowancePct = parseFloat(formData.holidayAllowancePercentage) || 0;
-            holidayAllowanceAnnual = (basicAnnual * holidayAllowancePct) / 100;
-        } else if (selectHolidayAllowance.calculationType === 'Flat Amount') {
-            const holidayAllowanceAmount = parseFloat(formData.holidayAllowanceAmount) || 0;
-            holidayAllowanceAnnual = holidayAllowanceAmount * 12;
-        }
-    } else {
+    if (selectHolidayAllowance.calculationType === 'Percentage of CTC') {
+        const holidayAllowancePct = parseFloat(formData.holidayAllowancePercentage) || 0;
+        holidayAllowanceAnnual = (fixedCTC * holidayAllowancePct) / 100;
+    } else if (selectHolidayAllowance.calculationType === 'Percentage of Basic') {
         const holidayAllowancePct = parseFloat(formData.holidayAllowancePercentage) || 0;
         holidayAllowanceAnnual = (basicAnnual * holidayAllowancePct) / 100;
+    } else if (selectHolidayAllowance.calculationType === 'Flat Amount') {
+        const holidayAllowanceAmount = parseFloat(formData.holidayAllowanceAmount) || 0;
+        holidayAllowanceAnnual = holidayAllowanceAmount * 12;
     }
     
     return {
@@ -458,21 +494,23 @@ export const calculateHolidayAllowance = (selectHolidayAllowance, formData, fixe
 };
 
 export const calculateEntertainmentAllowance = (selectEntertainmentAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectEntertainmentAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let entertainmentAllowanceAnnual = 0;
-    if (selectEntertainmentAllowance) {
-        if (selectEntertainmentAllowance.calculationType === 'Percentage of CTC') {
-            const entertainmentAllowancePct = parseFloat(formData.entertainmentAllowancePercentage) || 0;
-            entertainmentAllowanceAnnual = (fixedCTC * entertainmentAllowancePct) / 100;
-        } else if (selectEntertainmentAllowance.calculationType === 'Percentage of Basic') {
-            const entertainmentAllowancePct = parseFloat(formData.entertainmentAllowancePercentage) || 0;
-            entertainmentAllowanceAnnual = (basicAnnual * entertainmentAllowancePct) / 100;
-        } else if (selectEntertainmentAllowance.calculationType === 'Flat Amount') {
-            const entertainmentAllowanceAmount = parseFloat(formData.entertainmentAllowanceAmount) || 0;
-            entertainmentAllowanceAnnual = entertainmentAllowanceAmount * 12;
-        }
-    } else {
+    if (selectEntertainmentAllowance.calculationType === 'Percentage of CTC') {
+        const entertainmentAllowancePct = parseFloat(formData.entertainmentAllowancePercentage) || 0;
+        entertainmentAllowanceAnnual = (fixedCTC * entertainmentAllowancePct) / 100;
+    } else if (selectEntertainmentAllowance.calculationType === 'Percentage of Basic') {
         const entertainmentAllowancePct = parseFloat(formData.entertainmentAllowancePercentage) || 0;
         entertainmentAllowanceAnnual = (basicAnnual * entertainmentAllowancePct) / 100;
+    } else if (selectEntertainmentAllowance.calculationType === 'Flat Amount') {
+        const entertainmentAllowanceAmount = parseFloat(formData.entertainmentAllowanceAmount) || 0;
+        entertainmentAllowanceAnnual = entertainmentAllowanceAmount * 12;
     }
     
     return {
@@ -482,21 +520,23 @@ export const calculateEntertainmentAllowance = (selectEntertainmentAllowance, fo
 };
 
 export const calculateFoodCoupon = (selectFoodCoupon, formData, fixedCTC, basicAnnual) => {
+    if (!selectFoodCoupon) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let foodCouponAnnual = 0;
-    if (selectFoodCoupon) {
-        if (selectFoodCoupon.calculationType === 'Percentage of CTC') {
-            const foodCouponPct = parseFloat(formData.foodCouponPercentage) || 0;
-            foodCouponAnnual = (fixedCTC * foodCouponPct) / 100;
-        } else if (selectFoodCoupon.calculationType === 'Percentage of Basic') {
-            const foodCouponPct = parseFloat(formData.foodCouponPercentage) || 0;
-            foodCouponAnnual = (basicAnnual * foodCouponPct) / 100;
-        } else if (selectFoodCoupon.calculationType === 'Flat Amount') {
-            const foodCouponAmount = parseFloat(formData.foodCouponAmount) || 0;
-            foodCouponAnnual = foodCouponAmount * 12;
-        }
-    } else {
+    if (selectFoodCoupon.calculationType === 'Percentage of CTC') {
+        const foodCouponPct = parseFloat(formData.foodCouponPercentage) || 0;
+        foodCouponAnnual = (fixedCTC * foodCouponPct) / 100;
+    } else if (selectFoodCoupon.calculationType === 'Percentage of Basic') {
         const foodCouponPct = parseFloat(formData.foodCouponPercentage) || 0;
         foodCouponAnnual = (basicAnnual * foodCouponPct) / 100;
+    } else if (selectFoodCoupon.calculationType === 'Flat Amount') {
+        const foodCouponAmount = parseFloat(formData.foodCouponAmount) || 0;
+        foodCouponAnnual = foodCouponAmount * 12;
     }
     
     return {
@@ -506,21 +546,23 @@ export const calculateFoodCoupon = (selectFoodCoupon, formData, fixedCTC, basicA
 };
 
 export const calculateResearchAllowance = (selectResearchAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectResearchAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let researchAllowanceAnnual = 0;
-    if (selectResearchAllowance) {
-        if (selectResearchAllowance.calculationType === 'Percentage of CTC') {
-            const researchAllowancePct = parseFloat(formData.researchAllowancePercentage) || 0;
-            researchAllowanceAnnual = (fixedCTC * researchAllowancePct) / 100;
-        } else if (selectResearchAllowance.calculationType === 'Percentage of Basic') {
-            const researchAllowancePct = parseFloat(formData.researchAllowancePercentage) || 0;
-            researchAllowanceAnnual = (basicAnnual * researchAllowancePct) / 100;
-        } else if (selectResearchAllowance.calculationType === 'Flat Amount') {
-            const researchAllowanceAmount = parseFloat(formData.researchAllowanceAmount) || 0;
-            researchAllowanceAnnual = researchAllowanceAmount * 12;
-        }
-    } else {
+    if (selectResearchAllowance.calculationType === 'Percentage of CTC') {
+        const researchAllowancePct = parseFloat(formData.researchAllowancePercentage) || 0;
+        researchAllowanceAnnual = (fixedCTC * researchAllowancePct) / 100;
+    } else if (selectResearchAllowance.calculationType === 'Percentage of Basic') {
         const researchAllowancePct = parseFloat(formData.researchAllowancePercentage) || 0;
         researchAllowanceAnnual = (basicAnnual * researchAllowancePct) / 100;
+    } else if (selectResearchAllowance.calculationType === 'Flat Amount') {
+        const researchAllowanceAmount = parseFloat(formData.researchAllowanceAmount) || 0;
+        researchAllowanceAnnual = researchAllowanceAmount * 12;
     }
     
     return {
@@ -530,21 +572,23 @@ export const calculateResearchAllowance = (selectResearchAllowance, formData, fi
 };
 
 export const calculateBooksAndPeriodicalsAllowance = (selectBooksAndPeriodicalsAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectBooksAndPeriodicalsAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let booksAndPeriodicalsAllowanceAnnual = 0;
-    if (selectBooksAndPeriodicalsAllowance) {
-        if (selectBooksAndPeriodicalsAllowance.calculationType === 'Percentage of CTC') {
-            const booksAndPeriodicalsAllowancePct = parseFloat(formData.booksAndPeriodicalsAllowancePercentage) || 0;
-            booksAndPeriodicalsAllowanceAnnual = (fixedCTC * booksAndPeriodicalsAllowancePct) / 100;
-        } else if (selectBooksAndPeriodicalsAllowance.calculationType === 'Percentage of Basic') {
-            const booksAndPeriodicalsAllowancePct = parseFloat(formData.booksAndPeriodicalsAllowancePercentage) || 0;
-            booksAndPeriodicalsAllowanceAnnual = (basicAnnual * booksAndPeriodicalsAllowancePct) / 100;
-        } else if (selectBooksAndPeriodicalsAllowance.calculationType === 'Flat Amount') {
-            const booksAndPeriodicalsAllowanceAmount = parseFloat(formData.booksAndPeriodicalsAllowanceAmount) || 0;
-            booksAndPeriodicalsAllowanceAnnual = booksAndPeriodicalsAllowanceAmount * 12;
-        }
-    } else {
+    if (selectBooksAndPeriodicalsAllowance.calculationType === 'Percentage of CTC') {
+        const booksAndPeriodicalsAllowancePct = parseFloat(formData.booksAndPeriodicalsAllowancePercentage) || 0;
+        booksAndPeriodicalsAllowanceAnnual = (fixedCTC * booksAndPeriodicalsAllowancePct) / 100;
+    } else if (selectBooksAndPeriodicalsAllowance.calculationType === 'Percentage of Basic') {
         const booksAndPeriodicalsAllowancePct = parseFloat(formData.booksAndPeriodicalsAllowancePercentage) || 0;
         booksAndPeriodicalsAllowanceAnnual = (basicAnnual * booksAndPeriodicalsAllowancePct) / 100;
+    } else if (selectBooksAndPeriodicalsAllowance.calculationType === 'Flat Amount') {
+        const booksAndPeriodicalsAllowanceAmount = parseFloat(formData.booksAndPeriodicalsAllowanceAmount) || 0;
+        booksAndPeriodicalsAllowanceAnnual = booksAndPeriodicalsAllowanceAmount * 12;
     }
     
     return {
@@ -554,21 +598,23 @@ export const calculateBooksAndPeriodicalsAllowance = (selectBooksAndPeriodicalsA
 };
 
 export const calculateFuelAllowance = (selectFuelAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectFuelAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let fuelAllowanceAnnual = 0;
-    if (selectFuelAllowance) {
-        if (selectFuelAllowance.calculationType === 'Percentage of CTC') {
-            const fuelAllowancePct = parseFloat(formData.fuelAllowancePercentage) || 0;
-            fuelAllowanceAnnual = (fixedCTC * fuelAllowancePct) / 100;
-        } else if (selectFuelAllowance.calculationType === 'Percentage of Basic') {
-            const fuelAllowancePct = parseFloat(formData.fuelAllowancePercentage) || 0;
-            fuelAllowanceAnnual = (basicAnnual * fuelAllowancePct) / 100;
-        } else if (selectFuelAllowance.calculationType === 'Flat Amount') {
-            const fuelAllowanceAmount = parseFloat(formData.fuelAllowanceAmount) || 0;
-            fuelAllowanceAnnual = fuelAllowanceAmount * 12;
-        }
-    } else {
+    if (selectFuelAllowance.calculationType === 'Percentage of CTC') {
+        const fuelAllowancePct = parseFloat(formData.fuelAllowancePercentage) || 0;
+        fuelAllowanceAnnual = (fixedCTC * fuelAllowancePct) / 100;
+    } else if (selectFuelAllowance.calculationType === 'Percentage of Basic') {
         const fuelAllowancePct = parseFloat(formData.fuelAllowancePercentage) || 0;
         fuelAllowanceAnnual = (basicAnnual * fuelAllowancePct) / 100;
+    } else if (selectFuelAllowance.calculationType === 'Flat Amount') {
+        const fuelAllowanceAmount = parseFloat(formData.fuelAllowanceAmount) || 0;
+        fuelAllowanceAnnual = fuelAllowanceAmount * 12;
     }
     
     return {
@@ -578,21 +624,23 @@ export const calculateFuelAllowance = (selectFuelAllowance, formData, fixedCTC, 
 };
 
 export const calculateDriverAllowance = (selectDriverAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectDriverAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let driverAllowanceAnnual = 0;
-    if (selectDriverAllowance) {
-        if (selectDriverAllowance.calculationType === 'Percentage of CTC') {
-            const driverAllowancePct = parseFloat(formData.driverAllowancePercentage) || 0;
-            driverAllowanceAnnual = (fixedCTC * driverAllowancePct) / 100;
-        } else if (selectDriverAllowance.calculationType === 'Percentage of Basic') {
-            const driverAllowancePct = parseFloat(formData.driverAllowancePercentage) || 0;
-            driverAllowanceAnnual = (basicAnnual * driverAllowancePct) / 100;
-        } else if (selectDriverAllowance.calculationType === 'Flat Amount') {
-            const driverAllowanceAmount = parseFloat(formData.driverAllowanceAmount) || 0;
-            driverAllowanceAnnual = driverAllowanceAmount * 12;
-        }
-    } else {
+    if (selectDriverAllowance.calculationType === 'Percentage of CTC') {
+        const driverAllowancePct = parseFloat(formData.driverAllowancePercentage) || 0;
+        driverAllowanceAnnual = (fixedCTC * driverAllowancePct) / 100;
+    } else if (selectDriverAllowance.calculationType === 'Percentage of Basic') {
         const driverAllowancePct = parseFloat(formData.driverAllowancePercentage) || 0;
         driverAllowanceAnnual = (basicAnnual * driverAllowancePct) / 100;
+    } else if (selectDriverAllowance.calculationType === 'Flat Amount') {
+        const driverAllowanceAmount = parseFloat(formData.driverAllowanceAmount) || 0;
+        driverAllowanceAnnual = driverAllowanceAmount * 12;
     }
     
     return {
@@ -602,21 +650,23 @@ export const calculateDriverAllowance = (selectDriverAllowance, formData, fixedC
 };
 
 export const calculateLeaveTravelAllowance = (selectLeaveTravelAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectLeaveTravelAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let leaveTravelAllowanceAnnual = 0;
-    if (selectLeaveTravelAllowance) {
-        if (selectLeaveTravelAllowance.calculationType === 'Percentage of CTC') {
-            const leaveTravelAllowancePct = parseFloat(formData.leaveTravelAllowancePercentage) || 0;
-            leaveTravelAllowanceAnnual = (fixedCTC * leaveTravelAllowancePct) / 100;
-        } else if (selectLeaveTravelAllowance.calculationType === 'Percentage of Basic') {
-            const leaveTravelAllowancePct = parseFloat(formData.leaveTravelAllowancePercentage) || 0;
-            leaveTravelAllowanceAnnual = (basicAnnual * leaveTravelAllowancePct) / 100;
-        } else if (selectLeaveTravelAllowance.calculationType === 'Flat Amount') {
-            const leaveTravelAllowanceAmount = parseFloat(formData.leaveTravelAllowanceAmount) || 0;
-            leaveTravelAllowanceAnnual = leaveTravelAllowanceAmount * 12;
-        }
-    } else {
+    if (selectLeaveTravelAllowance.calculationType === 'Percentage of CTC') {
+        const leaveTravelAllowancePct = parseFloat(formData.leaveTravelAllowancePercentage) || 0;
+        leaveTravelAllowanceAnnual = (fixedCTC * leaveTravelAllowancePct) / 100;
+    } else if (selectLeaveTravelAllowance.calculationType === 'Percentage of Basic') {
         const leaveTravelAllowancePct = parseFloat(formData.leaveTravelAllowancePercentage) || 0;
         leaveTravelAllowanceAnnual = (basicAnnual * leaveTravelAllowancePct) / 100;
+    } else if (selectLeaveTravelAllowance.calculationType === 'Flat Amount') {
+        const leaveTravelAllowanceAmount = parseFloat(formData.leaveTravelAllowanceAmount) || 0;
+        leaveTravelAllowanceAnnual = leaveTravelAllowanceAmount * 12;
     }
     
     return {
@@ -626,21 +676,23 @@ export const calculateLeaveTravelAllowance = (selectLeaveTravelAllowance, formDa
 };
 
 export const calculateVehicleMaintenanceAllowance = (selectVehicleMaintenanceAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectVehicleMaintenanceAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let vehicleMaintenanceAllowanceAnnual = 0;
-    if (selectVehicleMaintenanceAllowance) {
-        if (selectVehicleMaintenanceAllowance.calculationType === 'Percentage of CTC') {
-            const vehicleMaintenanceAllowancePct = parseFloat(formData.vehicleMaintenanceAllowancePercentage) || 0;
-            vehicleMaintenanceAllowanceAnnual = (fixedCTC * vehicleMaintenanceAllowancePct) / 100;
-        } else if (selectVehicleMaintenanceAllowance.calculationType === 'Percentage of Basic') {
-            const vehicleMaintenanceAllowancePct = parseFloat(formData.vehicleMaintenanceAllowancePercentage) || 0;
-            vehicleMaintenanceAllowanceAnnual = (basicAnnual * vehicleMaintenanceAllowancePct) / 100;
-        } else if (selectVehicleMaintenanceAllowance.calculationType === 'Flat Amount') {
-            const vehicleMaintenanceAllowanceAmount = parseFloat(formData.vehicleMaintenanceAllowanceAmount) || 0;
-            vehicleMaintenanceAllowanceAnnual = vehicleMaintenanceAllowanceAmount * 12;
-        }
-    } else {
+    if (selectVehicleMaintenanceAllowance.calculationType === 'Percentage of CTC') {
+        const vehicleMaintenanceAllowancePct = parseFloat(formData.vehicleMaintenanceAllowancePercentage) || 0;
+        vehicleMaintenanceAllowanceAnnual = (fixedCTC * vehicleMaintenanceAllowancePct) / 100;
+    } else if (selectVehicleMaintenanceAllowance.calculationType === 'Percentage of Basic') {
         const vehicleMaintenanceAllowancePct = parseFloat(formData.vehicleMaintenanceAllowancePercentage) || 0;
         vehicleMaintenanceAllowanceAnnual = (basicAnnual * vehicleMaintenanceAllowancePct) / 100;
+    } else if (selectVehicleMaintenanceAllowance.calculationType === 'Flat Amount') {
+        const vehicleMaintenanceAllowanceAmount = parseFloat(formData.vehicleMaintenanceAllowanceAmount) || 0;
+        vehicleMaintenanceAllowanceAnnual = vehicleMaintenanceAllowanceAmount * 12;
     }
     
     return {
@@ -650,21 +702,23 @@ export const calculateVehicleMaintenanceAllowance = (selectVehicleMaintenanceAll
 };
 
 export const calculateTelephoneAndInternetAllowance = (selectTelephoneAndInternetAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectTelephoneAndInternetAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let telephoneAndInternetAllowanceAnnual = 0;
-    if (selectTelephoneAndInternetAllowance) {
-        if (selectTelephoneAndInternetAllowance.calculationType === 'Percentage of CTC') {
-            const telephoneAndInternetAllowancePct = parseFloat(formData.telephoneAndInternetAllowancePercentage) || 0;
-            telephoneAndInternetAllowanceAnnual = (fixedCTC * telephoneAndInternetAllowancePct) / 100;
-        } else if (selectTelephoneAndInternetAllowance.calculationType === 'Percentage of Basic') {
-            const telephoneAndInternetAllowancePct = parseFloat(formData.telephoneAndInternetAllowancePercentage) || 0;
-            telephoneAndInternetAllowanceAnnual = (basicAnnual * telephoneAndInternetAllowancePct) / 100;
-        } else if (selectTelephoneAndInternetAllowance.calculationType === 'Flat Amount') {
-            const telephoneAndInternetAllowanceAmount = parseFloat(formData.telephoneAndInternetAllowanceAmount) || 0;
-            telephoneAndInternetAllowanceAnnual = telephoneAndInternetAllowanceAmount * 12;
-        }
-    } else {
+    if (selectTelephoneAndInternetAllowance.calculationType === 'Percentage of CTC') {
+        const telephoneAndInternetAllowancePct = parseFloat(formData.telephoneAndInternetAllowancePercentage) || 0;
+        telephoneAndInternetAllowanceAnnual = (fixedCTC * telephoneAndInternetAllowancePct) / 100;
+    } else if (selectTelephoneAndInternetAllowance.calculationType === 'Percentage of Basic') {
         const telephoneAndInternetAllowancePct = parseFloat(formData.telephoneAndInternetAllowancePercentage) || 0;
         telephoneAndInternetAllowanceAnnual = (basicAnnual * telephoneAndInternetAllowancePct) / 100;
+    } else if (selectTelephoneAndInternetAllowance.calculationType === 'Flat Amount') {
+        const telephoneAndInternetAllowanceAmount = parseFloat(formData.telephoneAndInternetAllowanceAmount) || 0;
+        telephoneAndInternetAllowanceAnnual = telephoneAndInternetAllowanceAmount * 12;
     }
     
     return {
@@ -674,21 +728,23 @@ export const calculateTelephoneAndInternetAllowance = (selectTelephoneAndInterne
 };
 
 export const calculateShiftAllowance = (selectShiftAllowance, formData, fixedCTC, basicAnnual) => {
+    if (!selectShiftAllowance) {
+        return {
+            annual: 0,
+            monthly: 0
+        };
+    }
+    
     let shiftAllowanceAnnual = 0;
-    if (selectShiftAllowance) {
-        if (selectShiftAllowance.calculationType === 'Percentage of CTC') {
-            const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
-            shiftAllowanceAnnual = (fixedCTC * shiftAllowancePct) / 100;
-        } else if (selectShiftAllowance.calculationType === 'Percentage of Basic') {
-            const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
-            shiftAllowanceAnnual = (basicAnnual * shiftAllowancePct) / 100;
-        } else if (selectShiftAllowance.calculationType === 'Flat Amount') {
-            const shiftAllowanceAmount = parseFloat(formData.shiftAllowanceAmount) || 0;
-            shiftAllowanceAnnual = shiftAllowanceAmount * 12;
-        }
-    } else {
+    if (selectShiftAllowance.calculationType === 'Percentage of CTC') {
+        const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
+        shiftAllowanceAnnual = (fixedCTC * shiftAllowancePct) / 100;
+    } else if (selectShiftAllowance.calculationType === 'Percentage of Basic') {
         const shiftAllowancePct = parseFloat(formData.shiftAllowancePercentage) || 0;
         shiftAllowanceAnnual = (basicAnnual * shiftAllowancePct) / 100;
+    } else if (selectShiftAllowance.calculationType === 'Flat Amount') {
+        const shiftAllowanceAmount = parseFloat(formData.shiftAllowanceAmount) || 0;
+        shiftAllowanceAnnual = shiftAllowanceAmount * 12;
     }
     
     return {
@@ -696,7 +752,6 @@ export const calculateShiftAllowance = (selectShiftAllowance, formData, fixedCTC
         monthly: shiftAllowanceAnnual / 12
     };
 };
-
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
     const customAllowanceComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
     return customAllowanceComponents.reduce((total, component) => {
