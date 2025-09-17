@@ -25,7 +25,11 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
         handleActionPopUp(uuid, type);
     }
     return (
-      <div className={`bg-white w-full rounded-lg overflow-hidden shadow-md space-y-4 border-l-8 ${data?.isAddressFilled ? "border-green-td-600" : "border-blue-td-600"}`}>
+    <div className={`bg-white w-full rounded-lg overflow-hidden shadow-md space-y-4 border-l-8 
+        ${data?.isAddressFilled ? "border-green-td-600" : 
+        data?.status === "inactive" ? "border-gray-td-600" : 
+        "border-blue-td-600"}`
+    }>
         <div className="w-full h-fit p-5 space-y-5">
             <div className="w-full flex items-center justify-between">
                 <div className="flex items-center justify-start space-x-3">
@@ -104,7 +108,11 @@ function CardSetting({ data, cardFor, handleEdit, handleActionPopUp }) {
             )}
         </div>
         <div className="w-full flex items-center justify-end ps-5 relative">
-            <div className={`flex items-center text-xs justify-center ${data?.isAddressFilled ? "text-green-td-600 bg-green-td-50 border-green-td-600" : "text-blue-td-600 bg-blue-td-50 border-blue-td-600"} space-x-1 p-1.5  border-l-4`}>
+            <div className={`flex items-center text-xs justify-center 
+                ${data?.isAddressFilled ? "text-green-td-600 bg-green-td-50 border-green-td-600" : 
+                data?.status === "inactive" ? "text-gray-td-600 bg-gray-td-50 border-gray-td-600" : 
+                "text-blue-td-600 bg-blue-td-50 border-blue-td-600"} space-x-1 p-1.5  border-l-4`
+            }>
                 <User className="text-base" />
                 <p>{data?.totalEmployee}</p>
                 <p>Employees</p>

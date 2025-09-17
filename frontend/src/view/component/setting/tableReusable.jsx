@@ -54,7 +54,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 {/* {el?.description} */}
                                 <div 
                                     key={idx}
-                                    className="h-8 w-8 text-lg flex items-center justify-center rounded-md bg-gray-td-100 text-gray-td-600 duration-300 ease-in-out transition-all hover:bg-blue-100 hover:text-blue-td-600 relative"
+                                    className="h-8 w-8 text-lg flex items-center justify-center rounded-md text-gray-td-600 duration-300 ease-in-out transition-all relative"
                                     onMouseEnter={() => setOpenMenu(idx)}
                                     onMouseLeave={() => setOpenMenu(null)}
                                 >
