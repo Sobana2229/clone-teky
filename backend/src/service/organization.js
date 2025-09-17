@@ -184,16 +184,18 @@ class ServiceOrganization {
           .build();
       }
 
+      const parseUuid = (value) => (value && value !== 'undefined' ? value : null);
+
       const body = {
         name: input?.name,
-        industryUuid: input?.industry ?? null,
+        industryUuid: parseUuid(input?.industry),
         addressLine1: input?.addressLine1,
         addressLine2: input?.addressLine2,
         stateId: input?.state,
         cityId: input?.city,
         postalCode: input?.pincode,
-        bankNameUuid: input?.bankNameUuid ?? null,
-        natureOfBusinessesUuid: input?.natureOfBusinessesUuid ?? null,
+        bankNameUuid: parseUuid(input?.bankNameUuid),
+        natureOfBusinessesUuid: parseUuid(input?.natureOfBusinessesUuid),
         bankAccountName: input?.bankAccountName,
         bankAccountNumber: input?.bankAccountNumber,
         website: input?.website,
@@ -212,8 +214,9 @@ class ServiceOrganization {
         workEmailContactPerson: input?.workEmailContactPerson,
         firstName: input?.firstName,
         lastName: input?.lastName,
-        designationUuid: input?.designationUuid ?? null,
-      }
+        designationUuid: parseUuid(input?.designationUuid),
+        workLocationUuid: parseUuid(input?.workLocationUuid),
+      };
       
       await organizationDetail.update(body, { transaction });
       await transaction.commit();
