@@ -38,7 +38,19 @@ class ServiceAuth {
       }
       if (email && (!password || password.trim() === '')) {
         const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
-        if (!foundUser) {
+        const foundEmployee = await Employee.findOne({ 
+          where: { email, status: "active" }, 
+          include: [
+            {model: WorkLocation},
+            {model: Designation},
+            {model: Departement},
+            { model: Role, as: 'role' },
+            { model: Organizations, as: 'organizationDetail' }
+          ],
+          transaction 
+        });
+        
+        if (!foundUser && !foundEmployee) {
           throw new Throw()
             .customCode(404)
             .customMessage("user not found")
