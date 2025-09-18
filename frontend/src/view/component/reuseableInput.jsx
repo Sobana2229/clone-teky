@@ -19,7 +19,8 @@ function ReuseableInput({
   isIcon = false,
   iconFor,
   flagIso,
-  labelUnshow = false
+  labelUnshow = false,
+  type="text",
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const iconHandler = (name) => {
@@ -110,7 +111,7 @@ function ReuseableInput({
             </div>
           )}
           <input
-            type="text"
+            type={type}
             id={id}
             name={name}
             placeholder={placeholder}

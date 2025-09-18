@@ -575,6 +575,24 @@ export const reimbursementEmployeePortalHeaders = [
     ''
 ]
 
+export const reimbursementEmployeeApprovalHeaders = [
+    "claimNumber",
+    "claimDate",
+    "Bill Number",
+    "totalAmount",
+    ''
+]
+
+export const reimbursementEmployeeApprovalBillHeaders = [
+    "Reimbursement Type",
+    "Bill Date",
+    "Bill Number",
+    "Attachments",
+    "Claim Amount",
+    "Approved Amount",
+    ''
+]
+
 export const getDefaultWeekendSchedule = () => ({
   Sunday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
   Monday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },

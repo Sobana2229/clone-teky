@@ -1,0 +1,126 @@
+const { 
+  ReimbursementEmployeePortal, 
+  sequelize, 
+  ReimbursementEmployeePortalBill, 
+  SalaryDetailComponent,
+  SalaryComponentReimbursement,
+  Employee 
+} = require('../database/models')
+const { List, Throw } = require('../../helper/response')
+const path = require("path");
+const fs = require("fs");
+
+class ServiceApproval {
+  static async get(organizationUuid, pagination, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { page = 1, limit = 10, offset = 0 } = pagination;
+      const where = { organizationUuid };
+      let data;
+      if (type === "reimbursement") {
+        // where.status = "submitted";
+        data = await ReimbursementEmployeePortal.findAll({
+          where,
+          include: [
+            {
+              model: Employee,
+              attributes: ['uuid', 'firstName', 'lastName']
+            },
+            {
+              model: ReimbursementEmployeePortalBill,
+              as: "bills",
+              include: [
+                {
+                  model: SalaryDetailComponent,
+                  include: [{ 
+                    model: SalaryComponentReimbursement 
+                  }]
+                }
+              ]
+            }
+          ],
+          order: [["createdAt", "DESC"]],
+          transaction,
+        });
+        const totalData = data.length;
+        const totalPage = Math.ceil(totalData / limit);
+        await transaction.commit();
+        return new List(data)
+          .customPage(page)
+          .customTotalData(totalData)
+          .customTotalPage(totalPage)
+          .build();
+      }
+
+      throw new Throw()
+        .customCode(404)
+        .customMessage(`Unknown type: ${type}`)
+        .build();
+        
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getAttachmentsForBill(employeeUuid, billUuid) {
+    const attachmentDirPath = path.join(
+      __dirname, 
+      "../../public/uploads/reimbursementEmployeePortal", 
+      employeeUuid, 
+      billUuid
+    );
+    
+    const extensions = ['.png', '.jpg', '.jpeg', '.gif', '.pdf', '.doc', '.docx'];
+    const attachments = [];
+    
+    if (fs.existsSync(attachmentDirPath)) {
+      const files = fs.readdirSync(attachmentDirPath);
+      
+      files.forEach(file => {
+        const fileExt = path.extname(file).toLowerCase();
+        if (extensions.includes(fileExt)) {
+          const filePath = `/uploads/reimbursementEmployeePortal/${employeeUuid}/${billUuid}/${file}`;
+          attachments.push({
+            filename: file,
+            url: filePath,
+            extension: fileExt,
+            type: fileExt === '.pdf' ? 'document' : 'image'
+          });
+        }
+      });
+    }
+    
+    return attachments;
+  }
+
+  static async modify(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const {amountApproved} = input;
+      const recordToUpdateStatus = await ReimbursementEmployeePortal.findByPk(uuid, {
+        transaction
+      });
+      if (!recordToUpdateStatus) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`Reimbursement claim not found`)
+          .build();
+      }
+      if(type == 'approve'){
+        recordToUpdateStatus.status = "approve";
+        recordToUpdateStatus.approvedAmount = amountApproved || 0;
+      }else{
+        recordToUpdateStatus.status = "reject";
+      }
+      await recordToUpdateStatus.save({ transaction });
+      await transaction.commit();
+      return `Success update status to ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+}
+
+module.exports = ServiceApproval

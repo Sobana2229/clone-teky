@@ -1,13 +1,15 @@
-import { DoorOpen, DotsThree, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon } from "@phosphor-icons/react";
+import { CheckFat, DoorOpen, DotsThree, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
 import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
+import ReuseableInput from "../reuseableInput";
 
 function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
+    const [approveAmount, setApproveAmount] = useState({});
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -20,6 +22,17 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
         document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
+
+    const handleInputChange = (e, uuid) => {
+        const { name, value } = e.target;
+        setApproveAmount((prev) => ({
+            ...prev,
+            [uuid]: {
+            ...prev[uuid],
+            [name]: value,
+            },
+        }));
+    };
 
     return (
         <div className="w-full overflow-x-auto h-[85%]">
@@ -1224,29 +1237,103 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
                             <td className="text-black flex items-center justify-center border-b-[1px] py-2.5 space-x-2">
-                                {el?.status == 'recalled' ? (
-                                    <>
-                                        <button 
-                                            onClick={() => handleEdit(el?.uuid)}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <Pencil size={16} className="text-gray-600" />
-                                        </button>
+                                {el?.status !== "approve" && (
+                                    el?.status == 'recalled' ? (
+                                        <>
+                                            <button 
+                                                onClick={() => handleEdit(el?.uuid)}
+                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                            >
+                                                <Pencil size={16} className="text-gray-600" />
+                                            </button>
 
-                                        <button 
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                            onClick={() => handleDelete(el?.uuid)}
-                                        >
-                                            <TrashIcon size={16} className="text-gray-600" />
-                                        </button>
-                                    </>
-                                ) : (
+                                            <button 
+                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                onClick={() => handleDelete(el?.uuid)}
+                                            >
+                                                <TrashIcon size={16} className="text-gray-600" />
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <button 
+                                                onClick={() => handleEdit(el?.uuid, 'status')}
+                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                            >
+                                                <DoorOpen size={16} className="text-gray-600" />
+                                            </button>
+                                        </>
+                                    )
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "reimbursementEmployeeApproval" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.claimNumber}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.claimDate?.toLocaleString("en-US")}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.status}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">${el?.totalAmount}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                {el?.status != "approve" && (
+                                    <ReuseableInput
+                                        id={`approveAmount-${el.uuid}`}
+                                        name="approveAmount"
+                                        placeholder="Approve Amount..."
+                                        value={approveAmount[el.uuid]?.approveAmount || ""}
+                                        onChange={(e) => handleInputChange(e, el.uuid)}
+                                        type="number"
+                                    />
+                                )}
+                            </td>
+                            <td className="text-black flex items-center justify-center border-b-[1px] py-2.5 space-x-2">
+                                {el?.status != "approve" && (
                                     <>
-                                        <button 
-                                            onClick={() => handleEdit(el?.uuid, 'status')}
+                                        <button
+                                            onClick={() => handleEdit(el.uuid, "approve", approveAmount[el.uuid]?.approveAmount || "")}
                                             className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
                                         >
-                                            <DoorOpen size={16} className="text-gray-600" />
+                                            <CheckFat  size={16} className="text-gray-600" />
+                                        </button>
+                                        <button
+                                            onClick={() => handleEdit(el.uuid, "reject")}
+                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                        >
+                                            <X  size={16} className="text-gray-600" />
                                         </button>
                                     </>
                                 )}

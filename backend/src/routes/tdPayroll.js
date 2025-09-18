@@ -16,6 +16,7 @@ const RouteLoan = require('./tdPayroll/loan');
 const RouteSenderEmailPreference = require('./tdPayroll/setting/senderEmailPreference');
 const RoutePayrun = require('./tdPayroll/setting/payrun');
 const RouteEmployeePortal = require('./tdPayroll/userAndRole/employeePortal');
+const RouteApproval = require('./tdPayroll/approval');
 
 const MiddlewareAuth = require("../middlewares/auth");
 const ControllerEmployee = require("../controllers/employee");
@@ -35,6 +36,7 @@ route.use('/loan', MiddlewareAuth.authentication, RouteLoan)
 route.use('/pay-schedule', MiddlewareAuth.authentication, RoutePaySchedule)
 route.use('/statutory-component', MiddlewareAuth.authentication, RouteStatutoryComponent)
 route.use('/employee', MiddlewareAuth.authentication, RouteEmployee)
+route.use('/approval', MiddlewareAuth.authentication, RouteApproval)
 route.use('/employee-portal', MiddlewareAuth.authentication, RouteEmployeePortal)
 route.use('/salary-component', MiddlewareAuth.authentication, RouteSalaryComponent)
 route.use('/leave-and-attendance', MiddlewareAuth.authentication, RouteLeaveAndAttendance)
