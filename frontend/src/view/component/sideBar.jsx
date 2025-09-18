@@ -31,6 +31,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const sidebarEmployeePortal = [
     { title: "Home", to: "/employee-portal", icon: <HouseIcon size={20} />},
     { title: "Salary Details", to: "/employee-portal/salary-Detail", icon: <MoneyIcon size={20} />},
+    { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
     { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
     { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
   ];

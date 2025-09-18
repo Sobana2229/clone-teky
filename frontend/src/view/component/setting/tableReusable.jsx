@@ -1,4 +1,4 @@
-import { DotsThree, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, Triangle, WarningCircleIcon } from "@phosphor-icons/react";
+import { DoorOpen, DotsThree, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
@@ -1174,6 +1174,83 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 </td>
                             )}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "reimbursementEmployeePortal" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.claimNumber}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.claimDate?.toLocaleString("en-US")}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">${el?.totalAmount?.toLocaleString("en-US")}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">
+                                        ${el?.status === "approve" ? el?.totalAmount?.toLocaleString("en-US") : 0}
+                                    </p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.status}</p>
+                                </div>
+                            </td>
+                            <td className="text-black flex items-center justify-center border-b-[1px] py-2.5 space-x-2">
+                                {el?.status == 'recalled' ? (
+                                    <>
+                                        <button 
+                                            onClick={() => handleEdit(el?.uuid)}
+                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                        >
+                                            <Pencil size={16} className="text-gray-600" />
+                                        </button>
+
+                                        <button 
+                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                            onClick={() => handleDelete(el?.uuid)}
+                                        >
+                                            <TrashIcon size={16} className="text-gray-600" />
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button 
+                                            onClick={() => handleEdit(el?.uuid, 'status')}
+                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                        >
+                                            <DoorOpen size={16} className="text-gray-600" />
+                                        </button>
+                                    </>
+                                )}
+                            </td>
                         </tr>
                     ))}
                     </tbody>

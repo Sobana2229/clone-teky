@@ -18,6 +18,7 @@ import loanStoreManagements from "../store/tdPayroll/loan";
 import senderEmailPreferenceStoreManagements from "../store/tdPayroll/setting/senderEmailPreference";
 import SimpleCalculator from "./component/simpleCalculator";
 import { CustomToast } from "./component/customToast";
+import employeePortalStoreManagements from "../store/tdPayroll/employeePortal";
 
 function Layout() {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ function Layout() {
   const { error: taxError, clearError: clearTaxError } = taxStoreManagements();
   const { error: loanError, clearError: clearLoanError } = loanStoreManagements();
   const { error: senderEmailPreferenceError, clearError: clearSenderEmailPreferenceError } = senderEmailPreferenceStoreManagements();
+  const { error: employeePortal, clearError: clearErrorEmployeePortal } = employeePortalStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -230,6 +232,13 @@ function Layout() {
     }
   }, [senderEmailPreferenceError]);
 
+  useEffect(() => {
+    if (employeePortal) {
+      errorHandlers(employeePortal, 'employeePortal');
+      clearErrorEmployeePortal();
+    }
+  }, [employeePortal]);
+
   if (isRootPath) {
     return <Navigate to="/employees" replace />;
   }
@@ -282,7 +291,9 @@ function Layout() {
        !location.pathname.includes("/invite-employee") &&
        !location.pathname.includes("/invite-sender-email") && (
         <>
-          <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
+          {!location.pathname.includes("/employee-portal") && (
+            <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
+          )}
           {!location.pathname.includes("/setting") && (
             <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           )}

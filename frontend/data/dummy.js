@@ -565,6 +565,15 @@ export const payRunEmployeeHeaders = [
     "Net Pay",
     ""
 ]
+			 	
+export const reimbursementEmployeePortalHeaders = [
+    "Claim Number",
+    "Claim Date",
+    "Total Bill Amount",
+    "Approved Amount",
+    "Status",
+    ''
+]
 
 export const getDefaultWeekendSchedule = () => ({
   Sunday: { All: false, '1st': false, '2nd': false, '3rd': false, '4th': false, '5th': false },
