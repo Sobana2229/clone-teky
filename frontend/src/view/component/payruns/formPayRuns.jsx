@@ -11,9 +11,12 @@ import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import { useEffect } from "react";
 import dayjs from "dayjs";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+import { CustomToast } from "../customToast";
 
 function FormPayRuns({ handleBack }) {
-  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun } = payrunStoreManagements();
+  const navigate = useNavigate();
+  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun, changeActiveTab, changeStatusEmployee } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState("Employee Summary");
   const [currentPageEmployeeSummary, setCurrentPageEmployeeSummary] = useState(1);
   const [showDetail, setShowDetail] = useState(false);
@@ -21,6 +24,8 @@ function FormPayRuns({ handleBack }) {
   const [showModalRecord, setShowModalRecord] = useState(false);
   const [earnings, setEarnings] = useState([]);
   const [localPayrunData, setLocalPayrunData] = useState(null);
+  const [showDetailChangeStatus, setShowDetailChangeStatus] = useState(false);
+  const [tempData, setTempData] = useState(false);
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -31,14 +36,11 @@ function FormPayRuns({ handleBack }) {
       const access_token = localStorage.getItem("accessToken");
       getPayrunData(access_token, params);
     } else {
-      if (!localPayrunData) {
-        setLocalPayrunData(payrunThisMonth);
-      }
+      setLocalPayrunData(payrunThisMonth);
     }
-  }, [currentPageEmployeeSummary, payrunThisMonth])
+  }, [currentPageEmployeeSummary, payrunThisMonth]);
 
   const currentPayrunData = localPayrunData || payrunThisMonth;
-
   const handleView = async (uuid, name) => {
     const access_token = localStorage.getItem("accessToken");
     if(!showDetail){
@@ -123,6 +125,44 @@ function FormPayRuns({ handleBack }) {
       handleBack();
     }
   };
+
+  const handleEdit = async (uuid, type, name) => {
+    const access_token = localStorage.getItem("accessToken");
+    if(type === "salaryDetail"){
+      changeActiveTab();
+      navigate(`/employees/${uuid}`)
+    } else if(type === "employeeDetail"){
+      navigate(`/employees/${uuid}`)
+    } else if(type === "reviseSalary"){
+      console.log(uuid);
+    } else if (type == "delete"){
+      const response = await changeStatusEmployee(access_token, uuid, {}, "delete");
+      if(response){
+        const params = {
+          limit: 10, 
+          page: 1,
+        };
+        await getPayrunData(access_token, params);
+        setLocalPayrunData(null);
+        toast(<CustomToast message={response} status={"success"} />, {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          style: {
+            background: 'transparent',
+            boxShadow: 'none',
+            padding: 0
+          }
+        });
+        setShowModal(false)
+      }
+    } else {
+      setTempData({uuid, type, name, date: dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")});
+      setShowDetailChangeStatus(true);
+    }
+  }
+
   return (
     <div className="w-full h-full flex-col overflow-x-hidden flex items-start justify-start relative bg-white">
       <HeaderReusable 
@@ -242,7 +282,8 @@ function FormPayRuns({ handleBack }) {
             dataTable={currentPayrunData}
             tableFor={"employeeSummary"} 
             handleView={handleView} 
-            handleDelete={handleTakeOutEmployee} 
+            handleDelete={handleTakeOutEmployee}
+            handleEdit={handleEdit} 
           />
           <div className="w-full absolute bottom-5 flex items-center justify-end">
             <PaginationPages 
@@ -324,6 +365,35 @@ function FormPayRuns({ handleBack }) {
           formFor={"recordPayment"}
           titleForm={"Record Payment"}
           submit={handleSubmit}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={showDetailChangeStatus}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <FormModal
+          setShowModal={setShowDetailChangeStatus} 
+          formFor={tempData?.type}
+          data={tempData}
+          setLocalPayrunData={setLocalPayrunData}
         />
       </Modal>
     </div>

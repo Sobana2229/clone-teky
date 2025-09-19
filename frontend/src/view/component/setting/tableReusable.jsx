@@ -1106,8 +1106,29 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     {dataTable?.listEmployees?.map((el, idx) => (
                         <tr onClick={() => handleView(el?.employeeUuid, el?.employeeName)} key={idx} className="hover:bg-gray-50 cursor-pointer">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
+                                <div className="flex items-center justify-start space-x-2">
                                     <p className="text-black text-sm font-normal">{el?.employeeName}</p>
+                                    {el?.status && (
+                                        <div className={`flex items-center justify-center px-2 ${el?.status?.status == "salary hold" ? "bg-red-td-500 text-white" : "bg-blue-td-500 text-white"} relative`}>
+                                            <h1>{el?.status?.status}</h1>
+                                            <div 
+                                                key={idx}
+                                                className="h-8 w-8 text-lg flex items-center justify-center rounded-md text-gray-td-600 duration-300 ease-in-out transition-all relative"
+                                                onMouseEnter={() => setOpenMenu(idx)}
+                                                onMouseLeave={() => setOpenMenu(null)}
+                                            >
+                                                <Eye weight="fill" className="text-white"/>
+                                                {openMenu === idx && (
+                                                    <div className="absolute w-[200px] h-fit -top-10 -left-[250%] bg-black text-white font-light p-2 rounded-md shadow-lg space-y-2">
+                                                        <p className="text-xs w-full whitespace-normal">
+                                                            {el?.status?.reason}
+                                                        </p>
+                                                        <div className="absolute w-3 h-3 rotate-45 bg-black top-4 left-1/2 -translate-x-1/2"></div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
@@ -1117,76 +1138,143 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.grossPay?.toLocaleString("en-US")}</p>
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.grossPay?.toLocaleString("en-US")}</p>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.deductions?.toLocaleString("en-US")}</p>
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.deductions?.toLocaleString("en-US")}</p>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.taxes?.toLocaleString("en-US")}</p>
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.taxes?.toLocaleString("en-US")}</p>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.benefits?.toLocaleString("en-US")}</p>
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.benefits?.toLocaleString("en-US")}</p>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.reimbursements?.toLocaleString("en-US")}</p>
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.reimbursements?.toLocaleString("en-US")}</p>
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.netPay?.toLocaleString("en-US")}</p>
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.netPay?.toLocaleString("en-US")}</p>
+                                    )}
                                 </div>
                             </td>
-                            {!dataTable?.checkPayrun?.status ? (
-                                <td className="text-black flex items-center justify-center border-b-[1px] py-2.5">
-                                    <div className="relative" ref={openMenu === el?.employeeUuid ? menuRef : null}>
-                                        <button 
+                            <td className="text-black flex items-center justify-center border-b-[1px] py-2.5">
+                                <div className="relative" ref={openMenu === el?.employeeUuid ? menuRef : null}>
+                                     {el?.status?.status == "skipped" ? (
+                                         <button 
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                setOpenMenu(openMenu === el?.employeeUuid ? null : el?.employeeUuid);
+                                                handleEdit(el?.employeeUuid, "delete", el?.employeeName);
+                                                setOpenMenu(null);
                                             }}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                            className="w-full h-full flex items-center justify-center py-2.5"
                                         >
-                                            <Pencil size={16} className="text-gray-600" />
+                                            add to payroll
                                         </button>
+                                     ) : (
+                                        <>
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setOpenMenu(openMenu === el?.employeeUuid ? null : el?.employeeUuid);
+                                                }}
+                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                            >
+                                                <Pencil size={16} className="text-gray-600" />
+                                            </button>
 
-                                        {openMenu === el?.employeeUuid && (
-                                            <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDelete(el?.employeeUuid);
-                                                    }}
-                                                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                                                >
-                                                    Delete
-                                                </button>
+                                            {openMenu === el?.employeeUuid && (
+                                                <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                                    {/* <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleDelete(el?.employeeUuid);
+                                                        }}
+                                                        className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                                    >
+                                                        Delete
+                                                    </button> */}
 
-                                                {/* <button
-                                                    onClick={() => {
-                                                        handleEdit(el?.employeeUuid);
-                                                        setOpenMenu(null);
-                                                    }}
-                                                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                                >
-                                                    Edit
-                                                </button> */}
-                                            </div>
-                                        )}
-                                    </div>
-                                </td>
-                            ) : (
-                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                </td>
-                            )}
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEdit(el?.employeeUuid, el?.status?.status == "salary hold" ? "delete" : "Withhold Salary", el?.employeeName);
+                                                            setOpenMenu(null);
+                                                        }}
+                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                    >
+                                                        {el?.status?.status == "salary hold" ? "Revert Salary Withhold" : "Withhold Salary"}
+                                                    </button>
+
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEdit(el?.employeeUuid, "Skip Payroll", el?.employeeName);
+                                                            setOpenMenu(null);
+                                                        }}
+                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                    >
+                                                        Skip from this payroll
+                                                    </button>
+
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEdit(el?.employeeUuid, 'reviseSalary');
+                                                            setOpenMenu(null);
+                                                        }}
+                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                    >
+                                                        Revise Salary
+                                                    </button>
+
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEdit(el?.employeeUuid, "salaryDetail");
+                                                            setOpenMenu(null);
+                                                        }}
+                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                    >
+                                                        Initiate Exit Process
+                                                    </button>
+
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleEdit(el?.employeeUuid, "employeeDetail");
+                                                            setOpenMenu(null);
+                                                        }}
+                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                    >
+                                                        View Employee Details
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </>
+                                     )}
+                                </div>
+                            </td>
                         </tr>
                     ))}
                     </tbody>

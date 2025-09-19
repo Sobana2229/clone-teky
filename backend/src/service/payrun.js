@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment } = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -97,61 +97,70 @@ class ServicePayrun {
         transaction,
       });
 
-      const allEmployees = dataSalaryDetailEmployee.map(item => {
-        const annualSalary = Number(item.annualCTC) || Number(item.totalAnnual);
-        const grossMonthly = Math.round(annualSalary / 12);
-        let employeeDeductionsMonthly = 0;
-        let employerBenefitsMonthly = 0;
-        
-        if (dataSpk?.isEnable && dataSpk.tapNumber && dataSpk.scpNumber) {
-          const pfWagesMonthly = grossMonthly;
-          const employeeRate = 8.5;
-          const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
-
-          const employerConfig = getEmployerContributionRate(pfWagesMonthly);
-          let employerContributionMonthly = 0;
-          if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
-            employerContributionMonthly = employerConfig.fixedAmount;
-          } else {
-            employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
-            if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
-              employerContributionMonthly = employerConfig.minAmount;
-            }
-          }
-
-          let adminMonthly = 0;
-          if (dataSpk.isAdminCharges && dataSpk.adminFee) {
-            const adminFee = parseFloat(dataSpk.adminFee) || 0;
-            if (dataSpk.deductionCycle === 'Monthly') {
-              adminMonthly = adminFee;
-            } else if (dataSpk.deductionCycle === 'Annually') {
-              adminMonthly = Math.round(adminFee / 12);
-            }  
-          }
-          employerBenefitsMonthly = employeeContributionMonthly + employerContributionMonthly + adminMonthly; 
-        }
-
-        let reimbursementsMonthly = 0;
-        if (item.SalaryDetailComponents && item.SalaryDetailComponents.length > 0) {
-          item.SalaryDetailComponents.forEach(component => {
-            const amount = parseFloat(component.amount) || 0;
-            reimbursementsMonthly += amount;
+      const allEmployees = await Promise.all(
+        dataSalaryDetailEmployee.map(async (item) => {
+          const checkStatusPayrun = await PayRunRestriction.findOne({
+            where: {
+              employeeUuid: item.Employee?.uuid,
+            },
+            transaction
           });
-        }
+          const annualSalary = Number(item.annualCTC) || Number(item.totalAnnual);
+          const grossMonthly = Math.round(annualSalary / 12);
+          let employeeDeductionsMonthly = 0;
+          let employerBenefitsMonthly = 0;
+          
+          if (dataSpk?.isEnable && dataSpk.tapNumber && dataSpk.scpNumber) {
+            const pfWagesMonthly = grossMonthly;
+            const employeeRate = 8.5;
+            const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
 
-        const netMonthly = grossMonthly - employeeDeductionsMonthly + reimbursementsMonthly;
-        return {
-          employeeUuid: item.employeeUuid,
-          employeeName: `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim(),
-          paidDays: 30,
-          grossPay: grossMonthly,
-          deductions: employeeDeductionsMonthly,
-          taxes: 0,
-          benefits: employerBenefitsMonthly,
-          reimbursements: reimbursementsMonthly,
-          netPay: netMonthly
-        };
-      });
+            const employerConfig = getEmployerContributionRate(pfWagesMonthly);
+            let employerContributionMonthly = 0;
+            if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
+              employerContributionMonthly = employerConfig.fixedAmount;
+            } else {
+              employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
+              if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
+                employerContributionMonthly = employerConfig.minAmount;
+              }
+            }
+
+            let adminMonthly = 0;
+            if (dataSpk.isAdminCharges && dataSpk.adminFee) {
+              const adminFee = parseFloat(dataSpk.adminFee) || 0;
+              if (dataSpk.deductionCycle === 'Monthly') {
+                adminMonthly = adminFee;
+              } else if (dataSpk.deductionCycle === 'Annually') {
+                adminMonthly = Math.round(adminFee / 12);
+              }  
+            }
+            employerBenefitsMonthly = employeeContributionMonthly + employerContributionMonthly + adminMonthly; 
+          }
+
+          let reimbursementsMonthly = 0;
+          if (item.SalaryDetailComponents && item.SalaryDetailComponents.length > 0) {
+            item.SalaryDetailComponents.forEach(component => {
+              const amount = parseFloat(component.amount) || 0;
+              reimbursementsMonthly += amount;
+            });
+          }
+
+          const netMonthly = grossMonthly - employeeDeductionsMonthly + reimbursementsMonthly;
+          return {
+            employeeUuid: item.employeeUuid,
+            employeeName: `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim(),
+            paidDays: 30,
+            grossPay: grossMonthly,
+            deductions: employeeDeductionsMonthly,
+            taxes: 0,
+            benefits: employerBenefitsMonthly,
+            reimbursements: reimbursementsMonthly,
+            netPay: netMonthly,
+            status: checkStatusPayrun
+          };
+        })
+      );
 
       const fullPayroll = allEmployees.map(item => ({
         employeeUuid: item.employeeUuid,
@@ -351,6 +360,60 @@ class ServicePayrun {
       if (shouldCommit) {
         await transaction.rollback();
       }
+      throw error;
+    }
+  }
+
+  static async changeStatusEmployee(input, organizationUuid, uuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type === "status"){
+        const checkPayrun = await PayRunRestriction.findOne({
+          where: {
+            organizationUuid,
+            employeeUuid: uuid,
+          },
+          transaction,
+        });
+  
+        if (checkPayrun) {
+          await checkPayrun.update(
+            {
+              ...input,
+              status: input?.status === "Skip Payroll" ? "skipped" : "salary hold",
+            },
+            { transaction }
+          );
+  
+          await transaction.commit();
+          return `Payrun restriction ${input?.status} updated successfully`;
+        } else {
+          await PayRunRestriction.create(
+            {
+              ...input,
+              organizationUuid,
+              employeeUuid: uuid,
+              status: input?.status === "Skip Payroll" ? "skipped" : "salary hold",
+            },
+            { transaction }
+          );
+  
+          await transaction.commit();
+          return `Payrun restriction ${input?.status} created successfully`;
+        }
+      }else{
+        await PayRunRestriction.destroy({
+          where: {
+            organizationUuid,
+            employeeUuid: uuid,
+          },
+          transaction,
+        });
+        await transaction.commit();
+        return `Payrun restriction ${input?.status} deleted successfully`;
+      }
+    } catch (error) {
+      await transaction.rollback();
       throw error;
     }
   }

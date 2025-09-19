@@ -11,8 +11,10 @@ import LoadingIcon from "../../../component/loadingIcon";
 import ShiftEmployeeDetail from "./shiftEmployeeDetail";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import OverviewEmployeePages from "./overviewEmployeePages";
+import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 
 function DetailEmployeePages() {
+  const { activeTab: activeTabPayrun, changeActiveTab } = payrunStoreManagements();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
   const [loading, setLoading] = useState(true);
@@ -20,11 +22,18 @@ function DetailEmployeePages() {
   const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
 
   useEffect(() => {
+    if(activeTabPayrun){
+      setActiveTab(tabOverviewEmployees[activeTabPayrun]);
+      changeActiveTab(false);
+    }
+  }, [activeTabPayrun]);
+
+  useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
     setLoading(true);
     fetchEmployeePersonalDetail(access_token, id)
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, activeTabPayrun]);
   
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start pt-12`}>

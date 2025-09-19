@@ -54,6 +54,19 @@ class ControllerPayrun {
     }
   }
 
+  static async changeStatusEmployee(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid, type } = req.params;
+      const response = await ServicePayrun.changeStatusEmployee(req.body, organizationsUuid, uuid, type);     
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async create(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

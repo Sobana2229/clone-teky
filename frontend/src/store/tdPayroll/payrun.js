@@ -9,6 +9,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunEmployee: null,
     payrunData: null,
     payrunDataHistory: null,
+    activeTab: null,
 
     getPayrunData: async (access_token, params, type) => {
         set({ loading: true, error: null });
@@ -114,6 +115,39 @@ const payrunStoreManagements = create((set, get) => ({
             set({ error: error?.response?.data?.message });
         } finally {
             set({ loading: false });
+        }
+    },
+
+    changeStatusEmployee: async (access_token, uuid, formData, type) => {
+        set({ loading: true, error: null });
+        try {            
+            if(type === "delete"){
+                const {data: response} = await axios.delete(baseUrl + `/td-payroll/payrun/${type}/${uuid}`, {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                });
+                return response?.data;
+            }else{
+                const {data: response} = await axios.post(baseUrl + `/td-payroll/payrun/${type}/${uuid}`, formData, {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                });
+                return response?.data;
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    changeActiveTab: (isActive=true) => {
+        if(isActive){
+            set({ activeTab: 1 });
+        }else{
+            set({ activeTab: null });
         }
     },
 
