@@ -371,6 +371,13 @@ export const LeaveAndAttandanceLocations = [
     { value: "warehousBe", label: "WarehouseB" },
 ];
 
+export const exitReasonPayruns = [
+    'Terminated By Employer',
+    'Termination By Death',
+    'Termination by Disability',
+    'Resigned By Employee',
+];
+
 export const subComponentsEmployee = [
   { salaryGroup: "$500.00 and below", contributionRate: "8.5%" },
   { salaryGroup: "$500.01 – $1,500.00", contributionRate: "8.5%" },

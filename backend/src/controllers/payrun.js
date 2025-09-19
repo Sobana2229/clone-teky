@@ -17,7 +17,7 @@ class ControllerPayrun {
       let response;
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
-      }else{
+      } else{
         response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
       }
       new Response(response)
@@ -41,11 +41,81 @@ class ControllerPayrun {
     }
   }
 
+  static async findInitiateExit(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.findInitiateExit(organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async get(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async createDataEmployee(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
       let response = await ServicePayrun.createDetailEmployeePayrun(req.body, organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async createInitiateExit(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.createInitiateExit(req.body, organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async createPoiExit(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response = await ServicePayrun.createPoiExit(req.body, organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getPoiExit(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      let response
+      if(uuid){
+        response = await ServicePayrun.findPoiExit(organizationsUuid, uuid);
+      }else{
+        response = await ServicePayrun.getPoiExit(organizationsUuid);
+      }
       new Response(response)
         .customCode(200)
         .build(res)

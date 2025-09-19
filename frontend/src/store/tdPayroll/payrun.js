@@ -9,6 +9,8 @@ const payrunStoreManagements = create((set, get) => ({
     payrunEmployee: null,
     payrunData: null,
     payrunDataHistory: null,
+    payrunDataExitEmployee: null,
+    payrunDataExitEmployeePoi: null,
     activeTab: null,
 
     getPayrunData: async (access_token, params, type) => {
@@ -62,6 +64,71 @@ const payrunStoreManagements = create((set, get) => ({
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    initiateExitPayrun: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/payrun/initiate-exit/${uuid}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getInitiateExitPayrun: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/initiate-exit/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ payrunDataExitEmployee: response?.data ?? null });
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    poiExitPayrun: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/payrun/poi-exit/${uuid}`, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getPoiExitPayrun: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = uuid ? `/td-payroll/payrun/poi-exit/${uuid}` : '/td-payroll/payrun/poi-exit'
+            const {data: response} = await axios.get(baseUrl + url , {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ payrunDataExitEmployeePoi: response?.data ?? null });
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {

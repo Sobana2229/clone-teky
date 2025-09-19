@@ -6,7 +6,7 @@ import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
 import ReuseableInput from "../reuseableInput";
 
-function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {
+function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {    
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
     const [approveAmount, setApproveAmount] = useState({});
@@ -1179,101 +1179,103 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
                             <td className="text-black flex items-center justify-center border-b-[1px] py-2.5">
-                                <div className="relative" ref={openMenu === el?.employeeUuid ? menuRef : null}>
-                                     {el?.status?.status == "skipped" ? (
-                                         <button 
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleEdit(el?.employeeUuid, "delete", el?.employeeName);
-                                                setOpenMenu(null);
-                                            }}
-                                            className="w-full h-full flex items-center justify-center py-2.5"
-                                        >
-                                            add to payroll
-                                        </button>
-                                     ) : (
-                                        <>
-                                            <button 
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setOpenMenu(openMenu === el?.employeeUuid ? null : el?.employeeUuid);
-                                                }}
-                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                            >
-                                                <Pencil size={16} className="text-gray-600" />
-                                            </button>
-
-                                            {openMenu === el?.employeeUuid && (
-                                                <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-                                                    {/* <button
+                                {dataTable?.checkPayrun?.status == 'draft' && (
+                                        <div className="relative" ref={openMenu === el?.employeeUuid ? menuRef : null}>
+                                            {el?.status?.status == "skipped" ? (
+                                                <button 
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleEdit(el?.employeeUuid, "delete", el?.employeeName);
+                                                        setOpenMenu(null);
+                                                    }}
+                                                    className="w-full h-full flex items-center justify-center py-2.5"
+                                                >
+                                                    add to payroll
+                                                </button>
+                                            ) : (
+                                                <>
+                                                    <button 
                                                         onClick={(e) => {
                                                             e.stopPropagation();
-                                                            handleDelete(el?.employeeUuid);
+                                                            setOpenMenu(openMenu === el?.employeeUuid ? null : el?.employeeUuid);
                                                         }}
-                                                        className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                                        className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
                                                     >
-                                                        Delete
-                                                    </button> */}
-
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleEdit(el?.employeeUuid, el?.status?.status == "salary hold" ? "delete" : "Withhold Salary", el?.employeeName);
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                                    >
-                                                        {el?.status?.status == "salary hold" ? "Revert Salary Withhold" : "Withhold Salary"}
+                                                        <Pencil size={16} className="text-gray-600" />
                                                     </button>
 
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleEdit(el?.employeeUuid, "Skip Payroll", el?.employeeName);
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                                    >
-                                                        Skip from this payroll
-                                                    </button>
+                                                    {openMenu === el?.employeeUuid && (
+                                                        <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                                            {/* <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleDelete(el?.employeeUuid);
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                                            >
+                                                                Delete
+                                                            </button> */}
 
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleEdit(el?.employeeUuid, 'reviseSalary');
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                                    >
-                                                        Revise Salary
-                                                    </button>
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleEdit(el?.employeeUuid, el?.status?.status == "salary hold" ? "delete" : "Withhold Salary", el?.employeeName);
+                                                                    setOpenMenu(null);
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                            >
+                                                                {el?.status?.status == "salary hold" ? "Revert Salary Withhold" : "Withhold Salary"}
+                                                            </button>
 
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleEdit(el?.employeeUuid, "salaryDetail");
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                                    >
-                                                        Initiate Exit Process
-                                                    </button>
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleEdit(el?.employeeUuid, "Skip Payroll", el?.employeeName);
+                                                                    setOpenMenu(null);
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                            >
+                                                                Skip from this payroll
+                                                            </button>
 
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleEdit(el?.employeeUuid, "employeeDetail");
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                                                    >
-                                                        View Employee Details
-                                                    </button>
-                                                </div>
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleEdit(el?.employeeUuid, "salaryDetail");
+                                                                    setOpenMenu(null);
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                            >
+                                                                Revise Salary
+                                                            </button>
+
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleEdit(el?.employeeUuid, 'initiateExit');
+                                                                    setOpenMenu(null);
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                            >
+                                                                Initiate Exit Process
+                                                            </button>
+
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleEdit(el?.employeeUuid, "employeeDetail");
+                                                                    setOpenMenu(null);
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                            >
+                                                                View Employee Details
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </>
                                             )}
-                                        </>
-                                     )}
-                                </div>
+                                        </div>
+                                )}
                             </td>
                         </tr>
                     ))}

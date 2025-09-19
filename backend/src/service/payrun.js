@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction } = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi} = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -360,6 +360,167 @@ class ServicePayrun {
       if (shouldCommit) {
         await transaction.rollback();
       }
+      throw error;
+    }
+  }
+
+  static async createInitiateExit(input, organizationUuid, employeeUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const exitData = {
+        organizationUuid,
+        employeeUuid,
+        lastWorkingDay: input.lastWorkingDay,
+        reasonForExit: input.reasonForExit,
+        finalPaySchedule: input.finalPaySchedule,
+        finalSettlementDate: input.finalSettlementDate || null,
+        personalEmail: input.personalEmail,
+        notes: input.notes || null
+      };
+
+      const existingExit = await EmployeeExitPayrun.findOne({
+        where: { organizationUuid, employeeUuid },
+        transaction,
+      });
+
+      if (existingExit) {
+        await existingExit.update(exitData, { transaction });
+        await transaction.commit();
+        return `Employee exit updated successfully`;
+      } else {
+        await EmployeeExitPayrun.create(exitData, { transaction });
+        await transaction.commit();
+        return `Employee exit initiated successfully`;
+      }
+
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async findInitiateExit(organizationUuid, uuid) {
+    try {
+      const employeeExit = await EmployeeExitPayrun.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid: uuid,
+        },
+        include: [
+          {
+            model: Organizations,
+            as: 'organizationDetail',
+            attributes: ['uuid', 'name'],
+          },
+          {
+            model: Employee,
+            attributes: ['uuid', 'firstName', 'lastName'],
+          },
+        ],
+        order: [['createdAt', 'DESC']],
+      });
+
+      return employeeExit;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  static async createPoiExit(input, organizationUuid, employeeUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { deductions, ...poiData } = input;
+      let existingPoi = await ExitEmployeePoi.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid
+        },
+        transaction
+      });
+
+      let exitPoi;
+      if (existingPoi) {
+        await existingPoi.update(poiData, { transaction });
+        exitPoi = existingPoi;
+        await ExitEmployeePoiDeduction.destroy({
+          where: {
+            exitEmployeePoiUuid: existingPoi.uuid,
+            organizationUuid
+          },
+          transaction
+        });
+      } else {
+        exitPoi = await ExitEmployeePoi.create({
+          ...poiData,
+          organizationUuid,
+          employeeUuid
+        }, { transaction });
+      }
+
+      if (deductions && deductions.length > 0) {
+        const deductionsData = deductions.map(deduction => ({
+          ...deduction,
+          organizationUuid,
+          exitEmployeePoiUuid: exitPoi.uuid
+        }));
+
+        await ExitEmployeePoiDeduction.bulkCreate(deductionsData, { transaction });
+      }
+
+      await transaction.commit();
+      return `Employee POI successfully Created`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async findPoiExit(organizationUuid, uuid) {
+    try {
+      const exitPoi = await ExitEmployeePoi.findOne({
+        where: {
+          uuid,
+          organizationUuid
+        },
+        include: [
+          {
+            model: ExitEmployeePoiDeduction,
+            as: 'Deductions'
+          }
+        ]
+      });
+
+      return exitPoi;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  static async getPoiExit(organizationUuid) {
+    try {
+      const exitPoi = await EmployeeExitPayrun.findAll({
+        where: {
+          organizationUuid
+        },
+        include: [
+          {
+            model: ExitEmployeePoi,
+            include: [
+              {
+                model: ExitEmployeePoiDeduction,
+                as: 'Deductions'
+              }
+            ]
+          },
+          {
+            model: Employee,
+            attributes: ['uuid', 'firstName', 'lastName'],
+          },
+        ]
+      });
+
+      return exitPoi;
+    } catch (error) {
       throw error;
     }
   }

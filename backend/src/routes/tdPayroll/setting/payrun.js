@@ -4,11 +4,16 @@ const ControllerPayrun = require("../../../controllers/payrun");
 route.get('/', ControllerPayrun.getData);
 route.post('/', ControllerPayrun.create);
 route.put('/', ControllerPayrun.update);
+route.get('/poi-exit/', ControllerPayrun.getPoiExit);
 route.get('/:type', ControllerPayrun.getData);
 route.post('/:uuid', ControllerPayrun.create);
 route.get('/detail-employee/:uuid', ControllerPayrun.getDataEmployee);
 route.post('/detail-employee/:uuid', ControllerPayrun.createDataEmployee);
 route.delete('/detail-employee/:uuid', ControllerPayrun.delete);
+route.post('/initiate-exit/:uuid', ControllerPayrun.createInitiateExit);
+route.get('/initiate-exit/:uuid', ControllerPayrun.findInitiateExit);
+route.post('/poi-exit/:uuid', ControllerPayrun.createPoiExit);
+route.get('/poi-exit/:uuid', ControllerPayrun.getPoiExit);
 route.post('/:type/:uuid', ControllerPayrun.changeStatusEmployee);
 route.delete('/:type/:uuid', ControllerPayrun.changeStatusEmployee);
 

@@ -1432,7 +1432,15 @@ class ServiceEmployee {
           as: "EducationDetails",
         },{
           model: Employee,
-          attributes: { exclude: ["password", "createdAt", "updatedAt"] }
+          attributes: { exclude: ["password", "createdAt", "updatedAt"] },
+          include: [{
+            model: Designation,
+            attributes: ["name"],
+          },
+          {
+            model: Departement,
+            attributes: ["name"],
+          }]
         }],
         transaction 
       });

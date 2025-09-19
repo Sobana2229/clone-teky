@@ -14,10 +14,11 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { CustomToast } from "../customToast";
 import SimpleModalMessage from "../simpleModalMessage";
+import FormInitiateExit from "./formInitiateExit";
 
 function FormPayRuns({ handleBack }) {
   const navigate = useNavigate();
-  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun, changeActiveTab, changeStatusEmployee } = payrunStoreManagements();
+  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun, changeActiveTab, changeStatusEmployee, getPoiExitPayrun, payrunDataExitEmployeePoi } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState("Employee Summary");
   const [currentPageEmployeeSummary, setCurrentPageEmployeeSummary] = useState(1);
   const [showDetail, setShowDetail] = useState(false);
@@ -29,6 +30,7 @@ function FormPayRuns({ handleBack }) {
   const [tempData, setTempData] = useState(false);
   const [showModalConfirm, setShowModalConfirm] = useState(false);
   const [tempConfirm, setTempConfirm] = useState("");
+  const [showFormExit, setShowFormExit] = useState(false);
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -131,13 +133,14 @@ function FormPayRuns({ handleBack }) {
 
   const handleEdit = async (uuid, type, name) => {
     const access_token = localStorage.getItem("accessToken");
-    if(type === "salaryDetail"){
+     if(type === "initiateExit"){
+      setTempData(uuid)
+      setShowFormExit(true);
+    } else if(type === "salaryDetail"){
       changeActiveTab();
       navigate(`/employees/${uuid}`)
     } else if(type === "employeeDetail"){
       navigate(`/employees/${uuid}`)
-    } else if(type === "reviseSalary"){
-      console.log(uuid);
     } else if (type == "delete"){
       const response = await changeStatusEmployee(access_token, uuid, {}, "delete");
       if(response){
@@ -170,6 +173,7 @@ function FormPayRuns({ handleBack }) {
     setShowModalConfirm(true);
     setTempConfirm(option)
   };
+
   const handleOption = async (tempUuid, isUpdate, input) => {
     if (tempConfirm?.toLowerCase().includes("delete")) {
       const access_token = localStorage.getItem("accessToken");
@@ -203,153 +207,146 @@ function FormPayRuns({ handleBack }) {
 
   return (
     <div className="w-full h-full flex-col overflow-x-hidden flex items-start justify-start relative bg-white">
-      <HeaderReusable 
-        title="Regular Payroll" 
-        handleBack={handleBack} 
-        status={currentPayrunData?.checkPayrun?.status ?? "draft"} 
-        isAddData={true} 
-        addDataTitle={
-          currentPayrunData?.checkPayrun?.status === "paymentDue" ? "Record Payment" : 
-          currentPayrunData?.checkPayrun?.status === "paid" ? "Send Payslip" : 
-          "Submit and Approve"
-        } 
-        handleShowModal={handleShowModal} 
-        fileOptions={payrunOptionDraft}
-        isOption={true}
-        handleOption={handleModalConfirm}
-      />
-      {/* Pending Tasks Section */}
-      {/* <div className="w-full bg-orange-50 p-5 flex items-center justify-between">
-        <div className="h-full flex items-start justify-start space-x-2">
-          <div className="bg-orange-100 rounded-full p-1">
-            <TimerIcon className="text-orange-600" />
-          </div>
-          <div>
-            <span className="font-medium">PENDING TASKS</span>
-            <p className="text-sm mt-1">
-              2 Employee(s) PAN details are not found.
-            </p>
-          </div>
-        </div>
-        <button className="text-blue-600 hover:text-blue-800 font-medium text-sm">
-          View Employees
-        </button>
-      </div> */}
-
-      {/* Main Content Grid */}
-      <div className="w-1/2 p-5 flex space-x-2">
-        {/* Payroll Summary */}
-        <div className="p-5 rounded-md bg-gray-300">
-          <div className="space-y-5">
-            <div className="text-sm flex space-x-3">
-              <p>Period: <span className="font-medium">{dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")}</span></p>
-              <div className="border-s ps-3 border-gray-500">
-                <p>30 Base Days</p>
-              </div>
-            </div>
-            <div className="flex space-x-5">
-              <div className="space-y-2">
-                <div className="text-2xl font-semibold">${currentPayrunData?.totalGrossMonthly?.toLocaleString("en-US")}</div>
-                <div className="text-sm text-gray-600">PAYROLL COST</div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="text-2xl font-semibold">${currentPayrunData?.totalNetMonthly?.toLocaleString("en-US")}</div>
-                <div className="text-sm text-gray-600">TOTAL NET PAY</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Pay Day & Employee Count */}
-        <div className="bg-white py-5 px-7 rounded-md border">
-          <div className="text-center space-y-2">
-            <div className="text-sm">PAY DAY</div>
-            <div className="text-3xl font-light">
-              {dayjs("2025-09-30T00:00:00.000Z").format("DD")}
-            </div>
-            <div className="text-sm">
-              {dayjs("2025-09-30T00:00:00.000Z").format("MMM, YYYY").toUpperCase()}
-            </div>
-            <div className="text-sm font-normal border-t pt-2">{currentPayrunData?.countEmployees} Employees</div>
-          </div>
-        </div>
-
-        {/* Taxes & Deductions */}
-        <div className="p-5 space-y-2">
-          <h3 className="font-medium text-gray-400">Taxes & Deductions</h3>
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <span className="text-gray-400">Taxes</span>
-              <span className="font-normal">${currentPayrunData?.totalTaxesMonthly?.toLocaleString("en-US")}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Benefits</span>
-              <span className="font-normal">${currentPayrunData?.totalBenefitsMonthly?.toLocaleString("en-US")}</span>
-            </div>
-            <div className="w-[200px] flex justify-between">
-              <span className="font-normal">Total Deductions</span>
-              <span className="font-normal">${currentPayrunData?.totalDeductionsMonthly?.toLocaleString("en-US")}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* tables */}
-      <div className="w-full flex flex-col">
-        {/* Tabs */}
-        <div className="border-b ">
-          <nav className="flex space-x-8 px-6">
-            {["Employee Summary", "Taxes & Deductions", "Overall Insights"].map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === tab
-                    ? "border-blue-500 text-blue-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700"
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </div>
-      {activeTab === "Employee Summary" && (
+      {showFormExit ? (
+        <FormInitiateExit
+          setShowFormExit={setShowFormExit}
+          employeeUuid={tempData}
+          handleBack={handleBack}
+        />
+      ) : (
         <>
-          <TableReusable 
-            dataHeaders={payRunEmployeeHeaders} 
-            dataTable={currentPayrunData}
-            tableFor={"employeeSummary"} 
-            handleView={handleView} 
-            handleDelete={handleTakeOutEmployee}
-            handleEdit={handleEdit} 
+          <HeaderReusable 
+            title="Regular Payroll" 
+            handleBack={handleBack} 
+            status={currentPayrunData?.checkPayrun?.status ?? "draft"} 
+            isAddData={true} 
+            addDataTitle={
+              currentPayrunData?.checkPayrun?.status === "paymentDue" ? "Record Payment" : 
+              currentPayrunData?.checkPayrun?.status === "paid" ? "Send Payslip" : 
+              "Submit and Approve"
+            } 
+            handleShowModal={handleShowModal} 
+            fileOptions={payrunOptionDraft}
+            isOption={true}
+            handleOption={handleModalConfirm}
           />
-          <div className="w-full absolute bottom-5 flex items-center justify-end">
-            <PaginationPages 
-              totalPages={currentPayrunData?.totalPage} 
-              currentPage={currentPageEmployeeSummary} 
-              setCurrentPage={setCurrentPageEmployeeSummary} 
+
+          {/* Main Content Grid */}
+          <div className="w-1/2 p-5 flex space-x-2">
+            {/* Payroll Summary */}
+            <div className="p-5 rounded-md bg-gray-300">
+              <div className="space-y-5">
+                <div className="text-sm flex space-x-3">
+                  <p>Period: <span className="font-medium">{dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")}</span></p>
+                  <div className="border-s ps-3 border-gray-500">
+                    <p>30 Base Days</p>
+                  </div>
+                </div>
+                <div className="flex space-x-5">
+                  <div className="space-y-2">
+                    <div className="text-2xl font-semibold">${currentPayrunData?.totalGrossMonthly?.toLocaleString("en-US")}</div>
+                    <div className="text-sm text-gray-600">PAYROLL COST</div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-2xl font-semibold">${currentPayrunData?.totalNetMonthly?.toLocaleString("en-US")}</div>
+                    <div className="text-sm text-gray-600">TOTAL NET PAY</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Pay Day & Employee Count */}
+            <div className="bg-white py-5 px-7 rounded-md border">
+              <div className="text-center space-y-2">
+                <div className="text-sm">PAY DAY</div>
+                <div className="text-3xl font-light">
+                  {dayjs("2025-09-30T00:00:00.000Z").format("DD")}
+                </div>
+                <div className="text-sm">
+                  {dayjs("2025-09-30T00:00:00.000Z").format("MMM, YYYY").toUpperCase()}
+                </div>
+                <div className="text-sm font-normal border-t pt-2">{currentPayrunData?.countEmployees} Employees</div>
+              </div>
+            </div>
+
+            {/* Taxes & Deductions */}
+            <div className="p-5 space-y-2">
+              <h3 className="font-medium text-gray-400">Taxes & Deductions</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Taxes</span>
+                  <span className="font-normal">${currentPayrunData?.totalTaxesMonthly?.toLocaleString("en-US")}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Benefits</span>
+                  <span className="font-normal">${currentPayrunData?.totalBenefitsMonthly?.toLocaleString("en-US")}</span>
+                </div>
+                <div className="w-[200px] flex justify-between">
+                  <span className="font-normal">Total Deductions</span>
+                  <span className="font-normal">${currentPayrunData?.totalDeductionsMonthly?.toLocaleString("en-US")}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* tables */}
+          <div className="w-full flex flex-col">
+            {/* Tabs */}
+            <div className="border-b ">
+              <nav className="flex space-x-8 px-6">
+                {["Employee Summary", "Taxes & Deductions", "Overall Insights"].map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                      activeTab === tab
+                        ? "border-blue-500 text-blue-600"
+                        : "border-transparent text-gray-500 hover:text-gray-700"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </div>
+          {activeTab === "Employee Summary" && (
+            <>
+              <TableReusable 
+                dataHeaders={payRunEmployeeHeaders} 
+                dataTable={currentPayrunData}
+                tableFor={"employeeSummary"} 
+                handleView={handleView} 
+                handleDelete={handleTakeOutEmployee}
+                handleEdit={handleEdit} 
+              />
+              <div className="w-full absolute bottom-5 flex items-center justify-end">
+                <PaginationPages 
+                  totalPages={currentPayrunData?.totalPage} 
+                  currentPage={currentPageEmployeeSummary} 
+                  setCurrentPage={setCurrentPageEmployeeSummary} 
+                />
+              </div>
+            </>
+          )}
+
+          <div className={`
+              absolute top-0 right-0 h-full w-[500px] z-50 bg-white shadow-lg border-l
+              transform transition-transform duration-300 ease-in-out
+              ${showDetail ? "translate-x-0" : "translate-x-full"}
+            `}
+          >
+            <FormPayRunEmployeeDetail 
+              handleView={handleView} 
+              data={payrunEmployee} 
+              setEarnings={setEarnings} 
+              earnings={earnings} 
+              status={currentPayrunData?.checkPayrun?.status ?? "draft"}
             />
           </div>
         </>
       )}
-
-      <div className={`
-          absolute top-0 right-0 h-full w-[500px] z-50 bg-white shadow-lg border-l
-          transform transition-transform duration-300 ease-in-out
-          ${showDetail ? "translate-x-0" : "translate-x-full"}
-        `}
-      >
-        <FormPayRunEmployeeDetail 
-          handleView={handleView} 
-          data={payrunEmployee} 
-          setEarnings={setEarnings} 
-          earnings={earnings} 
-          status={currentPayrunData?.checkPayrun?.status ?? "draft"}
-        />
-      </div>
 
       <Modal
         isOpen={showModalApproval}
