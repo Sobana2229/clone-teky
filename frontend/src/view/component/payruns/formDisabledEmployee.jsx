@@ -4,12 +4,13 @@ import { toast } from "react-toastify";
 import { CustomToast } from '../customToast';
 
 function FormDisabledEmployee({ setShowModal, data, formFor, setLocalPayrunData}) {
-  const { changeStatusEmployee, getPayrunData } = payrunStoreManagements();
+  const { changeStatusEmployee, getPayrunData, payrunEmployee } = payrunStoreManagements();
   const [formData, setFormData] = useState({
     employee: '',
     payrollPeriod: '',
     reason: '',
-    status: ""
+    status: "",
+    payrunUuid: ""
   });
 
   useEffect(() => {
@@ -17,9 +18,10 @@ function FormDisabledEmployee({ setShowModal, data, formFor, setLocalPayrunData}
       ...prev,
       employee: data?.name,
       payrollPeriod: data?.date,
-      status: formFor
+      status: formFor,
+      payrunUuid: payrunEmployee?.payrunUuid
     }));
-  }, [data]);
+  }, [data]);  
 
   const handleSubmit = async () => {
     const access_token = localStorage.getItem("accessToken");

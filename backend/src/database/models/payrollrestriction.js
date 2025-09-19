@@ -12,6 +12,7 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       PayRunRestriction.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       PayRunRestriction.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
+      PayRunRestriction.belongsTo(models.Payrun, { foreignKey: 'payrunUuid' });
     }
   }
   PayRunRestriction.init({
@@ -27,6 +28,9 @@ module.exports = (sequelize, DataTypes) => {
         notNull: { msg: "organizationUuid is required" },
         isUUID: 4
       }
+    },
+    payrunUuid: {
+      type: DataTypes.UUID,
     },
     employeeUuid: {
       type: DataTypes.UUID,

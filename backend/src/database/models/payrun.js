@@ -39,7 +39,7 @@ module.exports = (sequelize, DataTypes) => {
           msg: "Please enter your type"
         },
         isIn: {
-          args: [['draft', 'paymentDue', 'paid']],
+          args: [['draft', 'paymentDue', 'paid', 'reject']],
           msg: "Status field only accepts 'draft', 'paymentDue' or 'paid'"
         }
       }

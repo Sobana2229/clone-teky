@@ -3,6 +3,7 @@ const ControllerPayrun = require("../../../controllers/payrun");
 
 route.get('/', ControllerPayrun.getData);
 route.post('/', ControllerPayrun.create);
+route.put('/', ControllerPayrun.update);
 route.get('/:type', ControllerPayrun.getData);
 route.post('/:uuid', ControllerPayrun.create);
 route.get('/detail-employee/:uuid', ControllerPayrun.getDataEmployee);

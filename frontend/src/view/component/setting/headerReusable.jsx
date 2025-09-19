@@ -1,10 +1,11 @@
-import { ArrowLeftIcon, ArrowSquareLeft, Download, Plus} from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareLeft, DotsThree, Download, Plus} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false}) {
     const [showDropdown, setShowDropdown] = useState(false);
+    const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
     useEffect(() => {
         function handleClickOutside(event) {
@@ -34,6 +35,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 `py-0.5 px-3 rounded-sm capitalize
                                 ${status == "paymentDue" ? "bg-orange-200 text-orange-500" :
                                     status == "paid" ? "bg-green-200 text-green-500" :  
+                                    status == "reject" ? "bg-red-td-500 text-white" :  
                                     "bg-gray-200 text-gray-500"
                                 }`
                             }>{statusShowGlobal[status]}</div>}
@@ -71,6 +73,31 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                         ))}
                                     </div>
                                 )}
+                                </div>
+                            )}
+                            {isOption && (
+                                <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
+                                    <DotsThree className="text-xl" />
+                                    {showOption && (
+                                        <div className="w-[150px] mt-2 h-fit absolute right-0 top-full rounded-md border flex flex-col justify-start items-start bg-white p-1 z-50">
+                                        {fileOptions?.map((option, index) => (
+                                            <React.Fragment key={index}>
+                                                <button
+                                                    onClick={() => handleOption(option)}
+                                                    className="p-2 w-full text-sm font-light text-black hover:bg-gray-100 flex items-center justify-start"
+                                                >
+                                                    {index === 0 ? 
+                                                        status == "paymentDue" ? "reject approval" :
+                                                        status == "paid" ? "delete record payment" :  
+                                                        status == "reject" ? "edit pay un" :  
+                                                        status == "draft" ? "delete pay run" :
+                                                        ""
+                                                    : option}
+                                                </button>
+                                            </React.Fragment>
+                                        ))}
+                                        </div>
+                                    )}
                                 </div>
                             )}
                             

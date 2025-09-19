@@ -442,7 +442,7 @@ class ServicePayrun {
           totalNetPay: input.totalNetPay,
           payrollCost: input.payrollCost,
           postJournalEntries: input.postJournalEntries,
-          status: "paymentDue",
+          status: "draft",
           type: "Regular Payroll"
         }, { transaction });
 
@@ -458,7 +458,7 @@ class ServicePayrun {
           payrollCost: input.payrollCost,
           postJournalEntries: input.postJournalEntries,
           organizationUuid,
-          status: "paymentDue",
+          status: "draft",
           type: "Regular Payroll"
         }, { transaction });
       }
@@ -545,6 +545,43 @@ class ServicePayrun {
   static async modifyPayrun(input, organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      if (!uuid) {
+        const lastPayrun = await Payrun.findOne(
+          {
+            order: [["createdAt", "DESC"]],
+          },
+          { transaction }
+        );
+
+        if (lastPayrun) {
+          if (lastPayrun.status === "draft") { 
+            await PayrunRecordPayment.destroy({
+              where: { payrunUuid: lastPayrun.uuid },
+              transaction,
+            });
+            await PayrunEmployeeSummary.destroy({
+              where: { payrunUuid: lastPayrun.uuid },
+              transaction,
+            });
+            await PayRunRestriction.destroy({
+              where: { payrunUuid: lastPayrun.uuid },
+              transaction,
+            });
+            await lastPayrun.destroy({ transaction });
+          } else if (lastPayrun.status === "paymentDue") {
+            lastPayrun.status = "reject";
+            await lastPayrun.save({ transaction });
+          } else if (lastPayrun.status === "reject") {
+            lastPayrun.status = "draft";
+            await lastPayrun.save({ transaction });
+          } else if (lastPayrun.status === "paid") {
+            lastPayrun.status = "paymentDue";
+            await lastPayrun.save({ transaction });
+          }
+        }
+        await transaction.commit();
+        return "Payrun updated successfully";
+      }
       const checkPayrun = await Payrun.findByPk(uuid, { transaction });
       if (!checkPayrun) {
         throw new Throw()
@@ -552,18 +589,42 @@ class ServicePayrun {
           .customMessage(`Payrun not found`)
           .build();
       };
-      if(checkPayrun?.status === "paymentDue"){
-        await PayrunRecordPayment.create({
-          ...input,
-          organizationUuid,
-          payrunUuid: checkPayrun?.uuid
+      if(checkPayrun?.status === "draft"){
+        await checkPayrun.update({
+          paymentDate: input.paymentDate,
+          numberEmployees: input.numberEmployees,
+          taxes: input.taxes,
+          benefit: input.benefit,
+          deduction: input.deduction,
+          totalNetPay: input.totalNetPay,
+          payrollCost: input.payrollCost,
+          postJournalEntries: input.postJournalEntries,
         }, { transaction });
+
+        const checkPayrunRecordPayment = await PayrunRecordPayment.findOne({
+          where: {
+            payrunUuid: checkPayrun?.uuid
+          },
+          transaction
+        });
+        
+        if(!checkPayrunRecordPayment){
+          await PayrunRecordPayment.create({
+            ...input,
+            organizationUuid,
+            payrunUuid: checkPayrun?.uuid
+          }, { transaction });
+        } else {
+          await checkPayrunRecordPayment.update({
+            ...input
+          }, { transaction });
+        }
       }
-      checkPayrun.status = "paid";
+      checkPayrun.status = (checkPayrun?.status === "draft" || checkPayrun?.status === "reject") ? "paymentDue" : 'paid';
       await checkPayrun.save({ transaction });
 
       await transaction.commit();
-      return checkPayrun?.status === "paymentDue"
+      return checkPayrun?.status === "draft"
         ? "Payrun updated and payment record created successfully"
         : "Payrun updated successfully";
     } catch (error) {

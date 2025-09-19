@@ -359,6 +359,8 @@ export const holidayLeaveAndAttandanceDummy = [
 
 export const fileOptions = ["Import", "CSV", "XLS", "XLSX"];
 
+export const payrunOptionDraft = ["Delete Pay Run", "Show Downloads"];
+
 export const LeaveAndAttandanceLocations = [
     { value: "all", label: "All Locations" },
     { value: "head-office", label: "Head Office" },
@@ -500,6 +502,7 @@ export const salaryComponentMonthlyMap = {
 
 export const statusShowGlobal = {
   draft: "Draft",
+  reject: "Reject",
   paymentDue: "Payment Due",
   paid: "Paid",
 };

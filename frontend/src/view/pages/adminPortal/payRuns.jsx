@@ -7,12 +7,21 @@ import PaginationPages from "../../component/paginations";
 import FormPayRuns from "../../component/payruns/formPayRuns";
 import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import { useEffect } from "react";
+import { toast } from "react-toastify";
+import { CustomToast } from "../../component/customToast";
 
 function PayRuns() {
-  const { getPayrunData, payrunDataHistory } = payrunStoreManagements();
+  const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState(tabsPayRuns[0]);
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    if(!payrunThisMonth){
+      const access_token = localStorage.getItem("accessToken");
+      getPayrunData(access_token);
+    }
+  }, [payrunThisMonth])
 
   useEffect(() => {
     if(!payrunDataHistory){
@@ -28,6 +37,42 @@ function PayRuns() {
   const handleBack = () => {
     setShowForm(false);
   }
+
+  const handleCreate = async () => {
+    if(payrunThisMonth?.checkPayrun?.status){
+      setShowForm(true);
+    }else{
+      const access_token = localStorage.getItem("accessToken");
+      const formData = {
+        paymentDate: payrunThisMonth?.dataPaySchedule?.payDate,
+        numberEmployees: 0,
+        taxes: 0,
+        benefit: 0,
+        deduction: 0,
+        totalNetPay: 0,
+        payrollCost: 0,
+        postJournalEntries: false,
+        data: payrunThisMonth
+      }
+      const response = await createPayrun(formData, access_token)
+      if(response){
+        const access_token = localStorage.getItem("accessToken");
+        await getPayrunData(access_token);
+        toast(<CustomToast message={response} status={"success"} />, {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          style: {
+            background: 'transparent',
+            boxShadow: 'none',
+            padding: 0
+          }
+        });
+        setShowForm(true);
+      }
+    }
+  };
   return (
     <div className="w-full h-full flex-col flex items-start justify-start relative">
       <div className="w-full h-full pt-12">
@@ -35,7 +80,7 @@ function PayRuns() {
           <>
             <HeaderReusable title="Pay Runs" tabs={tabsPayRuns} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true}/>
             {activeTab === "Run Payroll" && (
-              <RunPayroll setShowForm={setShowForm} />
+              <RunPayroll setShowForm={setShowForm} handleCreate={handleCreate} />
             )}
             {activeTab === "Payroll History" && (
               <>

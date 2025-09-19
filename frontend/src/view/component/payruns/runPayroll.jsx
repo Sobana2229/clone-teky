@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
 
-function RunPayroll({setShowForm}) {
+function RunPayroll({setShowForm, handleCreate}) {
     const { payrunThisMonth, getPayrunData } = payrunStoreManagements();
     useEffect(() => {
         if(!payrunThisMonth){
@@ -22,10 +22,12 @@ function RunPayroll({setShowForm}) {
                 <div className={
                     `py-0.5 px-3 rounded-sm capitalize
                     ${payrunThisMonth?.checkPayrun?.status == "paymentDue" ? "bg-orange-200 text-orange-500" : 
-                        payrunThisMonth?.checkPayrun?.status == "paid" ? "bg-green-200 text-green-500" : 
-                        "bg-gray-200 text-gray-500"
+                        payrunThisMonth?.checkPayrun?.status == "paid" ? "bg-green-200 text-green-500" :
+                        payrunThisMonth?.checkPayrun?.status == "draft" ? "bg-gray-td-200 text-gray-td-500" : 
+                        payrunThisMonth?.checkPayrun?.status == "reject" ? "bg-red-td-500 text-white" : 
+                        "bg-blue-td-500 text-white"
                     }`
-                }>{statusShowGlobal[payrunThisMonth?.checkPayrun?.status ?? "draft"]}</div>
+                }>{payrunThisMonth?.checkPayrun?.status ? statusShowGlobal[payrunThisMonth?.checkPayrun?.status] : "ready"}</div>
             </div>
             <div className="w-1/2 border-s border-gray-500 rounded-md shadow-md p-5 space-y-10">
                 <div className="w-full flex items-center justify-between">
@@ -44,7 +46,7 @@ function RunPayroll({setShowForm}) {
                         </div>
                     </div>
 
-                    <button onClick={() => setShowForm(true)} className="py-2 px-3 bg-blue-500 rounded-md text-white">{
+                    <button onClick={handleCreate} className="py-2 px-3 bg-blue-500 rounded-md text-white">{
                         payrunThisMonth?.checkPayrun?.status ? "View Detail" : "Create Pay"
                     }</button>
                 </div>

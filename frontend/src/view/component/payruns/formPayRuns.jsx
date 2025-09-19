@@ -1,7 +1,7 @@
 import { TimerIcon } from "@phosphor-icons/react";
 import HeaderReusable from "../setting/headerReusable";
 import { useState } from "react";
-import { payRunEmployeedummyData, payRunEmployeeHeaders } from "../../../../data/dummy";
+import { payRunEmployeedummyData, payRunEmployeeHeaders, payrunOptionDraft } from "../../../../data/dummy";
 import TableReusable from "../setting/tableReusable";
 import PaginationPages from "../paginations";
 import FormPayRunEmployeeDetail from "./form/formPayRunEmployeeDetail";
@@ -13,6 +13,7 @@ import dayjs from "dayjs";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { CustomToast } from "../customToast";
+import SimpleModalMessage from "../simpleModalMessage";
 
 function FormPayRuns({ handleBack }) {
   const navigate = useNavigate();
@@ -26,6 +27,8 @@ function FormPayRuns({ handleBack }) {
   const [localPayrunData, setLocalPayrunData] = useState(null);
   const [showDetailChangeStatus, setShowDetailChangeStatus] = useState(false);
   const [tempData, setTempData] = useState(false);
+  const [showModalConfirm, setShowModalConfirm] = useState(false);
+  const [tempConfirm, setTempConfirm] = useState("");
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -92,13 +95,8 @@ function FormPayRuns({ handleBack }) {
   }
 
   const handleSubmit = async (input) => {
-    let response;
     const access_token = localStorage.getItem("accessToken");
-    if(currentPayrunData?.checkPayrun?.status == "paymentDue"){
-      response = await createPayrun(input, access_token, currentPayrunData?.checkPayrun?.uuid)
-    }
-    else{
-      const formData = {
+    const formData = {
         paymentDate: currentPayrunData?.dataPaySchedule?.payDate,
         numberEmployees: currentPayrunData?.countEmployees,
         taxes: currentPayrunData?.totalTaxesMonthly,
@@ -110,19 +108,24 @@ function FormPayRuns({ handleBack }) {
         data: currentPayrunData,
         earnings
       }
-      response = await createPayrun(formData, access_token)
-    }
+    const response = await createPayrun(formData, access_token, currentPayrunData?.checkPayrun?.uuid)
     if(response){
       const access_token = localStorage.getItem("accessToken");
       await getPayrunData(access_token);
-      toast.success(response, {
+      toast(<CustomToast message={response} status={"success"} />, {
           autoClose: 3000,
           closeButton: false,
           hideProgressBar: true,
           position: "top-center",
-          theme: "colored"
-      })
-      handleBack();
+          style: {
+            background: 'transparent',
+            boxShadow: 'none',
+            padding: 0
+          }
+        });
+      // handleBack();
+      setShowModalApproval(false);
+      setShowModalRecord(false);
     }
   };
 
@@ -155,11 +158,46 @@ function FormPayRuns({ handleBack }) {
             padding: 0
           }
         });
-        setShowModal(false)
+        handleBack();
       }
     } else {
       setTempData({uuid, type, name, date: dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")});
       setShowDetailChangeStatus(true);
+    }
+  }
+
+  const handleModalConfirm = async (option) => {
+    setShowModalConfirm(true);
+    setTempConfirm(option)
+  };
+  const handleOption = async (tempUuid, isUpdate, input) => {
+    if (tempConfirm?.toLowerCase().includes("delete")) {
+      const access_token = localStorage.getItem("accessToken");
+      const response = await changeStatusEmployee(access_token, null, {}, "payrunStatus");
+      if (response) {
+        const params = {
+          limit: 10,
+          page: 1,
+        };
+        await getPayrunData(access_token, params);
+        setLocalPayrunData(null);
+        toast(<CustomToast message={response} status="success" />, {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          style: {
+            background: "transparent",
+            boxShadow: "none",
+            padding: 0,
+          },
+        });
+        if(currentPayrunData?.checkPayrun?.status === "paid" || currentPayrunData?.checkPayrun?.status === "draft") {
+          handleBack();
+        }else{
+          setShowModalConfirm(false);
+        }
+      }
     }
   }
 
@@ -176,6 +214,9 @@ function FormPayRuns({ handleBack }) {
           "Submit and Approve"
         } 
         handleShowModal={handleShowModal} 
+        fileOptions={payrunOptionDraft}
+        isOption={true}
+        handleOption={handleModalConfirm}
       />
       {/* Pending Tasks Section */}
       {/* <div className="w-full bg-orange-50 p-5 flex items-center justify-between">
@@ -394,6 +435,46 @@ function FormPayRuns({ handleBack }) {
           formFor={tempData?.type}
           data={tempData}
           setLocalPayrunData={setLocalPayrunData}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={showModalConfirm}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <SimpleModalMessage
+          setShowModal={setShowModalConfirm} 
+          showModal={showModalConfirm}
+          message={
+            payrunThisMonth?.checkPayrun?.status == "draft" ?
+            `You are about to delete a payroll. Are you sure you want to proceed?` :
+            payrunThisMonth?.checkPayrun?.status == "reject" ? 
+            `Editing this pay run will pull all the changes that you might've done for your employees. Are you sure you want to edit this pay run?` :
+            payrunThisMonth?.checkPayrun?.status == "paymentDue" ?
+            `You are about to reject the payroll for the period ${dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}` :
+            payrunThisMonth?.checkPayrun?.status == "paid" ?
+            `You're about to delete the recorded payment for this pay run. Are you sure you want to proceed?`:
+            ""
+          }
+          handleConfirm={handleOption}
+          isInput={payrunThisMonth?.checkPayrun?.status == "paymentDue" ? true : false}
         />
       </Modal>
     </div>

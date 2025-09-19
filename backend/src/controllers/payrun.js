@@ -85,6 +85,18 @@ class ControllerPayrun {
     }
   }
 
+  static async update(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      let response = await ServicePayrun.modifyPayrun(req.body, organizationsUuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async delete(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
