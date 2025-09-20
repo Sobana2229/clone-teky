@@ -371,6 +371,21 @@ export const LeaveAndAttandanceLocations = [
     { value: "warehousBe", label: "WarehouseB" },
 ];
 
+export const exportTypeOptionPayrun = [
+    { value: 'employee_payrun_details', label: 'Employee Pay Run Details' },
+    { value: 'one_time_earnings_deductions', label: 'One Time Earnings and Deductions' },
+    { value: 'lop_details', label: 'LOP Details' },
+    { value: 'payrun_payment_details', label: 'Payrun Payment Details' },
+    { value: 'tds_worksheet_report', label: 'TDS Worksheet Report' }
+];
+
+export const exportFormatOptionPayrun = [
+    { value: 'XLS (Microsoft Excel 1997-2004 Compatible)', label: 'XLS (Microsoft Excel 1997-2004 Compatible)' },
+    { value: 'XLSX (Microsoft Excel 2007-2019)', label: 'XLSX (Microsoft Excel 2007-2019)' },
+    { value: 'CSV (Comma Separated Values)', label: 'CSV (Comma Separated Values)' },
+    { value: 'PDF (Portable Document Format)', label: 'PDF (Portable Document Format)' }
+];
+
 export const exitReasonPayruns = [
     'Terminated By Employer',
     'Termination By Death',

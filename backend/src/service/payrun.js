@@ -1,10 +1,11 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill} = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User} = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
+const XLSX = require('xlsx');
 const { getEmployerContributionRate } = require('../../helper/globalHalper');
 const {PayrollHelper, monthlyAttributesSalaryComponent} = require('../../helper/payrunHelper');
 
@@ -441,6 +442,142 @@ class ServicePayrun {
     }
   }
 
+  static async downloadPayrun(organizationUuid, query, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { date } = query;
+      const isEmployee = await Employee.findByPk(uuid, { transaction });
+      await DownloadHistoryPayrun.create(
+        { 
+          organizationUuid,
+          dateDownload: new Date(),
+          employeeUuid: isEmployee ? uuid : null,
+          userUuid: isEmployee ? null : uuid,
+        }, 
+        { transaction }
+      );
+
+      const startOfMonth = dayjs(date).startOf("month").toDate();
+      const endOfMonth = dayjs(date).endOf("month").toDate();
+      const DataPayrun = await Payrun.findOne({
+        where: {
+          paymentDate: {
+            [Op.between]: [startOfMonth, endOfMonth],
+          },
+          organizationUuid,
+        },
+        include: [
+          {
+            model: PayrunEmployeeSummary,
+            include: [
+              {
+                model: Employee,
+                attributes: [
+                  'uuid', 'employeeId', 'firstName', 'middleName', 'lastName',
+                  'joinDate'
+                ],
+                include: [
+                  { model: Departement, attributes: ['name'] },
+                  { model: Designation, attributes: ['name'] },
+                  {
+                    model: WorkLocation,
+                    attributes: ['workLocationName']
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        transaction
+      });
+
+      if (!DataPayrun) {
+        await transaction.rollback();
+        return { error: 'No payrun found for the specified date' };
+      }
+
+      const employeeUuids = DataPayrun.PayrunEmployeeSummaries.map(summary => summary.Employee.uuid);
+      const employeePersonalDetails = await EmployeePersonalDetail.findAll({
+        where: {
+          employeeUuid: {
+            [Op.in]: employeeUuids
+          }
+        },
+        attributes: ['employeeUuid', 'dateOfBirth', 'dateOfExit'],
+        transaction
+      });
+
+      const personalDetailMap = {};
+      employeePersonalDetails.forEach(detail => {
+        personalDetailMap[detail.employeeUuid] = detail;
+      });
+
+      const workbook = XLSX.utils.book_new();      
+      const headers = [
+        'Payroll Type',
+        'Employee No',
+        'Employee Name', 
+        'Department',
+        'Designation',
+        'Work Location',
+        'Date of Joining',
+        'Date of Birth',
+        'Last Working Day'
+      ];
+      const rows = DataPayrun.PayrunEmployeeSummaries.map(summary => {
+        const employee = summary.Employee;
+        const personalDetail = personalDetailMap[employee.uuid];
+        return [
+          DataPayrun.type || 'Regular Payroll',
+          employee?.employeeId || '',
+          `${employee?.firstName || ''} ${employee?.middleName || ''} ${employee?.lastName || ''}`.trim(),
+          employee?.Departement?.name || '',
+          employee?.Designation?.name || '',
+          employee?.WorkLocation?.workLocationName || '',
+          employee?.joinDate ? dayjs(employee.joinDate).format('DD/MM/YYYY') : '',
+          personalDetail?.dateOfBirth ? dayjs(personalDetail.dateOfBirth).format('DD/MM/YYYY') : '',
+          personalDetail?.dateOfExit ? dayjs(personalDetail.dateOfExit).format('DD/MM/YYYY') : '',
+        ];
+      });
+
+      const worksheetData = [headers, ...rows];
+      const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+      const columnWidths = [
+        { wch: 15 }, // Payroll Type
+        { wch: 15 }, // Employee No
+        { wch: 25 }, // Employee Name
+        { wch: 15 }, // Department
+        { wch: 15 }, // Designation
+        { wch: 18 }, // Work Location
+        { wch: 15 }, // Date of Joining
+        { wch: 15 }, // Date of Birth
+        { wch: 15 }  // Last Working Day
+      ];
+      worksheet['!cols'] = columnWidths;      
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Employee Payrun Details');
+
+      const buffer = XLSX.write(workbook, { 
+        type: 'buffer', 
+        bookType: 'xlsx' 
+      });
+      await transaction.commit();
+      return {
+        success: true,
+        data: DataPayrun,
+        excel: {
+          buffer: buffer,
+          filename: `Payrun_${dayjs(date).format('YYYY_MM')}.xlsx`,
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        }
+      };
+
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+
   static async createDetailEmployeePayrun(input, organizationUuid, uuid, payrunUuid = null, existingTransaction = null) {
     const transaction = existingTransaction || await sequelize.transaction();
     const shouldCommit = !existingTransaction;
@@ -635,6 +772,38 @@ class ServicePayrun {
 
       return exitPoi;
     } catch (error) {
+      throw error;
+    }
+  }
+
+  static async getDownloadPayrunHistory(organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const startOfMonth = dayjs().startOf("month").toDate();
+      const endOfMonth = dayjs().endOf("month").toDate();
+      const data = await DownloadHistoryPayrun.findAll({
+        where: {
+          organizationUuid,
+          dateDownload: {
+            [Op.between]: [startOfMonth, endOfMonth],
+          },
+        },
+        include: [
+          {
+            model: Employee,
+            attributes: ["uuid", "firstName", "lastName"],
+          },
+          {
+            model: User,
+            attributes: ["uuid", "name"],
+          },
+        ],
+        transaction,
+      });
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
       throw error;
     }
   }

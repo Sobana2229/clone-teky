@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       Payrun.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
+      Payrun.hasMany(models.PayrunEmployeeSummary, { foreignKey: 'payrunUuid' });
     }
   }
   Payrun.init({

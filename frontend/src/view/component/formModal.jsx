@@ -10,6 +10,7 @@ import FormSenderEmailPreference from "./senderEmailPreference/formSenderEmailPr
 import ApprovalPayRun from "./payruns/form/approvalPayRun";
 import FillingaddressForm from "./organisationProfiles/fillingaddressForm";
 import FormDisabledEmployee from "./payruns/formDisabledEmployee";
+import FormExportDetailPayrun from "./payruns/form/formExportDetailPayrun";
 
 function FormModal({
   setShowModal, 
@@ -93,13 +94,13 @@ function FormModal({
                 <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
                   {!isExportFile && (
                     <>
-                      {formFor !== "fillingaddress" && (
+                      {formFor !== "fillingaddress" && formFor !== "exportPayrunDetail" && (
                         <button onClick={() => setShowModal(false)}>
                           <X size={18} className="text-black font-bold" />
                         </button>
                       )}
                       <div className="">
-                        {(formFor !== "otp" && formFor !== "fillingaddress") && (
+                        {(formFor !== "otp" && formFor !== "fillingaddress" && formFor !== "exportPayrunDetail") && (
                           <h1 className="text-lg font-medium">
                             {(formFor === "shiftemployee" || formFor === "approvePayroll" || formFor === "recordPayment")
                               ? titleForm
@@ -112,6 +113,14 @@ function FormModal({
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                             <h2 className="text-lg font-medium text-gray-800">Edit Filing Location</h2>
+                          </div>
+                        )}
+                        {formFor == "exportPayrunDetail" && (
+                          <div className="flex items-center space-x-2">
+                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            </svg>
+                            <h2 className="text-lg font-medium text-gray-800">Export Payroll Data</h2>
                           </div>
                         )}
                       </div>
@@ -186,6 +195,8 @@ function FormModal({
               <FillingaddressForm setShowModal={setShowModal} />
             ) : (formFor?.toLowerCase() === 'withhold salary' || formFor?.toLowerCase() === 'skip payroll') ? (
               <FormDisabledEmployee setShowModal={setShowModal} formFor={formFor} data={data} setLocalPayrunData={setLocalPayrunData} />
+            ) : (formFor?.toLowerCase() === 'exportpayrundetail') ? (
+              <FormExportDetailPayrun setShowModal={setShowModal} formFor={formFor} />
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">

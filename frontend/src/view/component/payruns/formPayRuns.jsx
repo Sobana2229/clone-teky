@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { CustomToast } from "../customToast";
 import SimpleModalMessage from "../simpleModalMessage";
 import FormInitiateExit from "./formInitiateExit";
+import FormDetailDownload from "./form/formDetailDownload";
 
 function FormPayRuns({ handleBack }) {
   const navigate = useNavigate();
@@ -31,6 +32,7 @@ function FormPayRuns({ handleBack }) {
   const [showModalConfirm, setShowModalConfirm] = useState(false);
   const [tempConfirm, setTempConfirm] = useState("");
   const [showFormExit, setShowFormExit] = useState(false);
+  const [showDetailDownload, setShowDetailDownload] = useState(false);
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -170,8 +172,12 @@ function FormPayRuns({ handleBack }) {
   }
 
   const handleModalConfirm = async (option) => {
-    setShowModalConfirm(true);
-    setTempConfirm(option)
+    if(option?.toLowerCase().includes("delete")){
+      setShowModalConfirm(true);
+      setTempConfirm(option)
+    }else{
+      setShowDetailDownload(true);
+    }
   };
 
   const handleOption = async (tempUuid, isUpdate, input) => {
@@ -331,6 +337,21 @@ function FormPayRuns({ handleBack }) {
               </div>
             </>
           )}
+
+          <div className={`
+              absolute top-0 right-0 h-full w-[500px] z-50 bg-white shadow-lg border-l
+              transform transition-transform duration-300 ease-in-out
+              ${showDetailDownload ? "translate-x-0" : "translate-x-full"}
+            `}
+          >
+            <FormDetailDownload 
+              handleView={() => setShowDetailDownload()} 
+              data={payrunEmployee} 
+              setEarnings={setEarnings} 
+              earnings={earnings} 
+              status={currentPayrunData?.checkPayrun?.status ?? "draft"}
+            />
+          </div>
 
           <div className={`
               absolute top-0 right-0 h-full w-[500px] z-50 bg-white shadow-lg border-l

@@ -124,6 +124,39 @@ class ControllerPayrun {
     }
   }
 
+  static async downloadPayrun(req, res, next) {
+    try {
+      const { organizationsUuid, uuid } = req.auth
+      let response = await ServicePayrun.downloadPayrun(organizationsUuid, req.query, uuid);
+      if (response.error) {
+          return res.status(404).json({ error: response.error });
+      }
+
+      if (response.excel && response.excel.buffer) {
+          res.setHeader('Content-Type', response.excel.mimeType);
+          res.setHeader('Content-Disposition', `attachment; filename="${response.excel.filename}"`);
+          res.setHeader('Content-Length', response.excel.buffer.length);
+          return res.send(response.excel.buffer);
+      } else {
+          return res.status(500).json({ error: 'Failed to generate Excel file' });
+      }
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getDownloadPayrunHistory(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const response = await ServicePayrun.getDownloadPayrunHistory(organizationsUuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async changeStatusEmployee(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

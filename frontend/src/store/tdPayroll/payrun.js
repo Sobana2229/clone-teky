@@ -11,6 +11,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunDataHistory: null,
     payrunDataExitEmployee: null,
     payrunDataExitEmployeePoi: null,
+    payrunDownloadHistory: null,
     activeTab: null,
 
     getPayrunData: async (access_token, params, type) => {
@@ -162,6 +163,40 @@ const payrunStoreManagements = create((set, get) => ({
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    downloadDetailPayrun: async (access_token, params) => {
+        set({ loading: true, error: null });
+        try {
+            const response = await axios.get(baseUrl + `/td-payroll/payrun/download-payrun`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params,
+                responseType: 'blob'
+            });
+            return response.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+    
+    getDownloadhistoryDetailPayrun: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/download-payrun-history`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ payrunDownloadHistory: response?.data ?? [] });
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {
