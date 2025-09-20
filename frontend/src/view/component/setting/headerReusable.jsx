@@ -2,8 +2,9 @@ import { ArrowLeftIcon, ArrowSquareLeft, DotsThree, Download, Plus} from "@phosp
 import TabNavigation from "./tabNavigation";
 import React, { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
+import dayjs from "dayjs";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
@@ -31,14 +32,26 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 </button>
                             )}
                             <h1 className="capitalize text-xl font-medium">{title}</h1>
-                            {status && <div className={
-                                `py-0.5 px-3 rounded-sm capitalize
-                                ${status == "paymentDue" ? "bg-orange-200 text-orange-500" :
-                                    status == "paid" ? "bg-green-200 text-green-500" :  
-                                    status == "reject" ? "bg-red-td-500 text-white" :  
-                                    "bg-gray-200 text-gray-500"
-                                }`
-                            }>{statusShowGlobal[status]}</div>}
+                            {status && (
+                                <div
+                                    className={`
+                                    py-0.5 px-3 rounded-sm capitalize
+                                    ${status === "paymentDue"
+                                        ? "bg-orange-200 text-orange-500"
+                                        : status === "paid"
+                                        ? "bg-green-200 text-green-500"
+                                        : status === "reject"
+                                        ? "bg-red-500 text-white"
+                                        : "bg-gray-200 text-gray-500"}
+                                    `}
+                                >
+                                    {statusShowGlobal[status] && (
+                                    dayjs().isAfter(dayjs(dateExecute)) && statusShowGlobal[status] === "paymentDue"
+                                        ? "Approved"
+                                        : statusShowGlobal[status]
+                                    )}
+                                </div>
+                            )}
                         </div>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (

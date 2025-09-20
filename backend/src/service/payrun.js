@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi} = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill} = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -244,31 +244,131 @@ class ServicePayrun {
   static async getDetailEmployeePayrun(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      const dataLoan = await Loan.findAll({
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid, 
+          instalmentAmount: {
+            [Op.gt]: 0
+          }
+        },
+        include: [{ model: LoanName }],
+        transaction
+      });
+
+      const startOfMonth = dayjs().startOf("month").toDate();
+      const endOfMonth = dayjs().endOf("month").toDate();
+      const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid,
+          status: 'approve',
+          claimDate: {
+            [Op.between]: [startOfMonth, endOfMonth]
+          }
+        },
+        include: [{ 
+          model: ReimbursementEmployeePortalBill, 
+          as: 'bills',
+          include: [{
+            model: SalaryDetailComponent,
+            include: [{
+              model: SalaryComponentReimbursement
+            }]
+          }]
+        }],
+        transaction
+      });
+
       const dataPayrunEmployeeSummary = await PayrunEmployeeSummary.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'] }],
         order: [['createdAt', 'DESC']],
         transaction
       });
+
+      // Calculate loan deductions
+      const calculateLoanDeductions = (loans) => {
+        return loans.map(loan => {
+          const currentDate = new Date();
+          const deductionStartDate = new Date(loan.deductionStartDate);
+          const instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
+          
+          if (currentDate >= deductionStartDate && loan.paidOffInstalment > 0) {
+            return {
+              loanUuid: loan.uuid,
+              loanName: loan.LoanName.name,
+              instalmentAmount: instalmentAmount,
+              remainingInstalments: loan.paidOffInstalment,
+              totalLoanAmount: parseFloat(loan.loanAmount) || 0,
+              amountRepaid: parseFloat(loan.amountRepaid) || 0
+            };
+          }
+          return null;
+        }).filter(Boolean);
+      };
+
+      // Calculate reimbursement amounts
+      const calculateReimbursementDetails = (reimbursements) => {
+        const reimbursementDetails = [];
+        let totalReimbursementAmount = 0;
+
+        reimbursements.forEach(reimbursement => {
+          reimbursement.bills.forEach(bill => {
+            const componentName = bill.SalaryDetailComponent?.SalaryComponentReimbursement;
+            const billAmount = parseFloat(bill.billAmount) || 0;
+            
+            if (componentName && billAmount > 0) {
+              // Push each bill as separate item instead of summing
+              reimbursementDetails.push({
+                billUuid: bill.uuid,
+                componentData: componentName,
+                amount: billAmount,
+                billNo: bill.billNo,
+                billDate: bill.billDate,
+                remarks: bill.remarks
+              });
+              
+              totalReimbursementAmount += billAmount;
+            }
+          });
+        });
+
+        return {
+          details: reimbursementDetails,
+          totalAmount: totalReimbursementAmount
+        };
+      };
+      const loanDeductions = calculateLoanDeductions(dataLoan);
+      const totalLoanDeduction = loanDeductions.reduce((sum, loan) => sum + loan.instalmentAmount, 0);
       
-      if(dataPayrunEmployeeSummary){
+      const reimbursementDetails = calculateReimbursementDetails(dataReimbursement);
+
+      if (dataPayrunEmployeeSummary) {
         const plainData = dataPayrunEmployeeSummary.toJSON();
         const grossPay = monthlyAttributesSalaryComponent.reduce((sum, field) => {
           return sum + (parseFloat(plainData[field]) || 0);
         }, 0);
-        
+
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
                                   (parseFloat(plainData.commission) || 0) + 
                                   (parseFloat(plainData.leaveEncashment) || 0);
-        
+
         const totalGrossPay = grossPay + additionalEarnings;
-        const deductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
-        const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + deductions;
-        const reimbursements = 0;
-        const netPay = parseFloat(plainData.netPayMonthly) || (totalGrossPay - deductions + reimbursements);
         
+        // Benefit deductions only
+        const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
+        
+        // Total deductions = benefits + loans
+        const totalDeductions = benefitDeductions + totalLoanDeduction;
+        
+        const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
+        
+        // Net Pay = Gross Pay - Deductions + Reimbursements
+        const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
+
         await transaction.commit();
-        
+
         return {
           ...plainData,
           payrollCalculation: {
@@ -276,17 +376,21 @@ class ServicePayrun {
             employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
             paidDays: plainData.paidDay || 30,
             grossPay: totalGrossPay,
-            deductions: deductions,
+            deductions: totalDeductions,
             taxes: 0,
             benefits: benefits,
-            reimbursements: reimbursements,
+            reimbursements: reimbursementDetails.totalAmount,
             netPay: netPay
           },
           benefitDetails: {
             admin: plainData.admin,
             totalEmployeeMonthly: plainData.totalEmployeeMonthly,
             totalEmployerMonthly: plainData.totalEmployerMonthly,
-          }
+          },
+          loanDetails: loanDeductions,
+          reimbursementDetails: reimbursementDetails.details,
+          totalLoanDeduction: totalLoanDeduction,
+          totalReimbursementAmount: reimbursementDetails.totalAmount
         };
       }
 
@@ -311,15 +415,25 @@ class ServicePayrun {
       });
 
       const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round((Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual)) / 12));
-      const reimbursements = PayrollHelper.calculateReimbursements(dataSalaryDetailEmployee.SalaryDetailComponents);
-      const payrollSummary = PayrollHelper.calculatePayrollSummary(dataSalaryDetailEmployee, benefitDetails, reimbursements);
       
+      // FIXED: Gunakan existing reimbursements calculation dari PayrollHelper
+      const existingReimbursements = PayrollHelper.calculateReimbursements(dataSalaryDetailEmployee.SalaryDetailComponents);
+      
+      // Combine existing reimbursements dengan monthly approved claims
+      const totalReimbursements = existingReimbursements + reimbursementDetails.totalAmount;
+      
+      const payrollSummary = PayrollHelper.calculatePayrollSummary(dataSalaryDetailEmployee, benefitDetails, totalReimbursements, totalLoanDeduction);
+
       await transaction.commit();
 
       return {
         ...dataSalaryDetailEmployee.toJSON(),
         payrollCalculation: PayrollHelper.formatPayrollCalculation(dataSalaryDetailEmployee, payrollSummary),
-        benefitDetails: PayrollHelper.formatBenefitDetails(dataSpk, benefitDetails)
+        benefitDetails: PayrollHelper.formatBenefitDetails(dataSpk, benefitDetails),
+        loanDetails: loanDeductions,
+        reimbursementDetails: reimbursementDetails.details,
+        totalLoanDeduction: totalLoanDeduction,
+        totalReimbursementAmount: reimbursementDetails.totalAmount
       };
     } catch (error) {
       await transaction.rollback();

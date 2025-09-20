@@ -190,6 +190,50 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             <span>Add Earning</span>
                         </button>
                     )}
+
+                    {/* Reimbursement - POSITIVE (GREEN) */}
+                    <div className="w-full h-fit px-6 space-y-2 mt-4">
+                        <div className="flex justify-between items-center border-y py-2">
+                            <h4 className="text-green-600 font-medium">(+) REIMBURSEMENTS</h4>
+                            <span className="text-sm text-gray-500">AMOUNT</span>
+                        </div>
+                        
+                        <div className="space-y-2 ml-4">
+                            {data?.reimbursementDetails && data.reimbursementDetails.length > 0 ? (
+                                data.reimbursementDetails.map((bill, index) => (
+                                    <div key={index} className="space-y-1">
+                                        <div className="flex justify-between">
+                                            <span className="text-sm">
+                                                Bill #{bill.billNo} - {bill.componentData?.nameIn || 'Reimbursement'}
+                                            </span>
+                                            <span className="font-medium text-green-600">
+                                                +${bill.amount.toLocaleString("en-US")}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-xs text-gray-500 ml-4">
+                                                {bill.remarks || 'Approved reimbursement claim'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-sm text-gray-500">No approved reimbursements this month</div>
+                            )}
+                            
+                            {/* Total section */}
+                            {data?.reimbursementDetails && data.reimbursementDetails.length > 1 && (
+                                <div className="border-t pt-2 mt-2">
+                                    <div className="flex justify-between">
+                                        <span className="text-sm font-medium">Total Reimbursements</span>
+                                        <span className="font-bold text-green-600">
+                                            +${data.totalReimbursementAmount.toLocaleString("en-US")}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
                 {/* Deductions Section */}
@@ -233,6 +277,31 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     <span className="text-xs text-gray-500 ml-4">Administrative charges for SPK management</span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    {/* Loan */}
+                    <div className="space-y-3">
+                        <h5 className="font-medium text-gray-800">Loan</h5>
+                        
+                        <div className="space-y-2 ml-4">
+                            {data?.loanDetails && data.loanDetails.length > 0 ? (
+                            data.loanDetails.map((loan, index) => (
+                                <div key={index} className="space-y-1">
+                                <div className="flex justify-between">
+                                    <span className="text-sm">{loan.loanName}</span>
+                                    <span className="font-medium">${loan.instalmentAmount.toLocaleString("en-US")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-500 ml-4">
+                                    Monthly instalment ({loan.remainingInstalments} instalments remaining)
+                                    </span>
+                                </div>
+                                </div>
+                            ))
+                            ) : (
+                            <div className="text-sm text-gray-500">No active loans</div>
+                            )}
                         </div>
                     </div>
 

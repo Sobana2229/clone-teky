@@ -229,6 +229,7 @@ function FormPayRuns({ handleBack }) {
             fileOptions={payrunOptionDraft}
             isOption={true}
             handleOption={handleModalConfirm}
+            dateExecute={currentPayrunData?.dataPaySchedule?.payDate}
           />
 
           {/* Main Content Grid */}
