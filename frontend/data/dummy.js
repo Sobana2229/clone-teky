@@ -601,10 +601,10 @@ export const reimbursementEmployeePortalHeaders = [
 ]
 
 export const reimbursementEmployeeApprovalHeaders = [
-    "claimNumber",
-    "claimDate",
+    "claim Number",
+    "claim Date",
     "Bill Number",
-    "totalAmount",
+    "total Amount",
     ''
 ]
 

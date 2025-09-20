@@ -315,24 +315,32 @@ class ServicePayrun {
         let totalReimbursementAmount = 0;
 
         reimbursements.forEach(reimbursement => {
-          reimbursement.bills.forEach(bill => {
-            const componentName = bill.SalaryDetailComponent?.SalaryComponentReimbursement;
-            const billAmount = parseFloat(bill.billAmount) || 0;
-            
-            if (componentName && billAmount > 0) {
-              // Push each bill as separate item instead of summing
-              reimbursementDetails.push({
+          // Use approvedAmount from reimbursement level, not billAmount from individual bills
+          const approvedAmount = parseFloat(reimbursement.approvedAmount) || 0;
+          
+          if (approvedAmount > 0) {
+            // Push reimbursement as single item using approvedAmount
+            reimbursementDetails.push({
+              reimbursementUuid: reimbursement.uuid,
+              claimNumber: reimbursement.claimNumber,
+              claimDate: reimbursement.claimDate,
+              totalAmount: parseFloat(reimbursement.totalAmount) || 0,
+              approvedAmount: approvedAmount,
+              status: reimbursement.status,
+              billsCount: reimbursement.bills?.length || 0,
+              // Optional: include bills details if needed
+              bills: reimbursement.bills?.map(bill => ({
                 billUuid: bill.uuid,
-                componentData: componentName,
-                amount: billAmount,
                 billNo: bill.billNo,
                 billDate: bill.billDate,
-                remarks: bill.remarks
-              });
-              
-              totalReimbursementAmount += billAmount;
-            }
-          });
+                billAmount: parseFloat(bill.billAmount) || 0,
+                remarks: bill.remarks,
+                componentData: bill.SalaryDetailComponent?.SalaryComponentReimbursement
+              })) || []
+            });
+            
+            totalReimbursementAmount += approvedAmount;
+          }
         });
 
         return {
@@ -357,15 +365,11 @@ class ServicePayrun {
 
         const totalGrossPay = grossPay + additionalEarnings;
         
-        // Benefit deductions only
         const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
-        
-        // Total deductions = benefits + loans
         const totalDeductions = benefitDeductions + totalLoanDeduction;
-        
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
         
-        // Net Pay = Gross Pay - Deductions + Reimbursements
+        // Net Pay = Gross Pay - Deductions + Reimbursements (using approvedAmount)
         const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
 
         await transaction.commit();
@@ -395,6 +399,7 @@ class ServicePayrun {
         };
       }
 
+      // Rest of the function remains the same for SalaryDetail path...
       const dataSalaryDetailEmployee = await SalaryDetail.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         attributes: ['uuid', 'organizationUuid', 'employeeUuid', 'annualCTC', 'totalAnnual', ...monthlyAttributesSalaryComponent],
@@ -417,10 +422,9 @@ class ServicePayrun {
 
       const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round((Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual)) / 12));
       
-      // FIXED: Gunakan existing reimbursements calculation dari PayrollHelper
       const existingReimbursements = PayrollHelper.calculateReimbursements(dataSalaryDetailEmployee.SalaryDetailComponents);
       
-      // Combine existing reimbursements dengan monthly approved claims
+      // Combine existing reimbursements dengan approved amount dari portal
       const totalReimbursements = existingReimbursements + reimbursementDetails.totalAmount;
       
       const payrollSummary = PayrollHelper.calculatePayrollSummary(dataSalaryDetailEmployee, benefitDetails, totalReimbursements, totalLoanDeduction);

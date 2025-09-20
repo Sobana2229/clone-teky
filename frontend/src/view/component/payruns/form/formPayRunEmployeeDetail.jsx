@@ -192,29 +192,51 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     )}
 
                     {/* Reimbursement - POSITIVE (GREEN) */}
-                    <div className="w-full h-fit px-6 space-y-2 mt-4">
+                    <div className="w-full h-fit space-y-2 mt-4">
                         <div className="flex justify-between items-center border-y py-2">
                             <h4 className="text-green-600 font-medium">(+) REIMBURSEMENTS</h4>
                             <span className="text-sm text-gray-500">AMOUNT</span>
                         </div>
                         
-                        <div className="space-y-2 ml-4">
+                        <div className="space-y-2">
                             {data?.reimbursementDetails && data.reimbursementDetails.length > 0 ? (
-                                data.reimbursementDetails.map((bill, index) => (
-                                    <div key={index} className="space-y-1">
+                                data.reimbursementDetails.map((reimbursement, index) => (
+                                    <div key={reimbursement.reimbursementUuid || index} className="space-y-1">
                                         <div className="flex justify-between">
                                             <span className="text-sm">
-                                                Bill #{bill.billNo} - {bill.componentData?.nameIn || 'Reimbursement'}
+                                                {reimbursement.claimNumber} - Approved Reimbursement
                                             </span>
                                             <span className="font-medium text-green-600">
-                                                +${bill.amount.toLocaleString("en-US")}
+                                                +${reimbursement.approvedAmount.toLocaleString("en-US")}
                                             </span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-xs text-gray-500 ml-4">
-                                                {bill.remarks || 'Approved reimbursement claim'}
+                                                Claim Date: {new Date(reimbursement.claimDate).toLocaleDateString("en-US")} 
+                                                ({reimbursement.billsCount} bill{reimbursement.billsCount !== 1 ? 's' : ''})
                                             </span>
                                         </div>
+                                        
+                                        {/* Optional: Show bill details if needed */}
+                                        {reimbursement.bills && reimbursement.bills.length > 0 && (
+                                            <div className="ml-6 space-y-1 border-l-2 border-gray-200 pl-2">
+                                                {reimbursement.bills.map((bill, billIndex) => (
+                                                    <div key={bill.billUuid || billIndex} className="text-xs text-gray-400">
+                                                        <div className="flex justify-between">
+                                                            <span>
+                                                                Bill #{bill.billNo} - {bill.componentData?.nameIn || 'Component'}
+                                                            </span>
+                                                            <span>${bill.billAmount.toLocaleString("en-US")}</span>
+                                                        </div>
+                                                        {bill.remarks && (
+                                                            <div className="text-xs text-gray-400 ml-2">
+                                                                {bill.remarks}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 ))
                             ) : (
