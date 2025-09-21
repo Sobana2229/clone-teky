@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User, LoanPause} = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User, LoanPause, LoanPayment} = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -605,12 +605,41 @@ class ServicePayrun {
     }
   }
 
-
   static async createDetailEmployeePayrun(input, organizationUuid, uuid, payrunUuid = null, existingTransaction = null) {
     const transaction = existingTransaction || await sequelize.transaction();
     const shouldCommit = !existingTransaction;
     try {
       const { data, earnings } = input;
+      for (const el of data?.loanDetails || []) {
+        const dataLoan = await Loan.findByPk(el?.loanUuid, {
+          include: [{ model: Employee, attributes: ["uuid"] }],
+          transaction
+        });
+
+        if (!dataLoan) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(`Loan not found`)
+            .build();
+        }
+
+        await LoanPayment.create({
+          organizationUuid,
+          loanUuid: el.loanUuid,
+          employeeUuid: dataLoan.Employee?.uuid,
+          payDate: dayjs().format("YYYY-MM-DD"),
+          instalment: el.remainingInstalments,
+          payrunUuid: data.payrunUuid,
+          amount: el.instalmentAmount
+        }, { transaction });
+
+        // Update Loan
+        dataLoan.paidOffInstalment = (dataLoan.paidOffInstalment || 0) + 1;
+        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+
+        await dataLoan.save({ transaction });
+      }
+
       const finalPayrunUuid = payrunUuid || input.payrunUuid || null;
       const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
         organizationUuid, 
@@ -1027,6 +1056,26 @@ class ServicePayrun {
 
         if (lastPayrun) {
           if (lastPayrun.status === "draft") { 
+            const loanPayments = await LoanPayment.findAll({
+              where: { payrunUuid: lastPayrun.uuid },
+              transaction,
+            });
+            for (const lp of loanPayments) {
+              const loan = await Loan.findByPk(lp.loanUuid, { transaction });
+              if (loan) {
+                loan.paidOffInstalment = Math.max((loan.paidOffInstalment || 0) - 1, 0);
+                loan.amountRepaid = Math.max(
+                  (Number(loan.amountRepaid) || 0) - Number(lp.amount || 0),
+                  0
+                );
+                await loan.save({ transaction });
+              }
+            }
+            await LoanPayment.destroy({
+              where: { payrunUuid: lastPayrun.uuid },
+              transaction,
+            });
+
             await PayrunRecordPayment.destroy({
               where: { payrunUuid: lastPayrun.uuid },
               transaction,
