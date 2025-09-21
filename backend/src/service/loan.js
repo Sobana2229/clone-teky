@@ -1,7 +1,9 @@
-const { LoanName, sequelize, Loan, Employee } = require('../database/models')
+const { LoanName, sequelize, Loan, Employee, LoanPause } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
 const ValidationLoan = require('../validations/loan');
 const { generateLoanNumber } = require('../../helper/globalHalper');
+const dayjs = require('dayjs');
+const { Op } = require('sequelize');
 
 class Serviceloan {
   static async get(organizationUuid, pagination) {
@@ -63,6 +65,24 @@ class Serviceloan {
         transaction
       });
 
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getLoanPause(organizationUuid, userLogin, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const data = await LoanPause.findOne({
+        where: {
+          organizationUuid,
+          loanUuid: uuid,
+        },
+        transaction,
+      });
       await transaction.commit();
       return data;
     } catch (error) {
@@ -169,6 +189,47 @@ class Serviceloan {
     } catch (error) {
       await transaction.rollback()
       throw error
+    }
+  }
+
+  static async createPauseLoan(input, organizationUuid, loanUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingPause = await LoanPause.findOne({
+        where: {
+          loanUuid,
+          organizationUuid,
+          status: ['pending', 'active'],
+        },
+        transaction
+      });
+
+      if (existingPause) {
+        await existingPause.update({
+          pauseInstalment: input.pauseInstalment,
+          pauseDate: input.pauseDate,
+          resumeDate: input.pauseDate === "immediately" ? null : input.resumeDate,
+          reason: input.reason,
+          status: 'active',
+          updated_at: new Date()
+        }, { transaction });
+      } else {
+        await LoanPause.create({
+          organizationUuid,
+          loanUuid,
+          pauseInstalment: input.pauseInstalment,
+          pauseDate: input.pauseDate,
+          resumeDate: input.pauseDate === "immediately" ? null : input.resumeDate,
+          reason: input.reason,
+          status: 'active'
+        }, { transaction });
+      }
+
+      await transaction.commit();
+      return "success create Pause Loan";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 }

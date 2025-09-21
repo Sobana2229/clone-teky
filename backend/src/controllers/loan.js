@@ -32,12 +32,27 @@ class ControllerLoan {
     }
   }
 
-  static async createLoanName(req, res, next) {
+  static async getLoanPause(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: userLogin } = req.auth
+      const { uuid } = req.params;
+      let response = await Serviceloan.getLoanPause(organizationsUuid, userLogin, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async createLoan(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type } = req.params;
+      const { type, uuid } = req.params;
       let response;
-      if(type == "name"){
+      if(uuid){
+        response = await Serviceloan.createPauseLoan(req.body, organizationsUuid, uuid)
+      }else if(type == "name"){
         response = await Serviceloan.createLoanName(req.body, organizationsUuid)
       }else{
         response = await Serviceloan.create(req.body, organizationsUuid)

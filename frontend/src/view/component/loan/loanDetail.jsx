@@ -1,6 +1,8 @@
 import { CaretDown, Plus, X, Calendar, Info, ClipboardText, CurrencyCircleDollar, DotsThree, User } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
+import Modal from "react-modal";
+import FormModal from "../formModal";
 
 function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView}) {
     const [loanData, setLoanData] = useState({
@@ -21,6 +23,8 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         remainingAmount: null,
         instalmentsRemaining: null
     });
+    const [openMenu, setOpenMenu] = useState(false);
+    const [modalPauseLoans, setModalPauseLoans] = useState(false);
 
     useEffect(() => {
         setLoanData({
@@ -51,6 +55,10 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
 
     const handleRecordRepayment = () => {
         console.log("Record repayment clicked");
+    };
+
+    const handlePauseLoan = () => {
+        setModalPauseLoans(true);
     };
 
     return (
@@ -120,9 +128,24 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                         >
                             Record Repayment
                         </button>
-                        <button className="p-2 border hover:bg-gray-100 rounded">
-                            <DotsThree size={20} className="text-gray-500" />
-                        </button>
+                        <div className="relative">
+                            <button onClick={() => setOpenMenu(!openMenu)} className="p-2 border hover:bg-gray-100 rounded">
+                                <DotsThree size={20} className="text-gray-500" />
+                            </button>
+                            {openMenu && (
+                                <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                    <button
+                                        onClick={() => {
+                                            handlePauseLoan();
+                                            setOpenMenu(false);
+                                        }}
+                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                    >
+                                        Edit
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         <button onClick={()=> setShowDetail(false)} className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center">
                             <X size={16} className="text-black" />
                         </button>
@@ -246,6 +269,35 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                         </div>
                     </div>
                 </div>
+
+                <Modal
+                    isOpen={modalPauseLoans}
+                    contentLabel="Full Screen Modal"
+                    ariaHideApp={false}
+                    style={{
+                        overlay: {
+                        backgroundColor: "rgba(0, 0, 0, 0.5)",
+                        zIndex: 1000,
+                        },
+                        content: {
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        border: "none",
+                        backgroundColor: "transparent",
+                        padding: 0,
+                        margin: 0,
+                        overflow: "hidden",
+                        },
+                    }}>
+                    <FormModal
+                        setShowModal={setModalPauseLoans} 
+                        formFor="pauseLoans"
+                        titleForm="pauseLoans"
+                        data={tempUuid}
+                    />
+                </Modal>
             </div>
         </div>
     );

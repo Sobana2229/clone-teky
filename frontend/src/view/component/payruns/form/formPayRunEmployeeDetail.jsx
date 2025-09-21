@@ -314,11 +314,15 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     <span className="text-sm">{loan.loanName}</span>
                                     <span className="font-medium">${loan.instalmentAmount.toLocaleString("en-US")}</span>
                                 </div>
-                                <div className="flex justify-between">
-                                    <span className="text-xs text-gray-500 ml-4">
-                                    Monthly instalment ({loan.remainingInstalments} instalments remaining)
-                                    </span>
-                                </div>
+                                {loan?.isPaused ? (
+                                    <div className="text-sm text-gray-500">Loan Pause for this month</div>
+                                ) : (
+                                    <div className="flex justify-between">
+                                        <span className="text-xs text-gray-500 ml-4">
+                                            Monthly instalment ({loan.remainingInstalments} instalments remaining)
+                                        </span>
+                                    </div>
+                                )}
                                 </div>
                             ))
                             ) : (

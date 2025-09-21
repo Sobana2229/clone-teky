@@ -9,11 +9,28 @@ const loanStoreManagements = create((set, get) => ({
     loanDataByUuid: null,
     loanNameData: null,
     loanNameOptions: [],
+    loanPauseData: null,
 
     createLoans: async (formData, access_token, type) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.post(baseUrl + "/td-payroll/loan/" + type, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    pauseLoan: async (access_token, formData, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/loan/pause-loan/" + uuid, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
@@ -46,6 +63,22 @@ const loanStoreManagements = create((set, get) => ({
             }else{
                 set({ loanData: response?.data ?? null });
             }
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getLoanPause: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/loan/pause-loan/" + uuid, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ loanPauseData: response?.data || [] });
         } catch (error) {
             set({ error: error?.response?.data?.message });
         } finally {

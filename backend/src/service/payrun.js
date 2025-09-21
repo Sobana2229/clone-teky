@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User} = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User, LoanPause} = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -259,6 +259,7 @@ class ServicePayrun {
 
       const startOfMonth = dayjs().startOf("month").toDate();
       const endOfMonth = dayjs().endOf("month").toDate();
+      const currentMonthYear = dayjs().format('YYYY-MM');
       const dataReimbursement = await ReimbursementEmployeePortal.findAll({
         where: { 
           employeeUuid: uuid, 
@@ -288,25 +289,48 @@ class ServicePayrun {
         transaction
       });
 
-      // Calculate loan deductions
-      const calculateLoanDeductions = (loans) => {
-        return loans.map(loan => {
+      const isLoanPausedThisMonth = async (loanUuid) => {
+        const loanPause = await LoanPause.findOne({
+          where: {
+            loanUuid,
+            organizationUuid,
+            status: 'active',
+            [Op.or]: [
+              { pauseInstalment: 'immediately' },
+              {
+                pauseInstalment: 'scheduled',
+                pauseDate: { [Op.lte]: currentMonthYear },
+                resumeDate: { [Op.gte]: currentMonthYear }
+              }
+            ]
+          },
+          transaction
+        });
+        return !!loanPause;
+      };
+      const calculateLoanDeductions = async (loans) => {
+        const results = [];
+        for (const loan of loans) {
           const currentDate = new Date();
           const deductionStartDate = new Date(loan.deductionStartDate);
-          const instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
-          
+          let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
           if (currentDate >= deductionStartDate && loan.paidOffInstalment > 0) {
-            return {
+            const isPaused = await isLoanPausedThisMonth(loan.uuid);
+            if (isPaused) {
+              instalmentAmount = 0;
+            }
+            results.push({
               loanUuid: loan.uuid,
               loanName: loan.LoanName.name,
               instalmentAmount: instalmentAmount,
               remainingInstalments: loan.paidOffInstalment,
               totalLoanAmount: parseFloat(loan.loanAmount) || 0,
-              amountRepaid: parseFloat(loan.amountRepaid) || 0
-            };
+              amountRepaid: parseFloat(loan.amountRepaid) || 0,
+              isPaused: isPaused
+            });
           }
-          return null;
-        }).filter(Boolean);
+        }
+        return results.filter(Boolean);
       };
 
       // Calculate reimbursement amounts
@@ -348,7 +372,7 @@ class ServicePayrun {
           totalAmount: totalReimbursementAmount
         };
       };
-      const loanDeductions = calculateLoanDeductions(dataLoan);
+      const loanDeductions = await calculateLoanDeductions(dataLoan);
       const totalLoanDeduction = loanDeductions.reduce((sum, loan) => sum + loan.instalmentAmount, 0);
       
       const reimbursementDetails = calculateReimbursementDetails(dataReimbursement);
@@ -373,7 +397,7 @@ class ServicePayrun {
         const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
 
         await transaction.commit();
-
+        
         return {
           ...plainData,
           payrollCalculation: {

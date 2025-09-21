@@ -11,6 +11,7 @@ import ApprovalPayRun from "./payruns/form/approvalPayRun";
 import FillingaddressForm from "./organisationProfiles/fillingaddressForm";
 import FormDisabledEmployee from "./payruns/formDisabledEmployee";
 import FormExportDetailPayrun from "./payruns/form/formExportDetailPayrun";
+import FormPauseLoan from "./loan/formPauseLoan";
 
 function FormModal({
   setShowModal, 
@@ -90,7 +91,7 @@ function FormModal({
           <>
             {/* close btn */}
             {!isLoading && (
-              formFor?.toLowerCase() !== 'withhold salary' && formFor?.toLowerCase() !== 'skip payroll' && (
+              formFor?.toLowerCase() !== 'withhold salary' && formFor?.toLowerCase() !== 'skip payroll' && formFor?.toLowerCase() !== 'pauseloans' && (
                 <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
                   {!isExportFile && (
                     <>
@@ -195,6 +196,8 @@ function FormModal({
               <FillingaddressForm setShowModal={setShowModal} />
             ) : (formFor?.toLowerCase() === 'withhold salary' || formFor?.toLowerCase() === 'skip payroll') ? (
               <FormDisabledEmployee setShowModal={setShowModal} formFor={formFor} data={data} setLocalPayrunData={setLocalPayrunData} />
+            ) : (formFor?.toLowerCase() === 'pauseloans') ? (
+              <FormPauseLoan setShowModal={setShowModal} data={data} />
             ) : (formFor?.toLowerCase() === 'exportpayrundetail') ? (
               <FormExportDetailPayrun setShowModal={setShowModal} formFor={formFor} />
             ) : (
