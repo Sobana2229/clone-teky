@@ -114,9 +114,14 @@ class ControllerEmployee {
 
   static async getPersonaldetail(req, res, next) {
     try {
-      const { organizationsUuid } = req.auth
-      const { uuid } = req.params;
-      const response = await ServiceEmployee.getPersonaldetail(organizationsUuid, uuid)
+      const { organizationsUuid, uuid: loginUser} = req.auth
+      const { uuid, type } = req.params;
+      let response;
+      if(uuid){
+        response = await ServiceEmployee.getPersonaldetail(organizationsUuid, uuid)
+      }else if(type === "employeePortal"){
+        response = await ServiceEmployee.getPersonaldetail(organizationsUuid, loginUser)
+      }
       new Response(response)
         .customCode(200)
         .build(res)

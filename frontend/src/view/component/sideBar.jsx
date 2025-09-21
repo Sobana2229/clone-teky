@@ -71,7 +71,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </div>
               <div className="w-full flex flex-col items-center justify-center space-y-2">
                 <h1 className="text-white text-lg font-medium">{user?.firstName}{user?.middleName}{user?.lastName}</h1>
-              <Link to="/#" className="text-white text-sm font-medium">View My Profiles</Link>
+              <Link to="/employee-portal/profile-detail" className="text-white text-sm font-medium">View My Profiles</Link>
               </div>
             </div>
             <CheckInCheckOut />

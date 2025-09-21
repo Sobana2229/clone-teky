@@ -325,10 +325,16 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    fetchEmployeePersonalDetail: async (access_token, uuid) => {
+    fetchEmployeePersonalDetail: async (access_token, uuid, type) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/personal-detail/" + uuid, {
+            let url;
+            if(uuid){
+                url = `/td-payroll/employee/personal-detail/${uuid}`
+            }else if(type === "employeePortal"){
+                url = `/td-payroll/employee-portal/personal-detail/${type}`
+            }
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
