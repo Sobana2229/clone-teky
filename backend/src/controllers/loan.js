@@ -5,7 +5,7 @@ const Serviceloan = require("../service/loan")
 class ControllerLoan {
   static async getLoan(req, res, next) {
     try {
-      const { organizationsUuid } = req.auth
+      const { organizationsUuid, uuid: userLogin } = req.auth
       const { type, uuid } = req.params;
       const {limit, page} = req.query;
       const pagination = new Request(req.query)
@@ -19,6 +19,8 @@ class ControllerLoan {
         response = await Serviceloan.getOne(organizationsUuid, uuid)
       }else if(type == "loan"){
         response = await Serviceloan.get(organizationsUuid, pagination)
+      }else if(type == "employeePortalLoan"){
+        response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin)
       }else{
         response = await Serviceloan.getLoanName(organizationsUuid, type)
       }

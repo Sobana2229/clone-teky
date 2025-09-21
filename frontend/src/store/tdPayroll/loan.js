@@ -53,10 +53,16 @@ const loanStoreManagements = create((set, get) => ({
         }
     },
 
-    getLoanByUuid: async (access_token, uuid) => {
+    getLoanByUuid: async (access_token, uuid, type) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/loan/find/" + uuid, {
+            let url;
+            if(uuid){
+                url = `/td-payroll/loan/find/${uuid}`
+            }else if(type === "employeePortalLoan"){
+                url = `/td-payroll/employee-portal/loan/${type}`
+            }
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

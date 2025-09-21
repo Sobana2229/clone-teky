@@ -34,6 +34,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
     { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
     { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
+    { title: "Loan", to: "/employee-portal/loan", icon: <File size={20} />},
   ];
 
   useEffect(() => {

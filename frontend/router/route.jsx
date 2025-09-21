@@ -34,6 +34,7 @@ import SenderEmailnvitationValidation from "../src/view/pages/auth/senderEmailnv
 import ForgotPassword from "../src/view/pages/auth/forgotPassword";
 import ReimbursementEmployeePortal from "../src/view/pages/employee-portal/reimbursementEmployeePortal";
 import ProfileEmployeePortal from "../src/view/pages/employee-portal/profileEmployeePortal";
+import LoanEmployeePortal from "../src/view/pages/employee-portal/loanEmployeePortal";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -129,6 +130,7 @@ const employeePortalRoutes = [
     { path: "employee-portal/reimbursement", element: <ReimbursementEmployeePortal /> },
     { path: "employee-portal/investment", element: <InvestmentsEmployeePortal /> },
     { path: "employee-portal/document", element: <DocumentEmployeePortal /> },
+    { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
     { path: "employee-portal/profile-detail", element: <ProfileEmployeePortal /> },
 ];
 

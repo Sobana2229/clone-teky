@@ -71,6 +71,33 @@ class Serviceloan {
     }
   }
 
+  static async getLoanEmployee(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const data = await Loan.findAll({
+        where: {
+          organizationUuid
+        },
+        include: [
+          { model: LoanName },
+          { 
+            model: Employee,
+            where:{
+              uuid, uuid
+            },
+            attributes: ['firstName', 'middleName', 'lastName', 'employeeId']
+          },
+        ],
+        transaction
+      });
+      await transaction.commit();
+      return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async getLoanName(organizationUuid, type) {
     const transaction = await sequelize.transaction();
     try {

@@ -2,6 +2,7 @@ const route = require('express').Router();
 const uploadHelper = require('../../../../helper/uploadFile');
 const ControllerEmployee = require('../../../controllers/employee');
 const ControllerEmployeePortal = require('../../../controllers/employeePortal');
+const ControllerLoan = require('../../../controllers/loan');
 const uploadProfile = uploadHelper("reimbursementEmployeePortal", "uploads", null, false, true);
 
 route.get('/:type', ControllerEmployeePortal.get);
@@ -10,6 +11,7 @@ route.post(
     uploadProfile.any(),
     ControllerEmployeePortal.create
 );
+route.get('/loan/:type', ControllerLoan.getLoan);
 route.get('/personal-detail/:type', ControllerEmployee.getPersonaldetail);
 route.put(
   "/:type/:uuid",
