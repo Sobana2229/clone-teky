@@ -27,4 +27,4 @@ export const SideBarSettings = [
 ];
 
 export const OrganisationTopBarSettings = [ "Organisation Profile", "Work Locations", "Departments", "Designations" ]
-export const SetupConfigurationTopBarSettings = [ "Tax Details", "Pay Schedule", "Statutory Components" ]
+export const SetupConfigurationTopBarSettings = [ "Pay Schedule", "Tax Details", "Statutory Components" ]

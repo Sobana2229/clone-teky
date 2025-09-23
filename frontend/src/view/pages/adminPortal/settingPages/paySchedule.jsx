@@ -3,7 +3,7 @@ import payScheduleStoreManagements from "../../../../store/tdPayroll/setting/pay
 import FormPaySchedule from "../../../component/paySchedule/formPaySchedule";
 import HeaderReusable from "../../../component/setting/headerReusable";
 import LoadingIcon from "../../../component/loadingIcon";
-import { CalendarBlank, PencilSimple } from "@phosphor-icons/react";
+import { CalendarBlankIcon, CalendarCheck, CalendarDot, CalendarDots, CalendarPlus, Lightbulb, PencilSimple } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 dayjs.extend(customParseFormat);
@@ -39,8 +39,7 @@ function PaySchedule() {
         setShowForm(false);
     }
     return (
-        <div className={`w-full h-full flex-col flex ${loading ? "items-center justify-center" : "items-start justify-start"}`}>
-            <HeaderReusable title="Pay Schedule"/>
+        <div className={`w-full h-full flex-col flex rounded-md ${loading ? "items-center justify-center" : "items-start justify-start"}`}>
             {loading ? 
                 <div className="w-5 h-5">
                     <LoadingIcon color="white" /> 
@@ -50,98 +49,178 @@ function PaySchedule() {
                     {(!showForm && payScheduleData) ? 
                         <div className="w-full">
                             {/* Note */}
-                            <div className="flex items-center bg-yellow-50 text-yellow-700 p-3 rounded-lg mb-4 text-sm">
-                                <CalendarBlank size={20} className="mr-2" />
+                            <div className="flex items-center bg-orange-300 p-3 rounded-md mb-4 text-sm">
+                                <Lightbulb size={15} className="mr-2 text-orange-800" />
                                 <span>
                                     <b>Note:</b> Pay Schedule cannot be edited once you process the first pay run.
                                 </span>
                             </div>
 
                             {/* Pay Schedule Info */}
-                            <div className="flex h-full flex-col p-6">
-                                <div className="space-y-5">
-                                    <div className="w-full flex items-center justify-start space-x-2">
-                                        <h2 className="text-lg font-semibold">
-                                            This Organisation&apos;s payroll runs on this schedule.
-                                        </h2>
-                                        {/* Edit Icon (opsional) */}
-                                        <button onClick={handleEdit} className="rounded-full bg-gray-100 w-7 h-7 flex items-center justify-center">
-                                            <PencilSimple size={16} />
-                                        </button>
+                            <div className="flex h-full flex-col rounded-md">
+                                <div className="w-full grid grid-cols-2 gap-5">
+                                    <div className="bg-white p-5 rounded-md">
+                                        <div className="space-y-5">
+                                            <div className="w-full flex items-center justify-start space-x-2">
+                                                <h2 className="text-2xl font-semibold text-blue-td-500">
+                                                    This Organisation&apos;s payroll runs on this schedule.
+                                                </h2>
+                                            </div>
+
+                                            <div className="w-full flex items-start justify-between text-lg">
+                                                <table className="w-full">
+                                                    <tbody>
+                                                        <tr className="">
+                                                            <td className="w-[90%] p-5 flex items-center justify-start space-x-2">
+                                                                <div className="w-fit flex items-center justify-center bg-blue-td-200 rounded-md p-1">
+                                                                    <CalendarBlankIcon className="text-blue-td-700 texsm" />
+                                                                </div>
+                                                                <p>
+                                                                    Pay Frequency
+                                                                </p>
+                                                            </td>
+                                                            <td className="p-5 font-normal">{payScheduleData?.salaryCalculation == "actual" ? "Every month" : `Every ${payScheduleData?.orgWorkingDays} of working days`}</td>
+                                                        </tr>
+                                                        <tr className="">
+                                                            <td className="w-[90%] p-5 flex items-center justify-start space-x-2">
+                                                                <div className="w-fit flex items-center justify-center bg-blue-td-200 rounded-md p-1">
+                                                                    <CalendarDots className="text-blue-td-700 texsm" />
+                                                                </div>
+                                                                <p>
+                                                                    Working Days
+                                                                </p>
+                                                            </td>
+                                                            <td className="p-5 font-normal">{payScheduleData?.workDays?.join(", ")}</td>
+                                                        </tr>
+                                                        <tr className="">
+                                                            <td className="w-[90%] p-5 flex items-center justify-start space-x-2">
+                                                                <div className="w-fit flex items-center justify-center bg-blue-td-200 rounded-md p-1">
+                                                                    <CalendarCheck className="text-blue-td-700 texsm" />
+                                                                </div>
+                                                                <p>
+                                                                    Pay Day
+                                                                </p>
+                                                            </td>
+                                                            <td className="p-5 font-normal">
+                                                                <p>
+                                                                    {payScheduleData?.payOn  == "day" ? payScheduleData?.payDay + " of every month" : "Last day of every month"} <span onClick={handleEdit} className="text-blue-td-500 cursor-pointer">(change)</span>
+                                                                </p>
+                                                            </td>
+                                                        </tr>
+                                                        <tr className="">
+                                                            <td className="w-[90%] p-5 flex items-center justify-start space-x-2">
+                                                                <div className="w-fit flex items-center justify-center bg-blue-td-200 rounded-md p-1">
+                                                                    <CalendarDot className="text-blue-td-700 texsm" />
+                                                                </div>
+                                                                <p>
+                                                                    First Pay Period
+                                                                </p>
+                                                            </td>
+                                                            <td className="p-5 font-normal">{payScheduleData?.startMonth}</td>
+                                                        </tr>
+                                                        <tr className="">
+                                                            <td className="w-[90%] p-5 flex items-center justify-start space-x-2">
+                                                                <div className="w-fit flex items-center justify-center bg-blue-td-200 rounded-md p-1">
+                                                                    <CalendarPlus className="text-blue-td-700 texsm" />
+                                                                </div>
+                                                                <p>
+                                                                    First Pay Date
+                                                                </p>
+                                                            </td>
+                                                            <td className="p-5 font-normal">
+                                                                {payScheduleData?.payDate 
+                                                                    ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY") 
+                                                                    : "-"}
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
                                     </div>
+                                    <div className="bg-white rounded-lg overflow-hidden p-5">
+                                        {/* Header Tabs */}
+                                        <div className="flex">
+                                            <div className="flex-1 bg-orange-500 text-white px-6 py-4 rounded-tl-md">
+                                                <h2 className="text-lg font-semibold text-center">Upcoming Payrolls</h2>
+                                            </div>
+                                            <div className="flex-1 bg-teal-600 text-white px-6 py-4 rounded-tr-md">
+                                                <h2 className="text-lg font-semibold text-center">Past Payrolls</h2>
+                                            </div>
+                                        </div>
 
-                                    <div className="w-full flex items-start justify-start">
-                                        <table className="w-[500px] border-r">
-                                            <tbody>
-                                                <tr className="">
-                                                    <td className="w-48 p-2">Pay Frequency</td>
-                                                    <td className="p-2 font-semibold">{payScheduleData?.salaryCalculation == "actual" ? "Every month" : `Every ${payScheduleData?.orgWorkingDays} of working days`}</td>
-                                                </tr>
-                                                <tr className="">
-                                                    <td className="w-48 p-2">Working Days</td>
-                                                    <td className="p-2 font-semibold">{payScheduleData?.workDays?.join(", ")}</td>
-                                                </tr>
-                                                <tr className="">
-                                                    <td className="w-48 p-2">Pay Day</td>
-                                                    <td className="p-2 font-semibold">{payScheduleData?.payOn  == "day" ? payScheduleData?.payDay + " of every month" : "Last day of every month"}</td>
-                                                </tr>
-                                                <tr className="">
-                                                    <td className="w-48 p-2">First Pay Period</td>
-                                                    <td className="p-2 font-semibold">{payScheduleData?.startMonth}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td className="w-48 p-2">First Pay Date</td>
-                                                    <td className="p-2 font-semibold">
-                                                        {payScheduleData?.payDate 
-                                                            ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY") 
-                                                            : "-"}
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-
-                                        {/* Upcoming Payrolls */}
-                                        <div className="w-fit h-full px-4 space-y-4">
-                                            <h1 className="text-lg font-semibold">Upcoming Payrolls</h1>
-                                            <ul className="space-y-5 text-gray-500">
-                                                <li>
-                                                    <div className="flex items-start gap-2">
-                                                        <span className="w-2 h-2 mt-2 rounded-full bg-gray-400"></span>
+                                        {/* Content */}
+                                        <div className="flex min-h-96">
+                                            {/* Upcoming Payrolls */}
+                                            <div className="flex-1 bg-orange-50 p-6">
+                                                <div className="space-y-6">
+                                                    {/* First upcoming payroll */}
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="w-3 h-3 rounded-full bg-orange-500 mt-3 flex-shrink-0"></div>
                                                         <div>
-                                                            <p className="font-semibold">{payScheduleData?.startMonth}</p>
-                                                            <p className="text-sm">Pay Date : 
-                                                                <span>
-                                                                    {payScheduleData?.payDate 
-                                                                        ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY") 
-                                                                        : "-"}
-                                                                </span>
+                                                            <h3 className="font-semibold text-gray-900 text-lg">
+                                                                {payScheduleData?.startMonth || "August-2025"}
+                                                            </h3>
+                                                            <p className="text-gray-600 text-sm">
+                                                                Pay Date : {payScheduleData?.payDate 
+                                                                    ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY") 
+                                                                    : "03/09/2025"}
                                                             </p>
                                                         </div>
                                                     </div>
-                                                </li>
-                                                <li>
-                                                    <div className="flex items-start gap-2">
-                                                        <span className="w-2 h-2 mt-2 rounded-full bg-gray-400"></span>
-                                                        <div>
-                                                            <p className="font-semibold">
-                                                                {payScheduleData?.startMonth
-                                                                    ? dayjs(payScheduleData.startMonth, "MMMM-YYYY")
-                                                                        .add(1, "month")
-                                                                        .format("MMMM-YYYY")
-                                                                    : "-"}
-                                                            </p>
-                                                            <p className="text-sm">
-                                                                Pay Date : 
-                                                                <span>
-                                                                    {payScheduleData?.payDate
-                                                                    ? dayjs(payScheduleData.payDate).add(1, "month").format("DD/MM/YYYY")
-                                                                    : "-"}
-                                                                </span>
-                                                            </p>
+
+                                                    {/* Generate next 4 upcoming payrolls */}
+                                                    {[1, 2, 3, 4].map((monthOffset) => (
+                                                        <div key={monthOffset} className="flex items-start gap-3">
+                                                            <div className="w-3 h-3 rounded-full bg-orange-500 mt-1 flex-shrink-0"></div>
+                                                            <div>
+                                                                <h3 className="font-semibold text-gray-900 text-lg">
+                                                                    {payScheduleData?.startMonth
+                                                                        ? dayjs(payScheduleData.startMonth, "MMMM-YYYY")
+                                                                            .add(monthOffset, "month")
+                                                                            .format("MMMM-YYYY")
+                                                                        : dayjs("2025-08", "YYYY-MM")
+                                                                            .add(monthOffset, "month")
+                                                                            .format("MMMM-YYYY")}
+                                                                </h3>
+                                                                <p className="text-gray-600 text-sm">
+                                                                    Pay Date : {payScheduleData?.payDate
+                                                                        ? dayjs(payScheduleData.payDate).add(monthOffset, "month").format("DD/MM/YYYY")
+                                                                        : dayjs("2025-09-03").add(monthOffset, "month").format("DD/MM/YYYY")}
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                </li>
-                                            </ul>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Past Payrolls */}
+                                            <div className="flex-1 bg-teal-50 p-6">
+                                                <div className="space-y-6">
+                                                    {/* Generate past payrolls */}
+                                                    {[1, 2, 3, 4].map((monthOffset) => (
+                                                        <div key={monthOffset} className="flex items-start gap-3">
+                                                            <div className="w-3 h-3 rounded-full bg-teal-600 mt-1 flex-shrink-0"></div>
+                                                            <div>
+                                                                <h3 className="font-semibold text-gray-900 text-lg">
+                                                                    {payScheduleData?.startMonth
+                                                                        ? dayjs(payScheduleData.startMonth, "MMMM-YYYY")
+                                                                            .subtract(monthOffset, "month")
+                                                                            .format("MMMM-YYYY")
+                                                                        : dayjs("2025-08", "YYYY-MM")
+                                                                            .subtract(monthOffset, "month")
+                                                                            .format("MMMM-YYYY")}
+                                                                </h3>
+                                                                <p className="text-gray-600 text-sm">
+                                                                    Pay Date : {payScheduleData?.payDate
+                                                                        ? dayjs(payScheduleData.payDate).subtract(monthOffset, "month").format("DD/MM/YYYY")
+                                                                        : dayjs("2025-09-03").subtract(monthOffset, "month").format("DD/MM/YYYY")}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

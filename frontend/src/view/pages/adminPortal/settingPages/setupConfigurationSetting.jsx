@@ -16,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 import { CustomToast } from "../../../component/customToast";
 import Taxes from "./taxes";
 import StatutoryComponents from "./statutoryComponents";
+import PaySchedule from "./paySchedule";
 
 function SetupConfigurationSetting() {
     const navigate = useNavigate();
@@ -137,7 +138,8 @@ function SetupConfigurationSetting() {
                         </div>
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
-                            {activeIdx === 0 && <Taxes />}
+                            {activeIdx === 0 && <PaySchedule />}
+                            {activeIdx === 1 && <Taxes />}
                             {activeIdx === 2 && <StatutoryComponents />}
                         </div>
                     </div>
