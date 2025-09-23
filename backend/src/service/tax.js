@@ -8,13 +8,44 @@ const ValidationTax = require('../validations/tax');
 
 class ServiceTax {
   static async get(organizationsUuid, type) {
-    if (type !== 'company' && type !== 'individual') {
+    if (type !== 'company' && type !== 'individual' && type !== "tax") {
       throw new Throw().customCode(400).customMessage('Invalid type').build();
     }
 
-    const tax = await Tax.findOne({ where: { organizationUuid: organizationsUuid } });
+    const tax = await Tax.findOne({ 
+      where: { 
+        organizationUuid: organizationsUuid 
+      },
+      include: [
+        {
+          model: TaxIndividual,
+        },
+        {
+          model: TaxCompany,
+          include: [
+            {
+              model: Employee,
+              attributes: ['uuid', 'firstName', 'middleName', 'lastName'],
+            },
+          ]
+        }
+      ]
+    });
     if (!tax) {
       throw new Throw().customCode(404).customMessage('Tax not found for this organization').build();
+    }
+    if(type === "tax"){
+      const result = {
+        organisationType: tax?.taxCompaniesUuid ? "Company" : "Individual",
+        rocNumber: tax?.taxCompaniesUuid ? tax?.TaxCompany?.rocNumber : tax?.TaxIndividual?.rocNumber,
+        tapAccountNumber: tax?.taxCompaniesUuid ? tax?.TaxCompany?.tapAccountNo : tax?.TaxIndividual?.tapAccountNo,
+        scpAccountNumber: tax?.taxCompaniesUuid ? tax?.TaxCompany?.scpAccountNo : tax?.TaxIndividual?.scpAccountNo,
+        taxPaymentFrequency: tax?.taxCompaniesUuid ? tax?.TaxCompany?.taxPaymentFrequency : tax?.TaxIndividual?.taxPaymentFrequency,
+        deductorType: tax?.taxCompaniesUuid ? tax?.TaxCompany?.scpAccountNo : tax?.TaxIndividual?.scpAccountNo,
+        deductorName: tax?.taxCompaniesUuid ? `${tax?.TaxCompany?.Employee?.firstName} ${tax?.TaxCompany?.Employee?.middleName} ${tax?.TaxCompany?.Employee?.lastName}` : tax?.TaxIndividual?.deductorName,
+        deductorIdNumber: tax?.taxCompaniesUuid ? tax?.TaxCompany?.deductorIdNumber : tax?.TaxIndividual?.deductorIdNumber
+      }
+      return result;
     }
 
     const isCompany = type === 'company';

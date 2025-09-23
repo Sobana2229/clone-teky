@@ -3,8 +3,9 @@ import Select from "react-select";
 import taxStoreManagements from "../../../../store/tdPayroll/setting/tax";
 import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
+import { CustomToast } from "../../customToast";
 
-function CompanyForm() {
+function CompanyForm({setShowForm}) {
     const { createTax, fetchTax, taxCompanyData, updateTax, clearTaxData } = taxStoreManagements()
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [formData, setFormData] = useState({
@@ -31,19 +32,19 @@ function CompanyForm() {
     useEffect(() => {
         if (taxCompanyData) {
             setFormData({
-                rocNumber: taxCompanyData.rocNumber || '',
-                incorporationDate: taxCompanyData.incorporationDate
-                    ? new Date(taxCompanyData.incorporationDate).toISOString().split('T')[0] 
+                rocNumber: taxCompanyData?.rocNumber || '',
+                incorporationDate: taxCompanyData?.incorporationDate
+                    ? new Date(taxCompanyData?.incorporationDate).toISOString().split('T')[0] 
                     : '',
-                tapAccountNo: taxCompanyData.tapAccountNo || '',
-                scpAccountNo: taxCompanyData.scpAccountNo || '',
-                taxPaymentFrequency: taxCompanyData.taxPaymentFrequency || 'Monthly',
-                deductorTypeSection: taxCompanyData.isEmployee ? 'Employee' : 'Non-Employee',
-                deductorName: taxCompanyData.deductorName || '',
-                deductorIdNumber: Number(taxCompanyData.deductorIdNumber) || '',
-                deductorDesignation: taxCompanyData.deductorDesignation || '',
-                deductorType: taxCompanyData.deductorType || '',
-                deductorUuid: taxCompanyData.deductorUuid
+                tapAccountNo: taxCompanyData?.tapAccountNo || '',
+                scpAccountNo: taxCompanyData?.scpAccountNo || '',
+                taxPaymentFrequency: taxCompanyData?.taxPaymentFrequency || 'Monthly',
+                deductorTypeSection: taxCompanyData?.isEmployee ? 'Employee' : 'Non-Employee',
+                deductorName: taxCompanyData?.deductorName || '',
+                deductorIdNumber: Number(taxCompanyData?.deductorIdNumber) || '',
+                deductorDesignation: taxCompanyData?.deductorDesignation || '',
+                deductorType: taxCompanyData?.deductorType || '',
+                deductorUuid: taxCompanyData?.deductorUuid
             });
         } else {
             const access_token = localStorage.getItem("accessToken");
@@ -57,13 +58,15 @@ function CompanyForm() {
                 setFormData(prev => ({
                     ...prev,
                     [field]: value,
-                    deductorIdNumber: taxCompanyData.isEmployee ? Number(taxCompanyData.deductorIdNumber) : "",
+                    deductorIdNumber: taxCompanyData?.isEmployee ? Number(taxCompanyData?.deductorIdNumber) : "",
+                    deductorName: "",
                 }));
             } else if (value === 'Non-Employee') {
                 setFormData(prev => ({
                     ...prev,
                     [field]: value,
-                    deductorIdNumber: !taxCompanyData.isEmployee ? Number(taxCompanyData.deductorIdNumber) : "",
+                    deductorIdNumber: !taxCompanyData?.isEmployee ? Number(taxCompanyData?.deductorIdNumber) : "",
+                    deductorName: "",
                 }));
             }
         } else if (field === 'deductorUuid') {
@@ -95,13 +98,18 @@ function CompanyForm() {
         if(response){
             await fetchTax(access_token, "company");
             await clearTaxData("individual");
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
             });
+            setShowForm(false);
         }
     };
 
@@ -122,7 +130,7 @@ function CompanyForm() {
                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             maxLength={11}
                         />
-                        <div className="text-xs text-gray-500 mt-1">{formData.rocNumber.length}/11</div>
+                        <div className="text-xs text-gray-500 mt-1 w-full flex items-center justify-end">{formData.rocNumber.length}/11</div>
                     </div>
 
                     <div>
@@ -149,7 +157,7 @@ function CompanyForm() {
                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             maxLength={9}
                         />
-                        <div className="text-xs text-gray-500 mt-1">{formData.tapAccountNo.length}/9</div>
+                        <div className="text-xs text-gray-500 mt-1 w-full flex items-center justify-end">{formData.tapAccountNo.length}/9</div>
                     </div>
 
                     <div>
@@ -164,7 +172,7 @@ function CompanyForm() {
                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             maxLength={9}
                         />
-                        <div className="text-xs text-gray-500 mt-1">{formData.scpAccountNo.length}/9</div>
+                        <div className="text-xs text-gray-500 mt-1 w-full flex items-center justify-end">{formData.scpAccountNo.length}/9</div>
                     </div>
 
                     <div>

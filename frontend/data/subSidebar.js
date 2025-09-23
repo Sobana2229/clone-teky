@@ -6,6 +6,7 @@ export const SideBarApprovals = [
 
 export const SideBarSettings = [
     { title: "Organisation"},
+    { title: "Setup & Configuration"},
     { title: "Statutory Components"},
     { title: "Salary Components"},
     { title: "Employee Portal"},
@@ -26,3 +27,4 @@ export const SideBarSettings = [
 ];
 
 export const OrganisationTopBarSettings = [ "Organisation Profile", "Work Locations", "Departments", "Designations" ]
+export const SetupConfigurationTopBarSettings = [ "Tax Details", "Pay Schedule", "Statutory Components" ]

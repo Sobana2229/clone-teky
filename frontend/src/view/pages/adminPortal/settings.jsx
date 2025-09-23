@@ -24,6 +24,7 @@ import { useLocation } from "react-router-dom";
 import BrandingPages from "./settingPages/branding";
 import EmployeePortalComponents from "./settingPages/employeePortal";
 import OrganisationSetting from "./settingPages/organisationSetting";
+import SetupConfigurationSetting from "./settingPages/setupConfigurationSetting";
 
 function SettingPages() {
   const [activeIndex, setActiveIndex] = useState("Organisation");
@@ -73,10 +74,9 @@ function SettingPages() {
       </div>
       <div className="flex-1 h-full overflow-y-hidden">
         {activeIndex === "Organisation" && <OrganisationSetting />}
-        {activeIndex === "Statutory Components" && <StatutoryComponents />}
+        {activeIndex === "Setup & Configuration" && <SetupConfigurationSetting />}
         {activeIndex === "Salary Components" && <SalaryComponents />}
         {activeIndex === "Employee Portal" && <EmployeePortalComponents />}
-        {activeIndex === "Taxes" && <Taxes />}
         {activeIndex === "Pay Schedule" && <PaySchedule />}
         {activeIndex === "Leave And Attendance" && <LeaveAndAttendance />}
         {activeIndex === "Preferences" && <Preferences />}

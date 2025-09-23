@@ -24,7 +24,7 @@ function StatutoryComponents() {
     return (
         <>
             {!showForm ? (
-                <div className="w-full h-full flex-col flex items-start justify-start">
+                <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-md pb-10">
                     <HeaderReusable title="Statutory Components" tabs={tabsStatutoryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} />
                     {(activeTab === "SPK" && !enableSpk) ? (
                         <>

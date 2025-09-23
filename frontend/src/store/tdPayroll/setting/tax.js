@@ -7,6 +7,7 @@ const taxStoreManagements = create((set, get) => ({
     error: null,
     taxCompanyData: null,
     taxIndividualData: null,
+    taxData: null,
 
     createTax: async (formData, access_token, type) => {
         set({ loading: true, error: null });
@@ -32,7 +33,9 @@ const taxStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            if(type === "company") {
+            if(type === "tax") {
+                set({ taxData: response?.data ?? null });
+            }else if(type === "company") {
                 set({ taxCompanyData: response?.data ?? null });
             }else {
                 set({ taxIndividualData: response?.data ?? null });
@@ -63,7 +66,9 @@ const taxStoreManagements = create((set, get) => ({
     clearTaxData: async (type) => {
         set({ loading: true, error: null });
         try {
-            if(type === "company") {
+            if(type === "tax") {
+                set({ taxData: null });
+            }else if(type === "company") {
                 set({ taxCompanyData: null });
             }else {
                 set({ taxIndividualData: null });
