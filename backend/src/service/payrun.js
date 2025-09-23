@@ -629,7 +629,7 @@ class ServicePayrun {
           employeeUuid: dataLoan.Employee?.uuid,
           payDate: dayjs().format("YYYY-MM-DD"),
           instalment: el.remainingInstalments,
-          payrunUuid: data.payrunUuid,
+          payrunUuid: payrunUuid,
           amount: el.instalmentAmount
         }, { transaction });
 
