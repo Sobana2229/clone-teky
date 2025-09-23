@@ -47,9 +47,7 @@ function FormPauseLoan({setShowModal, data}) {
         const access_token = localStorage.getItem("accessToken");
         const submitData = {
             pauseInstalment: formData.pauseInstalment,
-            pauseDate: formData.pauseInstalment === 'immediately' ? 
-                'immediately' : 
-                formData.pauseDate,
+            pauseDate: formData.pauseDate,
             resumeDate: formData.resumeDate,
             reason: formData.reason
         };

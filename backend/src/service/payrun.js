@@ -296,16 +296,22 @@ class ServicePayrun {
             organizationUuid,
             status: 'active',
             [Op.or]: [
-              { pauseInstalment: 'immediately' },
+              {
+                pauseInstalment: 'immediately',
+                resumeDate: {
+                  [Op.gte]: dayjs(currentMonthYear).startOf('month').toDate(),
+                  [Op.lte]: dayjs(currentMonthYear).endOf('month').toDate(),
+                },
+              },
               {
                 pauseInstalment: 'scheduled',
                 pauseDate: { [Op.lte]: currentMonthYear },
-                resumeDate: { [Op.gte]: currentMonthYear }
-              }
-            ]
+                resumeDate: { [Op.gte]: currentMonthYear },
+              },
+            ],
           },
-          transaction
-        });
+          transaction,
+        });        
         return !!loanPause;
       };
       const calculateLoanDeductions = async (loans) => {

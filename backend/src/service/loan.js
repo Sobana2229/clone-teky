@@ -207,8 +207,8 @@ class Serviceloan {
       if (existingPause) {
         await existingPause.update({
           pauseInstalment: input.pauseInstalment,
-          pauseDate: input.pauseDate,
-          resumeDate: input.pauseDate === "immediately" ? null : input.resumeDate,
+          pauseDate: input.pauseInstalment === "immediately" ? null : input.pauseDate,
+          resumeDate: input.resumeDate,
           reason: input.reason,
           status: 'active',
           updated_at: new Date()
@@ -218,8 +218,8 @@ class Serviceloan {
           organizationUuid,
           loanUuid,
           pauseInstalment: input.pauseInstalment,
-          pauseDate: input.pauseDate,
-          resumeDate: input.pauseDate === "immediately" ? null : input.resumeDate,
+          pauseDate: input.pauseInstalment === "immediately" ? null : input.pauseDate,
+          resumeDate: input.resumeDate,
           reason: input.reason,
           status: 'active'
         }, { transaction });
