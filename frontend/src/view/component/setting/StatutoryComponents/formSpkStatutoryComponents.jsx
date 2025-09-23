@@ -6,6 +6,9 @@ import { Eye, Info } from "@phosphor-icons/react";
 import taxStoreManagements from "../../../../store/tdPayroll/setting/tax";
 import statutoryComponentStoreManagements from "../../../../store/tdPayroll/setting/statutoryComponent";
 import { toast } from "react-toastify";
+import ToggleAction from "../../toggle";
+import Modal from "react-modal";
+import SpkStatutoryCalculation from "./spkStatutoryCalculation";
 
 function FormSpkStatutoryComponents({setShowForm}) {
     const { fetchTax, taxCompanyData } = taxStoreManagements();
@@ -25,6 +28,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
     const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
     const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
     const [showInfo, setShowInfo] = useState(false);
+    const [showDetailCalculation, setShowDetailCalculation] = useState(true);
 
     useEffect(() => {
         if(taxCompanyData){
@@ -44,6 +48,10 @@ function FormSpkStatutoryComponents({setShowForm}) {
             fetchTax(access_token, "company");
         }
     }, [taxCompanyData]);
+
+    useEffect(() => {
+       setShowPreview(!showPreview)
+    }, [showDetailCalculation]);
 
     const handleInputChange = (field, value) => {
         setFormData(prev => ({
@@ -102,26 +110,46 @@ function FormSpkStatutoryComponents({setShowForm}) {
     };
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Skim Persaraan Kebangsaan" />
+        <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-md">
+            <div className="w-full px-10 py-5">
+                <h2 className="text-blue-td-500 font-semibold text-2xl">Skim Persaraan Kebangsaan</h2>
+            </div>
             
-            <div className="w-full flex items-start justify-between space-x-20">
+            <div className="w-full flex items-start justify-between space-x-20 px-10 pb-10">
                 {/* Left Column - Form Fields */}
-                <div className="lg:col-span-2 bg-white rounded-lg shadow-sm p-6">
+                <div className="lg:col-span-2 bg-white">
                     {/* Input Fields in 2 Columns */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div className="grid grid-cols-1 md:grid-cols-1 gap-6 mb-6 border-b pb-6">
                         {/* TAP Number */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
                                 TAP Number
                             </label>
-                            <input
-                                type="text"
-                                disabled
-                                value={formData.tapNumber}
-                                onChange={(e) => handleInputChange('tapNumber', e.target.value)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            />
+                            <div className="w-full border-l-8 border-gray-td-400 rounded-md overflow-hidden">
+                                <input
+                                    type="text"
+                                    disabled
+                                    value={formData.tapNumber}
+                                    onChange={(e) => handleInputChange('tapNumber', e.target.value)}
+                                    className="w-full px-3 py-2 bg-white border border-gray-td-400 rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
+                        </div>
+
+                        {/* SCP Number */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                SCP Number
+                            </label>
+                            <div className="w-full border-l-8 border-gray-td-400 rounded-md overflow-hidden">
+                                <input
+                                    type="text"
+                                    value={formData.scpNumber}
+                                    disabled
+                                    onChange={(e) => handleInputChange('scpNumber', e.target.value)}
+                                    className="w-full px-3 py-2 bg-white border border-gray-td-400 rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
                         </div>
 
                         {/* Deduction Cycle */}
@@ -138,75 +166,67 @@ function FormSpkStatutoryComponents({setShowForm}) {
                                     )}
                                 </div>
                             </div>
-                             <input
-                                type="text"
-                                disabled
-                                value={formData.deductionCycle}
-                                onChange={(e) => handleInputChange('deductionCycle', e.target.value)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            />
-                        </div>
-
-                        {/* SCP Number */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                SCP Number
-                            </label>
-                            <input
-                                type="text"
-                                value={formData.scpNumber}
-                                disabled
-                                onChange={(e) => handleInputChange('scpNumber', e.target.value)}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            />
+                            <div className="w-full border-l-8 border-gray-td-400 rounded-md overflow-hidden">
+                                <input
+                                    type="text"
+                                    disabled
+                                    value={formData.deductionCycle}
+                                    onChange={(e) => handleInputChange('deductionCycle', e.target.value)}
+                                    className="w-full px-3 py-2 bg-white border border-gray-td-400 rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
                         </div>
                     </div>
                     <div className="w-full flex flex-col space-y-6">
                         {/* Employee Contribution Rate */}
                         <div>
-                             <div className="w-1/2 text-sm font-medium flex items-center justify-between text-gray-700 mb-2 relative">
+                             <div className="w-full text-sm font-medium flex items-center justify-between text-gray-700 mb-2">
                                 <p>Employee Contribution Rate</p>
+                            </div>
+                            <div className="w-full flex items-center justify-start relative">
+                                <input
+                                    type="text"
+                                    value={formData.employeeContributionRate}
+                                    disabled
+                                    onChange={(e) => handleInputChange('employeeContributionRate', e.target.value)}
+                                    className="w-full px-3 py-2 bg-white border border-gray-td-300 rounded-s-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
                                 <button 
                                     onClick={() => setShowSplitupEmployee(true)}
-                                    className="text-blue-600 text-xs hover:underline">
+                                    className="text-blue-600 text-sm w-32 rounded-r-md border border-gray-td-300 px-3 py-2.5">
                                     View Splitup
                                 </button>
                                 {showSplitupEmployee && (
                                     <ViewSplitUpPopUp setShowSplitup={setShowSplitupEmployee} subComponents={subComponentsEmployee} isEmployee={true} />
                                 )}
                             </div>
-                            <input
-                                type="text"
-                                value={formData.employeeContributionRate}
-                                disabled
-                                onChange={(e) => handleInputChange('employeeContributionRate', e.target.value)}
-                                className="w-1/2 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            />
                         </div>
 
                         {/* Employer Contribution Rate */}
                         <div>
-                            <div className="w-1/2 text-sm font-medium flex items-center justify-between text-gray-700 mb-2 relative">
+                            <div className="w-full text-sm font-medium flex items-center justify-between text-gray-700 mb-2">
                                 <p>Employer Contribution Rate</p>
-                               <button 
-                                    onClick={() => setShowSplitupEmployer(true)}
-                                    className="text-blue-600 text-xs hover:underline">
+                            </div>
+                            <div className="w-full flex items-center justify-start relative">
+                                <select
+                                    value={formData.employerContributionRate}
+                                    onChange={(e) => handleInputChange('employerContributionRate', e.target.value)}
+                                    disabled
+                                    className="w-full px-3 py-2.5 border border-gray-td-300 rounded-s-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                >
+                                    <option value="12% of Actual PF Wage">12% of Actual PF Wage</option>
+                                    <option value="10% of Actual PF Wage">10% of Actual PF Wage</option>
+                                    <option value="8% of Actual PF Wage">8% of Actual PF Wage</option>
+                                </select>
+                                <button 
+                                    onClick={() => setShowSplitupEmployee(true)}
+                                    className="text-blue-600 text-sm w-32 rounded-r-md border border-gray-td-300 px-3 py-2.5">
                                     View Splitup
                                 </button>
-                                {showSplitupEmployer && (
-                                    <ViewSplitUpPopUp setShowSplitup={setShowSplitupEmployer} subComponents={subComponentsEmployer}  />
+                                {showSplitupEmployee && (
+                                    <ViewSplitUpPopUp setShowSplitup={setShowSplitupEmployee} subComponents={subComponentsEmployee} isEmployee={true} />
                                 )}
                             </div>
-                            <select
-                                value={formData.employerContributionRate}
-                                onChange={(e) => handleInputChange('employerContributionRate', e.target.value)}
-                                disabled
-                                className="w-1/2 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            >
-                                <option value="12% of Actual PF Wage">12% of Actual PF Wage</option>
-                                <option value="10% of Actual PF Wage">10% of Actual PF Wage</option>
-                                <option value="8% of Actual PF Wage">8% of Actual PF Wage</option>
-                            </select>
                         </div>
                     </div>
 
@@ -214,14 +234,14 @@ function FormSpkStatutoryComponents({setShowForm}) {
                     <div className="my-6">
                         <h3 className="text-sm font-medium text-gray-700 mb-4">SPK Configuration when LOP Applied</h3>
                         
-                        <div className="space-y-4">
+                        <div className="space-y-2">
                             <div className="flex items-center space-x-2">
                                 <input
                                     id="isAdminCharges"
                                     type="checkbox"
                                     checked={formData.isAdminCharges}
                                     onChange={(e) => handleInputChange('isAdminCharges', e.target.checked)}
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-td-300 rounded"
                                 />
                                 <label htmlFor="proRateRestrictedPF" className="ml-2 text-sm text-gray-700">
                                     Include admin charges in employee’s salary structure. 
@@ -235,7 +255,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                                             id="adminFee"
                                             value={formData.adminFee}
                                             onChange={(e) => handleInputChange('adminFee', e.target.value)}
-                                            className="w-20 border px-2 border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                                            className="w-20 border px-2 border-gray-td-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
                                         />
                                     </div>
                                 )}
@@ -246,7 +266,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                                     type="checkbox"
                                     checked={formData.proRateRestrictedPF}
                                     onChange={(e) => handleInputChange('proRateRestrictedPF', e.target.checked)}
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-td-300 rounded"
                                 />
                                 <label htmlFor="proRateRestrictedPF" className="ml-2 text-sm text-gray-700">
                                     Pro-rate Restricted SPK Wage
@@ -262,7 +282,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                                     type="checkbox"
                                     checked={formData.considerAllComponents}
                                     onChange={(e) => handleInputChange('considerAllComponents', e.target.checked)}
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-td-300 rounded"
                                 />
                                 <label htmlFor="considerAllComponents" className="ml-2 text-sm text-gray-700">
                                     Consider all applicable salary components if SPK wage is less than RM5,000 after Loss of Pay
@@ -284,7 +304,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                         </button>
                         <button
                             onClick={handleCancel}
-                            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
+                            className="px-6 py-2 border border-gray-td-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
                         >
                             Cancel
                         </button>
@@ -292,14 +312,17 @@ function FormSpkStatutoryComponents({setShowForm}) {
                 </div>
 
                 {/* Right Column - Sample Calculation */}
-                <div className="bg-yellow-50 rounded-lg shadow-sm p-6 h-fit mt-10 border-t border-orange-400">
-                    <h3 className="text-lg font-medium text-gray-900 mb-4">Sample SPK Calculation</h3>
+                <div className="bg-orange-100 rounded-lg shadow-sm p-6 h-fit mt-10">
+                    <div className="w-full flex items-center justify-between">
+                        <h3 className="text-lg font-medium text-gray-900 mb-4">Sample SPK Calculation</h3>
+                        <ToggleAction setAction={setShowDetailCalculation} Action={showDetailCalculation} />
+                    </div>
                     <p className="text-sm text-gray-600 mb-6">
                         Let's assume the wage is ${calculation.pfWage.toLocaleString()}. The breakup of contribution will be:
                     </p>
 
-                    <div className="space-y-4 bg-white p-3 rounded-md border">
-                        <div className="border-b border-gray-200 pb-2">
+                    <div className="space-y-4 bg-orange-300 p-3 rounded-md">
+                        <div className="border-b border-gray-td-200 pb-2 px-4">
                             <h4 className="text-sm font-medium text-gray-700 mb-2">Employee's Contribution</h4>
                             <div className="flex justify-between text-sm">
                                 <span className="text-gray-600">SPK (8.5% of ${calculation.pfWage.toLocaleString()})</span>
@@ -307,7 +330,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                             </div>
                         </div>
 
-                        <div className="">
+                        <div className="px-4">
                             <h4 className="text-sm font-medium text-gray-700 mb-2">Employer's Contribution</h4>
                             <div className="space-y-1">
                                 <div className="flex justify-between text-sm">
@@ -318,7 +341,7 @@ function FormSpkStatutoryComponents({setShowForm}) {
                         </div>
 
                         {formData?.isAdminCharges && (
-                            <div className="border-b border-gray-200 pb-2">
+                            <div className="border-b border-gray-td-200 pb-2">
                                 <div className="space-y-1">
                                     <div className="flex justify-between text-sm">
                                         <span className="text-gray-600">SPK Admin Charges</span>
@@ -329,13 +352,13 @@ function FormSpkStatutoryComponents({setShowForm}) {
                                 </div>
                             </div>
                         )}
-                        <div className="flex justify-between text-sm font-medium pt-2">
+                        <div className="flex justify-between text-sm font-medium pt-2 px-4">
                             <span>Total</span>
                             <span>${calculation.total.toLocaleString()}</span>
                         </div>
                     </div>
 
-                    <div className="mt-6 p-3">
+                    {/* <div className="mt-6 p-3">
                         <p className="text-xs text-gray-600 mb-2">
                             💡 Do you want to preview SPK calculation for multiple cases, based on the preferences you have configured?
                         </p>
@@ -346,9 +369,33 @@ function FormSpkStatutoryComponents({setShowForm}) {
                             <Eye />
                             <span>Preview SPK Calculation</span>
                         </button>
-                    </div>
+                    </div> */}
                 </div>
             </div>
+
+            <Modal
+                isOpen={showPreview}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                    overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                    },
+                    content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                    },
+                }}>
+                <SpkStatutoryCalculation setShowForm={setShowPreview} />
+            </Modal>
         </div>
     );
 }

@@ -25,20 +25,7 @@ function StatutoryComponents() {
         <>
             {!showForm ? (
                 <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-md pb-10">
-                    <HeaderReusable title="Statutory Components" tabs={tabsStatutoryComponents} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} />
-                    {(activeTab === "SPK" && !enableSpk) ? (
-                        <>
-                            <div className="w-full h-screen flex flex-col items-center justify-center bg-white space-y-2">
-                                <h1 className="font-bold text-lg">Are you registered for SPK?</h1>
-                                <p className="w-1/3 text-center">Any organisation with 20 or more employees must register for the Employee Provident Fund (SPK) scheme, a retirement benefit plan for all salaried employees.</p>
-                                <ButtonReusable title="Enable SPK" action={() => {
-                                    setShowForm(true);
-                                }} isBLue={true} />
-                            </div>
-                        </>
-                    ) : (
-                        <EmployeesProvidentFundDisplay data={statutoryComponentSpk} setShowForm={setShowForm} />
-                    )}
+                    <EmployeesProvidentFundDisplay data={statutoryComponentSpk} setShowForm={setShowForm} />
                 </div>
             ) : (
                 <FormSpkStatutoryComponents setShowForm={setShowForm} />

@@ -18,19 +18,19 @@ function ViewSplitUpPopUp({ setShowSplitup, isEmployee=false, subComponents, isD
     return (
         <div 
             ref={popupRef}
-            className={`absolute z-10 bg-white border border-gray-200 rounded-lg shadow-lg p-4 ${isDisplay ? "w-[300px]" : "w-[120%]"} top-6 -right-[100%]`}
+            className={`absolute z-10 bg-white border border-gray-200 rounded-lg shadow-lg p-4 ${isDisplay ? "w-[300px]" : "w-[70%]"} top-10 right-0`}
         >
             <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-gray-700">CONTRIBUTION RATE</span>
+                <span className="text-xs font-normal text-blue-td-500">CONTRIBUTION RATE</span>
                 <button 
                     onClick={() => setShowSplitup(false)}
-                    className="text-gray-400 hover:text-gray-600 text-lg font-semibold">
-                    ×
+                    className="text-red-td-500 text-lg font-semibold">
+                    X
                 </button>
             </div>
             
             <div className="space-y-4">
-                <div className="flex justify-between items-center text-xs font-medium text-gray-700 pb-2 border-b border-gray-200">
+                <div className="flex justify-between items-center text-xs font-normal text-gray-700 py-2 border-y border-gray-200">
                     <span>SUB COMPONENTS</span>
                     <span>{isEmployee ? "EMPLOYEE'S CONTRIBUTION" : "EMPLOYER'S CONTRIBUTION"}</span>
                 </div>
@@ -38,9 +38,9 @@ function ViewSplitUpPopUp({ setShowSplitup, isEmployee=false, subComponents, isD
                     return(
                         <div key={indx} className="flex justify-between items-center">
                             <div className="flex items-center space-x-2">
-                                <span className="text-xs text-gray-700">{el?.salaryGroup}</span>
+                                <span className="text-xs text-blue-td-500">{el?.salaryGroup}</span>
                             </div>
-                            <span className="text-xs font-medium text-gray-900">{el?.contributionRate}</span>
+                            <span className="text-xs font-normal text-gray-900">{el?.contributionRate}</span>
                         </div>
                     )
                 })}
