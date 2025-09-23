@@ -7,11 +7,8 @@ export const SideBarApprovals = [
 export const SideBarSettings = [
     { title: "Organisation"},
     { title: "Setup & Configuration"},
-    { title: "Statutory Components"},
     { title: "Salary Components"},
     { title: "Employee Portal"},
-    { title: "Taxes"},
-    { title: "Pay Schedule"},
     { title: "Leave And Attendance"},
     { title: "Preferences"},
     { title: "Approvals"},

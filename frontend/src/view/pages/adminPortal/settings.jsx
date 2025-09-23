@@ -77,7 +77,6 @@ function SettingPages() {
         {activeIndex === "Setup & Configuration" && <SetupConfigurationSetting />}
         {activeIndex === "Salary Components" && <SalaryComponents />}
         {activeIndex === "Employee Portal" && <EmployeePortalComponents />}
-        {activeIndex === "Pay Schedule" && <PaySchedule />}
         {activeIndex === "Leave And Attendance" && <LeaveAndAttendance />}
         {activeIndex === "Preferences" && <Preferences />}
         {activeIndex === "Approvals" && <Approvals />}

@@ -295,7 +295,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                     )}
                 </div>
 
-                {workDays?.length == 5 && (
+                {workDays?.length == 4 && (
                     <>
                     {/* Salary Calculation */}
                     <div className="">
@@ -585,27 +585,29 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
-                    <p className="text-base text-red-500">All fields are mandatory</p>
-                    <div className="flex gap-3">
-                        <button 
-                            type="button"
-                            onClick={handleCancel}
-                            disabled={loading}
-                            className="px-4 py-2 text-base font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            Cancel
-                        </button>
-                        <button 
-                            type="button"
-                            onClick={handleSubmit}
-                            disabled={loading}
-                            className="px-4 py-2 text-base font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500"
-                        >
-                            {isEditMode ? 'Update' : 'Save'}
-                        </button>
+                {payDate && (
+                    <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
+                        <p className="text-base text-red-500">All fields are mandatory</p>
+                        <div className="flex gap-3">
+                            <button 
+                                type="button"
+                                onClick={handleCancel}
+                                disabled={loading}
+                                className="px-4 py-2 text-base font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                type="button"
+                                onClick={handleSubmit}
+                                disabled={loading}
+                                className="px-4 py-2 text-base font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500"
+                            >
+                                {isEditMode ? 'Update' : 'Save'}
+                            </button>
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );

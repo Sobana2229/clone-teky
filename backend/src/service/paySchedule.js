@@ -28,6 +28,31 @@ class ServicePaySchedule {
     }
   }
 
+  static async delete(organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const payScheduleData = await PaySchedule.findOne({
+        where: { organizationUuid },
+        transaction,
+      });
+
+      if (!payScheduleData) {
+        throw new Throw()
+          .customCode(401)
+          .customMessage("Pay Schedule not found.")
+          .build();
+      }
+
+      await payScheduleData.destroy({ transaction });
+      await transaction.commit();
+
+      return { message: "Success delete" };
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async modifyPaySchedule(input, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {

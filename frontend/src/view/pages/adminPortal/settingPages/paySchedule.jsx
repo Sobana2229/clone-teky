@@ -6,12 +6,14 @@ import LoadingIcon from "../../../component/loadingIcon";
 import { CalendarBlankIcon, CalendarCheck, CalendarDot, CalendarDots, CalendarPlus, Lightbulb, PencilSimple } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import Modal from "react-modal";
+import FormModal from "../../../component/formModal";
 dayjs.extend(customParseFormat);
-
 function PaySchedule() {
     const { fetchPaySchedule, payScheduleData, loading } = payScheduleStoreManagements();
     const [showForm, setShowForm] = useState(false);
     const [dataPaySchedule, setDataPaySchedule] = useState(null);
+    const [showModalDelete, setShowModalDelete] = useState(false);
 
     useEffect(() => {
         if(!payScheduleData){
@@ -20,19 +22,8 @@ function PaySchedule() {
         }
     }, [])
 
-    const handleEdit = () => {
-        setShowForm(true);
-        setDataPaySchedule({
-            workDays: payScheduleData?.workDays,
-            salaryCalculation: payScheduleData?.salaryCalculation,
-            orgWorkingDays: payScheduleData?.orgWorkingDays,
-            payOn: payScheduleData?.payOn,
-            payDay: payScheduleData?.payDay,
-            startMonth: payScheduleData?.startMonth,
-            payDate: payScheduleData?.payDate 
-                ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY") 
-                : null
-        })
+    const handleShowModalDelete = () => {
+        setShowModalDelete(true);
     }
 
     const handleCancelForm = () => {
@@ -103,7 +94,7 @@ function PaySchedule() {
                                                             </td>
                                                             <td className="p-5 font-normal">
                                                                 <p>
-                                                                    {payScheduleData?.payOn  == "day" ? payScheduleData?.payDay + " of every month" : "Last day of every month"} <span onClick={handleEdit} className="text-blue-td-500 cursor-pointer">(change)</span>
+                                                                    {payScheduleData?.payOn  == "day" ? payScheduleData?.payDay + " of every month" : "Last day of every month"} <span onClick={handleShowModalDelete} className="text-blue-td-500 cursor-pointer">(change)</span>
                                                                 </p>
                                                             </td>
                                                         </tr>
@@ -231,6 +222,34 @@ function PaySchedule() {
                     }
                 </div>
             }
+
+
+            <Modal
+                isOpen={showModalDelete}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                },
+                }}>
+                <FormModal
+                    setShowModal={setShowModalDelete} 
+                    formFor={"payScheduleDelete"}
+                />
+            </Modal>
         </div>
     );
 }

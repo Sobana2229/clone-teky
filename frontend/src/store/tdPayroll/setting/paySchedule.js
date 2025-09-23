@@ -55,6 +55,22 @@ const payScheduleStoreManagements = create((set, get) => ({
         }
     },
 
+    deletePaySchedule: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.delete(baseUrl + "/td-payroll/pay-schedule", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

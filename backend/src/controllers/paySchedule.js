@@ -15,6 +15,18 @@ class ControllerPaySchedule{
     }
   }
 
+  static async delete(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const response = await ServicePaySchedule.delete(organizationsUuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async create(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
