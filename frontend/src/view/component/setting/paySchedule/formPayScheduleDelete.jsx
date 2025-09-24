@@ -7,15 +7,15 @@ import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomToast } from "../../customToast";
 dayjs.extend(customParseFormat);
-function FormPayScheduleDelete({setShowModal}) {
-    const { deletePaySchedule, fetchPaySchedule, payScheduleData, loading } = payScheduleStoreManagements();
+function FormPayScheduleDelete({setShowModal, setShowForm}) {
+    const { deletePaySchedule, clearData, payScheduleData, loading } = payScheduleStoreManagements();
 
     const handleDelete = async () => {
         const access_token = localStorage.getItem("accessToken");
         const response = await deletePaySchedule(access_token);
         if(response){
-            await fetchPaySchedule(access_token);
-            toast(<CustomToast message={response} status="success" />, {
+            clearData();
+            toast(<CustomToast message={"success delete pay schedule"} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -27,6 +27,7 @@ function FormPayScheduleDelete({setShowModal}) {
                 },
             });
             setShowModal(false);
+            setShowForm(false);
         }
     }
     return (

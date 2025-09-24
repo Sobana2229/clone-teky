@@ -71,6 +71,10 @@ const payScheduleStoreManagements = create((set, get) => ({
         }
     },
 
+    clearData: () => {
+        set({ payScheduleData: null });
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

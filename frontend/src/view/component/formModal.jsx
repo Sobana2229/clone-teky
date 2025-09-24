@@ -35,7 +35,8 @@ function FormModal({
   setTempUuid,
   tempUuid,
   isExportFile,
-  setLocalPayrunData
+  setLocalPayrunData,
+  setShowForm=false
 }) {
   const [inputUser, setInputUser] = useState(['', '', '', '', '', '']); 
   const inputRefs = useRef([]);
@@ -200,7 +201,7 @@ function FormModal({
             ) : (formFor?.toLowerCase() === 'pauseloans') ? (
               <FormPauseLoan setShowModal={setShowModal} data={data} />
             ) : (formFor?.toLowerCase() === 'payscheduledelete') ? (
-              <FormPayScheduleDelete setShowModal={setShowModal} data={data} />
+              <FormPayScheduleDelete setShowModal={setShowModal} data={data} setShowForm={setShowForm} />
             ) : (formFor?.toLowerCase() === 'exportpayrundetail') ? (
               <FormExportDetailPayrun setShowModal={setShowModal} formFor={formFor} />
             ) : (

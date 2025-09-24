@@ -245,6 +245,7 @@ function PaySchedule() {
                 <FormModal
                     setShowModal={setShowModalDelete} 
                     formFor={"payScheduleDelete"}
+                    setShowForm={setShowForm} 
                 />
             </Modal>
         </div>
