@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import leaveAndAttendanceStoreManagements from '../../store/tdPayroll/setting/leaveAndAttendance';
 
 function UploadFormFile({handleShowForm, sampleFile}) {
-  const { uploadFileOrganization, loading: loadingOrganization, fetchOrganizationSetting } = organizationStoreManagements();
+  const { uploadFileOrganization, loading: loadingOrganization, fetchOrganizationSetting, createOrganizationSetting } = organizationStoreManagements();
   const { uploadFileLeaveAndAttendance, loading: loadingLeaveAndAttendance, fetchLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
   const [formData, setFormData] = useState({
     file: null,
@@ -88,7 +88,7 @@ function UploadFormFile({handleShowForm, sampleFile}) {
     let response;
     if(sampleFile === "holiday"){
       response = await uploadFileLeaveAndAttendance(formDataObj, access_token, sampleFile);
-    }else{
+    } else {
       response = await uploadFileOrganization(formDataObj, access_token, sampleFile);
     }
     if(response){
@@ -137,7 +137,7 @@ function UploadFormFile({handleShowForm, sampleFile}) {
   };
 
   return (
-    <div className="w-fit bg-white">
+    <div className={`w-fit bg-white ${sampleFile == "work-location" && "p-5 rounded-md"}`}>
       <div className="mb-6">
         <p className="text-sm text-gray-600 mb-4">
           Download a{" "}
@@ -209,7 +209,7 @@ function UploadFormFile({handleShowForm, sampleFile}) {
               <button
                 onClick={handleClickUpload}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
-                disabled={loadingLeaveAndAttendance || loadingOrganization}
+                // disabled={loadingLeaveAndAttendance || loadingOrganization}
               >
                 Choose File
               </button>
