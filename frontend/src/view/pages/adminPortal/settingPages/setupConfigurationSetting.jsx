@@ -90,7 +90,7 @@ function SetupConfigurationSetting() {
 
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
-            <HeaderReusable title={"Organisation Profiles"}  handleBack={() => navigate(-1)} />
+            <HeaderReusable title={"Setup & Configuration"}  handleBack={() => navigate(-1)} />
             {!showFormOrganizationProfiles ? (
                 <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 px-2 flex-col min-h-0">
                     <div className="w-full flex-1 py-5 space-y-5 overflow-y-scroll pe-2 min-h-0">
