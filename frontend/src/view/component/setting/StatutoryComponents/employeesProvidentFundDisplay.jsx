@@ -5,7 +5,7 @@ import { subComponentsEmployee, subComponentsEmployer } from '../../../../../dat
 import statutoryComponentStoreManagements from '../../../../store/tdPayroll/setting/statutoryComponent';
 import { toast } from "react-toastify";
 
-function EmployeesProvidentFundDisplay({data, setShowForm}) {
+function EmployeesProvidentFundDisplay({data, setShowForm, setIsEdit}) {
     const { fetchStatutoryComponent, updateStatutoryComponent } = statutoryComponentStoreManagements();
     const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
     const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
@@ -108,7 +108,10 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
                     {/* Header */}
                     <div className="flex items-center justify-between pt-5">
                         <h2 className="text-3xl font-semibold text-blue-td-500">Skim Persaraan Kebangsaan</h2>
-                        <button onClick={() => setShowForm(true)} className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
+                        <button onClick={() => {
+                            setShowForm(true)
+                            setIsEdit(true);
+                        }} className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
                             <NotePencil size={30} />
                         </button>
                     </div>

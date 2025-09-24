@@ -8,27 +8,22 @@ import EmployeesProvidentFundDisplay from "../../../component/setting/StatutoryC
 
 function StatutoryComponents() {
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
-    const [activeTab, setActiveTab] = useState(tabsStatutoryComponents[0]);
-    const [enableSpk, setEnableSpk] = useState(false);
     const [showForm, setShowForm] = useState(false);
+    const [isEdit, setIsEdit] = useState(false);
     
     useEffect(() => {
-        if (statutoryComponentSpk) {
-            setEnableSpk(statutoryComponentSpk?.isEnable);
-        }else{
-            const access_token = localStorage.getItem("accessToken");
-            fetchStatutoryComponent(access_token, "spk");
-        }
+        const access_token = localStorage.getItem("accessToken");
+        fetchStatutoryComponent(access_token, "spk");
     }, [statutoryComponentSpk]);
     
     return (
         <>
             {!showForm ? (
                 <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-md pb-10">
-                    <EmployeesProvidentFundDisplay data={statutoryComponentSpk} setShowForm={setShowForm} />
+                    <EmployeesProvidentFundDisplay data={statutoryComponentSpk} setShowForm={setShowForm} setIsEdit={setIsEdit} />
                 </div>
             ) : (
-                <FormSpkStatutoryComponents setShowForm={setShowForm} />
+                <FormSpkStatutoryComponents setShowForm={setShowForm} isEdit={isEdit} />
             )}
             
         </>

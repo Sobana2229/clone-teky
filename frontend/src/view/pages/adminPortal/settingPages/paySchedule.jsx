@@ -188,28 +188,25 @@ function PaySchedule() {
                                             {/* Past Payrolls */}
                                             <div className="flex-1 bg-teal-50 p-6">
                                                 <div className="space-y-6">
-                                                    {/* Generate past payrolls */}
-                                                    {[1, 2, 3, 4].map((monthOffset) => (
+                                                    {(() => {
+                                                    const createdAt = dayjs(payScheduleData?.createdAt);
+                                                    const now = dayjs();
+                                                    const monthsDiff = now.diff(createdAt, "month");
+                                                    return Array.from({ length: monthsDiff + 1 }, (_, i) => i).map((monthOffset) => {
+                                                        const payrollMonth = createdAt.add(monthOffset, "month").format("MMMM-YYYY");
+                                                        const payrollDate = createdAt.add(monthOffset, "month").format("DD/MM/YYYY");
+
+                                                        return (
                                                         <div key={monthOffset} className="flex items-start gap-3">
                                                             <div className="w-3 h-3 rounded-full bg-teal-600 mt-1 flex-shrink-0"></div>
                                                             <div>
-                                                                <h3 className="font-semibold text-gray-900 text-lg">
-                                                                    {payScheduleData?.startMonth
-                                                                        ? dayjs(payScheduleData.startMonth, "MMMM-YYYY")
-                                                                            .subtract(monthOffset, "month")
-                                                                            .format("MMMM-YYYY")
-                                                                        : dayjs("2025-08", "YYYY-MM")
-                                                                            .subtract(monthOffset, "month")
-                                                                            .format("MMMM-YYYY")}
-                                                                </h3>
-                                                                <p className="text-gray-600 text-sm">
-                                                                    Pay Date : {payScheduleData?.payDate
-                                                                        ? dayjs(payScheduleData.payDate).subtract(monthOffset, "month").format("DD/MM/YYYY")
-                                                                        : dayjs("2025-09-03").subtract(monthOffset, "month").format("DD/MM/YYYY")}
-                                                                </p>
+                                                            <h3 className="font-semibold text-gray-900 text-lg">{payrollMonth}</h3>
+                                                            <p className="text-gray-600 text-sm">Pay Date : {payrollDate}</p>
                                                             </div>
                                                         </div>
-                                                    ))}
+                                                        );
+                                                    });
+                                                    })()}
                                                 </div>
                                             </div>
                                         </div>

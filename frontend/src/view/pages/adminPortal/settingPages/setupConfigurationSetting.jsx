@@ -114,27 +114,6 @@ function SetupConfigurationSetting() {
                                     );
                                 })}
                             </div>
-                            {activeIdx !== 0 && (
-                                <div className="flex items-center justify-center space-x-4">
-                                    <button onClick={() => {
-                                        if(activeIdx == 2){
-                                            setFormData({});
-                                            setModalDepartement(true);
-                                        }else if(activeIdx == 3){
-                                            setFormData({});
-                                            setModalDesignation(true);
-                                        }else{
-                                            handleShowForm(SetupConfigurationTopBarSettings[activeIdx]);
-                                        }
-                                    }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
-                                        <PlusSquare className="text-lg" />
-                                        <p>add {SetupConfigurationTopBarSettings[activeIdx]}</p>
-                                    </button>
-                                    <button className="p-2 rounded-md transition-all bg-blue-td-50 text-blue-td-600 shadow-md flex items-center justify-center space-x-2 capitalize">
-                                        <BoxArrowUp className="text-xl" /> 
-                                    </button>
-                                </div>
-                            )}
                         </div>
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">

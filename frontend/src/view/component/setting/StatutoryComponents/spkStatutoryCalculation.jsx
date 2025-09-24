@@ -5,8 +5,7 @@ function SpkStatutoryCalculation({setShowForm}) {
     const [showConfiguration, setShowConfiguration] = useState(false);
     const [olpEnabled, setOlpEnabled] = useState(true);
     
-    // Data paket salary
-    const packages = [
+    const defaultPackages = [
         {
             id: 1,
             name: "PACKAGE 1",
@@ -14,18 +13,18 @@ function SpkStatutoryCalculation({setShowForm}) {
             fuelAllowance: 100,
             foodAllowance: 50,
             employeeContribution: 42.5,
-            employerContribution: 57.50,
-            employerPercentage: "10.5%"
+            employerContribution: 57.5,
+            employerPercentage: "10.5% of $500",
         },
         {
             id: 2,
-            name: "PACKAGE 2", 
+            name: "PACKAGE 2",
             basic: 1000,
             fuelAllowance: 200,
             foodAllowance: 100,
             employeeContribution: 85,
             employerContribution: 105,
-            employerPercentage: "10.5% of $1000"
+            employerPercentage: "10.5% of $1000",
         },
         {
             id: 3,
@@ -35,7 +34,7 @@ function SpkStatutoryCalculation({setShowForm}) {
             foodAllowance: 200,
             employeeContribution: 170,
             employerContribution: 190,
-            employerPercentage: "9.5% of $2000"
+            employerPercentage: "9.5% of $2000",
         },
         {
             id: 4,
@@ -45,9 +44,23 @@ function SpkStatutoryCalculation({setShowForm}) {
             foodAllowance: 300,
             employeeContribution: 255,
             employerContribution: 255,
-            employerPercentage: "8.5% of $3000"
-        }
+            employerPercentage: "8.5% of $3000",
+        },
     ];
+
+    const packages = defaultPackages.map((pkg) => {
+        if (olpEnabled) {
+            return {
+                ...pkg,
+                basic: pkg.basic / 2,
+                fuelAllowance: pkg.fuelAllowance / 2,
+                foodAllowance: pkg.foodAllowance / 2,
+                employeeContribution: pkg.employeeContribution / 2,
+                employerContribution: pkg.employerContribution / 2,
+            };
+        }
+        return pkg;
+    });
 
     return (
         <div className="w-full h-full flex items-center justify-center bg-black bg-opacity-50 fixed inset-0">

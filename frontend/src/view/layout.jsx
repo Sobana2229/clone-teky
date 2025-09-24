@@ -291,9 +291,9 @@ function Layout() {
        !location.pathname.includes("/invite-employee") &&
        !location.pathname.includes("/invite-sender-email") && (
         <>
-          {!location.pathname.includes("/employee-portal") && (
+          {/* {!location.pathname.includes("/employee-portal") && (
             <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
-          )}
+          )} */}
           {!location.pathname.includes("/setting") && (
             <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           )}

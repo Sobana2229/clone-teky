@@ -10,7 +10,7 @@ import ToggleAction from "../../toggle";
 import Modal from "react-modal";
 import SpkStatutoryCalculation from "./spkStatutoryCalculation";
 
-function FormSpkStatutoryComponents({setShowForm}) {
+function FormSpkStatutoryComponents({setShowForm, isEdit}) {
     const { fetchTax, taxCompanyData } = taxStoreManagements();
     const { createStatutoryComponent, fetchStatutoryComponent, updateStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const [formData, setFormData] = useState({
@@ -24,11 +24,10 @@ function FormSpkStatutoryComponents({setShowForm}) {
         isAdminCharges: false,
         adminFee: null
     });
-    const [showPreview, setShowPreview] = useState(false);
-    const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
+    const [showPreview, setShowPreview] = useState(isEdit? true : false);
     const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
     const [showInfo, setShowInfo] = useState(false);
-    const [showDetailCalculation, setShowDetailCalculation] = useState(true);
+    const [showDetailCalculation, setShowDetailCalculation] = useState(isEdit ? false : true);
 
     useEffect(() => {
         if(taxCompanyData){

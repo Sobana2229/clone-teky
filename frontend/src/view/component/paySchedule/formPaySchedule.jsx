@@ -295,7 +295,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                     )}
                 </div>
 
-                {workDays?.length == 4 && (
+                {/* {workDays?.length == 4 && ( */}
                     <>
                     {/* Salary Calculation */}
                     <div className="">
@@ -356,9 +356,9 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                         </div>
                     </div>
                     </>
-                )}
+                {/* )} */}
 
-                {salaryCalculation && (
+                {/* {salaryCalculation && ( */}
                     <>
                         {/* Pay On */}
                         <div className="">
@@ -420,7 +420,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                             </p>
                         </div>
                     </>
-                )}
+                {/* )} */}
 
                 {payOn && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -459,57 +459,52 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     <p className="text-base text-gray-500 mb-4">Pay Period: {startMonth}</p>
 
                                     {salaryCalculation === "actual" ? (
-                                    <div className="relative">
-                                        <select
-                                        value={payDate}
-                                        onChange={(e) => setPayDate(e.target.value)}
-                                        className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                        >
-                                        {(() => {
-                                            const { monthIndex, year } = parseMonthString(startMonth);
-                                            const currentMonthLastDay = getLastDayOfMonth(startMonth);
-                                            const nextMonthIndex = monthIndex + 1;
-                                            const nextYear = nextMonthIndex > 11 ? year + 1 : year;
-                                            const adjustedMonthIndex = nextMonthIndex > 11 ? 0 : nextMonthIndex;
-                                            const nextMonthStr = `${
-                                            [
-                                                "January",
-                                                "February",
-                                                "March",
-                                                "April",
-                                                "May",
-                                                "June",
-                                                "July",
-                                                "August",
-                                                "September",
-                                                "October",
-                                                "November",
-                                                "December",
-                                            ][adjustedMonthIndex]
-                                            }-${nextYear}`;
-                                            const nextMonthLastDay = getLastDayOfMonth(nextMonthStr);
+                                        <div className="relative">
+                                            <select
+                                                value={payDate}
+                                                onChange={(e) => setPayDate(e.target.value)}
+                                                className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            >
+                                                {(() => {
+                                                const { monthIndex, year } = parseMonthString(startMonth);
 
-                                            const currentMonthDate = `${currentMonthLastDay
-                                            .toString()
-                                            .padStart(2, "0")}/${(monthIndex + 1)
-                                            .toString()
-                                            .padStart(2, "0")}/${year}`;
-                                            const nextMonthDate = `${nextMonthLastDay
-                                            .toString()
-                                            .padStart(2, "0")}/${(adjustedMonthIndex + 1)
-                                            .toString()
-                                            .padStart(2, "0")}/${nextYear}`;
+                                                // Hitung bulan depan
+                                                const nextMonthIndex = monthIndex + 1;
+                                                const nextYear = nextMonthIndex > 11 ? year + 1 : year;
+                                                const adjustedMonthIndex = nextMonthIndex > 11 ? 0 : nextMonthIndex;
 
-                                            return (
-                                            <>
-                                                <option value={currentMonthDate}>{currentMonthDate}</option>
-                                                <option value={nextMonthDate}>{nextMonthDate}</option>
-                                            </>
-                                            );
-                                        })()}
-                                        </select>
-                                        <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                                    </div>
+                                                const nextMonthStr = `${
+                                                    [
+                                                    "January",
+                                                    "February",
+                                                    "March",
+                                                    "April",
+                                                    "May",
+                                                    "June",
+                                                    "July",
+                                                    "August",
+                                                    "September",
+                                                    "October",
+                                                    "November",
+                                                    "December",
+                                                    ][adjustedMonthIndex]
+                                                }-${nextYear}`;
+
+                                                const nextMonthLastDay = getLastDayOfMonth(nextMonthStr);
+
+                                                // Format ke dd/mm/yyyy
+                                                const nextMonthDate = `${nextMonthLastDay
+                                                    .toString()
+                                                    .padStart(2, "0")}/${(adjustedMonthIndex + 1)
+                                                    .toString()
+                                                    .padStart(2, "0")}/${nextYear}`;
+
+                                                return <option value={nextMonthDate}>{nextMonthDate}</option>;
+                                                })()}
+                                            </select>
+
+                                            <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                        </div>
                                     ) : (
                                     <div className="relative">
                                         <input
