@@ -364,6 +364,87 @@ class ServiceLeaveAndAttendance {
         .withEndDate(type)
         .build();
 
+      const existingShift = await Shift.findOne({
+        where: {
+          shiftName: input.shiftName,
+          organizationUuid: organizationsUuid
+        },
+        transaction
+      });
+      if (existingShift) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Shift name already exists in this organization")
+          .build();
+      }
+
+      if (input.eligibilityCriteria && input.eligibilityCriteria.length > 0) {
+        const cityIds = [];
+        const departmentUuids = [];
+        for (const element of input.eligibilityCriteria) {
+          if (element.field === "Locations") {
+            cityIds.push(...element.value.map(loc => loc.value));
+          } else if (element.field === "Departments") {
+            departmentUuids.push(...element.value.map(dept => dept.value));
+          }
+        }
+        if (cityIds.length > 0) {
+          const existingCityIds = await EligibilityCriteriaShift.findAll({
+            where: {
+              organizationUuid: organizationsUuid,
+              field: "Locations",
+              cityId: {
+                [Op.in]: cityIds
+              }
+            },
+            include: [{
+              model: Shift,
+              attributes: ['shiftName']
+            }],
+            transaction
+          });
+
+          if (existingCityIds.length > 0) {
+            const duplicateCities = existingCityIds.map(item => 
+              `City already used in shift "${item.Shift.shiftName}"`
+            ).join(', ');
+            
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Duplicate location eligibility criteria: ${duplicateCities}`)
+              .build();
+          }
+        }
+
+        if (departmentUuids.length > 0) {
+          const existingDepartmentUuids = await EligibilityCriteriaShift.findAll({
+            where: {
+              organizationUuid: organizationsUuid,
+              field: "Departments",
+              departmentUuid: {
+                [Op.in]: departmentUuids
+              }
+            },
+            include: [{
+              model: Shift,
+              attributes: ['shiftName']
+            }],
+            transaction
+          });
+
+          if (existingDepartmentUuids.length > 0) {
+            const duplicateDepartments = existingDepartmentUuids.map(item => 
+              `Department is already used in shift "${item.Shift.shiftName}"`
+            ).join(', ');
+            
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Duplicate department eligibility criteria: ${duplicateDepartments}`)
+              .build();
+          }
+        }
+      }
+      
       const newestShift = await Shift.create({
         organizationUuid: organizationsUuid,
         shiftName: input.shiftName,
@@ -436,6 +517,124 @@ class ServiceLeaveAndAttendance {
   static async createAttendance(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      if (input?.applicableTo && input?.selectValue?.length) {
+        const selectValues = input.selectValue.map(item => item.value);
+        if (input.applicableTo === "Shift") {
+          const existingShifts = await AttendanceAndShift.findAll({
+            where: {
+              organizationUuid: organizationsUuid,
+              shiftUuid: {
+                [Op.in]: selectValues
+              }
+            },
+            include: [{
+              model: Attendance,
+              attributes: ['settingsName']
+            }],
+            transaction
+          });
+
+          if (existingShifts.length > 0) {
+            const duplicateShifts = existingShifts.map(item => 
+              `Shift UUID ${item.shiftUuid} already used in attendance "${item.Attendance.settingsName}"`
+            ).join(', ');
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Duplicate shift assignment: ${duplicateShifts}`)
+              .build();
+          }
+        } else if (input.applicableTo === "Department") {
+          const existingDepartments = await AttendanceAndDepartment.findAll({
+            where: {
+              organizationUuid: organizationsUuid,
+              departmentUuid: {
+                [Op.in]: selectValues
+              }
+            },
+            include: [{
+              model: Attendance,
+              attributes: ['settingsName']
+            }],
+            transaction
+          });
+
+          if (existingDepartments.length > 0) {
+            const duplicateDepartments = existingDepartments.map(item => 
+              `Department UUID ${item.departmentUuid} already used in attendance "${item.Attendance.settingsName}"`
+            ).join(', ');
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Duplicate department assignment: ${duplicateDepartments}`)
+              .build();
+          }
+        } else if (input.applicableTo === "Employment Type") {
+          const existingEmploymentTypes = await AttendanceAndEmploymentType.findAll({
+            where: {
+              organizationUuid: organizationsUuid,
+              employmentTypeUuid: {
+                [Op.in]: selectValues
+              }
+            },
+            include: [{
+              model: Attendance,
+              attributes: ['settingsName']
+            }],
+            transaction
+          });
+
+          if (existingEmploymentTypes.length > 0) {
+            const duplicateEmploymentTypes = existingEmploymentTypes.map(item => 
+              `Employment Type UUID ${item.employmentTypeUuid} already used in attendance "${item.Attendance.settingsName}"`
+            ).join(', ');
+            
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Duplicate employment type assignment: ${duplicateEmploymentTypes}`)
+              .build();
+          }
+        } else if (input.applicableTo === "User") {
+          const existingUsers = await AttendanceAndUser.findAll({
+            where: {
+              organizationUuid: organizationsUuid,
+              employeeUuid: {
+                [Op.in]: selectValues
+              }
+            },
+            include: [{
+              model: Attendance,
+              attributes: ['settingsName']
+            }],
+            transaction
+          });
+
+          if (existingUsers.length > 0) {
+            const duplicateUsers = existingUsers.map(item => 
+              `Employee UUID ${item.employeeUuid} already used in attendance "${item.Attendance.settingsName}"`
+            ).join(', ');
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Duplicate user assignment: ${duplicateUsers}`)
+              .build();
+          }
+        }
+      }
+      if (input.settingsName && input.settingsName.trim() !== '') {
+        const existingAttendance = await Attendance.findOne({
+          where: {
+            settingsName: input.settingsName,
+            organizationUuid: organizationsUuid
+          },
+          transaction
+        });
+
+        if (existingAttendance) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Attendance settings name already exists in this organization")
+            .build();
+        }
+      }
+      
       const newestAttendance = await Attendance.create(
         {
           ...input,

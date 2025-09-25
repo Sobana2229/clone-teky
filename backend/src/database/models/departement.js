@@ -12,6 +12,8 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       Departement.belongsTo(models.Organizations, { foreignKey: 'organizationUuid' });
+      Departement.hasOne(models.AttendanceAndDepartment, { foreignKey: 'departmentUuid' });
+      Departement.hasOne(models.EligibilityCriteriaShift, { foreignKey: 'departmentUuid' });
     }
   }
   Departement.init({
