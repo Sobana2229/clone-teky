@@ -27,12 +27,26 @@ function EmploymentDetails({setFormData, formData}) {
         }));
       }
     } else {
-      setFormData(prev => ({
-        ...prev,
-        [name]: value
-      }));
+      if (name === 'citizenshipCategory' && value === 'Foreign') {
+        setFormData(prev => ({
+          ...prev,
+          [name]: value,
+          statutoryComponents: {
+            ...prev.statutoryComponents,
+            spk: false
+          },
+          spkNo: ""
+        }));
+      } else {
+        setFormData(prev => ({
+          ...prev,
+          [name]: value
+        }));
+      }
     }
   };
+  
+  const isForeign = formData.citizenshipCategory === 'Foreign';
 
   return (
     <>
@@ -71,7 +85,8 @@ function EmploymentDetails({setFormData, formData}) {
                   type="checkbox" 
                   checked={formData.statutoryComponents.spk}
                   onChange={handleInputChange}
-                  className="mr-2" 
+                  disabled={isForeign}
+                  className={`mr-2 ${isForeign ? 'opacity-50 cursor-not-allowed' : ''}`}
                 />
                 SPK
               </label>
@@ -147,7 +162,7 @@ function EmploymentDetails({setFormData, formData}) {
           </div>
         </div>
 
-         {/* Row 3 */}
+        {/* Row 3 */}
         <div className="w-full grid grid-cols-4 gap-4">
           <div className="flex flex-col items-start justify-center">
             <label htmlFor="systemRole">System Role</label>
@@ -232,7 +247,8 @@ function EmploymentDetails({setFormData, formData}) {
               type="text" 
               value={formData.spkNo}
               onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+              disabled={isForeign}
+              className={`w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2 ${isForeign ? 'opacity-50 cursor-not-allowed bg-gray-100' : ''}`}
             />
           </div>
           <div className="flex flex-col items-start justify-center">

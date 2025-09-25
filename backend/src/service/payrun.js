@@ -445,10 +445,31 @@ class ServicePayrun {
         return null;
       }
 
-      const dataSpk = await StatutoryComponentSpk.findOne({
-        where: { organizationUuid },
+      // Check employee citizenship category before fetching SPK data
+      const checkEmployee = await EmployeePersonalDetail.findOne({
+        where: {
+          employeeUuid: uuid,
+          organizationUuid: organizationUuid,
+        },
         transaction,
       });
+
+      let dataSpk = null;
+      if (!checkEmployee || checkEmployee?.citizenshipCategory == "Foreign") {
+        dataSpk = null;
+      } else {
+        dataSpk = await StatutoryComponentSpk.findOne({
+          where: { organizationUuid: organizationUuid },
+          transaction,
+        });
+
+        if (!dataSpk) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("SPK not found for this organization")
+            .build();
+        }
+      }
 
       const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round((Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual)) / 12));
       

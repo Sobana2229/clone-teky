@@ -6,8 +6,13 @@ class ControllerStatutoryComponent {
   static async get(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { type } = req.params;
-      const response = await ServiceStatutoryComponent.get(organizationsUuid, type);
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        response = await ServiceStatutoryComponent.get(organizationsUuid, type, uuid);
+      }else{
+        response = await ServiceStatutoryComponent.get(organizationsUuid, type);
+      }
       new Response(response)
         .customCode(200)
         .build(res)

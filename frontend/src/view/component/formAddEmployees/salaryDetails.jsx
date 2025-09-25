@@ -197,7 +197,7 @@ function SalaryDetails({cancel, uuid}) {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        fetchStatutoryComponent(access_token, "spk");
+        fetchStatutoryComponent(access_token, "spk", uuid);
     }, [uuid]);
 
     useEffect(() => {
