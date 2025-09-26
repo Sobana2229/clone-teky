@@ -22,7 +22,7 @@ function SetupConfigurationSetting() {
     const navigate = useNavigate();
     const { fetchOrganizationSetting, designationList, loading, deleteOrganizationSetting, createOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
     const [activeIdx, setActiveIdx] = useState(0);
-    const [showFormOrganizationProfiles, setShowFormOrganizationProfiles] = useState("");
+    const [showSetupConfiguration, setShowSetupConfiguration] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [tempUuid, setTempUuid] = useState("");
     const [formData, setFormData] = useState({});
@@ -38,7 +38,7 @@ function SetupConfigurationSetting() {
         }else if(formFor == "Designations"){
             setModalDesignation(true);
         }else{
-            setShowFormOrganizationProfiles(formFor);
+            setShowSetupConfiguration(formFor);
         }
     }
 
@@ -91,7 +91,7 @@ function SetupConfigurationSetting() {
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
             <HeaderReusable title={"Setup & Configuration"}  handleBack={() => navigate(-1)} />
-            {!showFormOrganizationProfiles ? (
+            {!showSetupConfiguration ? (
                 <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 px-2 flex-col min-h-0">
                     <div className="w-full flex-1 py-5 space-y-5 overflow-y-scroll pe-2 min-h-0">
                         {/* Top bar buttons */}
@@ -125,11 +125,11 @@ function SetupConfigurationSetting() {
                 </div>
             ) : (
                 <>
-                    {(showFormOrganizationProfiles == "organisation profile" || showFormOrganizationProfiles == "organisation address" || showFormOrganizationProfiles == "organisation bank Detail" || showFormOrganizationProfiles == "contact person") && (
-                        <OrganisationProfileForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} />
+                    {(showSetupConfiguration == "organisation profile" || showSetupConfiguration == "organisation address" || showSetupConfiguration == "organisation bank Detail" || showSetupConfiguration == "contact person") && (
+                        <OrganisationProfileForm setShowSetupConfiguration={setShowSetupConfiguration} showSetupConfiguration={showSetupConfiguration} />
                     )}
-                    {showFormOrganizationProfiles == "Work Locations" && (
-                        <WorkLocationForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+                    {showSetupConfiguration == "Work Locations" && (
+                        <WorkLocationForm setShowSetupConfiguration={setShowSetupConfiguration} showSetupConfiguration={showSetupConfiguration} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
                     )}
                 </>
             )}

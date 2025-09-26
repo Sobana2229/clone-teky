@@ -144,6 +144,8 @@ export const modalRestrictionEmployee = "You cannot add new employees directly i
 
 export const modalConfirmDeleteWorkLocation = "Are you sure you want to permanently delete this work location? This action cannot be undone."
 
+export const modalConfirmDeleteEarning = 'You are about to delete the Earning "Basic". This cannot be undone. Are you sure you want to proceed?'
+
 export const templateRegularPayslipsList = ["Elegant Template", "Standard Template", "Mini Template", "Simple Template", "Lite Template", "Simple Spreadsheet Template", "Professional Template"];
 
 export const templateRegularPayslipsEdit = ["Show PAN", "Show YTD Values", "Show Bank Account Number", "Show Work Location", "Show Department", "Show Designation", "Show Benefits Summary"];

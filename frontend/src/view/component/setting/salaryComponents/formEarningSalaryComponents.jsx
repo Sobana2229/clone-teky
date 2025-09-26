@@ -7,6 +7,7 @@ import FormCustomAllowance from "./earning/formCustomAllowance";
 import FormCustomBonus from "./earning/formBonus";
 import { salaryComponentEarningType } from "../../../../../data/dummy";
 import FormEarningDefault from "./earning/formEarningDefault";
+import { CustomToast } from "../../customToast";
 
 function FormEarningSalaryComponents({setShowForm, showForm}) {
     const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
@@ -211,12 +212,16 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
         }
         if(response){
             await fetchSalaryComponent(access_token, "earning");
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
             });
             handleCancel();
         }

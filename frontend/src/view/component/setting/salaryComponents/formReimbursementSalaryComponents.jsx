@@ -7,6 +7,7 @@ import CustomOption from "../../customOption";
 import FormModal from "../../formModal";
 import Modal from "react-modal";
 import salaryComponentStoreManagements from "../../../../store/tdPayroll/setting/salaryComponent";
+import { CustomToast } from "../../customToast";
 
 function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
     const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading, createSalaryComponent } = salaryComponentStoreManagements();
@@ -52,14 +53,18 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         const access_token = localStorage.getItem("accessToken");
         const response = await createOptionSalaryComponent(formData, "reimbursementType", access_token);
         if(response){
-            await fetchOptionSalaryComponent(access_token, "reimbursementType");
-            toast.success(response, {
+            await fetchOptionSalaryComponent(access_token, "reimbursement");
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
             setModalReimbursementType(false);
         }
     }
@@ -68,14 +73,18 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         const access_token = localStorage.getItem("accessToken");
         const response = await createSalaryComponent(formData, access_token, "reimbursement");
         if(response){
-            // await fetchOptionSalaryComponent(access_token, "reimbursementType");
-            toast.success(response, {
+            await fetchOptionSalaryComponent(access_token, "reimbursement");
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
             setShowForm("");
         }
     };
