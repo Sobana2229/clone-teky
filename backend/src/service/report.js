@@ -30,12 +30,12 @@ class ServiceReport {
     response?.result.map((el, idx) => {
       const data = el.attendanceDetails;
       let totalWorkedMinutes = 0;
-      let expectedPayableMinutes = 7 * (defaultWorkHour[idx] / 60) * 60;
+      let expectedPayableMinutes = Math.round(7 * (defaultWorkHour[idx] || 0));
 
       let payableWorkedMinutes = 0;
       let paidOffMinutes = 0;
 
-      let expectedWorkingMinutes = 6 * (defaultWorkHour[idx] / 60) * 60;
+      let expectedWorkingMinutes = Math.round(6 * (defaultWorkHour[idx] || 0));
       let workedPresentMinutes = 0;
       let onDutyMinutes = 0;
       let leaveMinutes = 0;
@@ -73,8 +73,9 @@ class ServiceReport {
             status != 'Sick Leave' &&
             status.includes('Leave')
           ) {
-          leaveMinutes += totalHours < defaultWorkHour[idx] ? defaultWorkHour[idx] / 2 : defaultWorkHour[idx];
-          paidOffMinutes += totalHours < defaultWorkHour[idx] ? defaultWorkHour[idx] / 2 : defaultWorkHour[idx];
+          const leaveTime = totalHours < defaultWorkHour[idx] ? Math.round(defaultWorkHour[idx] / 2) : defaultWorkHour[idx];
+          leaveMinutes += leaveTime;
+          paidOffMinutes += leaveTime;
         }
 
         if (status == 'Weekend') {
@@ -125,11 +126,11 @@ class ServiceReport {
         }
       });
 
-      const unpaidTotal = deviationMinutes;
-      const paidOffTotal = leaveMinutes + holidayMinutes + weekendMinutes;
-      const workedTotal = workedPresentMinutes + onDutyMinutes;
-      const payableTotal = payableWorkedMinutes + paidOffMinutes;
-      const overtimeTotal = overtimeWeekendMinutes + overtimeHolidayMinutes + overtimeOtherMinutes;
+      const unpaidTotal = Math.round(deviationMinutes);
+      const paidOffTotal = Math.round(leaveMinutes + holidayMinutes + weekendMinutes);
+      const workedTotal = Math.round(workedPresentMinutes + onDutyMinutes);
+      const payableTotal = Math.round(payableWorkedMinutes + paidOffMinutes);
+      const overtimeTotal = Math.round(overtimeWeekendMinutes + overtimeHolidayMinutes + overtimeOtherMinutes);
       const netTotalOvertime = compareNetTotalDays(formatMinutes(overtimeTotal), formatMinutes(deviationMinutes));
 
       const hoursData = {
