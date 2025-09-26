@@ -7,6 +7,7 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       City.belongsTo(models.State, { foreignKey: 'state_id' });
       City.hasMany(models.Organizations, { foreignKey: 'cityId' });
+      City.hasOne(models.EligibilityCriteriaShift, { foreignKey: 'cityId' });
     }
   }
   City.init({

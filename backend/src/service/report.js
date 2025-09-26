@@ -3,7 +3,22 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Throw } = require('../../helper/response');
-const { sequelize, Employee, AttendanceEmployee, Departement, AttendanceAndDepartment, Attendance, AttendanceAndUser, EligibilityCriteriaShift, Shift } = require('../database/models')
+const { 
+  sequelize, 
+  Employee, 
+  AttendanceEmployee, 
+  Departement, 
+  AttendanceAndDepartment, 
+  Attendance, 
+  AttendanceAndUser, 
+  EligibilityCriteriaShift, 
+  Shift, 
+  AttendanceAndEmploymentType, 
+  WorkLocation,
+  City,
+  EmploymentType,
+  EmployeePersonalDetail,
+} = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays } = require('../../helper/globalHalper');
@@ -331,6 +346,7 @@ class ServiceReport {
   static async get(input, organizationUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      // NOTE: shift onlu connenct in departement and city. if have both which one to connect/priority?
       const { startDate, endDate, search } = input;
       const employees = await Employee.findAll({
         where: {
@@ -351,6 +367,7 @@ class ServiceReport {
           {
             model: Departement,
             include: [
+              // attendance
               {
                 model: AttendanceAndDepartment,
                 include: [
@@ -360,6 +377,7 @@ class ServiceReport {
                 ],
                 required: false
               },
+              // shift
               {
                 model: EligibilityCriteriaShift,
                 include: [
@@ -372,6 +390,58 @@ class ServiceReport {
             ],
             required: false
           },
+          // {
+          //   model: WorkLocation,
+          //   include: [
+          //     // shift
+          //     {
+          //       model: City,
+          //       include: [
+          //         {
+          //           model: EligibilityCriteriaShift,
+          //           include: [
+          //             {
+          //               model: Shift,
+          //             },
+          //           ],
+          //         },
+          //       ],
+          //       required: false
+          //     },
+          //   ],
+          //   required: false
+          // },
+          // {
+          //   // attendance
+          //   model: AttendanceAndUser,
+          //   include: [
+          //     {
+          //       model: Attendance,
+          //       required: false
+          //     },
+          //   ],
+          //   required: false
+          // },
+          // {
+          //   model: EmployeePersonalDetail,
+          //   include: [
+          //     {
+          //       model: EmploymentType,
+          //       include: [
+          //         {
+          //           model: AttendanceAndEmploymentType,
+          //           // include: [
+          //           //   {
+          //           //     model: Attendance,
+          //           //     required: false
+          //           //   },
+          //           // ],
+          //         },
+          //       ],
+          //     }
+          //   ],
+          //   required: false
+          // },
         ],
         transaction,
       });
