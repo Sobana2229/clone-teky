@@ -5,8 +5,10 @@ import FormReimbursementSalaryComponents from "../../../component/setting/salary
 import HeaderReusable from "../../../component/setting/headerReusable";
 import { tabsSalaryComponents } from "../../../../../data/dummy";
 import { ArrowDown, CaretDownIcon } from "@phosphor-icons/react";
+import { useNavigate } from "react-router-dom";
 
 function SalaryComponents() {
+    const navigate = useNavigate();
     const [showForm, setShowForm] = useState("");
     const [activeIdx, setActiveIdx] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
