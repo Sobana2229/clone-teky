@@ -104,7 +104,7 @@ function SalaryComponents() {
                     ) : showForm === "Earnings" ? (
                         <FormEarningSalaryComponents setShowForm={setShowForm} showForm={showForm} isCreate={isCreate} setIsCreate={setIsCreate} />
                     ): showForm === "Reimbursements" ? (
-                        <FormReimbursementSalaryComponents setShowForm={setShowForm} showForm={showForm} />
+                        <FormReimbursementSalaryComponents setShowForm={setShowForm} showForm={showForm} isCreate={isCreate} setIsCreate={setIsCreate} />
                     ) : (<></>)}
                 </div>
             </div>

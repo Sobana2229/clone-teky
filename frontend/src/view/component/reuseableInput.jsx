@@ -152,7 +152,7 @@ function ReuseableInput({
 
           {(isDollar || isPercentage) && (
             <div 
-              className="absolute text-xl right-0 top-1/2 transform -translate-y-1/2 bg-gray-td-50 h-full px-2 flex items-center justify-center rounded-r-md border"
+              className={`absolute text-xl ${isDollar ? "rounded-l-md left-0" : "rounded-r-md right-0"} top-1/2 transform -translate-y-1/2 bg-gray-td-50 h-full px-2 flex items-center justify-center border`}
             >
               {isDollar ? (
                 <CurrencyDollar size={15} />

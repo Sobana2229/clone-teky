@@ -413,7 +413,10 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                 Edit
                                             </button>
                                             <button
-                                                onClick={() => handleChangeActiveStatus(el?.uuid, "Earnings", "earning")}
+                                                onClick={() => {
+                                                    handleChangeActiveStatus(el?.uuid, "Earnings", "earning")
+                                                    setOpenMenu(null);
+                                                }}
                                                 className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
                                                 Mark as {el?.isActive ? "Inactive" : "Active"}
@@ -466,8 +469,8 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <div className={`flex items-center justify-center px-4 py-1 ${el?.isActive ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
-                                        <p className={`${el?.isActive ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{el?.isActive ? "Active" : "Inactive"}</p>
+                                    <div className={`flex items-center justify-center px-4 py-1 ${el?.markAsActive ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
+                                        <p className={`${el?.markAsActive ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{el?.markAsActive ? "Active" : "Inactive"}</p>
                                     </div>
                                 </div>
                             </td>
@@ -483,12 +486,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     {openMenu === el?.uuid && (
                                         <div className="absolute right-16 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden">
                                             <button
-                                                onClick={() => handleDelete(el?.uuid, "Reimbursements", "reimbursement", "delete")}
-                                                className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
-                                            >
-                                                Delete
-                                            </button>
-                                            <button
                                                 onClick={() => {
                                                     handleEdit(el?.uuid, "Reimbursements", "reimbursement");
                                                     setOpenMenu(null);
@@ -498,7 +495,10 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                 Edit
                                             </button>
                                             <button
-                                                onClick={() => handleChangeActiveStatus(el?.uuid, "Earnings", "earning")}
+                                                onClick={() => {
+                                                    handleChangeActiveStatus(el?.uuid, "Reimbursements", "reimbursement")
+                                                    setOpenMenu(null);
+                                                }}
                                                 className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
                                                 Mark as {el?.isActive ? "Inactive" : "Active"}

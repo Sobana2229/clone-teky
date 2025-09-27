@@ -11,7 +11,7 @@ import { CustomToast } from "../../customToast";
 import Modal from "react-modal";
 
 function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
-    const { fetchSalaryComponent, listEarning, getOneSalaryComponent, clearData, deleteSalaryComponent, listReimbursement, changeStatusSalaryComponent, loading } = salaryComponentStoreManagements();
+    const { fetchSalaryComponent, listEarning, findOneComponent, clearData, deleteSalaryComponent, listReimbursement, changeStatusSalaryComponent, loading } = salaryComponentStoreManagements();
     const [activeTab, setActiveTab] = useState(tabsSalaryComponents[0]);
     const [currentPage, setCurrentPage] = useState(1);
     const [showModalConfirm, setShowModalConfirm] = useState(false);
@@ -39,7 +39,7 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
     
     const handleEdit = async (uuid, item, type) => {
         const access_token = localStorage.getItem("accessToken");
-        await getOneSalaryComponent(access_token, type, uuid);
+        await findOneComponent(access_token, type, uuid);
         setShowForm(item);
     }
 
