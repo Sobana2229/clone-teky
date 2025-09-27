@@ -1,4 +1,4 @@
-import { X } from "@phosphor-icons/react"
+import { NotePencil, PencilLine, X } from "@phosphor-icons/react"
 import LoadingIcon from "./loadingIcon"
 import { useState, useRef, useEffect } from "react";
 import FormWorkLocation from "./setting/Organisation/formWorkLocation";
@@ -96,19 +96,17 @@ function FormModal({
               formFor?.toLowerCase() !== 'withhold salary' && formFor?.toLowerCase() !== 'skip payroll' && formFor?.toLowerCase() !== 'pauseloans' && formFor?.toLowerCase() !== 'payscheduledelete' && (
                 <div className="w-full h-16 flex items-center justify-start border-b px-5 space-x-5">
                   {!isExportFile && (
-                    <>
-                      {formFor !== "fillingaddress" && formFor !== "exportPayrunDetail" && (
-                        <button onClick={() => setShowModal(false)}>
-                          <X size={18} className="text-black font-bold" />
-                        </button>
-                      )}
+                    <div className="w-full flex items-center justify-between">
                       <div className="">
                         {(formFor !== "otp" && formFor !== "fillingaddress" && formFor !== "exportPayrunDetail") && (
-                          <h1 className="text-lg font-medium">
-                            {(formFor === "shiftemployee" || formFor === "approvePayroll" || formFor === "recordPayment")
-                              ? titleForm
-                              : `${isUpdate ? "Update" : "Add New"} ${titleForm}`}
-                          </h1>
+                          <div className="flex items-center justify-center space-x-2">
+                            <NotePencil size={24} />
+                            <h1 className="text-lg font-normal text-gray-td-500">
+                              {(formFor === "shiftemployee" || formFor === "approvePayroll" || formFor === "recordPayment")
+                                ? titleForm
+                                : `${isUpdate ? "Update" : "New"} ${titleForm}`}
+                            </h1>
+                          </div>
                         )}
                         {formFor == "fillingaddress" && (
                           <div className="flex items-center space-x-2">
@@ -127,7 +125,13 @@ function FormModal({
                           </div>
                         )}
                       </div>
-                    </>
+
+                      {formFor !== "fillingaddress" && formFor !== "exportPayrunDetail" && (
+                        <button onClick={() => setShowModal(false)} className="h-5 w-5 rounded-full border-2 border-gray-td-300 flex items-center justify-center text-sm text-gray-td-300 font-bold">
+                          X
+                        </button>
+                      )}
+                    </div>
                   )}
                   {isExportFile && (
                     <div className="">
@@ -207,12 +211,13 @@ function FormModal({
             ) : (
               <div className="w-full px-10">
                 <label className="block mb-1 text-sm font-medium capitalize">
-                  {label} <span className="text-blue-500">*</span>
+                  {label}
                 </label>
                 <input
                   type="text"
-                  className="w-full h-12 px-3 text-base font-medium border rounded-md focus:outline-none focus:ring-2 focus:ring-[#3b82f6]"
+                  className="w-full h-12 px-3 text-base font-medium border border-gray-td-300 rounded-md focus:outline-none border-l-8 border-l-red-td-500"
                   value={isUpdate ? data?.name : inputUserSingle}
+                  placeholder={`Enter ${label}`}
                   onChange={(e) => {
                     isUpdate ? setData({
                       name: e.target.value
@@ -225,32 +230,39 @@ function FormModal({
           )}
           {/* btn */}
           {(submit && !isLoading && formFor != "loanName" && formFor != "approvePayroll" && formFor != "recordPayment") && 
-            <div className={`w-full flex flex-col justify-center items-center pb-5 px-10`}>
-              <div className={`w-full flex ${formFor == "otp" && "justify-center"} space-x-5`}>
-                <button 
-                  className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
-                  onClick={() => {
-                    if (formFor?.toLowerCase() === 'otp') {
-                      submit(inputUser.join(''));
-                    } else if (isUpdate) {
-                      submitEdit();
-                    } else {
-                      submit(inputUserSingle);
-                    }
-                  }}
-                >
-                  Submit
-                </button>
-                
+            <div className={`w-full flex flex-col justify-center items-center pb-5 px-10 pt-4 border-t`}>
+              <div className={`w-full flex ${formFor == "otp" ? "justify-center" : "justify-between"} space-x-5`}>
+                <div className="flex items-center justify-start space-x-4">
+                  <>
+                    <button 
+                      className="px-5 py-2 bg-blue-500 text-white rounded-md flex items-center justify-center"
+                      onClick={() => {
+                        if (formFor?.toLowerCase() === 'otp') {
+                          submit(inputUser.join(''));
+                        } else if (isUpdate) {
+                          submitEdit();
+                        } else {
+                          submit(inputUserSingle);
+                        }
+                      }}
+                    >
+                      Submit
+                    </button>
+                    
+                    {(isSingle && label) && (
+                      <button 
+                        className="px-5 py-2 bg-white text-gray-700 border duration-300 ease-in-out transition-all border-gray-300 rounded-md hover:bg-gray-50"
+                        onClick={() => {
+                          setShowModal(false)
+                        }} 
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </>
+                </div>
                 {(isSingle && label) && (
-                  <button 
-                    className="px-5 py-2 bg-white text-gray-700 border duration-300 ease-in-out transition-all border-gray-300 rounded-md hover:bg-gray-50"
-                    onClick={() => {
-                      setShowModal(false)
-                    }} 
-                  >
-                    Cancel
-                  </button>
+                  <span className="text-red-td-300 font-normal">indicates mandatory fields</span>
                 )}
               </div>
               {isResendOtp &&

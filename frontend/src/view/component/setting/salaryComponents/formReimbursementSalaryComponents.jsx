@@ -149,9 +149,9 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
                             components={{ 
                             Option: (props) => (
                                 <CustomOption 
-                                props={props} 
-                                onCreateNew={() => setModalReimbursementType(true)}
-                                createNewLabel="New Designation"
+                                    props={props} 
+                                    onCreateNew={() => setModalReimbursementType(true)}
+                                    createNewLabel="New Reimbursement Type"
                                 />
                             )
                             }}
@@ -356,8 +356,8 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
                     setShowModal={setModalReimbursementType} 
                     submit={handleReimbursementTypeSubmit}
                     isSingle={true}
-                    label={"Reimbursement Type"}
-                    titleForm={"Reimbursement Type"}
+                    label={"Reimbursement Name"}
+                    titleForm={"Reimbursement"}
                 />
                 </Modal>
         </div>
