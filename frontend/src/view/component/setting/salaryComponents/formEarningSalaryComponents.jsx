@@ -8,6 +8,7 @@ import FormCustomBonus from "./earning/formBonus";
 import { salaryComponentEarningType } from "../../../../../data/dummy";
 import FormEarningDefault from "./earning/formEarningDefault";
 import { CustomToast } from "../../customToast";
+import ReuseableInput from "../../reuseableInput";
 
 function FormEarningSalaryComponents({setShowForm, showForm}) {
     const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
@@ -258,24 +259,23 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                     {/* Earning Type */}
                     <div className="flex items-center justify-start space-x-3 border-b pb-5">
                         <div className="w-[48%]">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Earning Type <span className="text-red-500">*</span>
-                            </label>
-                            <select
+                            <ReuseableInput
+                                label="Earning Type"
+                                id="earningType"
                                 name="earningType"
                                 value={formData?.earningType}
                                 onChange={handleInputChange}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                required
+                                as="select"
+                                isBorderLeft={true}
                             >
                                 <option value="" hidden>Select</option>
-                                {salaryComponentEarningType?.map((el, idx) => (
+                                 {salaryComponentEarningType?.map((el, idx) => (
                                     <option key={idx} value={el}>{el}</option>
                                 ))}
-                            </select>
+                            </ReuseableInput>
                         </div>
                         {(formData?.earningType !== "Bonus" || formData?.earningType !== "Commission" || formData?.earningType !== "Custom Allowance" || formData?.earningType !== "Gift Coupon") ? (
-                            <div className="h-full px-3 py-2 mt-7 flex text-sm text-black space-x-1 items-center justify-center bg-blue-100 rounded-md">
+                            <div className="h-full px-3 py-2 mt-7 flex text-sm text-gray-td-500 space-x-1 items-center justify-center bg-blue-50 rounded-md">
                                 <Info />
                                 <p className="">Fixed amount paid at the end of every month.</p>
                             </div>
@@ -316,14 +316,14 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                     }
 
                     {/* Note */}
-                    <div className="bg-orange-50 border border-orange-200 rounded-md p-4">
-                        <p className="text-sm text-orange-800">
-                            <strong>Note:</strong> Once you associate this component with an employee, you will only be able to edit the Name and Amount/Percentage. The changes you make to Amount/Percentage will apply only to new employees.
+                    <div className="bg-orange-200 rounded-md p-2">
+                        <p className="text-sm text-gray-td-400">
+                            <strong className="text-black">Note:</strong> As you've already associated this component with one or more employees, you can only edit the Name and Amount/Percentage. The changes made to Amount/Percentage will apply only to new employees.
                         </p>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex items-center justify-between space-x-3 pt-4">
+                    <div className="flex items-center justify-between space-x-3 pt-4 border-t">
                         <div className="flex items-center justify-start space-x-3">
                             <button
                                 type="button"
@@ -342,10 +342,6 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                                 Cancel
                             </button>
                         </div>
-                        {/* Mandatory fields indicator */}
-                        <p className="text-xs text-red-500 mt-2">
-                            * indicates mandatory fields
-                        </p>
                     </div>
                 </div>
             </div>

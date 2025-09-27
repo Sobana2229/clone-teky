@@ -11,7 +11,9 @@ function SalaryComponents() {
     const [activeIdx, setActiveIdx] = useState(0);
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
-            <HeaderReusable title={"Salary Components"}  handleBack={() => navigate(-1)} />
+            {!showForm && (
+                <HeaderReusable title={"Salary Components"}  handleBack={() => navigate(-1)} />
+            )}
             {!showForm ? (
                 <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 px-2 flex-col min-h-0">
                     <div className="w-full flex-1 py-5 space-y-5 overflow-y-scroll pe-2 min-h-0">

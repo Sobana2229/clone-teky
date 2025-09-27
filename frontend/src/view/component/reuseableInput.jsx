@@ -1,4 +1,4 @@
-import { EnvelopeSimple, Info, MagnifyingGlass, MapPin, Suitcase } from "@phosphor-icons/react";
+import { CurrencyDollar, EnvelopeSimple, Info, MagnifyingGlass, MapPin, Percent, Suitcase } from "@phosphor-icons/react";
 import { useState } from "react";
 import { flagImage } from "../../../helper/globalHelper";
 
@@ -21,6 +21,10 @@ function ReuseableInput({
   flagIso,
   labelUnshow = false,
   type="text",
+  isFocusRing=false,
+  isBorderLeft=false,
+  isDollar=false,
+  isPercentage=false,
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const iconHandler = (name) => {
@@ -73,7 +77,9 @@ function ReuseableInput({
               flagIso ? "pl-14 pe-2" : 
               isIcon ? "pl-10 pe-2" : 
               "px-2"
-            } py-2 ${isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"} bg-white border-gray-td-300 text-base riong-0 outline-none`}
+            } py-2 ${isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"} bg-white border-gray-td-300 text-base riong-0 outline-none 
+              ${isBorderLeft && "border-l-[6px] border-l-blue-td-500"}`
+            }
           >
             {children}
           </select>
@@ -122,7 +128,10 @@ function ReuseableInput({
               flagIso ? "pl-14 pe-2" : 
               isIcon ? "pl-10 pe-2" : 
               "px-2"
-            } py-2 border bg-white border-gray-td-300 rounded-md text-base focus:outline-none focus:ring-2 focus:ring-blue-td-500`}
+            } py-2 border bg-white border-gray-td-300 rounded-md text-base focus:outline-none 
+              ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
+              ${isBorderLeft && "border-l-[6px] border-l-blue-td-500"}`
+            }
           />
           {isInfo && (
             <div 
@@ -137,6 +146,18 @@ function ReuseableInput({
                   <p className="text-xs w-full whitespace-normal">{infoDescription}</p>
                   <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
                 </div>
+              )}
+            </div>
+          )}
+
+          {(isDollar || isPercentage) && (
+            <div 
+              className="absolute text-xl right-0 top-1/2 transform -translate-y-1/2 bg-gray-td-50 h-full px-2 flex items-center justify-center rounded-r-md border"
+            >
+              {isDollar ? (
+                <CurrencyDollar size={15} />
+              ) : (
+                <Percent size={15} />
               )}
             </div>
           )}

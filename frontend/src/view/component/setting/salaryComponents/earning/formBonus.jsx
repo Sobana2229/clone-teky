@@ -1,3 +1,5 @@
+import ReuseableInput from "../../../reuseableInput";
+
 function FormCustomBonus({formData, setFormData, handleInputChange, earningType }) {
     const handlePayTypeChange = (e) => {
         const { value } = e.target;
@@ -27,31 +29,27 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
             <div className="space-y-4">
                 {/* Earning Name */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Earning Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
+                    <ReuseableInput
+                        label="Earning Name"
+                        id="earningName"
                         name="earningName"
                         value={formData.earningName}
                         onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        required
+                        isFocusRing={false}
+                        isBorderLeft={true}
                     />
                 </div>
 
                 {/* Name in Payslip */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Name in Payslip <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
+                    <ReuseableInput
+                        label="Name in Payslip"
+                        id="nameInPayslip"
                         name="nameInPayslip"
                         value={formData.nameInPayslip}
                         onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        required
+                        isFocusRing={false}
+                        isBorderLeft={true}
                     />
                 </div>
 
@@ -72,8 +70,8 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
             </div>
 
             {/* Right Column - Other Configurations */}
-            <div className="space-y-4 border-l pl-5">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Other Configurations</h3>
+            <div className="space-y-4 bg-blue-td-50 rounded-lg p-6">
+                <h3 className="text-base font-semibold text-blue-td-600 mb-6">Other Configurations</h3>
                 
                 {/* Make this earning a part of employee's salary structure */}
                 <div className="flex items-start space-x-3">
@@ -85,7 +83,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                         onChange={handleInputChange}
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
-                    <label htmlFor="isSalaryStructure" className="text-sm text-gray-700">
+                    <label htmlFor="isSalaryStructure" className="text-sm text-black">
                         Make this earning a part of the employee's salary structure
                     </label>
                 </div>
@@ -100,7 +98,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                         onChange={handleInputChange}
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
-                    <label htmlFor="isSchedule" className="text-sm text-gray-700">
+                    <label htmlFor="isSchedule" className="text-sm text-black">
                         This is a scheduled earning
                     </label>
                 </div>
@@ -117,7 +115,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
                     <div>
-                        <label htmlFor="isTaxable" className="text-sm text-gray-700">
+                        <label htmlFor="isTaxable" className="text-sm text-black">
                             This is a taxable earning
                         </label>
                         <p className="text-xs text-gray-500 mt-1">
@@ -130,7 +128,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                     <>
                         {/* Tax Deduction Preference - Only show if taxable */}
                         <div className="ml-7 space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
+                            <label className="block text-sm font-medium text-black">
                                 Tax Deduction Preference <span className="text-red-500">*</span>
                             </label>
                             <div className="space-y-2">
@@ -145,7 +143,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                                         className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                                     />
                                     <div className="ml-2">
-                                        <label htmlFor="deductSubsequent" className="text-sm text-gray-700">
+                                        <label htmlFor="deductSubsequent" className="text-sm text-black">
                                             Deduct tax in subsequent payrolls of the financial year
                                         </label>
                                         <p className="text-xs text-gray-500">
@@ -164,7 +162,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                                         className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                                     />
                                     <div className="ml-2">
-                                        <label htmlFor="deductSame" className="text-sm text-gray-700">
+                                        <label htmlFor="deductSame" className="text-sm text-black">
                                             Deduct tax in same payroll
                                         </label>
                                         <p className="text-xs text-gray-500">
@@ -188,7 +186,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
                     <div>
-                        <label htmlFor="considerSpk" className="text-sm text-gray-700">
+                        <label htmlFor="considerSpk" className="text-sm text-black">
                             Consider for Spk Contribution
                         </label>
                         {formData.considerSpk && (
@@ -223,7 +221,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                         onChange={handleInputChange}
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
-                    <label htmlFor="showInPayslip" className="text-sm text-gray-700">
+                    <label htmlFor="showInPayslip" className="text-sm text-black">
                         Show this component in payslip
                     </label>
                 </div>

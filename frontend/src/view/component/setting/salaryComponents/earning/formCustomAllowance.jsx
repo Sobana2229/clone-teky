@@ -1,3 +1,5 @@
+import ReuseableInput from "../../../reuseableInput";
+
 function FormCustomAllowance({formData, setFormData, handleInputChange}) {
     const handlePayTypeChange = (e) => {
         const { value } = e.target;
@@ -27,31 +29,27 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
             <div className="space-y-4">
                 {/* Earning Name */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Earning Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
+                    <ReuseableInput
+                        label="Earning Name"
+                        id="earningName"
                         name="earningName"
                         value={formData.earningName}
                         onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        required
+                        isFocusRing={false}
+                        isBorderLeft={true}
                     />
                 </div>
 
                 {/* Name in Payslip */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Name in Payslip <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
+                    <ReuseableInput
+                        label="Name in Payslip"
+                        id="nameInPayslip"
                         name="nameInPayslip"
                         value={formData.nameInPayslip}
                         onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                        required
+                        isFocusRing={false}
+                        isBorderLeft={true}
                     />
                 </div>
 
@@ -167,14 +165,14 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                     
                     {formData.calculationType === "Flat Amount" ? (
                         <div className="relative">
-                            <span className="absolute left-3 top-2 text-gray-500">$</span>
-                            <input
-                                type="number"
+                            <ReuseableInput
+                                id="amount"
                                 name="amount"
+                                type="number"
                                 value={formData.amount}
                                 onChange={handleInputChange}
-                                className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                min="0"
+                                isFocusRing={false}
+                                isDollar={true}
                             />
                         </div>
                     ) : formData.calculationType === "Custom Formula" ? (
@@ -190,16 +188,15 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                         />
                     ) : (
                         <div className="relative">
-                            <input
-                                type="number"
+                            <ReuseableInput
+                                id="amount"
                                 name="amount"
+                                type="number"
                                 value={formData.amount}
                                 onChange={handleInputChange}
-                                className="w-full pl-3 pr-8 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                min="0"
-                                max="100"
+                                isFocusRing={false}
+                                isPercentage={true}
                             />
-                            <span className="absolute right-3 top-2 text-gray-500">%</span>
                         </div>
                     )}
                 </div>
@@ -221,8 +218,8 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
             </div>
 
             {/* Right Column - Other Configurations */}
-            <div className="space-y-4 border-l pl-5">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Other Configurations</h3>
+            <div className="space-y-4 bg-blue-td-50 rounded-lg p-6">
+                <h3 className="text-base font-semibold text-blue-td-600 mb-6">Other Configurations</h3>
                 
                 {/* Make this earning a part of employee's salary structure */}
                 <div className="flex items-start space-x-3">
@@ -235,7 +232,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                         onChange={handleInputChange}
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
-                    <label htmlFor="isSalaryStructure" className="text-sm text-gray-700">
+                    <label htmlFor="isSalaryStructure" className="text-sm text-black">
                         Make this earning a part of the employee's salary structure
                     </label>
                 </div>
@@ -252,7 +249,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
                     <div>
-                        <label htmlFor="isTaxable" className="text-sm text-gray-700">
+                        <label htmlFor="isTaxable" className="text-sm text-black">
                             This is a taxable earning
                         </label>
                         <p className="text-xs text-gray-500 mt-1">
@@ -264,7 +261,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                 {/* Tax Deduction Preference - Only show if taxable */}
                 {(formData.isTaxable && formData?.payType == 'Variable Pay') && (
                     <div className="ml-7 space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
+                        <label className="block text-sm font-medium text-black">
                             Tax Deduction Preference <span className="text-red-500">*</span>
                         </label>
                         <div className="space-y-2">
@@ -279,7 +276,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                                     className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                                 />
                                 <div className="ml-2">
-                                    <label htmlFor="deductSubsequent" className="text-sm text-gray-700">
+                                    <label htmlFor="deductSubsequent" className="text-sm text-black">
                                         Deduct tax in subsequent payrolls of the financial year
                                     </label>
                                     <p className="text-xs text-gray-500">
@@ -298,7 +295,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                                     className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                                 />
                                 <div className="ml-2">
-                                    <label htmlFor="deductSame" className="text-sm text-gray-700">
+                                    <label htmlFor="deductSame" className="text-sm text-black">
                                         Deduct tax in same payroll
                                     </label>
                                     <p className="text-xs text-gray-500">
@@ -322,7 +319,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                             className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                         />
                         <div>
-                            <label htmlFor="isProRataBasis" className="text-sm text-gray-700">
+                            <label htmlFor="isProRataBasis" className="text-sm text-black">
                                 Calculate on pro-rata basis
                             </label>
                             <p className="text-xs text-gray-500 mt-1">
@@ -343,7 +340,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
                     <div>
-                        <label htmlFor="considerSpk" className="text-sm text-gray-700">
+                        <label htmlFor="considerSpk" className="text-sm text-black">
                             Consider for Spk Contribution
                         </label>
                         {formData.considerSpk && (
@@ -378,7 +375,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                         onChange={handleInputChange}
                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
                     />
-                    <label htmlFor="showInPayslip" className="text-sm text-gray-700">
+                    <label htmlFor="showInPayslip" className="text-sm text-black">
                         Show this component in payslip
                     </label>
                 </div>

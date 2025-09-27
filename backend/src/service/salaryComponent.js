@@ -387,8 +387,8 @@ class ServiceSalaryComponent {
     try {  
       if(type === "earning"){
         new ValidationSalaryComponent(input)
-          .withEarningName()
-          .withNameInPayslip()
+          // .withEarningName()
+          // .withNameInPayslip()
           .withCalculationType()
           .build()
         if(uuid){
