@@ -10,7 +10,7 @@ import FormEarningDefault from "./earning/formEarningDefault";
 import { CustomToast } from "../../customToast";
 import ReuseableInput from "../../reuseableInput";
 
-function FormEarningSalaryComponents({setShowForm, showForm}) {
+function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCreate}) {
     const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         earningType: '',
@@ -35,10 +35,32 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
     });
 
     useEffect(() => {
-        if (dataEarning) {
+        if (isCreate) {
+            setFormData({
+                earningType: '',
+                earningName: '',
+                nameInPayslip: '',
+                payType: '',
+                calculationType: '',
+                amount: 0,
+                customFormula: '',
+                isActive: false,
+                isSchedule: false,
+                isSalaryStructure: false,
+                isTaxable: false,
+                taxDeductionPreference: '',
+                isProRataBasis: false,
+                considerSpk: false,
+                spkContribution: '',
+                showInPayslip: true,
+                maxAmount: 0,
+                isFBPComponent: false,
+                restrictFBPOverride: false,
+            });
+        } else {
             setFormData(dataEarning);
         }
-    }, [dataEarning]);
+    }, [isCreate]);
 
     useEffect(() => {
         if (formData?.calculationType && !dataEarning) {
@@ -248,13 +270,14 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
             showInPayslip: true
         });
         setShowForm("");
+        setIsCreate(false);
     };
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title={`${dataEarning ? "Update" : "New"} ${showForm}`} />
+        <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-lg">
+            <HeaderReusable title={`${!isCreate ? "Update" : "New"} ${showForm}`} />
             
-            <div className="w-1/2 p-6 bg-white">
+            <div className="w-full p-6 bg-white">
                 <div className="space-y-6">
                     {/* Earning Type */}
                     <div className="flex items-center justify-start space-x-3 border-b pb-5">
@@ -284,43 +307,47 @@ function FormEarningSalaryComponents({setShowForm, showForm}) {
                         )}
                     </div>
                     
-                    {(
-                        formData?.earningType !== "Bonus" 
+                    {formData?.earningType && (
+                        (formData?.earningType !== "Bonus" 
                         && formData?.earningType !== "Commission" 
                         && formData?.earningType !== "Custom Allowance" 
                         && formData?.earningType !== "Gift Coupon") ? (
                             <FormEarningDefault 
-                            formData={formData} 
-                            setFormData={setFormData} 
-                            handleInputChange={handleInputChange} 
-                            earningType={formData?.earningType} 
+                                formData={formData} 
+                                setFormData={setFormData} 
+                                handleInputChange={handleInputChange} 
+                                earningType={formData?.earningType} 
                             />
                         ) : formData?.earningType === "Custom Allowance" ? (
                             <FormCustomAllowance 
-                            formData={formData} 
-                            setFormData={setFormData} 
-                            handleInputChange={handleInputChange} 
+                                formData={formData} 
+                                setFormData={setFormData} 
+                                handleInputChange={handleInputChange} 
                             />
                         ) : (formData?.earningType === "Bonus" 
                         || formData?.earningType === "Commission" 
                         || formData?.earningType === "Gift Coupon") ? (
                             <FormCustomBonus 
-                            formData={formData} 
-                            setFormData={setFormData} 
-                            handleInputChange={handleInputChange} 
-                            earningType={formData?.earningType} 
+                                formData={formData} 
+                                setFormData={setFormData} 
+                                handleInputChange={handleInputChange} 
+                                earningType={formData?.earningType} 
                             />
                         ) : (
                             <></>
                         )
-                    }
+                    )}
 
-                    {/* Note */}
-                    <div className="bg-orange-200 rounded-md p-2">
-                        <p className="text-sm text-gray-td-400">
-                            <strong className="text-black">Note:</strong> As you've already associated this component with one or more employees, you can only edit the Name and Amount/Percentage. The changes made to Amount/Percentage will apply only to new employees.
-                        </p>
-                    </div>
+                    {formData?.earningType && (
+                        <>
+                            {/* Note */}
+                            <div className="bg-orange-200 rounded-md p-2">
+                                <p className="text-sm text-gray-td-400">
+                                    <strong className="text-black">Note:</strong> As you've already associated this component with one or more employees, you can only edit the Name and Amount/Percentage. The changes made to Amount/Percentage will apply only to new employees.
+                                </p>
+                            </div>
+                        </>
+                    )}
 
                     {/* Action Buttons */}
                     <div className="flex items-center justify-between space-x-3 pt-4 border-t">

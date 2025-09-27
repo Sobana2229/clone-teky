@@ -94,10 +94,10 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
     };
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
+        <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-lg">
             <HeaderReusable title={`New ${showForm}`} />
             
-            <div className="w-1/2 p-6 bg-white">
+            <div className="w-full p-6 bg-white">
                 <div className="space-y-6">
                     {/* Reimbursement Type */}
                     <div className="space-y-2">
