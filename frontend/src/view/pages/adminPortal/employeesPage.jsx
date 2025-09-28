@@ -123,8 +123,7 @@ function EmployeesPage() {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {dataEmployees?.map((employee) => (
                       <tr key={employee["uuid"]} className={
-                        employee["stepComplated"] <= 1
-                          && "bg-[#FFF9F2]"
+                        !employee["EmployeePersonalDetail"] && "bg-[#FFF9F2]"
                       }>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
@@ -146,7 +145,7 @@ function EmployeesPage() {
                             </div>
                           </div>
                         </td>
-                        {employee["stepComplated"] === 2 ? (
+                        {employee["EmployeePersonalDetail"] ? (
                           <>
                             <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
                               <div className="text-sm text-gray-td-400">

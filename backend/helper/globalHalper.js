@@ -150,6 +150,27 @@ const createWeekendScheduleData = (weekendSchedule, shiftUuid, organizationUuid)
   return scheduleData;
 };
 
+const updateStepCompletion = (currentStep, completedStepType) => {
+  if (completedStepType === 1) {
+    return Math.max(currentStep, 1);
+  } else if (completedStepType === 2) {
+    if (currentStep === 2) {
+      return 3;
+    }
+    return Math.max(currentStep, 2);
+  } else if (completedStepType === 3) {
+    if (currentStep >= 2) {
+      return Math.max(currentStep, 3);
+    } else if (currentStep >= 1) {
+      return Math.max(currentStep, 2);
+    } else {
+      return Math.max(currentStep, 1);
+    }
+  }
+
+  return currentStep;
+};
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -163,4 +184,5 @@ module.exports = {
     generateLoanNumber,
     getEmployerContributionRate,
     createWeekendScheduleData,
+    updateStepCompletion
 }

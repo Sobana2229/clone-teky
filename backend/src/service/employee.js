@@ -35,7 +35,8 @@ const path = require('path')
 const fs = require('fs')
 const { encode, generate8Chars } = require('../../helper/crypto')
 const { sign } = require('../../helper/jwt')
-const { Op } = require('sequelize')
+const { Op } = require('sequelize');
+const { updateStepCompletion } = require('../../helper/globalHalper');
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
@@ -69,7 +70,7 @@ class ServiceEmployee {
           "createdAt",
           "updatedAt",
         ],
-        include: [{ model: Designation }, { model: Departement }],
+        include: [{ model: EmployeePersonalDetail }, { model: Designation }, { model: Departement }],
         offset,
         limit,
       });
@@ -294,7 +295,11 @@ class ServiceEmployee {
         { transaction }
       );
       if (employeeStepCompletion) {
-        employeeStepCompletion.stepComplated = 2;
+        employeeStepCompletion.stepComplated = updateStepCompletion(
+          employeeStepCompletion.stepComplated, 
+          3
+        );
+        console.log(employeeStepCompletion.stepComplated);
         await employeeStepCompletion.save({ transaction });
       }
       
@@ -1177,6 +1182,15 @@ class ServiceEmployee {
         if (reimbursementsData.length > 0) {
           await SalaryDetailComponent.bulkCreate(reimbursementsData, { transaction });
         }
+      }
+
+      if (checking) {
+        checking.stepComplated = updateStepCompletion(
+          checking.stepComplated, 
+          2
+        );
+        console.log(checking.stepComplated);
+        await checking.save({ transaction });
       }
 
       await transaction.commit();
