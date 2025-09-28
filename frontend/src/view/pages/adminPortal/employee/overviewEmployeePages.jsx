@@ -14,9 +14,13 @@ import {
 } from '@phosphor-icons/react';
 import PersonalDetails from '../../../component/formAddEmployees/personalDetails';
 import { useParams } from 'react-router-dom';
+import employeeStoreManagements from '../../../../store/tdPayroll/employee';
+import { toast } from "react-toastify";
+import { CustomToast } from '../../../component/customToast';
+import ToggleAction from '../../../component/toggle';
 
 const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
-  const [isProfessionalTaxEnabled, setIsProfessionalTaxEnabled] = useState(true);
+  const { updateEmployee, fetchEmployeePersonalDetail } = employeeStoreManagements();
   const [showFormDetail, setShowFormDetail] = useState(false);
   const { id } = useParams();
 
@@ -27,21 +31,6 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
       day: 'numeric'
     });
   };
-
-  const ToggleSwitch = ({ enabled, onToggle }) => (
-    <button
-      onClick={onToggle}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-        enabled ? 'bg-blue-600' : 'bg-gray-200'
-      }`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-          enabled ? 'translate-x-6' : 'translate-x-1'
-        }`}
-      />
-    </button>
-  );
 
   const InfoRow = ({ icon: Icon, label, value }) => (
     <div className="flex items-center space-x-3 py-2">
@@ -56,6 +45,29 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
   const cancelForm = () => {
     setShowFormDetail(false);
   }
+
+  const handleUpdatePortalAccess = async (uuid, toggleStatus) => {
+    const payload = {
+      isEnablePortalAccess: toggleStatus,
+    } 
+    const access_token = localStorage.getItem("accessToken");
+    const response = await updateEmployee(payload, access_token, uuid);
+    if(response){
+      await fetchEmployeePersonalDetail(access_token, uuid)
+      toast(<CustomToast message={response} status={"success"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+      setShowFormDetail(false);
+    }
+  };
 
   return (
     <div className="w-full bg-gray-50 p-6">
@@ -130,9 +142,10 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
                   <div className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-sm font-medium">Professional Tax</span>
-                      <ToggleSwitch 
-                        enabled={isProfessionalTaxEnabled}
-                        onToggle={() => setIsProfessionalTaxEnabled(!isProfessionalTaxEnabled)}
+                      <ToggleAction 
+                        isEnabled={dataEmployeePersonalDetail?.Employee?.isEnablePortalAccess} 
+                        handleSubmit={handleUpdatePortalAccess} 
+                        data={dataEmployeePersonalDetail?.Employee} 
                       />
                     </div>
                     <div className="flex items-center justify-between text-sm">

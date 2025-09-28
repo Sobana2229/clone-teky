@@ -65,6 +65,7 @@ class ServiceEmployee {
           "middleName",
           "lastName",
           "stepComplated",
+          "isEnablePortalAccess",
           "createdAt",
           "updatedAt",
         ],
@@ -182,6 +183,25 @@ class ServiceEmployee {
   static async update(input, organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      if (input?.isEnablePortalAccess !== undefined) {
+        const checking = await Employee.findOne({
+          where: {
+            uuid,
+            organizationUuid: organizationsUuid
+          },
+          transaction
+        });
+        if (checking) {
+          checking.isEnablePortalAccess = input.isEnablePortalAccess;
+          await checking.save({ transaction });
+          await transaction.commit();
+          return "Success Update Employee Portal Access";
+        } else {
+          await transaction.rollback();
+          return "Employee not found";
+        }
+      }
+      
       const parseDate = (dateValue) => {
         if (!dateValue) return null;
         const parsedDate = new Date(dateValue);
@@ -269,6 +289,15 @@ class ServiceEmployee {
         }
       }
 
+      const employeeStepCompletion = await Employee.findByPk(
+        employeePersonalDetail.employeeUuid,
+        { transaction }
+      );
+      if (employeeStepCompletion) {
+        employeeStepCompletion.stepComplated = 2;
+        await employeeStepCompletion.save({ transaction });
+      }
+      
       await transaction.commit();
       return checking ? "Success Update Employee" : "Success Create Employee";
     } catch (error) {
@@ -1432,7 +1461,10 @@ class ServiceEmployee {
           as: "EducationDetails",
         },{
           model: Employee,
-          attributes: { exclude: ["password", "createdAt", "updatedAt"] },
+          attributes: {
+            exclude: ["password", "createdAt", "updatedAt"],
+            include: ["isEnablePortalAccess", "uuid"],
+          },
           include: [{
             model: Designation,
             attributes: ["name"],

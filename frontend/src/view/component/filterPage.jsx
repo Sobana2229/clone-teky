@@ -1,10 +1,10 @@
-import { ArrowDown, CaretDown, DotsThree, Funnel, WarningCircle, X } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { ArrowDown, CaretDown, DotsThree, Funnel, GitBranch, MapPin, Notification, UserCircle, WarningCircle, X } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import organizationStoreManagements from "../../store/tdPayroll/setting/organization";
 import Select from "react-select";
 import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
-import { EmployeeHeadersoptionFilter } from "../../../data/dummy";
+import { EmployeeHeadersoptionFilter, employeePageOptions } from "../../../data/dummy";
 
 function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
     const { 
@@ -20,6 +20,22 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
     const options = filterFor === "employee" 
         ? EmployeeHeadersoptionFilter 
         : [];
+    const [isOpenOptions, setIsOpenOptions] = useState(false);
+    const dropdownRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsOpenOptions(false);
+            }
+        };
+        if (isOpenOptions) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [isOpenOptions]);
 
     useEffect(() => {
         if(designationOptions?.length === 0) {
@@ -45,6 +61,14 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
     const getSelectedValue = (options, valueKey) => {
         if (!filter[valueKey] || !Array.isArray(options)) return null;
         return options.find(option => option.value === filter[valueKey]) || null;
+    };
+
+    const toggleDropdown = () => {
+        setIsOpenOptions(!isOpenOptions);
+    };
+
+    const handleMenuClick = (action) => {
+        setIsOpenOptions(false);
     };
 
     const handleWorkLocationSelect = async (selectedOption) => {
@@ -76,15 +100,15 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
         setIsOpen(false);
     };
     return (
-        <div className="w-full bg-white border-b pt-2 border-gray-200">
-            <div className="flex items-center justify-between p-4">
+        <div className="w-full border-b border-gray-200">
+            <div className="flex items-center justify-between p-4 bg-white">
                 {/* filter old */}
                 <div className="relative">
                     <div 
                         className="flex items-center space-x-2 cursor-pointer"
                         onClick={() => setIsOpen(!isOpen)}
                     >
-                        <h2 className="text-lg font-medium text-gray-800 capitalize">
+                        <h2 className="text-xl font-medium text-gray-800 capitalize">
                             {filter?.status} {filterFor}
                         </h2>
                         <CaretDown 
@@ -110,16 +134,19 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
                 </div>
                 
                 <div className="flex items-center space-x-5">
-                    {filterFor === "employee" &&(
-                        <div className="flex items-center text-orange-500 space-x-3">
-                            <WarningCircle className="text-lg" />
-                            <span>You have 1 incomplete {filterFor}.</span>
-                            <button className="text-blue-600 hover:underline">View</button>
-                        </div>
-                    )}
-
                     <div className="flex items-center justify-center space-x-3">
-                        <div className="flex items-center justify-center bg-blue-600 text-white hover:bg-blue-700 relative rounded-md">
+                        {filterFor == "employee" && (
+                            <div className="flex items-center justify-center text-orange-500 bg-orange-100 relative rounded-md">
+                                <button className="text-lg flex items-center justify-between">
+                                    <p className="px-4 py-2 capitalize">Incomplete Employee</p>
+                                    <div className="flex items-center justify-center px-2 py-1 border-l-2 border-l-orange-200">
+                                        <CaretDown size={20} />
+                                    </div>
+                                </button>
+                            </div>
+                        )}
+
+                        <div className="flex items-center text-lg justify-center bg-blue-600 text-white relative rounded-md">
                             <button onClick={
                                 ()=> {
                                     addData()
@@ -130,135 +157,149 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
                             </button>
                         </div>
                         
-                        <button className="text-gray-500 hover:bg-gray-100 p-1 rounded-md border">
-                            <DotsThree className="text-3xl" />
-                        </button>
-                        
-                        <button className="text-gray-500 hover:bg-gray-100 p-2 rounded-md border">
-                            <Funnel className="text-xl" />
-                        </button>
+                        <div className="relative" ref={dropdownRef}>
+                            <button 
+                                onClick={toggleDropdown}
+                                className="text-gray-500 rounded-md border-2 hover:bg-gray-50"
+                            >
+                                <DotsThree className="text-[40px]" />
+                            </button>
+
+                            {isOpenOptions && (
+                                <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                    {employeePageOptions?.map(el => {
+                                        return(
+                                            <button
+                                                onClick={() => handleMenuClick(el)}
+                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                            >
+                                                <span>{el}</span>
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
             {/* filter old */}
-            <div className="flex items-center w-full p-4 border-t border-gray-200">
-                <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
-                
-                <div className="flex w-[60%] space-x-4">
-                    <div className="relative w-[30%] flex items-center">
-                        <Select
-                            options={workLocationOptions}
-                            onChange={handleWorkLocationSelect}
-                            value={getSelectedValue(workLocationOptions, 'workLocationUuid')}
-                            className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
-                            classNames={{
-                                control: () =>
-                                    "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
-                                valueContainer: () => "!px-2 !py-1",
-                                indicatorsContainer: () => "!px-1",
-                            }}
-                            styles={{
-                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                            }}
-                            components={{ 
-                                Option: (props) => (
-                                    <CustomOption 
-                                    props={props} 
-                                    onCreateNew={() => setModalWorkLocations(true)}
-                                    createNewLabel="New Work Location"
-                                    />
-                                )
-                            }}
-                            menuPortalTarget={document.body}
-                            filterOption={(option, rawInput) => {
-                                if (option.value === "create-new-data") {
-                                    return true;
-                                }
-                                if (!option.label || typeof option.label !== 'string') {
-                                    return false;
-                                }
-                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                            }}
-                        />
-                    </div>
+            <div className="w-full my-5 px-10">
+                <div className="flex items-center w-full px-5 py-2 border-t border-gray-200 bg-white rounded-md">
+                    <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
                     
-                    <div className="relative w-[30%] flex items-center">
-                        <Select
-                            options={designationOptions}
-                            onChange={handleDesignationSelect}
-                            value={getSelectedValue(designationOptions, 'designationUuid')}
-                            className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
-                            classNames={{
-                                control: () =>
-                                "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
-                                valueContainer: () => "!px-2 !py-1",
-                                indicatorsContainer: () => "!px-1",
-                            }}
-                            styles={{
-                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                            }}
-                            components={{ 
-                                Option: (props) => (
-                                <CustomOption 
-                                    props={props} 
-                                    onCreateNew={() => setModalDesignation(true)}
-                                    createNewLabel="New Designation"
-                                />
-                                )
-                            }}
-                            menuPortalTarget={document.body}
-                            filterOption={(option, rawInput) => {
-                                if (option.value === "create-new-data") {
-                                return true;
-                                }
-                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                            }}
+                    <div className="flex w-[60%] space-x-4">
+                        <div className="relative w-[30%] flex items-center">
+                            <MapPin size={20} />
+                            <Select
+                                options={workLocationOptions}
+                                onChange={handleWorkLocationSelect}
+                                value={getSelectedValue(workLocationOptions, 'workLocationUuid')}
+                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                placeholder="Select Work Location"
+                                classNames={{
+                                    control: () =>
+                                        "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                    valueContainer: () => "!px-2 !py-1",
+                                    indicatorsContainer: () => "!px-1",
+                                }}
+                                styles={{
+                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                }}
+                                components={{ 
+                                    Option: (props) => (
+                                        <CustomOption 
+                                        props={props} 
+                                        onCreateNew={() => setModalWorkLocations(true)}
+                                        createNewLabel="New Work Location"
+                                        />
+                                    )
+                                }}
+                                menuPortalTarget={document.body}
+                                filterOption={(option, rawInput) => {
+                                    if (option.value === "create-new-data") {
+                                        return true;
+                                    }
+                                    if (!option.label || typeof option.label !== 'string') {
+                                        return false;
+                                    }
+                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                }}
                             />
-                    </div>
-                    
-                    <div className="relative w-[30%] flex items-center">
-                        <Select
-                            options={departementOptions}
-                            onChange={handleDepartementSelect}
-                            value={getSelectedValue(departementOptions, 'departementUuid')}
-                            className='w-full bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
-                            classNames={{
-                                control: () =>
-                                "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
-                                valueContainer: () => "!px-2 !py-1",
-                                indicatorsContainer: () => "!px-1",
-                            }}
-                            styles={{
-                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                            }}
-                            components={{ 
-                                Option: (props) => (
-                                <CustomOption 
-                                    props={props} 
-                                    onCreateNew={() => setModalDepartement(true)}
-                                    createNewLabel="New Departement"
+                        </div>
+                        
+                        <div className="relative w-[30%] flex items-center">
+                            <GitBranch size={20} />
+                            <Select
+                                options={designationOptions}
+                                onChange={handleDesignationSelect}
+                                value={getSelectedValue(designationOptions, 'designationUuid')}
+                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                placeholder="Select Department"
+                                classNames={{
+                                    control: () =>
+                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                    valueContainer: () => "!px-2 !py-1",
+                                    indicatorsContainer: () => "!px-1",
+                                }}
+                                styles={{
+                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                }}
+                                components={{ 
+                                    Option: (props) => (
+                                    <CustomOption 
+                                        props={props} 
+                                        onCreateNew={() => setModalDesignation(true)}
+                                        createNewLabel="New Designation"
+                                    />
+                                    )
+                                }}
+                                menuPortalTarget={document.body}
+                                filterOption={(option, rawInput) => {
+                                    if (option.value === "create-new-data") {
+                                    return true;
+                                    }
+                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                }}
                                 />
-                                )
-                            }}
-                            menuPortalTarget={document.body}
-                            filterOption={(option, rawInput) => {
-                                if (option.value === "create-new-data") {
-                                return true;
-                                }
-                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                            }}
-                        />
+                        </div>
+                        
+                        <div className="relative w-[30%] flex items-center">
+                            <UserCircle size={20} />
+                            <Select
+                                options={departementOptions}
+                                onChange={handleDepartementSelect}
+                                value={getSelectedValue(departementOptions, 'departementUuid')}
+                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                placeholder="Select Designation"
+                                classNames={{
+                                    control: () =>
+                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                    valueContainer: () => "!px-2 !py-1",
+                                    indicatorsContainer: () => "!px-1",
+                                }}
+                                styles={{
+                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                }}
+                                components={{ 
+                                    Option: (props) => (
+                                    <CustomOption 
+                                        props={props} 
+                                        onCreateNew={() => setModalDepartement(true)}
+                                        createNewLabel="New Departement"
+                                    />
+                                    )
+                                }}
+                                menuPortalTarget={document.body}
+                                filterOption={(option, rawInput) => {
+                                    if (option.value === "create-new-data") {
+                                    return true;
+                                    }
+                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                }}
+                            />
+                        </div>
                     </div>
-                    
-                    <div className="relative w-[100px] flex items-center text-blue-600">
-                        <span>More Filters</span>
-                    </div>
-                </div>
-                
-                <div className="ml-auto">
-                    <button className="text-gray-500 hover:bg-gray-100 p-1 rounded-full">
-                        <X className="h-5 w-5" />
-                    </button>
                 </div>
             </div>
         </div>

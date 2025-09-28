@@ -1,21 +1,20 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import ButtonReusable from "../../component/buttonReusable";
-import { ArrowDown, DotsThree, Funnel, Info, WarningCircle, X } from "@phosphor-icons/react";
-import { CaretDown } from "@phosphor-icons/react/dist/ssr";
+import { EnvelopeSimple } from "@phosphor-icons/react";
 import LoadingIcon from "../../component/loadingIcon";
-import Modal from "react-modal";
-import SimpleModalMessage from "../../component/simpleModalMessage";
-import { modalRestrictionEmployee, tableHeadEmployee, workLocations } from "../../../../data/dummy";
-import { formatFullDateAndHours } from "../../../../helper/globalHelper";
+import { tableHeadEmployee, workLocations } from "../../../../data/dummy";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import PaginationPages from "../../component/paginations";
 import FilterPage from "../../component/filterPage";
+import ToggleAction from "../../component/toggle";
+import { toast } from "react-toastify";
+import { CustomToast } from "../../component/customToast";
 
 function EmployeesPage() {
   const navigate = useNavigate();
   const {pathname} = useLocation();
-  const { dataEmployees, loading, fetchEmployeeList, totalPage } = employeeStoreManagements();
+  const { dataEmployees, loading, fetchEmployeeList, totalPage, updateEmployee } = employeeStoreManagements();
   const [currentPage, setCurrentPage] = useState(1);
   const [filter, setFilter] = useState({
     workLocationUuid: "",
@@ -45,11 +44,32 @@ function EmployeesPage() {
     fetchEmployeeList(token, params);
   }, [filter, currentPage]);
 
+  const handleUpdatePortalAccess = async (uuid, toggleStatus) => {
+    const payload = {
+      isEnablePortalAccess: toggleStatus,
+    } 
+    const access_token = localStorage.getItem("accessToken");
+    const response = await updateEmployee(payload, access_token, uuid);
+    if(response){
+      await fetchEmployeeList(access_token);
+      toast(<CustomToast message={response} status={"success"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
+  };
   const addEmployees = () => {
     navigate("/add-employees");
   }
   return (
-    <div className={`w-full h-screen flex items-start justify-center pt-12`}>
+    <div className={`w-full h-screen flex items-start justify-center pt-12 bg-gray-td-100`}>
       {loading ? 
         <div className="w-full h-screen flex items-center justify-center">
           <div className="w-20 h-20">
@@ -72,16 +92,16 @@ function EmployeesPage() {
                 </div>
               </div>
             ) : (
-              <div className="w-full bg-white">
-                <table className="min-w-full divide-y divide-gray-200">
+              <div className="w-full px-10 rounded-lg overflow-hidden">
+                <table className="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden">
                   <thead className="bg-gray-50">
-                    <tr>
+                    <tr className="bg">
                       {tableHeadEmployee?.map((el, idx) =>
                         el === "action" ? (
                           <th
                             key={`head-${idx}`}
                             scope="col"
-                            className="px-6 py-3 w-8"
+                            className={`px-6 py-4 bg-blue-td-50 text-blue-td-500 ${el == "Consider for SPK" ? "text-center" : "text-left"} text-lg font-medium uppercase tracking-wider border-b-[1px]`}
                           >
                             <input
                               type="checkbox"
@@ -92,7 +112,7 @@ function EmployeesPage() {
                           <th
                             key={`head-${idx}`}
                             scope="col"
-                            className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                            className={`px-6 py-4 bg-blue-td-50 text-blue-td-500 ${el == "Consider for SPK" ? "text-center" : "text-left"} text-lg font-medium uppercase tracking-wider border-b-[1px]`}
                           >
                             {el}
                           </th>
@@ -102,15 +122,20 @@ function EmployeesPage() {
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {dataEmployees?.map((employee) => (
-                      <tr key={employee["uuid"]} onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="cursor-pointer">
+                      <tr key={employee["uuid"]} className={
+                        employee["stepComplated"] <= 1
+                          && "bg-[#FFF9F2]"
+                      }>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10">
-                              <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 overflow-hidden">
-                                {/* img */}
+                              <div className="h-10 w-10 rounded-full bg-blue-td-50 flex items-center justify-center text-blue-td-500 overflow-hidden">
+                                <p>
+                                  {employee?.firstName?.charAt(0).toUpperCase()}
+                                </p>
                               </div>
                             </div>
                             <div className="ml-4">
@@ -121,25 +146,52 @@ function EmployeesPage() {
                             </div>
                           </div>
                         </td>
-                        {employee["stepComplated"] === 4 ? (
+                        {employee["stepComplated"] === 2 ? (
                           <>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{employee["email"] || '-'}</div>
+                            <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
+                              <div className="text-sm text-gray-td-400">
+                                <div className="relative group ps-[20%]">
+                                  <EnvelopeSimple size={25} className="text-gray-td-400 cursor-pointer" />
+                                  
+                                  {/* Tooltip */}
+                                  <div className="absolute bottom-full left-[27%] transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-800 text-white text-xs rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10 whitespace-nowrap">
+                                    {employee["email"] || 'No email'}
+                                    
+                                    {/* Arrow */}
+                                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-gray-800"></div>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
+                              <div className="text-lg font-normal text-gray-td-400">{employee["Designation"]["name"]}</div>
+                            </td>
+                            <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
+                              <div className="flex flex-col items-start justify-start space-y-2 ps-[20%]">
+                                    <div className={`flex items-center justify-center px-4 py-1 ${employee["status"] ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
+                                        <p className={`${employee["status"] ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{employee["status"] ? "Active" : "Inactive"}</p>
+                                    </div>
+                                </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="text-sm text-gray-900">{employee["Designation"]["name"]}</div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <span className="text-green-500">{employee["status"]}</span>
+                              <div 
+                                className="flex flex-col items-start justify-start space-y-2 ps-[20%]"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <ToggleAction 
+                                  isEnabled={employee?.isEnablePortalAccess} 
+                                  handleSubmit={handleUpdatePortalAccess} 
+                                  data={employee} 
+                                />
+                              </div>
                             </td>
                           </>
                         ) : (
-                          <td className="px-6 py-4 whitespace-nowrap" colSpan={3}>
-                            <div className="flex bg-[#FFFAF5] px-2 py-3 items-center justify-center">
-                              <div className="flex items-center text-orange-500 text-sm space-x-3">
-                                <Info weight="fill" className="text-lg" />
-                                <span>This employee's profile is incomplete.</span>
-                                <button className="text-blue-600 hover:underline">Complete now</button>
+                          <td className="px-6 py-4 whitespace-nowrap" colSpan={4}>
+                            <div className="flex px-2 py-3 items-center justify-center">
+                              <div className="flex items-center text-orange-500 text-base space-x-3">
+                                <span className="">This Employee’s Profile is incomplete.</span>
+                                <button className="text-blue-600">Complete now</button>
                               </div>
                             </div>
                           </td>

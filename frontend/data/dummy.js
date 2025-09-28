@@ -239,6 +239,12 @@ export const tableHeadEmployee = [
     "WORK EMAIL",
     "DEPARTMENT",
     "EMPLOYEE STATUS",
+    "PORTAL ACCESS",
+];
+
+export const employeePageOptions = [
+    "Import data",
+    "Export data",
 ];
 
 export const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
