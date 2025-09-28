@@ -188,9 +188,9 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
 
             <div className="space-y-4">
               {/* Shift Margin Section */}
-              <ShiftMargin formData={formData} setFormData={setFormData} handleChange={handleChange} />
+              {/* <ShiftMargin formData={formData} setFormData={setFormData} handleChange={handleChange} /> */}
               {/* Core Working Hours Section */}
-              <CoreWorkingHours formData={formData} setFormData={setFormData} handleChange={handleChange}/>
+              {/* <CoreWorkingHours formData={formData} setFormData={setFormData} handleChange={handleChange}/> */}
             </div>
 
             {/* Weekend Based On */}

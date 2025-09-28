@@ -454,20 +454,20 @@ class ServiceLeaveAndAttendance {
         toTime: input.toTime,
       }, { transaction });
 
-      if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
-        const validCoreHours = input.coreHoursSlots.filter(element => 
-          element.from && element.to && 
-          element.from.trim() !== '' && element.to.trim() !== ''
-        );
-        for (const element of validCoreHours) {
-          await CoreHoursSlotShift.create({
-            organizationUuid: organizationsUuid,
-            shiftUuid: newestShift.uuid,
-            from: element.from,
-            to: element.to,
-          }, { transaction });
-        }
-      }
+      // if (input.coreHoursSlots && input.coreHoursSlots.length > 0) {
+      //   const validCoreHours = input.coreHoursSlots.filter(element => 
+      //     element.from && element.to && 
+      //     element.from.trim() !== '' && element.to.trim() !== ''
+      //   );
+      //   for (const element of validCoreHours) {
+      //     await CoreHoursSlotShift.create({
+      //       organizationUuid: organizationsUuid,
+      //       shiftUuid: newestShift.uuid,
+      //       from: element.from,
+      //       to: element.to,
+      //     }, { transaction });
+      //   }
+      // }
 
       if (input.eligibilityCriteria && input.eligibilityCriteria.length > 0) {
         for (const element of input.eligibilityCriteria) {
@@ -1656,6 +1656,10 @@ class ServiceLeaveAndAttendance {
         transaction,
       });
       await EligibilityCriteriaShift.destroy({
+        where: { shiftUuid: uuid },
+        transaction,
+      });
+      await WeekendScheduleShift.destroy({
         where: { shiftUuid: uuid },
         transaction,
       });
