@@ -494,16 +494,18 @@ class ServiceLeaveAndAttendance {
           }
         }
       }
-
-      if (input.weekendSchedule && Object.keys(input.weekendSchedule).length > 0) {
-        const weekendScheduleData = createWeekendScheduleData(
-          input.weekendSchedule, 
-          newestShift.uuid, 
-          organizationsUuid
-        );
-        
-        if (weekendScheduleData.length > 0) {
-          await WeekendScheduleShift.bulkCreate(weekendScheduleData, { transaction });
+      
+      if(input.weekendBasedOn === "shift"){
+        if (input.weekendSchedule && Object.keys(input.weekendSchedule).length > 0) {
+          const weekendScheduleData = createWeekendScheduleData(
+            input.weekendSchedule, 
+            newestShift.uuid, 
+            organizationsUuid
+          );
+          
+          if (weekendScheduleData.length > 0) {
+            await WeekendScheduleShift.bulkCreate(weekendScheduleData, { transaction });
+          }
         }
       }
       await transaction.commit();
