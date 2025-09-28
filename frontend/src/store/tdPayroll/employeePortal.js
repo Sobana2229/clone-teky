@@ -7,6 +7,7 @@ const employeePortalStoreManagements = create((set, get) => ({
     error: null,
     dataReimbursementEmployee: null,
     dataReimbursementEmployeeList: null,
+    dataAttandanceEmployeePortal: {},
     
     getReimbursementEmployee: async (access_token, type) => {
         set({ loading: true, error: null });
@@ -29,6 +30,35 @@ const employeePortalStoreManagements = create((set, get) => ({
             }
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    fetchDataReportEmployeePortal: async (access_token, date, type, search) => {
+        set({ loading: true, error: null });
+        try {
+            const body = {
+                startDate: date?.startDate,
+                endDate: date?.endDate,
+                search,
+            };
+            const { data: attendance } = await axios.post(
+                `${baseUrl}/td-payroll/employee-portal/attendance-detail`, body, {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                }
+            );
+            switch (type) {
+                case "attandance-employe":
+                    set({ dataAttandanceEmployeePortal: attendance?.data ?? [] });
+                    break;
+                default:
+                    break;
+            }
+        } catch (error) {
+            set({ error: error?.response?.data?.message });
         } finally {
             set({ loading: false });
         }

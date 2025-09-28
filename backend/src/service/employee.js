@@ -299,7 +299,6 @@ class ServiceEmployee {
           employeeStepCompletion.stepComplated, 
           3
         );
-        console.log(employeeStepCompletion.stepComplated);
         await employeeStepCompletion.save({ transaction });
       }
       
@@ -1189,7 +1188,6 @@ class ServiceEmployee {
           checking.stepComplated, 
           2
         );
-        console.log(checking.stepComplated);
         await checking.save({ transaction });
       }
 
@@ -1456,7 +1454,7 @@ class ServiceEmployee {
     }
   }
 
-  static async getPersonaldetail(organizationsUuid, uuid) {
+  static async getPersonalDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
       const data = await EmployeePersonalDetail.findOne({ 

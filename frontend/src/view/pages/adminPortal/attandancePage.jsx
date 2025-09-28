@@ -14,7 +14,7 @@ dayjs.extend(isoWeek);
 function AttandancePage() {
   const {pathname} = useLocation();
   const { } = zohoStore();
-  const { dataAttandancePayroll, loading, fetchAttandancePayroll } = reportStoreManagements();
+  const { dataAttandancePayroll, loading, fetchDataReport } = reportStoreManagements();
   const [weekOffset, setWeekOffset] = useState(0);
   const baseStart = dayjs().startOf("week");
   const startDate = baseStart.add(weekOffset * 7, "day");
@@ -25,7 +25,7 @@ function AttandancePage() {
   useEffect(() => {
     if(dataAttandancePayroll?.length === 0){
       const token = localStorage.getItem("accessToken");
-      fetchAttandancePayroll(token, {
+      fetchDataReport(token, {
         startDate: startDate.format("DD-MMM-YYYY"),
         endDate: endDate.format("DD-MMM-YYYY"),
       }, "attandance", search);
@@ -34,7 +34,7 @@ function AttandancePage() {
 
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
-    fetchAttandancePayroll(token, {
+    fetchDataReport(token, {
       startDate: startDate.format("DD-MMM-YYYY"),
       endDate: endDate.format("DD-MMM-YYYY"),
     }, "attandance", search);
@@ -48,7 +48,7 @@ function AttandancePage() {
     const newEnd = newStart.add(6, "day");
     const token = localStorage.getItem("accessToken");
 
-    fetchAttandancePayroll(token, {
+    fetchDataReport(token, {
       startDate: newStart.format("DD-MMM-YYYY"),
       endDate: newEnd.format("DD-MMM-YYYY"),
     }, "attandance", search);

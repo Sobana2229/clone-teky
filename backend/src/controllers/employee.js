@@ -1,6 +1,7 @@
 const { Request } = require("../../helper/request")
 const { Response } = require("../../helper/response")
 const ServiceEmployee = require("../service/employee")
+const ServiceReport = require("../service/report")
 
 class ControllerEmployee {
   static async list(req, res, next) {
@@ -112,16 +113,28 @@ class ControllerEmployee {
     }
   }
 
-  static async getPersonaldetail(req, res, next) {
+  static async getPersonalDetail(req, res, next) {
     try {
       const { organizationsUuid, uuid: loginUser} = req.auth
       const { uuid, type } = req.params;
       let response;
       if(uuid){
-        response = await ServiceEmployee.getPersonaldetail(organizationsUuid, uuid)
+        response = await ServiceEmployee.getPersonalDetail(organizationsUuid, uuid)
       }else if(type === "employeePortal"){
-        response = await ServiceEmployee.getPersonaldetail(organizationsUuid, loginUser)
+        response = await ServiceEmployee.getPersonalDetail(organizationsUuid, loginUser)
       }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getAttendanceDetail(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: loginUser} = req.auth
+      const response = await ServiceReport.getEmployeeAttendanceCalendar(req.body,organizationsUuid, loginUser);
       new Response(response)
         .customCode(200)
         .build(res)

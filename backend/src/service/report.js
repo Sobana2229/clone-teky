@@ -343,7 +343,7 @@ class ServiceReport {
     return responseData;
   }
 
-  static async get(input, organizationUuid, type) {
+  static async getReport(input, organizationUuid, type) {
     const transaction = await sequelize.transaction();
     try {
       // NOTE: shift onlu connenct in departement and city. if have both which one to connect/priority?
@@ -504,15 +504,165 @@ class ServiceReport {
       });
 
       await transaction.commit();
-      
-      // Format response untuk formatingAttendance
       const response = { result: result };
-      
-      // Call formatingAttendance untuk consistent output
       return await this.formatingAttendance(response);
     } catch (error) {
       await transaction.rollback();
       throw error;
+    }
+  }
+
+  static async getEmployeeAttendanceCalendar(input, organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+        const { startDate, endDate, search } = input;
+        const employee = await Employee.findOne({
+            where: {
+                uuid,
+                ...(search && { firstName: search }),
+            },
+            attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'createdAt', 'email', 'employeeId'],
+            include: [
+                {
+                    model: AttendanceEmployee,
+                    where: {
+                        createdAt: {
+                            [Op.between]: [new Date(startDate), new Date(endDate)],
+                        },
+                    },
+                    required: false
+                },
+                {
+                    model: Departement,
+                    include: [
+                        {
+                            model: AttendanceAndDepartment,
+                            include: [
+                                {
+                                    model: Attendance,
+                                },
+                            ],
+                            required: false
+                        },
+                        {
+                            model: EligibilityCriteriaShift,
+                            include: [
+                                {
+                                    model: Shift,
+                                },
+                            ],
+                            required: false
+                        },
+                    ],
+                    required: false
+                }
+            ],
+            transaction,
+        });
+
+        if (!employee) {
+            await transaction.commit();
+            return {};
+        }
+
+        const calculateTotalHours = (attendanceRecords) => {
+            if (!attendanceRecords || attendanceRecords.length === 0) return 0;
+            let totalMinutes = 0;
+            attendanceRecords.forEach(record => {
+                if (record.checkIn && record.checkOut) {
+                    const checkInTime = dayjs(record.checkIn);
+                    const checkOutTime = dayjs(record.checkOut);
+                    totalMinutes += checkOutTime.diff(checkInTime, 'minute');
+                }
+            });
+            return totalMinutes / 60;
+        };
+
+        const timeStringToHours = (timeString) => {
+            if (!timeString) return 0;
+            const [hours, minutes, seconds] = timeString.split(':').map(Number);
+            return hours + (minutes / 60) + (seconds / 3600);
+        };
+
+        const getAttendanceThresholds = (department) => {
+            const attendance = department?.AttendanceAndDepartment?.Attendance;
+            const shift = department?.EligibilityCriteriaShift?.Shift;
+            if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
+                const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
+                const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
+                const fullDayMinutes = endTime.diff(startTime, 'minute');
+                const fullDayHours = fullDayMinutes / 60;
+                const halfDayHours = fullDayHours / 2;
+                return {
+                    fullDayHours,
+                    halfDayHours
+                };
+            } else if (attendance?.fullDayHours && attendance?.halfDayHours) {
+                return {
+                    fullDayHours: timeStringToHours(attendance.fullDayHours),
+                    halfDayHours: timeStringToHours(attendance.halfDayHours)
+                };
+            }
+            return {
+                fullDayHours: 8,
+                halfDayHours: 4
+            };
+        };
+
+        const determineAttendanceStatus = (workedHours, thresholds) => {
+            if (workedHours >= thresholds.fullDayHours) {
+                return { status: 'present', type: 'Present' };
+            } else if (workedHours >= thresholds.halfDayHours && workedHours < thresholds.fullDayHours) {
+                return { status: 'half-day', type: '0.5 day Present, 0.5 day Absent' };
+            } else {
+                return { status: 'absent', type: 'Absent' };
+            }
+        };
+
+        const isWeekend = (date) => {
+            const dayOfWeek = dayjs(date).day();
+            return dayOfWeek === 0 || dayOfWeek === 6;
+        };
+
+        const groupAttendanceByDate = (attendanceRecords) => {
+            const grouped = {};
+            attendanceRecords.forEach(record => {
+                const date = dayjs(record.createdAt).format('YYYY-MM-DD');
+                if (!grouped[date]) {
+                    grouped[date] = [];
+                }
+                grouped[date].push(record);
+            });
+            return grouped;
+        };
+
+        const attendanceByDate = groupAttendanceByDate(employee.AttendanceEmployees || []);
+        const thresholds = getAttendanceThresholds(employee.Departement);
+        const start = dayjs(startDate);
+        const end = dayjs(endDate);
+        const attendanceData = {};
+
+        let current = start;
+        while (current.isBefore(end) || current.isSame(end, 'day')) {
+            const dateStr = current.format('YYYY-MM-DD');
+            if (isWeekend(dateStr)) {
+                attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
+            } else if (attendanceByDate[dateStr]) {
+                const dayAttendance = attendanceByDate[dateStr];
+                const workedHours = calculateTotalHours(dayAttendance);
+                const attendanceStatus = determineAttendanceStatus(workedHours, thresholds);
+                attendanceData[dateStr] = attendanceStatus;
+            } else {
+                attendanceData[dateStr] = { status: 'absent', type: 'Absent' };
+            }
+            current = current.add(1, 'day');
+        }
+
+        await transaction.commit();
+        return attendanceData;
+    } catch (error) {
+        await transaction.rollback();
+        throw error;
     }
   }
 }
