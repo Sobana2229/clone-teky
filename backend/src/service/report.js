@@ -390,58 +390,6 @@ class ServiceReport {
             ],
             required: false
           },
-          // {
-          //   model: WorkLocation,
-          //   include: [
-          //     // shift
-          //     {
-          //       model: City,
-          //       include: [
-          //         {
-          //           model: EligibilityCriteriaShift,
-          //           include: [
-          //             {
-          //               model: Shift,
-          //             },
-          //           ],
-          //         },
-          //       ],
-          //       required: false
-          //     },
-          //   ],
-          //   required: false
-          // },
-          // {
-          //   // attendance
-          //   model: AttendanceAndUser,
-          //   include: [
-          //     {
-          //       model: Attendance,
-          //       required: false
-          //     },
-          //   ],
-          //   required: false
-          // },
-          // {
-          //   model: EmployeePersonalDetail,
-          //   include: [
-          //     {
-          //       model: EmploymentType,
-          //       include: [
-          //         {
-          //           model: AttendanceAndEmploymentType,
-          //           // include: [
-          //           //   {
-          //           //     model: Attendance,
-          //           //     required: false
-          //           //   },
-          //           // ],
-          //         },
-          //       ],
-          //     }
-          //   ],
-          //   required: false
-          // },
         ],
         transaction,
       });
