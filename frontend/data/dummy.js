@@ -432,6 +432,34 @@ export const applicableToOptions = ["Shift"];
 
 export const senderEmailSettingHeaders = ["Name", "Email Address", "", ""]
 
+export const salaryDetailPortalConfig = [
+    {
+        id: "salary-structure",
+        label: "Salary Structure",
+        hasDropdown: false
+    },
+    {
+        id: "payslips", 
+        label: "Payslips",
+        hasDropdown: false
+    },
+    {
+        id: "annual-earnings",
+        label: "Annual Earnings", 
+        hasDropdown: false
+    },
+    {
+        id: "epf-contribution",
+        label: "EPF Contribution Summary",
+        hasDropdown: true,
+        subTabs: [
+            "EPF Contribution Summary",
+            "Employee State Insurance Summary", 
+            "TN Labour Welfare Fund Summary"
+        ]
+    }
+];
+
 export const salaryComponentEarningType = [
     "Basic", 
     "Custom Allowance", 
