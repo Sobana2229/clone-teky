@@ -428,7 +428,7 @@ export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
 
 export const fieldOptionsCriteriaBasedEmployees = ['Locations', 'Departments', 'Designations', 'Gender'];
 
-export const applicableToOptions = ["Shift", "Department", "User"];
+export const applicableToOptions = ["Shift"];
 
 export const senderEmailSettingHeaders = ["Name", "Email Address", "", ""]
 
