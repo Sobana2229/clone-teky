@@ -235,7 +235,20 @@ module.exports = (sequelize, DataTypes) => {
           msg: "Please enter your Step Complated"
         }
       },
-    }
+    },
+    citizenCategory: {
+      type: DataTypes.STRING,
+    },
+    icType: {
+      type: DataTypes.STRING,
+    },
+    spkAccountNumber: {
+      type: DataTypes.STRING,
+    },
+    isStatutoryComponents: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    },
   }, {
     sequelize,
     modelName: 'Employee',

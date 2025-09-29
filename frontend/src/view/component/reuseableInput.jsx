@@ -25,6 +25,7 @@ function ReuseableInput({
   isBorderLeft=false,
   isDollar=false,
   isPercentage=false,
+  borderColor
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const iconHandler = (name) => {
@@ -41,12 +42,19 @@ function ReuseableInput({
         return null;
     }
   }
+
+  const getBorderLeftClass = () => {
+    if (!isBorderLeft) return "";
+    const color = borderColor || "blue-td-500";
+    return `border-l-[6px] border-l-${color}`;
+  }
+
   return (
     <div className="flex-1 min-w-64 space-y-2">
       {(!labelUnshow && label) && (
         <label 
           htmlFor={id} 
-          className="block text-base font-normal"
+          className="block text-base font-medium"
         >
           {label}
           {required && <span className="text-blue-td-500">*</span>}
@@ -78,7 +86,7 @@ function ReuseableInput({
               isIcon ? "pl-10 pe-2" : 
               "px-2"
             } py-2 ${isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"} bg-white border-gray-td-300 text-base riong-0 outline-none 
-              ${isBorderLeft && "border-l-[6px] border-l-blue-td-500"}`
+              ${getBorderLeftClass()}`
             }
           >
             {children}
@@ -130,7 +138,7 @@ function ReuseableInput({
               "px-2"
             } py-2 border bg-white border-gray-td-300 rounded-md text-base focus:outline-none 
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
-              ${isBorderLeft && "border-l-[6px] border-l-blue-td-500"}`
+              ${getBorderLeftClass()}`
             }
           />
           {isInfo && (

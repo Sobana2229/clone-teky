@@ -227,6 +227,7 @@ export const benefitsDataElegantTemplate = [
 ];
 
 export const employeeGender = ["male", "female", "other"];
+export const employeeCitizenCategory = ["Brunei Citizen", "Permanent", "Foreigner"];
 export const employeeGenderOptions = [
     {value: "male", label: "Male"},
     {value: "female", label: "Female"},
