@@ -59,14 +59,13 @@ const ReimbursementRows = ({
     
     return (
       <div className="flex items-center justify-center">
-        <span className="mr-1">$</span>
         <input 
           type="text" 
           placeholder="0" 
           value={currentValue}
           max={component.amount}
           onChange={(e) => handleReimbursementChange(component.uuid, e.target.value, component.amount)}
-          className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+          className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-md border-2 text-right" 
         />
       </div>
     );
@@ -82,7 +81,9 @@ const ReimbursementRows = ({
     <>
       {/* Reimbursements Header */}
       <tr className="">
-        <td className="py-5 text-lg font-medium text-black">Reimbursements</td>
+        <td className="py-5 text-xl font-medium text-blue-td-500 flex items-center justify-start space-x-2 px-6">
+          Reimbursements
+        </td>
         <td></td>
         <td></td>
         <td></td>
@@ -98,17 +99,17 @@ const ReimbursementRows = ({
           <tr key={component.uuid} className="">
             <td className="px-6 py-2">
               <div className="flex flex-col">
-                <span className="text-base">{component.nameInPayslip}</span>
+                <span className="text-left text-lg text-black capitalize font-normal">{component.nameInPayslip}</span>
                 <span className="text-xs text-gray-400">
                   Amount: ${component.amount}
                 </span>
               </div>
             </td>
-            <td className="px-6 py-2">Fixed amount</td>
+            <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
             <td className="px-6 py-2">
               {renderCalculationInput(component)}
             </td>
-            <td className="px-6 py-2 text-center font-medium">${calculations.annual}</td>
+            <td className="text-right text-xl text-black font-medium pe-10">{calculations.annual}</td>
           </tr>
         );
       })}

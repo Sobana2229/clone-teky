@@ -9,16 +9,16 @@ export const useErrorHandling = (calculations, formData, isDataLoaded) => {
         const hasError = ctc > 0 && Math.abs(calculations.ctcCalculated - ctc) > 1;
         setHasCalculationError(hasError);
         if (hasError && isDataLoaded && !errorShown) {
-            toast.error(
-                `Total calculated CTC ($${Math.round(calculations.ctcCalculated)}) does not match Annual CTC ($${ctc}). Please adjust the salary components.`,
-                {
-                    autoClose: 4000,
-                    closeButton: false,
-                    hideProgressBar: true,
-                    position: "top-center",
-                    theme: "colored"
-                }
-            );
+            // toast.error(
+            //     `Total calculated CTC ($${Math.round(calculations.ctcCalculated)}) does not match Annual CTC ($${ctc}). Please adjust the salary components.`,
+            //     {
+            //         autoClose: 4000,
+            //         closeButton: false,
+            //         hideProgressBar: true,
+            //         position: "top-center",
+            //         theme: "colored"
+            //     }
+            // );
             setErrorShown(true);
         }
         

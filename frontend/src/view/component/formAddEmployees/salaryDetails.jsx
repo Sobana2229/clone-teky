@@ -12,6 +12,8 @@ import { useErrorHandling } from '../../../../service/salaryEmployeeDetail/useEr
 import { getComponentsByKeySalaryDetail } from '../../../../service/salaryEmployeeDetail/salaryCalculations';
 import OneTimeEarningsRows from './salaryDetail/oneTimeEarningsRowsRows';
 import EarningRow from './salaryDetail/earningRow';
+import { Info } from '@phosphor-icons/react';
+import ReimbursementFbpRows from './salaryDetail/reimbursementFbpRows';
 
 function SalaryDetails({cancel, uuid}) {
     const { 
@@ -148,6 +150,7 @@ function SalaryDetails({cancel, uuid}) {
     const [reimbursements, setReimbursements] = useState({});
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const [benefits, setBenefits] = useState({});
+    const [includeOneTimeEarnings, setIncludeOneTimeEarnings] = useState(false);
 
     const calculations = useSalaryCalculations({
         formData,
@@ -823,13 +826,13 @@ function SalaryDetails({cancel, uuid}) {
 
     const handleSubmit = async () => {
         if (hasCalculationError) {
-            toast.error('Please fix calculation errors before saving.', {
-                autoClose: 3000,
-                closeButton: false,
-                hideProgressBar: true,
-                position: "top-center",
-                theme: "colored"
-            });
+            // toast.error('Please fix calculation errors before saving.', {
+            //     autoClose: 3000,
+            //     closeButton: false,
+            //     hideProgressBar: true,
+            //     position: "top-center",
+            //     theme: "colored"
+            // });
             return;
         }
 
@@ -1001,16 +1004,34 @@ function SalaryDetails({cancel, uuid}) {
         }
     };
 
+    const formatCurrency = (value) => {
+        if (!value || value === 0) return '0';
+            const absoluteValue = Math.abs(value);
+            return value < 0 ? `-${absoluteValue}` : absoluteValue;
+        };
+        const calculateDeficit = () => {
+        const annualCTC = parseFloat(formData.annualCTC) || 0;
+        const totalCalculatedAnnual = calculations?.total?.annual || 0;
+        const deficitAnnual = totalCalculatedAnnual - annualCTC;
+        const deficitMonthly = Math.round(deficitAnnual / 12);
+
+        return {
+            annual: deficitAnnual,
+            monthly: deficitMonthly
+        };
+    };
+
+    const deficit = calculateDeficit();
     return (
         <>
-        <div className="w-[80%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
+        <div className="w-full h-fit flex flex-col items-center justify-center pt-10 space-y-10">
             <div className="w-full flex flex-col justify-center items-center border-2 shadow-lg rounded-lg p-5">
-                <div className="w-full flex items-center justify-start">
-                    <div className="w-[70%] flex items-center justify-between">
-                        <label htmlFor="">Annual CTC<span className="text-blue-500">*</span></label>
+                <div className="w-full flex items-center justify-start mb-10">
+                    <div className="w-full flex items-center px-5">
+                        <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
                         <div className="flex items-center justify-center">
                             <div className="flex items-center justify-center">
-                                <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-y-2 border-l-2">
+                                <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
                                     $
                                 </div>
                                 <input 
@@ -1018,26 +1039,54 @@ function SalaryDetails({cancel, uuid}) {
                                     placeholder="0" 
                                     value={formData.annualCTC}
                                     onChange={(e) => setFormData({...formData, annualCTC: e.target.value})}
-                                    className="w-1/2 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-2" 
+                                    className="w-full px-4 py-2 bg-transparent focus:ring-0 outline-none text-lg border-y-2" 
                                 />
+                                <div className="w-[50%] text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                    <p>per year</p>
+                                </div>
                             </div>
-                            <p className="ml-2">per year</p>
                         </div>
                     </div>
                 </div>
                 
                 <div className="relative overflow-x-auto w-full">
                     <table className="w-full text-sm text-left rtl:text-right text-gray-500">
-                        <thead className="text-xs text-gray-700 uppercase border-b-2">
-                                <tr>
-                                    <th scope="col" className="px-6 py-3">Salary Components</th>
+                        <thead className="text-base text-blue-td-500 font-light uppercase border-b-2">
+                                <tr className=''>
+                                    <th scope="col" className="px-6 py-3 w-[26%]">Salary Components</th>
                                     <th scope="col" className="px-6 py-3">Calculation Type</th>
                                     <th scope="col" className="px-6 py-3">Monthly Amount</th>
                                     <th scope="col" className="px-6 py-3">Annual Amount</th>
                                 </tr>
                         </thead>
                         <tbody>
-                            <OneTimeEarningsRows 
+                            <tr>
+                                <td colSpan={2} className="py-5 text-lg font-medium text-black px-6">
+                                    <div className="flex items-center justify-start w-full space-x-10">
+                                        <span className='font-normal text-base'>Include One Time Earnings in this salary structure</span>
+                                        
+                                        <button
+                                            type="button"
+                                            onClick={() => setIncludeOneTimeEarnings(!includeOneTimeEarnings)}
+                                            className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors duration-300 ease-in-out ${
+                                                includeOneTimeEarnings 
+                                                ? 'bg-blue-600' 
+                                                : 'bg-gray-300'
+                                            }`}
+                                        >
+                                        <span
+                                            className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform duration-300 ease-in-out ${
+                                            includeOneTimeEarnings 
+                                                ? 'translate-x-6' 
+                                                : 'translate-x-1'
+                                            }`}
+                                        />
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {includeOneTimeEarnings && (
+                                <OneTimeEarningsRows 
                                 salaryComponent={salaryComponent}
                                 bonuses={bonuses}
                                 setBonuses={setBonuses}
@@ -1046,10 +1095,11 @@ function SalaryDetails({cancel, uuid}) {
                                 giftCoupons={giftCoupons}
                                 setGiftCoupons={setGiftCoupons}
                                 calculations={calculations}
-                            />
+                                />
+                            )}
 
                             <tr className="">
-                                <td className="py-5 text-lg font-medium text-black">Earnings</td>
+                                <td className="py-5 text-lg font-medium text-black px-6">Earnings</td>
                                 <td></td>
                                 <td></td>
                                 <td></td>
@@ -1373,12 +1423,19 @@ function SalaryDetails({cancel, uuid}) {
 
                             <tr className="">
                                 <td className="px-6 py-2 flex flex-col">
-                                    <p className='text-base'>Fixed Allowance</p>
+                                    <div className="flex items-center justify-start space-x-2">
+                                        <p className='text-right text-xl text-black font-normal'>Fixed Allowance</p>
+                                        <Info size={20} />
+                                    </div>
                                     <span className='text-xs text-light'>Monthly CTC - Sum of all other components</span>
                                 </td>
-                                <td className="px-6 py-2">Auto calculated</td>
-                                <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.monthly}</td>
-                                <td className="px-6 py-2 text-center font-medium">${calculations.fixedAllowance.annual}</td>
+                                <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
+                                <td className="text-right text-xl text-black font-medium pe-10">
+                                    {calculations.fixedAllowance.monthly}
+                                </td>
+                                <td className="text-right text-xl text-black font-medium pe-10">
+                                    {calculations.fixedAllowance.annual}
+                                </td>
                             </tr>
 
                             <ReimbursementRows 
@@ -1387,6 +1444,8 @@ function SalaryDetails({cancel, uuid}) {
                                 setReimbursements={setReimbursements}
                             />
 
+                            <ReimbursementFbpRows />
+
                             <BenefitRows 
                                 statutoryComponentSpk={statutoryComponentSpk}
                                 benefits={benefits}
@@ -1394,33 +1453,65 @@ function SalaryDetails({cancel, uuid}) {
                                 basicAmount={formData.annualCTC}
                             />
 
-                            <tr className="bg-[#F5F8FE] h-12 border-t-2">
-                                <td className="px-6 py-2 font-semibold text-black">Cost to Company</td>
-                                <td className="px-6 py-2"></td>
-                                <td className="px-6 py-2 text-center font-bold text-lg">${calculations.total.monthly}</td>
-                                <td className="px-6 py-2 text-center font-bold text-lg">${calculations.total.annual}</td>
+                            <tr className="h-5">
+                                <td></td>
+                            </tr>
+
+                            {hasCalculationError && (
+                                <tr>
+                                    <td colSpan={4} className="px-6 h-full py-4">
+                                        <div className="rounded-lg flex items-center justify-between border overflow-hidden">
+                                            <div className="flex items-start justify-between">
+                                                <div className="py-4 flex items-center justify-center w-12 bg-red-td-50">
+                                                    <Info size={20} className='text-red-td-500' />
+                                                </div>
+                                                <div className="h-full flex flex-col items-start justify-center py-2 ps-4">
+                                                    <h1 className='font-normal text-black text-sm'>System Calculated Components' Total</h1>
+                                                    <p className='text-xs text-gray-td-400'>
+                                                        Amount must be greater than zero. Adjust the CTC or any of the component's amount.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex w-[22%] text-red-td-500 items-center justify-between pe-4">
+                                                <p className="text-center font-bold text-lg">
+                                                    {deficit.monthly < 0 ? `-${formatCurrency(Math.abs(deficit.monthly))}` : formatCurrency(deficit.monthly)}
+                                                </p>
+                                                <p className="text-center font-bold text-lg">
+                                                    {deficit.annual < 0 ? `-${formatCurrency(Math.abs(deficit.annual))}` : formatCurrency(deficit.annual)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )}
+
+                            <tr>
+                                <td colSpan={4} className="px-6 py-4">
+                                    <div className="bg-blue-td-50 rounded-lg p-4 flex items-center justify-between">
+                                        <div className="flex items-start justify-between">
+                                            <h4 className="text-xl font-semibold text-black">
+                                                Cost to Company
+                                            </h4>
+                                        </div>
+                                        <div className="flex w-[21%] text-black items-center justify-between">
+                                            <p className="text-center font-bold text-lg">
+                                                {Math.round((parseFloat(formData.annualCTC) || 0) / 12).toLocaleString()}
+                                            </p>
+                                            <p className="text-center font-bold text-lg">
+                                                {(parseFloat(formData.annualCTC) || 0).toLocaleString()}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-                
-                {/* Show error message banner if there's a calculation error */}
-                {hasCalculationError && (
-                    <div className="w-full bg-red-50 border border-red-200 rounded-lg p-4 mt-4">
-                        <div className="flex items-center">
-                            <div className="text-red-600 text-sm">
-                                <strong>Calculation Error:</strong> The total calculated amount (${Math.round(calculations.total.annual)}) does not match the Annual CTC (${formData.annualCTC}). 
-                                Please adjust the salary components to match the CTC.
-                            </div>
-                        </div>
-                    </div>
-                )}
-                
             </div>
             
             <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
                 <ButtonReusable 
-                    title={"Save"} 
+                    title={"Save and Continue"} 
                     action={handleSubmit} 
                     disabled={hasCalculationError}
                 />
