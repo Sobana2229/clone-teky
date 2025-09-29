@@ -677,6 +677,7 @@ export const validateField = (name, value) => {
 
 export const OrganisationDateFormat = [ "DD/MM/YYYY [13/09/2025]", "YYYY-MM-DD [2025/09/13]", "DD Month YYYY [13 September 2025]" ]
 export const accountTypeBankDetails = [ "Business Current Account", "Current Account", "Corporate Deposit Account", "Foreign Currency Account", "Savings Account" ]
+export const employeeDifferentlyAbledType = [ "None", "Visual", "Hearing", "Speech" ]
 
 export const flexibleBenefitComponents = [
   {

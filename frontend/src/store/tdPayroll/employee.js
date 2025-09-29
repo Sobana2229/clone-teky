@@ -46,6 +46,7 @@ const employeeStoreManagements = create((set, get) => ({
     lastestEmployeeAttendance: null,
     employeeShiftData: [],
     employeeWorkShift: [],
+    tempDataNewEmployee: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -58,6 +59,22 @@ const employeeStoreManagements = create((set, get) => ({
             });
             set({ totalPage: response?.data?.totalPage || [] });
             set({ dataEmployees: response?.data?.list || [] });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    findOneEmployee: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/" + uuid, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ tempDataNewEmployee: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {

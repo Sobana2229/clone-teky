@@ -85,7 +85,7 @@ function ReuseableInput({
               flagIso ? "pl-14 pe-2" : 
               isIcon ? "pl-10 pe-2" : 
               "px-2"
-            } py-2 ${isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"} bg-white border-gray-td-300 text-base riong-0 outline-none 
+            } py-2.5 ${isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"} bg-white border-gray-td-300 text-base riong-0 outline-none 
               ${getBorderLeftClass()}`
             }
           >

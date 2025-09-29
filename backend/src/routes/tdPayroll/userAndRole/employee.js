@@ -1,8 +1,9 @@
 const route = require('express').Router()
 const ControllerEmployee = require('../../../controllers/employee');
 
-route.get('/', ControllerEmployee.list);
+route.get('/', ControllerEmployee.getData);
 route.post('/create', ControllerEmployee.create);
+route.get('/:uuid', ControllerEmployee.getData);
 route.post('/attendance/:type', ControllerEmployee.createAttendanceEmployee);
 route.put('/salary-detail/:uuid', ControllerEmployee.updateSalaryDetail);
 route.get('/salary-detail/:uuid', ControllerEmployee.getSalaryDetail);

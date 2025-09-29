@@ -4,17 +4,23 @@ const ServiceEmployee = require("../service/employee")
 const ServiceReport = require("../service/report")
 
 class ControllerEmployee {
-  static async list(req, res, next) {
+  static async getData(req, res, next) {
     try {
       const {limit, page, workLocationUuid, designationUuid, departementUuid, status} = req.query
       const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
           page
         })
         .build()
-      const response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid)
+      let response;
+      if(uuid){
+        response = await ServiceEmployee.getOne(uuid)
+      }else{
+        response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid)
+      }
       new Response(response)
         .customCode(200)
         .build(res)

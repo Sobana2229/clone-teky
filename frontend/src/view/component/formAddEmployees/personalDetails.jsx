@@ -75,7 +75,12 @@ function PersonalDetails({cancel, uuid}) {
         instituteName: '',
         degreeDiploma: '',
         specialization: '',
-        dateOfCompletion: ''
+        dateOfCompletion: '',
+        FatherName: '',
+        differentlyAbledType: 'None',
+        cityId: '',
+        stateId: '',
+        pinCode: '',
         }],
     });
 
@@ -141,6 +146,13 @@ function PersonalDetails({cancel, uuid}) {
                 permanentPostcode: dataEmployeePersonalDetail?.permanentPostcode,
                 permanentDistrict: dataEmployeePersonalDetail?.permanentDistrict,
                 permanentCountry: dataEmployeePersonalDetail?.permanentCountry,
+
+                // Fix: Move these fields outside of educationDetails array
+                differentlyAbledType: dataEmployeePersonalDetail?.differentlyAbledType || 'None',
+                FatherName: dataEmployeePersonalDetail?.FatherName || '',
+                pinCode: dataEmployeePersonalDetail?.pinCode || '',
+                cityId: dataEmployeePersonalDetail?.cityId || "",
+                stateId: dataEmployeePersonalDetail?.stateId || "",
                 
                 // Work Experience (Array)
                 workExperiences: dataEmployeePersonalDetail?.WorkExperiences?.map(exp => ({
@@ -205,10 +217,11 @@ function PersonalDetails({cancel, uuid}) {
     return (
         <>
             <EmploymentDetails setFormData={setFormData} formData={formData} />
-            <ExtendedPersonalForm setFormData={setFormData} formData={formData} />
+            {/* disabled for now */}
+            {/* <ExtendedPersonalForm setFormData={setFormData} formData={formData} /> */}
             {/* Submit Buttons */}
-            <div className="px-20 py-5 border-t w-full flex items-center justify-start space-x-3">
-                <ButtonReusable title={"save"} action={handleSubmit} />
+            <div className="px-20 pb-10 py-5 border-t w-full flex items-center justify-start space-x-3">
+                <ButtonReusable title={"Save and Continue"} action={handleSubmit} />
                 <ButtonReusable title={"cancel"} action={handleCancel} isBLue={false} />
             </div>
         </>

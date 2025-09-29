@@ -85,6 +85,17 @@ class ServiceEmployee {
     }
   }
 
+  static async getOne(uuid) {
+    try {
+      const data = await Employee.findByPk(uuid, {
+        attributes: ["uuid", "firstName", "middleName", "lastName", "stepComplated"],
+      });
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   static async getOptions(organizationUuid) {
     const transaction = await sequelize.transaction();
     try {

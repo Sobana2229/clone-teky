@@ -1024,8 +1024,8 @@ function SalaryDetails({cancel, uuid}) {
     const deficit = calculateDeficit();
     return (
         <>
-        <div className="w-full h-fit flex flex-col items-center justify-center pt-10 space-y-10">
-            <div className="w-full flex flex-col justify-center items-center border-2 shadow-lg rounded-lg p-5">
+        <div className="w-full h-fit flex flex-col items-center justify-center pt-10">
+            <div className="w-full flex flex-col justify-center items-center rounded-lg p-5">
                 <div className="w-full flex items-center justify-start mb-10">
                     <div className="w-full flex items-center px-5">
                         <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
@@ -1509,13 +1509,15 @@ function SalaryDetails({cancel, uuid}) {
                 </div>
             </div>
             
-            <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-                <ButtonReusable 
-                    title={"Save and Continue"} 
-                    action={handleSubmit} 
-                    disabled={hasCalculationError}
-                />
-                <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />
+            <div className="w-full px-10">
+                <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
+                    <ButtonReusable 
+                        title={"Save and Continue"} 
+                        action={handleSubmit} 
+                        disabled={hasCalculationError}
+                    />
+                    <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />
+                </div>
             </div>
         </div>
         </>

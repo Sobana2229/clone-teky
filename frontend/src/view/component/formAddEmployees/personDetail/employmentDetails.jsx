@@ -1,11 +1,22 @@
 import { useEffect } from "react";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
+import ReuseableInput from "../../reuseableInput";
+import { employeeDifferentlyAbledType } from "../../../../../data/dummy";
+import configurationStoreManagements from "../../../../store/tdPayroll/configuration";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
 
 function EmploymentDetails({setFormData, formData}) {
+  const { user } = authStoreManagements();
   const { 
     fetchOrganizationSetting, 
     employmentTypeOptions,
   } = organizationStoreManagements();
+  const { 
+    fetchStateData,
+    stateData,
+    fetchCityData,
+    city,
+  } = configurationStoreManagements();
 
   useEffect(() => {
     if(employmentTypeOptions?.length === 0) {
@@ -13,7 +24,29 @@ function EmploymentDetails({setFormData, formData}) {
       fetchOrganizationSetting("employee-type", access_token, false, null, true);
     }
   }, []);
-  
+
+  useEffect(() => {
+    const fetchStateList = async () => {
+      const countryId = user?.organization?.organizationDetail?.countryId;
+      if (countryId) {
+        await fetchStateData(countryId);
+      }
+    };
+
+    if (stateData?.length === 0 && user?.organization?.organizationDetail?.countryId) {
+      fetchStateList();
+    }
+  }, [stateData?.length, user?.organization?.organizationDetail?.countryId, fetchStateData]);
+
+  useEffect(() => {
+    const fetchCityList = async () => {
+      if (formData.stateId && formData.stateId !== '') {
+        await fetchCityData(formData.stateId);
+      }
+    };
+    fetchCityList();
+  }, [formData.stateId, fetchCityData]);
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     if (type === 'checkbox') {
@@ -26,6 +59,20 @@ function EmploymentDetails({setFormData, formData}) {
           }
         }));
       }
+    } else if (name === 'dateOfBirth' && value) {
+      const today = new Date();
+      const birthDate = new Date(value);
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        dateOfBirth: value,
+        age: age.toString()
+      }));
     } else {
       if (name === 'citizenshipCategory' && value === 'Foreign') {
         setFormData(prev => ({
@@ -45,260 +92,226 @@ function EmploymentDetails({setFormData, formData}) {
       }
     }
   };
-  
-  const isForeign = formData.citizenshipCategory === 'Foreign';
+
+  const handleCitySelect = (e) => {
+    const value = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      cityId: value
+    }));
+  };
+
+  const handleStateSelect = async (e) => {
+    const value = e.target.value;    
+    if (value) {
+      setFormData(prev => ({
+        ...prev,
+        stateId: value,
+        cityId: ""
+      }));
+      await fetchCityData(value);
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        stateId: '',
+        cityId: ''
+      }));
+    }
+  };
 
   return (
     <>
-      <div className="w-[90%] h-fit flex flex-col items-center justify-center pt-10 space-y-6">
-        {/* Row 1 */}
-        <div className="w-full grid grid-cols-4 gap-4">
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="nickname">Nickname</label>
-            <input 
-              id="nickname"
-              name="nickname"
-              type="text" 
-              value={formData.nickname}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="probationEndDate">Probation End Date</label>
-            <input 
-              id="probationEndDate"
-              name="probationEndDate"
-              type="date" 
-              value={formData.probationEndDate}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label>Statutory Components</label>
-            <span className="text-xs">Enable the necessary benefits and tax applicable for this employee.</span>
-            <div className="flex items-center space-x-4 mt-2">
-              <label className="flex items-center">
-                <input 
-                  name="spk"
-                  type="checkbox" 
-                  checked={formData.statutoryComponents.spk}
-                  onChange={handleInputChange}
-                  disabled={isForeign}
-                  className={`mr-2 ${isForeign ? 'opacity-50 cursor-not-allowed' : ''}`}
-                />
-                SPK
-              </label>
+     <div className="w-full h-fit px-20 py-10">
+        <div className="w-full flex flex-col items-center justify-center space-y-8">
+          {/* Row 1 */}
+          <div className="w-full">
+            <div className="w-[70%] grid grid-cols-2 gap-10">
+              <ReuseableInput
+                label="Employment Type"
+                id="employmentTypeUuid"
+                name="employmentTypeUuid"
+                value={formData.employmentTypeUuid}
+                onChange={handleInputChange}
+                as="select"
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              >
+                {employmentTypeOptions?.map((el, idx) => (
+                  <option value={el.value} key={el.value}>{el.label}</option>
+                ))}
+              </ReuseableInput>
+              <ReuseableInput
+                label={"Date of Exit"}
+                type="date"
+                id="dateOfExit"
+                name="dateOfExit"
+                value={formData.dateOfExit}
+                onChange={handleInputChange}
+                isFocusRing={false}
+              />
             </div>
           </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="employmentTypeUuid">Employment Type <span className="text-blue-500">*</span></label>
-            <select 
-              id="employmentTypeUuid"
-              name="employmentTypeUuid"
-              value={formData.employmentTypeUuid}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            >
-              {employmentTypeOptions?.map((el, idx) => (
-                <option value={el.value} key={el.value}>{el.label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
 
-        {/* Row 2 */}
-        <div className="w-full grid grid-cols-4 gap-4">
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="citizenshipCategory">Citizenship Category <span className="text-blue-500">*</span></label>
-            <select 
-              id="citizenshipCategory"
-              name="citizenshipCategory"
-              value={formData.citizenshipCategory}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            >
-              <option value="Local">Local</option>
-              <option value="Permanent Resident">Permanent Resident</option>
-              <option value="Foreign">Foreign</option>
-            </select>
+          {/* Row 2 */}
+          <div className="w-full">
+            <div className="w-[70%] grid grid-cols-2 gap-10">
+              <ReuseableInput
+                label={"Personal Email Address"}
+                id="personalEmail"
+                name="personalEmail"
+                value={formData.personalEmail}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+                placeholder="abc@xyz.com"
+              />
+              <ReuseableInput
+                label={"Personal Mobile Number"}
+                id="personalMobile"
+                name="personalMobile"
+                value={formData.personalMobile}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+                placeholder="Enter Mobile Number"
+              />
+            </div>
           </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="workPermitPassDetails">Work Permit / Pass Details</label>
-            <input 
-              id="workPermitPassDetails"
-              name="workPermitPassDetails"
-              type="text" 
-              value={formData.workPermitPassDetails}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="employeeStatus">Employee Status</label>
-            <select 
-              id="employeeStatus"
-              name="employeeStatus"
-              value={formData.employeeStatus}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            >
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="Terminated">Terminated</option>
-            </select>
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="dateOfExit">Date of Exit</label>
-            <input 
-              id="dateOfExit"
-              name="dateOfExit"
-              type="date" 
-              value={formData.dateOfExit}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-        </div>
 
-        {/* Row 3 */}
-        <div className="w-full grid grid-cols-4 gap-4">
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="systemRole">System Role</label>
-            <select 
-              id="systemRole"
-              name="systemRole"
-              value={formData.systemRole}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            >
-              <option value="Employee Self Service">Employee Self Service</option>
-              <option value="Manager">Manager</option>
-              <option value="Admin">Admin</option>
-            </select>
+          {/* Row 3 */}
+          <div className="w-full">
+            <div className="w-[70%] grid grid-cols-2 gap-10">
+              <ReuseableInput
+                label={"Date of Birth"}
+                type="date"
+                id="dateOfBirth"
+                name="dateOfBirth"
+                value={formData.dateOfBirth}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              />
+              <ReuseableInput
+                label={"Age"}
+                id="age"
+                name="age"
+                value={formData.age}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+                isDisabled={true}
+                placeholder="Enter Your Age"
+              />
+            </div>
           </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="idType">ID Type</label>
-            <select 
-              id="idType"
-              name="idType"
-              value={formData.idType}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            >
-              <option value="IC">IC</option>
-              <option value="Passport">Passport</option>
-            </select>
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="idNumber">ID Number</label>
-            <input 
-              id="idNumber"
-              name="idNumber"
-              type="text" 
-              value={formData.idNumber}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="workPermitExpiry">Work Permit Expiry</label>
-            <input 
-              id="workPermitExpiry"
-              name="workPermitExpiry"
-              type="date" 
-              value={formData.workPermitExpiry}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-        </div>
 
-        {/* Row 4 */}
-        <div className="w-full grid grid-cols-4 gap-4">
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="tapNo">TAP No <span className="text-blue-500">*</span></label>
-            <input 
-              id="tapNo"
-              name="tapNo"
-              type="text" 
-              value={formData.tapNo}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
+          {/* Row 4 */}
+          <div className="w-full">
+            <div className="w-[70%] grid grid-cols-2 gap-10">
+              <ReuseableInput
+                label={"Father’s Name"}
+                id="FatherName"
+                name="FatherName"
+                value={formData.FatherName}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+                placeholder="Enter Your Father’s name"
+              />
+              <ReuseableInput
+                label="Differently Abled Type"
+                id="differentlyAbledType"
+                name="differentlyAbledType"
+                value={formData.differentlyAbledType}
+                onChange={handleInputChange}
+                as="select"
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              >
+                {employeeDifferentlyAbledType?.map((el, idx) => (
+                  <option value={el} key={idx}>{el}</option>
+                ))}
+              </ReuseableInput>
+            </div>
           </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="scpNo">SCP No</label>
-            <input 
-              id="scpNo"
-              name="scpNo"
-              type="text" 
-              value={formData.scpNo}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="spkNo">SPK No</label>
-            <input 
-              id="spkNo"
-              name="spkNo"
-              type="text" 
-              value={formData.spkNo}
-              onChange={handleInputChange}
-              disabled={isForeign}
-              className={`w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2 ${isForeign ? 'opacity-50 cursor-not-allowed bg-gray-100' : ''}`}
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="bankAccountHolder">Bank Account Holder</label>
-            <input 
-              id="bankAccountHolder"
-              name="bankAccountHolder"
-              type="text" 
-              value={formData.bankAccountHolder}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          
-        </div>
 
-        {/* Row 5 */}
-        <div className="w-full grid grid-cols-4 gap-4">
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="bankName">Bank Name</label>
-            <input 
-              id="bankName"
-              name="bankName"
-              type="text" 
-              value={formData.bankName}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
+          {/* Row 5 */}
+          <div className="w-full">
+            <h3 className="text-lg font-semibold mb-4">Residential Address</h3>
+            <div className="w-[70%] space-y-4">
+              <ReuseableInput
+                id="presentAddressLine1"
+                name="presentAddressLine1"
+                value={formData.presentAddressLine1}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+                placeholder="Address Line 1"
+              />
+              <ReuseableInput
+                id="presentAddressLine2"
+                name="presentAddressLine2"
+                value={formData.presentAddressLine2}
+                onChange={handleInputChange}
+                isFocusRing={false}
+                placeholder="Address Line 2"
+              />
+            </div>
           </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="bankBranch">Bank Branch</label>
-            <input 
-              id="bankBranch"
-              name="bankBranch"
-              type="text" 
-              value={formData.bankBranch}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <label htmlFor="accountNumber">Account Number</label>
-            <input 
-              id="accountNumber"
-              name="accountNumber"
-              type="text" 
-              value={formData.accountNumber}
-              onChange={handleInputChange}
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-            />
+
+          {/* Row 6 */}
+          <div className="w-full">
+            <div className="w-[70%] grid grid-cols-3 gap-5">
+              <ReuseableInput
+                id="pinCode"
+                name="pinCode"
+                placeholder="Postal Code..."
+                value={formData.pinCode}
+                onChange={handleInputChange}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              />
+
+              <ReuseableInput
+                id="stateId"
+                name="stateId"
+                placeholder="District..."
+                value={formData.stateId}
+                onChange={handleStateSelect}
+                as="select"
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              >
+                <option value="" disabled hidden>Select District</option>
+                {stateData?.map((state) => (
+                  <option key={state?.id} value={state?.id}>{state?.name}</option> 
+                ))}
+              </ReuseableInput>
+
+              <ReuseableInput
+                id="cityId"
+                name="cityId"
+                placeholder="City..."
+                value={formData.cityId}
+                onChange={handleCitySelect}
+                as="select"
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              >
+                <option value="" disabled hidden>Select City</option>
+                {city?.map((cityItem) => (
+                  <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option> 
+                ))}
+              </ReuseableInput>            
+            </div>
           </div>
         </div>
       </div>
