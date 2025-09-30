@@ -1,5 +1,6 @@
 const { Request } = require("../../helper/request")
-const { Response } = require("../../helper/response")
+const { Response } = require("../../helper/response");
+const ServiceEmployee = require("../service/employee");
 const ServiceEmployeePortal = require("../service/employeePortal");
 
 class ControllerEmployeePortal {
@@ -21,6 +22,8 @@ class ControllerEmployeePortal {
         }else{
           response = await ServiceEmployeePortal.get(organizationsUuid, employeeUuid, type)
         }
+      } else if (type === "salary-structure"){
+        response = await ServiceEmployee.getSalaryDetail(organizationsUuid, employeeUuid)
       } else if (type?.toLowerCase().includes("list")) {
         response = await ServiceEmployeePortal.list(organizationsUuid, employeeUuid, pagination, type)
       }

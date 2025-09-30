@@ -9,7 +9,7 @@ import InsuranceSumEmployeePortal from "./salaryDetail/insuranceSumEmployeePorta
 import LabourFundSumployeePortal from "./salaryDetail/labourFundSumployeePortal";
 
 function SalaryDetailEmployeePortal() {
-    const [activeTab, setActiveTab] = useState("EPF Contribution Summary");
+    const [activeTab, setActiveTab] = useState("Salary Structure");
     const [showDropdown, setShowDropdown] = useState({});
     
     const handleTabClick = (tab) => {
@@ -84,7 +84,7 @@ function SalaryDetailEmployeePortal() {
                     </div>
                     
                     {/* Tab Content */}
-                    <div className="bg-white min-h-screen p-6">
+                    <div className="bg-white min-h-screen">
                         {activeTab == "Salary Structure" && (
                             <SalaryStructureEmployeePortal />
                         )}
