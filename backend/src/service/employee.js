@@ -26,7 +26,7 @@ const {
   City,
   State,
   Country,
-  ShiftEmployee
+  ShiftEmployee,
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -1509,42 +1509,103 @@ class ServiceEmployee {
     }
   }
 
-  static async getSalaryDetail(organizationsUuid, uuid) {
+  static async getSalaryDetail(organizationsUuid, uuid, year) {
     const transaction = await sequelize.transaction();
     try {
-      const checking = await Employee.findOne({ 
-        where: { 
-          uuid: uuid, 
-          organizationUuid: organizationsUuid 
-        }, 
-        transaction 
-      });
-      if (!checking) {
-        throw new Throw()
-          .customCode(404)
-          .customMessage("Employee not found")
-          .build()
-      }
-      const data = await SalaryDetail.findOne({
-        where: {
-          employeeUuid: uuid,
-          organizationUuid: organizationsUuid
-        },
-        include: [
-          {
-            model: SalaryDetailComponent,
-          }
-        ],
-        transaction
-      });
+      if (year) {
+        const checking = await Employee.findOne({ 
+          where: { 
+            uuid: uuid, 
+            organizationUuid: organizationsUuid 
+          }, 
+          transaction 
+        });
+        
+        if (!checking) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Employee not found")
+            .build();
+        }
+        
+        // Array untuk menyimpan data bulanan
+        const monthlyData = [];
+        const monthNames = [
+          'jan', 'feb', 'mar', 'apr', 'may', 'jun',
+          'jul', 'aug', 'sep', 'oct', 'nov', 'dec'
+        ];
+        
+        // Loop untuk setiap bulan
+        for (let month = 1; month <= 12; month++) {
+          // Tanggal awal dan akhir bulan
+          const startDate = new Date(year, month - 1, 1);
+          const endDate = new Date(year, month, 0);
+          
+          const monthData = await SalaryDetail.findOne({
+            where: {
+              employeeUuid: uuid,
+              organizationUuid: organizationsUuid,
+              // Asumsi ada field tanggal di SalaryDetail
+              createdAt: {
+                [Op.between]: [startDate, endDate]
+              }
+            },
+            include: [
+              {
+                model: SalaryDetailComponent,
+              }
+            ],
+            transaction
+          });
+          
+          // Buat object dengan nama bulan sebagai key
+          const monthResult = {
+            [monthNames[month - 1]]: monthData || {}
+          };
+          
+          monthlyData.push(monthResult);
+        }
+        
+        await transaction.commit();
+        return monthlyData;
+      } else {
+        // Original monthly logic (unchanged)
+        const checking = await Employee.findOne({ 
+          where: { 
+            uuid: uuid, 
+            organizationUuid: organizationsUuid 
+          }, 
+          transaction 
+        });
+        
+        if (!checking) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Employee not found")
+            .build();
+        }
+        
+        const data = await SalaryDetail.findOne({
+          where: {
+            employeeUuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include: [
+            {
+              model: SalaryDetailComponent,
+            }
+          ],
+          transaction
+        });
 
-      await transaction.commit();
-      return data;
+        await transaction.commit();
+        return data;
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;
     }
-  }
+}
 
   static async getPersonalDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();

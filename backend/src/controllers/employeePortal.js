@@ -24,7 +24,7 @@ class ControllerEmployeePortal {
           response = await ServiceEmployeePortal.get(organizationsUuid, employeeUuid, type)
         }
       } else if (type === "salary-structure"){
-        response = await ServiceEmployee.getSalaryDetail(organizationsUuid, employeeUuid)
+        response = await ServiceEmployee.getSalaryDetail(organizationsUuid, employeeUuid, year)
       } else if (type === "payslip-employee"){
         response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination, employeeUuid, year); // Only pass year
       } else if (type?.toLowerCase().includes("list")) {

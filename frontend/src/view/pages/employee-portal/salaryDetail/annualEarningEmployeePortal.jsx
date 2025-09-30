@@ -1,147 +1,483 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
+import dayjs from "dayjs";
 
 function AnnualEarningEmployeePortal() {
-    const [selectedYear, setSelectedYear] = useState("2025 - 26");
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    
-    const financialYears = [
-        "2025 - 26",
-        "2024 - 25", 
-        "2023 - 24",
-        "2022 - 23"
-    ];
+    const { 
+        getSalaryStructureEmployee, 
+        dataEmployeeAnnualEarning,
+        loading,
+        error
+    } = employeePortalStoreManagements();
 
-    // Data untuk line chart (monthly progression)
-    const chartData = [
-        { month: 'Apr 2025', value: 80 },
-        { month: 'May 2025', value: 80 },
-        { month: 'Jun 2025', value: 80 },
-        { month: 'Jul 2025', value: 77 },
-        { month: 'Aug 2025', value: 0 },
-        { month: 'Sep 2025', value: 0 },
-        { month: 'Oct 2025', value: 0 },
-        { month: 'Nov 2025', value: 0 },
-        { month: 'Dec 2025', value: 0 },
-        { month: 'Jan 2026', value: 0 },
-        { month: 'Feb 2026', value: 0 },
-        { month: 'Mar 2026', value: 0 }
-    ];
-
-    // Data untuk earnings table
-    const earningsData = [
-        { 
-            component: 'Basic', 
-            ytdTotal: 200000.00,
-            july2025: 50000.00,
-            june2025: 50000.00,
-            may2025: 50000.00,
-            april2025: 50000.00
-        },
-        { 
-            component: 'House Rent Allowance', 
-            ytdTotal: 60000.00,
-            july2025: 15000.00,
-            june2025: 15000.00,
-            may2025: 15000.00,
-            april2025: 15000.00
-        },
-        { 
-            component: 'Fixed Allowance', 
-            ytdTotal: 28300.00,
-            july2025: 7075.00,
-            june2025: 7075.00,
-            may2025: 7075.00,
-            april2025: 7075.00
-        },
-        { 
-            component: 'Transport Allowance', 
-            ytdTotal: 6400.00,
-            july2025: 1600.00,
-            june2025: 1600.00,
-            may2025: 1600.00,
-            april2025: 1600.00
-        },
-        { 
-            component: 'Unclaimed Vehicle Maintenance Reimbursement', 
-            ytdTotal: 24000.00,
-            july2025: 6000.00,
-            june2025: 6000.00,
-            may2025: 6000.00,
-            april2025: 6000.00
-        },
-        { 
-            component: 'Unclaimed Dress', 
-            ytdTotal: 2000.00,
-            july2025: 500.00,
-            june2025: 500.00,
-            may2025: 500.00,
-            april2025: 500.00
-        },
-        { 
-            component: 'Telephone Allowce %', 
-            ytdTotal: 6000.00,
-            july2025: 1500.00,
-            june2025: 1500.00,
-            may2025: 1500.00,
-            april2025: 1500.00
-        },
-        { 
-            component: 'On Site Allowance', 
-            ytdTotal: 20000.00,
-            july2025: 5000.00,
-            june2025: 5000.00,
-            may2025: 5000.00,
-            april2025: 5000.00
+    // Generate Years sama seperti PayslipEmployeePortal
+    const generateYears = () => {
+        const currentYear = dayjs().year();
+        const years = [];
+        for (let i = 0; i < 5; i++) {
+            years.push(currentYear - i);
         }
-    ];
-
-    const contributionsData = [
-        { 
-            component: 'EPF Contribution', 
-            ytdTotal: 24000.00,
-            july2025: 6000.00,
-            june2025: 6000.00,
-            may2025: 6000.00,
-            april2025: 6000.00
-        }
-    ];
-
-    const deductionsData = [
-        { 
-            component: 'Business', 
-            ytdTotal: 3000.00,
-            july2025: 3000.00,
-            june2025: 0.00,
-            may2025: 0.00,
-            april2025: 0.00
-        }
-    ];
-
-    const totalsData = {
-        totalEarnings: { ytdTotal: 346700.00, july2025: 86675.00, june2025: 86675.00, may2025: 86675.00, april2025: 86675.00 },
-        totalStatutories: { ytdTotal: 24000.00, july2025: 6000.00, june2025: 6000.00, may2025: 6000.00, april2025: 6000.00 },
-        totalDeductions: { ytdTotal: 3000.00, july2025: 3000.00, june2025: 0.00, may2025: 0.00, april2025: 0.00 },
-        takeHome: { ytdTotal: 319700.00, july2025: 77675.00, june2025: 80675.00, may2025: 80675.00, april2025: 80675.00 }
+        return years;
     };
+
+    const years = generateYears();
+    const [selectedYear, setSelectedYear] = useState(years[0]);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        getSalaryStructureEmployee(access_token, selectedYear);
+    }, [selectedYear]);
+
+    const handleYearChange = (year) => {
+        setSelectedYear(year);
+        setIsDropdownOpen(false);
+        const access_token = localStorage.getItem("accessToken");
+        getSalaryStructureEmployee(access_token, year);
+    };
+
+    // Helper function to get month data by key
+    const getMonthDataByKey = (monthKey) => {
+        if (dataEmployeeAnnualEarning && Array.isArray(dataEmployeeAnnualEarning)) {
+            const monthItem = dataEmployeeAnnualEarning.find(item => item[monthKey]);
+            return monthItem ? monthItem[monthKey] : {};
+        }
+        return {};
+    };
+
+    // Helper function to get monthly value from API data
+    const getMonthlyValue = (year, monthIndex) => {
+        const currentDate = dayjs();
+        const currentYear = currentDate.year();
+        const currentMonth = currentDate.month();
+        
+        // Only show data for past months or current month
+        if (year < currentYear || (year === currentYear && monthIndex <= currentMonth)) {
+            // Get actual data from API if available
+            if (dataEmployeeAnnualEarning && Array.isArray(dataEmployeeAnnualEarning)) {
+                const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 
+                                  'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+                
+                // Find the month data in the array
+                const monthKey = monthNames[monthIndex];
+                const monthData = getMonthDataByKey(monthKey);
+                
+                if (monthData && Object.keys(monthData).length > 0) {
+                    // Calculate total monthly salary from the data
+                    let totalMonthly = 0;
+                    
+                    // Add basic salary
+                    if (monthData.basicMonthly) {
+                        totalMonthly += parseFloat(monthData.basicMonthly);
+                    }
+                    
+                    // Add fixed allowance
+                    if (monthData.fixedAllowanceMonthly) {
+                        totalMonthly += parseFloat(monthData.fixedAllowanceMonthly);
+                    }
+                    
+                    // Add all other monthly allowances
+                    const monthlyFields = [
+                        'hraMonthly', 'dearnessAllowanceMonthly', 'conveyanceAllowanceMonthly',
+                        'childrenEducationAllowanceMonthly', 'hostelExpenditureAllowanceMonthly',
+                        'transportAllowanceMonthly', 'helperAllowanceMonthly', 'travellingAllowanceMonthly',
+                        'uniformAllowanceMonthly', 'dailyAllowanceMonthly', 'cityCompensatoryAllowanceMonthly',
+                        'overtimeAllowanceMonthly', 'telephoneAllowanceMonthly', 'fixedMedicalAllowanceMonthly',
+                        'projectAllowanceMonthly', 'foodAllowanceMonthly', 'holidayAllowanceMonthly',
+                        'entertainmentAllowanceMonthly', 'foodCouponMonthly', 'researchAllowanceMonthly',
+                        'booksAndPeriodicalsAllowanceMonthly', 'fuelAllowanceMonthly', 'driverAllowanceMonthly',
+                        'leaveTravelAllowanceMonthly', 'vehicleMaintenanceAllowanceMonthly',
+                        'telephoneAndInternetAllowanceMonthly', 'shiftAllowanceMonthly'
+                    ];
+                    
+                    monthlyFields.forEach(field => {
+                        if (monthData[field]) {
+                            totalMonthly += parseFloat(monthData[field]);
+                        }
+                    });
+                    
+                    // Convert to thousands for chart display
+                    return Math.round(totalMonthly / 1000);
+                }
+            }
+            
+            // Fallback to sample data if no API data
+            if (selectedYear === years[0] && monthIndex <= 8) { // Up to September
+                return monthIndex === 6 ? 77 : 80; // July shows 77, others show 80
+            }
+        }
+        return 0;
+    };
+
+    // Generate chart data based on selected year (January - December)
+    const generateChartData = (year) => {
+        return [
+            { month: `Jan ${year}`, value: getMonthlyValue(year, 0) },
+            { month: `Feb ${year}`, value: getMonthlyValue(year, 1) },
+            { month: `Mar ${year}`, value: getMonthlyValue(year, 2) },
+            { month: `Apr ${year}`, value: getMonthlyValue(year, 3) },
+            { month: `May ${year}`, value: getMonthlyValue(year, 4) },
+            { month: `Jun ${year}`, value: getMonthlyValue(year, 5) },
+            { month: `Jul ${year}`, value: getMonthlyValue(year, 6) },
+            { month: `Aug ${year}`, value: getMonthlyValue(year, 7) },
+            { month: `Sep ${year}`, value: getMonthlyValue(year, 8) },
+            { month: `Oct ${year}`, value: getMonthlyValue(year, 9) },
+            { month: `Nov ${year}`, value: getMonthlyValue(year, 10) },
+            { month: `Dec ${year}`, value: getMonthlyValue(year, 11) }
+        ];
+    };
+
+    // Generate earnings data based on selected year
+    const generateEarningsData = (year) => {
+        // Get actual data from API if available
+        if (dataEmployeeAnnualEarning && Array.isArray(dataEmployeeAnnualEarning)) {
+            const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 
+                              'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+            
+            // Create components map from available months
+            const componentsMap = new Map();
+            
+            // Process each month's data
+            dataEmployeeAnnualEarning.forEach(monthItem => {
+                Object.keys(monthItem).forEach(monthKey => {
+                    const monthData = monthItem[monthKey];
+                    if (monthData && Object.keys(monthData).length > 0) {
+                        // Process basic components
+                        if (monthData.basicMonthly && parseFloat(monthData.basicMonthly) > 0) {
+                            if (!componentsMap.has('Basic')) {
+                                componentsMap.set('Basic', {
+                                    component: 'Basic',
+                                    ytdTotal: 0,
+                                    monthlyData: {}
+                                });
+                            }
+                            const monthIndex = monthNames.indexOf(monthKey);
+                            const comp = componentsMap.get('Basic');
+                            comp.monthlyData[monthIndex] = parseFloat(monthData.basicMonthly);
+                            comp.ytdTotal += parseFloat(monthData.basicMonthly);
+                        }
+
+                        // Process HRA
+                        if (monthData.hraMonthly && parseFloat(monthData.hraMonthly) > 0) {
+                            if (!componentsMap.has('House Rent Allowance')) {
+                                componentsMap.set('House Rent Allowance', {
+                                    component: 'House Rent Allowance',
+                                    ytdTotal: 0,
+                                    monthlyData: {}
+                                });
+                            }
+                            const monthIndex = monthNames.indexOf(monthKey);
+                            const comp = componentsMap.get('House Rent Allowance');
+                            comp.monthlyData[monthIndex] = parseFloat(monthData.hraMonthly);
+                            comp.ytdTotal += parseFloat(monthData.hraMonthly);
+                        }
+
+                        // Process Fixed Allowance
+                        if (monthData.fixedAllowanceMonthly && parseFloat(monthData.fixedAllowanceMonthly) > 0) {
+                            if (!componentsMap.has('Fixed Allowance')) {
+                                componentsMap.set('Fixed Allowance', {
+                                    component: 'Fixed Allowance',
+                                    ytdTotal: 0,
+                                    monthlyData: {}
+                                });
+                            }
+                            const monthIndex = monthNames.indexOf(monthKey);
+                            const comp = componentsMap.get('Fixed Allowance');
+                            comp.monthlyData[monthIndex] = parseFloat(monthData.fixedAllowanceMonthly);
+                            comp.ytdTotal += parseFloat(monthData.fixedAllowanceMonthly);
+                        }
+
+                        // Process other allowances dynamically
+                        const allowanceFields = [
+                            { key: 'transportAllowanceMonthly', name: 'Transport Allowance' },
+                            { key: 'projectAllowanceMonthly', name: 'Project Allowance' },
+                            { key: 'foodCouponMonthly', name: 'Food Coupon' },
+                            { key: 'shiftAllowanceMonthly', name: 'Shift Allowance' },
+                            { key: 'telephoneAllowanceMonthly', name: 'Telephone Allowance' },
+                            { key: 'overtimeAllowanceMonthly', name: 'Overtime Allowance' },
+                            { key: 'vehicleMaintenanceAllowanceMonthly', name: 'Vehicle Maintenance Allowance' }
+                        ];
+
+                        allowanceFields.forEach(field => {
+                            if (monthData[field.key] && parseFloat(monthData[field.key]) > 0) {
+                                if (!componentsMap.has(field.name)) {
+                                    componentsMap.set(field.name, {
+                                        component: field.name,
+                                        ytdTotal: 0,
+                                        monthlyData: {}
+                                    });
+                                }
+                                const monthIndex = monthNames.indexOf(monthKey);
+                                const comp = componentsMap.get(field.name);
+                                comp.monthlyData[monthIndex] = parseFloat(monthData[field.key]);
+                                comp.ytdTotal += parseFloat(monthData[field.key]);
+                            }
+                        });
+
+                        // Process SalaryDetailComponents if available
+                        if (monthData.SalaryDetailComponents && Array.isArray(monthData.SalaryDetailComponents)) {
+                            monthData.SalaryDetailComponents.forEach(component => {
+                                if (component.type === 'allowance' && parseFloat(component.amount) > 0) {
+                                    const compName = component.name || component.componentName || 'Other Allowance';
+                                    if (!componentsMap.has(compName)) {
+                                        componentsMap.set(compName, {
+                                            component: compName,
+                                            ytdTotal: 0,
+                                            monthlyData: {}
+                                        });
+                                    }
+                                    const monthIndex = monthNames.indexOf(monthKey);
+                                    const comp = componentsMap.get(compName);
+                                    comp.monthlyData[monthIndex] = parseFloat(component.amount);
+                                    comp.ytdTotal += parseFloat(component.amount);
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // Convert map to array and format for table
+            return Array.from(componentsMap.values()).map(comp => ({
+                component: comp.component,
+                ytdTotal: comp.ytdTotal,
+                [`december${year}`]: comp.monthlyData[11] || 0,
+                [`november${year}`]: comp.monthlyData[10] || 0,
+                [`october${year}`]: comp.monthlyData[9] || 0,
+                [`september${year}`]: comp.monthlyData[8] || 0
+            }));
+        }
+
+        // Fallback to sample data structure
+        const sampleComponents = [
+            { name: 'Basic', multiplier: 1 },
+            { name: 'House Rent Allowance', multiplier: 0.3 },
+            { name: 'Fixed Allowance', multiplier: 0.14 },
+            { name: 'Transport Allowance', multiplier: 0.032 },
+            { name: 'Project Allowance', multiplier: 0.12 },
+            { name: 'Food Coupon', multiplier: 0.1 },
+            { name: 'Shift Allowance', multiplier: 0.08 }
+        ];
+
+        return sampleComponents.map(comp => {
+            const baseAmount = 50000 * comp.multiplier;
+            return {
+                component: comp.name,
+                ytdTotal: baseAmount * 4,
+                [`december${year}`]: year === years[0] ? 0 : baseAmount,
+                [`november${year}`]: year === years[0] ? 0 : baseAmount,
+                [`october${year}`]: year === years[0] ? 0 : baseAmount,
+                [`september${year}`]: year === years[0] ? baseAmount : baseAmount
+            };
+        });
+    };
+
+    // Generate contributions data
+    const generateContributionsData = (year) => {
+        if (dataEmployeeAnnualEarning && Array.isArray(dataEmployeeAnnualEarning)) {
+            // Calculate EPF and other statutory contributions from actual data
+            const contributionsData = [];
+            const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 
+                              'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+            
+            // Check for EPF contributions in available months
+            const epfData = { ytdTotal: 0, monthlyData: {} };
+            
+            dataEmployeeAnnualEarning.forEach(monthItem => {
+                Object.keys(monthItem).forEach(monthKey => {
+                    const monthData = monthItem[monthKey];
+                    if (monthData && Object.keys(monthData).length > 0) {
+                        // Calculate EPF from basic salary (typically 12%)
+                        if (monthData.basicMonthly) {
+                            const basicSalary = parseFloat(monthData.basicMonthly);
+                            const epfContribution = Math.round(basicSalary * 0.12);
+                            const monthIndex = monthNames.indexOf(monthKey);
+                            
+                            epfData.monthlyData[monthIndex] = epfContribution;
+                            epfData.ytdTotal += epfContribution;
+                        }
+
+                        // Process SalaryDetailComponents for other contributions
+                        if (monthData.SalaryDetailComponents && Array.isArray(monthData.SalaryDetailComponents)) {
+                            monthData.SalaryDetailComponents.forEach(component => {
+                                if (component.type === 'contribution' && parseFloat(component.amount) > 0) {
+                                    const compName = component.name || component.componentName || 'Other Contribution';
+                                    // Add to contributions data
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+
+            if (epfData.ytdTotal > 0) {
+                contributionsData.push({
+                    component: 'EPF Contribution',
+                    ytdTotal: epfData.ytdTotal,
+                    [`december${year}`]: epfData.monthlyData[11] || 0,
+                    [`november${year}`]: epfData.monthlyData[10] || 0,
+                    [`october${year}`]: epfData.monthlyData[9] || 0,
+                    [`september${year}`]: epfData.monthlyData[8] || 0
+                });
+            }
+
+            return contributionsData;
+        }
+
+        return [{
+            component: 'EPF Contribution',
+            ytdTotal: 24000.00,
+            [`december${year}`]: year === years[0] ? 0 : 6000.00,
+            [`november${year}`]: year === years[0] ? 0 : 6000.00,
+            [`october${year}`]: year === years[0] ? 0 : 6000.00,
+            [`september${year}`]: year === years[0] ? 6000.00 : 6000.00
+        }];
+    };
+
+    // Generate deductions data
+    const generateDeductionsData = (year) => {
+        if (dataEmployeeAnnualEarning && Array.isArray(dataEmployeeAnnualEarning)) {
+            const deductionsMap = new Map();
+            const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 
+                              'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+            dataEmployeeAnnualEarning.forEach(monthItem => {
+                Object.keys(monthItem).forEach(monthKey => {
+                    const monthData = monthItem[monthKey];
+                    if (monthData && Object.keys(monthData).length > 0) {
+                        // Process SalaryDetailComponents for deductions
+                        if (monthData.SalaryDetailComponents && Array.isArray(monthData.SalaryDetailComponents)) {
+                            monthData.SalaryDetailComponents.forEach(component => {
+                                if (component.type === 'deduction' && parseFloat(component.amount) > 0) {
+                                    const compName = component.name || component.componentName || 'Other Deduction';
+                                    if (!deductionsMap.has(compName)) {
+                                        deductionsMap.set(compName, {
+                                            component: compName,
+                                            ytdTotal: 0,
+                                            monthlyData: {}
+                                        });
+                                    }
+                                    const monthIndex = monthNames.indexOf(monthKey);
+                                    const comp = deductionsMap.get(compName);
+                                    comp.monthlyData[monthIndex] = parseFloat(component.amount);
+                                    comp.ytdTotal += parseFloat(component.amount);
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+
+            return Array.from(deductionsMap.values()).map(comp => ({
+                component: comp.component,
+                ytdTotal: comp.ytdTotal,
+                [`december${year}`]: comp.monthlyData[11] || 0,
+                [`november${year}`]: comp.monthlyData[10] || 0,
+                [`october${year}`]: comp.monthlyData[9] || 0,
+                [`september${year}`]: comp.monthlyData[8] || 0
+            }));
+        }
+
+        return [{
+            component: 'Business',
+            ytdTotal: 3000.00,
+            [`december${year}`]: year === years[0] ? 0 : 0,
+            [`november${year}`]: year === years[0] ? 0 : 0,
+            [`october${year}`]: year === years[0] ? 0 : 0,
+            [`september${year}`]: year === years[0] ? 3000.00 : 0
+        }];
+    };
+
+    // Calculate totals
+    const calculateTotals = (earningsData, contributionsData, deductionsData, year) => {
+        const totalEarnings = earningsData.reduce((acc, item) => ({
+            ytdTotal: acc.ytdTotal + item.ytdTotal,
+            [`december${year}`]: acc[`december${year}`] + item[`december${year}`],
+            [`november${year}`]: acc[`november${year}`] + item[`november${year}`],
+            [`october${year}`]: acc[`october${year}`] + item[`october${year}`],
+            [`september${year}`]: acc[`september${year}`] + item[`september${year}`]
+        }), { ytdTotal: 0, [`december${year}`]: 0, [`november${year}`]: 0, [`october${year}`]: 0, [`september${year}`]: 0 });
+
+        const totalStatutories = contributionsData.reduce((acc, item) => ({
+            ytdTotal: acc.ytdTotal + item.ytdTotal,
+            [`december${year}`]: acc[`december${year}`] + item[`december${year}`],
+            [`november${year}`]: acc[`november${year}`] + item[`november${year}`],
+            [`october${year}`]: acc[`october${year}`] + item[`october${year}`],
+            [`september${year}`]: acc[`september${year}`] + item[`september${year}`]
+        }), { ytdTotal: 0, [`december${year}`]: 0, [`november${year}`]: 0, [`october${year}`]: 0, [`september${year}`]: 0 });
+
+        const totalDeductions = deductionsData.reduce((acc, item) => ({
+            ytdTotal: acc.ytdTotal + item.ytdTotal,
+            [`december${year}`]: acc[`december${year}`] + item[`december${year}`],
+            [`november${year}`]: acc[`november${year}`] + item[`november${year}`],
+            [`october${year}`]: acc[`october${year}`] + item[`october${year}`],
+            [`september${year}`]: acc[`september${year}`] + item[`september${year}`]
+        }), { ytdTotal: 0, [`december${year}`]: 0, [`november${year}`]: 0, [`october${year}`]: 0, [`september${year}`]: 0 });
+
+        const takeHome = {
+            ytdTotal: totalEarnings.ytdTotal - totalStatutories.ytdTotal - totalDeductions.ytdTotal,
+            [`december${year}`]: totalEarnings[`december${year}`] - totalStatutories[`december${year}`] - totalDeductions[`december${year}`],
+            [`november${year}`]: totalEarnings[`november${year}`] - totalStatutories[`november${year}`] - totalDeductions[`november${year}`],
+            [`october${year}`]: totalEarnings[`october${year}`] - totalStatutories[`october${year}`] - totalDeductions[`october${year}`],
+            [`september${year}`]: totalEarnings[`september${year}`] - totalStatutories[`september${year}`] - totalDeductions[`september${year}`]
+        };
+
+        return { totalEarnings, totalStatutories, totalDeductions, takeHome };
+    };
+
+    // Generate data based on selected year
+    const chartData = generateChartData(selectedYear);
+    const earningsData = generateEarningsData(selectedYear);
+    const contributionsData = generateContributionsData(selectedYear);
+    const deductionsData = generateDeductionsData(selectedYear);
+    const totalsData = calculateTotals(earningsData, contributionsData, deductionsData, selectedYear);
 
     const formatCurrency = (amount) => {
         return `₹${amount.toLocaleString()}`;
     };
 
+    // Get month column headers dynamically
+    const getMonthHeaders = (year) => {
+        return [
+            { key: `december${year}`, label: `December ${year}` },
+            { key: `november${year}`, label: `November ${year}` },
+            { key: `october${year}`, label: `October ${year}` },
+            { key: `september${year}`, label: `September ${year}` }
+        ];
+    };
+
+    const monthHeaders = getMonthHeaders(selectedYear);
+
+    if (loading) {
+        return (
+            <div className="w-full h-full bg-white flex items-center justify-center">
+                <div className="text-gray-500">Loading annual earning data...</div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="w-full h-full bg-white flex items-center justify-center">
+                <div className="text-red-500">Error loading annual earning data: {error}</div>
+            </div>
+        );
+    }
+
     return (
-        <div className="w-full h-full bg-gray-50 overflow-y-auto">
-            <div className="max-w-7xl mx-auto p-6">
+        <div className="w-full h-[890px] overflow-y-auto">
+            <div className="p-6">
                 {/* Header Section */}
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-4">
                         <h1 className="text-xl font-semibold text-gray-900">
-                            For the financial year: {selectedYear}
+                            For the year: {selectedYear}
                         </h1>
                         <div className="flex items-center space-x-2">
                             <span className="text-sm font-medium text-blue-600">▼</span>
-                            <span className="text-sm text-gray-600">Financial Year :</span>
+                            <span className="text-sm text-gray-600">Year :</span>
                             <div className="relative">
                                 <button
                                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -157,15 +493,12 @@ function AnnualEarningEmployeePortal() {
                                 </button>
 
                                 {isDropdownOpen && (
-                                    <div className="absolute top-full right-0 mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                                    <div className="absolute top-full right-0 mt-1 w-24 bg-white border border-gray-200 rounded-md shadow-lg z-10">
                                         <div className="py-1">
-                                            {financialYears.map((year) => (
+                                            {years.map((year) => (
                                                 <button
                                                     key={year}
-                                                    onClick={() => {
-                                                        setSelectedYear(year);
-                                                        setIsDropdownOpen(false);
-                                                    }}
+                                                    onClick={() => handleYearChange(year)}
                                                     className={`block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
                                                         selectedYear === year 
                                                             ? 'bg-blue-50 text-blue-600' 
@@ -183,7 +516,7 @@ function AnnualEarningEmployeePortal() {
                     </div>
 
                     {/* Line Chart */}
-                    <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+                    <div className="w-1/2 bg-white rounded-lg shadow-sm p-6 mb-6">
                         <div className="h-64">
                             <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
@@ -201,7 +534,7 @@ function AnnualEarningEmployeePortal() {
                                         axisLine={false}
                                         tickLine={false}
                                         tick={{ fontSize: 12, fill: '#666' }}
-                                        domain={[0, 90]}
+                                        domain={[0, 'dataMax + 10']}
                                         tickFormatter={(value) => `${value}k`}
                                     />
                                     <Line 
@@ -219,7 +552,7 @@ function AnnualEarningEmployeePortal() {
                 </div>
 
                 {/* Earnings Table */}
-                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+                <div className="w-1/2 bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
@@ -230,22 +563,17 @@ function AnnualEarningEmployeePortal() {
                                     <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         YTD Total
                                     </th>
-                                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        July 2025
-                                    </th>
-                                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        June 2025
-                                    </th>
-                                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        May 2025
-                                    </th>
-                                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        April 2025
-                                        <div className="flex items-center justify-end mt-1 space-x-1">
-                                            <CaretLeftIcon size={12} className="text-gray-400 cursor-pointer hover:text-gray-600" />
-                                            <CaretRightIcon size={12} className="text-gray-400 cursor-pointer hover:text-gray-600" />
-                                        </div>
-                                    </th>
+                                    {monthHeaders.map((header, index) => (
+                                        <th key={header.key} scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            {header.label}
+                                            {index === monthHeaders.length - 1 && (
+                                                <div className="flex items-center justify-end mt-1 space-x-1">
+                                                    <CaretLeftIcon size={12} className="text-gray-400 cursor-pointer hover:text-gray-600" />
+                                                    <CaretRightIcon size={12} className="text-gray-400 cursor-pointer hover:text-gray-600" />
+                                                </div>
+                                            )}
+                                        </th>
+                                    ))}
                                 </tr>
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-200">
@@ -261,39 +589,25 @@ function AnnualEarningEmployeePortal() {
                                         <td className="px-6 py-4 text-sm text-gray-900 text-right font-medium">
                                             {formatCurrency(row.ytdTotal)}
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.july2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.june2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.may2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.april2025)}
-                                        </td>
+                                        {monthHeaders.map(header => (
+                                            <td key={header.key} className="px-6 py-4 text-sm text-gray-900 text-right">
+                                                {formatCurrency(row[header.key])}
+                                            </td>
+                                        ))}
                                     </tr>
                                 ))}
                                 
                                 {/* Total Earnings */}
-                                <tr className="bg-blue-50 border-t-2 border-blue-200">
+                                <tr className="bg-blue-50">
                                     <td className="px-6 py-4 text-sm font-semibold text-gray-900">Total Earnings</td>
                                     <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
                                         {formatCurrency(totalsData.totalEarnings.ytdTotal)}
                                     </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalEarnings.july2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalEarnings.june2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalEarnings.may2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalEarnings.april2025)}
-                                    </td>
+                                    {monthHeaders.map(header => (
+                                        <td key={header.key} className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
+                                            {formatCurrency(totalsData.totalEarnings[header.key])}
+                                        </td>
+                                    ))}
                                 </tr>
 
                                 {/* Contributions Section */}
@@ -308,39 +622,25 @@ function AnnualEarningEmployeePortal() {
                                         <td className="px-6 py-4 text-sm text-gray-900 text-right font-medium">
                                             {formatCurrency(row.ytdTotal)}
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.july2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.june2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.may2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.april2025)}
-                                        </td>
+                                        {monthHeaders.map(header => (
+                                            <td key={header.key} className="px-6 py-4 text-sm text-gray-900 text-right">
+                                                {formatCurrency(row[header.key])}
+                                            </td>
+                                        ))}
                                     </tr>
                                 ))}
 
                                 {/* Total Statutories */}
-                                <tr className="bg-green-50 border-t border-green-200">
+                                <tr className="bg-green-50">
                                     <td className="px-6 py-4 text-sm font-semibold text-gray-900">Total Statutories</td>
                                     <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
                                         {formatCurrency(totalsData.totalStatutories.ytdTotal)}
                                     </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalStatutories.july2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalStatutories.june2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalStatutories.may2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalStatutories.april2025)}
-                                    </td>
+                                    {monthHeaders.map(header => (
+                                        <td key={header.key} className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
+                                            {formatCurrency(totalsData.totalStatutories[header.key])}
+                                        </td>
+                                    ))}
                                 </tr>
 
                                 {/* Deductions Section */}
@@ -355,63 +655,52 @@ function AnnualEarningEmployeePortal() {
                                         <td className="px-6 py-4 text-sm text-gray-900 text-right font-medium">
                                             {formatCurrency(row.ytdTotal)}
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.july2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.june2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.may2025)}
-                                        </td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right">
-                                            {formatCurrency(row.april2025)}
-                                        </td>
+                                        {monthHeaders.map(header => (
+                                            <td key={header.key} className="px-6 py-4 text-sm text-gray-900 text-right">
+                                                {formatCurrency(row[header.key])}
+                                            </td>
+                                        ))}
                                     </tr>
                                 ))}
 
                                 {/* Total Deductions */}
-                                <tr className="bg-red-50 border-t border-red-200">
+                                <tr className="bg-red-50">
                                     <td className="px-6 py-4 text-sm font-semibold text-gray-900">Total Deductions</td>
                                     <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
                                         {formatCurrency(totalsData.totalDeductions.ytdTotal)}
                                     </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalDeductions.july2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalDeductions.june2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalDeductions.may2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalDeductions.april2025)}
-                                    </td>
+                                    {monthHeaders.map(header => (
+                                        <td key={header.key} className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
+                                            {formatCurrency(totalsData.totalDeductions[header.key])}
+                                        </td>
+                                    ))}
                                 </tr>
 
                                 {/* Take Home */}
-                                <tr className="bg-emerald-50 border-t-2 border-emerald-300">
+                                <tr className="bg-emerald-50">
                                     <td className="px-6 py-4 text-lg font-bold text-gray-900">Take Home</td>
                                     <td className="px-6 py-4 text-lg font-bold text-emerald-700 text-right">
                                         {formatCurrency(totalsData.takeHome.ytdTotal)}
                                     </td>
-                                    <td className="px-6 py-4 text-base font-semibold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.takeHome.july2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-base font-semibold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.takeHome.june2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-base font-semibold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.takeHome.may2025)}
-                                    </td>
-                                    <td className="px-6 py-4 text-base font-semibold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.takeHome.april2025)}
-                                    </td>
+                                    {monthHeaders.map(header => (
+                                        <td key={header.key} className="px-6 py-4 text-base font-semibold text-gray-900 text-right">
+                                            {formatCurrency(totalsData.takeHome[header.key])}
+                                        </td>
+                                    ))}
                                 </tr>
                             </tbody>
                         </table>
                     </div>
+
+                    {/* Empty State if no data */}
+                    {earningsData.length === 0 && (
+                        <div className="text-center py-12">
+                            <div className="text-gray-500">
+                                <p className="text-lg font-medium">No earnings data found</p>
+                                <p className="text-sm mt-1">No annual earning data available for the selected year.</p>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

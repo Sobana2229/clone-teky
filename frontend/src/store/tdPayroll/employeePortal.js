@@ -43,16 +43,22 @@ const employeePortalStoreManagements = create((set, get) => ({
     dataGiftCouponsComponent: null,
     dataReimbursementComponent: null,
     dataPayslipEmployee: null,
+    dataEmployeeAnnualEarning: null,
     
-    getSalaryStructureEmployee: async (access_token) => {
+    getSalaryStructureEmployee: async (access_token, year=null) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.get(baseUrl + "/td-payroll/employee-portal/salary-structure", {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params: {year}
             });
-            set({ dataEmployeeSalaryDetail: response?.data ?? null });
+            if(year){
+                set({ dataEmployeeAnnualEarning: response?.data ?? null });
+            }else{
+                set({ dataEmployeeSalaryDetail: response?.data ?? null });
+            }
             
             const comps = response?.data?.SalaryDetailComponents ?? [];
             const isType = (i, t) => (i?.type ?? '').trim().toLowerCase() === t;
