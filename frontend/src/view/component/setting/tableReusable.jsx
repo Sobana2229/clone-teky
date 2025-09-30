@@ -6,7 +6,7 @@ import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
 import ReuseableInput from "../reuseableInput";
 
-function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {    
+function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading, role }) {    
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
     const [approveAmount, setApproveAmount] = useState({});
@@ -1447,19 +1447,21 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
-            ) : tableFor === "employeePortal" ? (
+            ) : tableFor === "employeePortalRegulation" ? (
                 <table className="w-full table-auto">
                     <thead>
                         <tr>
-                            {dataHeaders?.map((el, idx) => (
-                            <th
-                                key={idx}
-                                scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                            >
-                                {el}
-                            </th>
-                            ))}
+                            {dataHeaders?.map((el, idx) =>
+                                idx !== dataHeaders?.length - 1 && (
+                                    <th
+                                        key={idx}
+                                        scope="col"
+                                        className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                    >
+                                        {el}
+                                    </th>
+                                )
+                            )}
                         </tr>
                     </thead>
                     <tbody>
@@ -1486,28 +1488,32 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
 
-                            <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
-                                {(el?.status === "pending" || el?.status === "draft") ? (
+                            {role == "ORGANIZATION_ADMIN" && (
+                                <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
                                     <>
-                                        <button
-                                            onClick={() => handleEdit(el.uuid, "approved")}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <CheckFat  size={16} className="text-gray-600" />
-                                        </button>
-                                        <button
-                                            onClick={() => handleEdit(el.uuid, "rejected")}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <X  size={16} className="text-gray-600" />
-                                        </button>
+                                        {(el?.status === "pending" || el?.status === "draft") ? (
+                                            <>
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "approved")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <CheckFat  size={16} className="text-gray-600" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "rejected")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <X  size={16} className="text-gray-600" />
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                                            
+                                            </td>
+                                        )}
                                     </>
-                                ) : (
-                                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
-                                       
-                                    </td>
-                                )}
-                            </td>
+                                </td>
+                            )}
                         </tr>
                     ))}
                     </tbody>

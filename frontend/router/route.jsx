@@ -36,6 +36,7 @@ import ReimbursementEmployeePortal from "../src/view/pages/employee-portal/reimb
 import ProfileEmployeePortal from "../src/view/pages/employee-portal/profileEmployeePortal";
 import LoanEmployeePortal from "../src/view/pages/employee-portal/loanEmployeePortal";
 import LeaveAttendanceEmployeePortal from "../src/view/pages/employee-portal/leaveAttendanceEmployeePortal";
+import RegularizationAttendance from "../src/view/pages/adminPortal/regularizationAttendance";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -111,6 +112,7 @@ const adminRoutes = [
     { path: "pay-runs", element: <PayRuns /> },
     { path: "reimbursement", element: <Reimbursement /> },
     { path: "proof-of-investments", element: <ProofOfInvestments /> },
+    { path: "regularization-attendance", element: <RegularizationAttendance /> },
     { path: "salary-revision", element: <SalaryRevision /> },
     { path: "form-six-teen", element: <FormSixTeen /> },
     { path: "loan", element: <LoanPages /> },

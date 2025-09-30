@@ -244,7 +244,7 @@ function Layout() {
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", 
+    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/regularization-attendance", 
     "/salary-revision", 
     // "/form-six-teen", 
     "/loan", "/giving", "/documents", "/reports", 

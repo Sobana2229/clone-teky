@@ -6,9 +6,11 @@ import PaginationPages from '../paginations';
 import { regulationEmployeeHeaders } from '../../../../data/dummy';
 import { toast } from "react-toastify";
 import { CustomToast } from '../customToast';
+import authStoreManagements from '../../../store/tdPayroll/auth';
 
 const RegulationEmployee = ({employeeUuid}) => {
     const { createRegulation, getRegulation, dataEmployeeRegulationList, updateRegulation } = employeePortalStoreManagements();
+    const { user } = authStoreManagements();
     const [showForm, setShowForm] = useState(false);
     const [attendanceData, setAttendanceData] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
@@ -156,27 +158,28 @@ const RegulationEmployee = ({employeeUuid}) => {
             <div className="bg-white rounded-lg shadow-lg w-full">
                 <div className="flex items-center justify-between p-6 border-b">
                     <h1 className="text-xl font-semibold">Employee Regulation</h1>
-                    
-                    <button 
-                        onClick={() => {
-                            setShowForm(!showForm)
-                            setFormData({
-                                dateFrom: '',
-                                dateTo: '',
-                                reason: '',
-                                actualHours: {}
-                            })
-                        }}
-                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                    >
-                        {showForm ? 'Cancel' : 'Add Regulation'}
-                    </button>
+                    {user?.role?.name != "ORGANIZATION_ADMIN" && (
+                        <button 
+                            onClick={() => {
+                                setShowForm(!showForm)
+                                setFormData({
+                                    dateFrom: '',
+                                    dateTo: '',
+                                    reason: '',
+                                    actualHours: {}
+                                })
+                            }}
+                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                        >
+                            {showForm ? 'Cancel' : 'Add Regulation'}
+                        </button>
+                    )}
                 </div>
 
                 <div className="p-6">
                     {!showForm && (
                         <>
-                            <TableReusable dataHeaders={regulationEmployeeHeaders} dataTable={dataEmployeeRegulationList?.list} tableFor="employeePortal" handleEdit={handleEdit} />
+                            <TableReusable dataHeaders={regulationEmployeeHeaders} dataTable={dataEmployeeRegulationList?.list} tableFor="employeePortalRegulation" handleEdit={handleEdit} role={user?.role?.name} />
                             <div className="w-full absolute bottom-5 flex items-center justify-end">
                                 <PaginationPages totalPages={dataEmployeeRegulationList?.totalPages} currentPage={currentPage} setCurrentPage={setCurrentPage} />
                             </div>
