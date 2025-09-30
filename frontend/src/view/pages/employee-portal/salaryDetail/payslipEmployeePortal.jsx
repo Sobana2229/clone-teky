@@ -1,68 +1,112 @@
-import { useState } from "react";
-import { CaretDownIcon, Eye } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { CaretDownIcon, Eye, Download } from "@phosphor-icons/react";
+import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
+import dayjs from "dayjs";
 
 function PayslipEmployeePortal() {
-    const [selectedYear, setSelectedYear] = useState("2025 - 26");
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const { 
+        getPayslipEmployee, 
+        dataPayslipEmployee,
+        loading,
+        error
+    } = employeePortalStoreManagements();
 
-    const financialYears = [
-        "2025 - 26",
-        "2024 - 25", 
-        "2023 - 24",
-        "2022 - 23"
-    ];
-
-    const payslipData = [
-        {
-            month: "July 2025",
-            grossPay: 86675.00,
-            reimbursements: 0.00,
-            deductions: 9000.00,
-            takeHome: 77675.00,
-            hasPayslip: true,
-            hasTaxWorksheet: true
-        },
-        {
-            month: "June 2025",
-            grossPay: 86675.00,
-            reimbursements: 0.00,
-            deductions: 6000.00,
-            takeHome: 80675.00,
-            hasPayslip: true,
-            hasTaxWorksheet: true
-        },
-        {
-            month: "May 2025",
-            grossPay: 86675.00,
-            reimbursements: 0.00,
-            deductions: 6000.00,
-            takeHome: 80675.00,
-            hasPayslip: true,
-            hasTaxWorksheet: true
-        },
-        {
-            month: "April 2025",
-            grossPay: 86675.00,
-            reimbursements: 0.00,
-            deductions: 6000.00,
-            takeHome: 80675.00,
-            hasPayslip: true,
-            hasTaxWorksheet: true
+    const generateYears = () => {
+        const currentYear = dayjs().year();
+        const years = [];
+        for (let i = 0; i < 5; i++) {
+            years.push(currentYear - i);
         }
-    ];
-
-    const formatCurrency = (amount) => {
-        return `₹${amount.toLocaleString()}`;
+        
+        return years;
     };
 
+    const years = generateYears();
+    const [selectedYear, setSelectedYear] = useState(years[0]);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [hoveredRow, setHoveredRow] = useState(null);
+    const [hoveredColumn, setHoveredColumn] = useState(null);
+
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        getPayslipEmployee(access_token, selectedYear);
+    }, [selectedYear]);
+
+    const handleYearChange = (year) => {
+        setSelectedYear(year);
+        setIsDropdownOpen(false);
+        const access_token = localStorage.getItem("accessToken");
+        getPayslipEmployee(access_token, year);
+    };
+
+    const formatCurrency = (amount) => {
+        return `₹${amount.toLocaleString('id-ID')}`;
+    };
+
+    const generatePayslipData = () => {
+        if (!dataPayslipEmployee) return [];
+        if (dataPayslipEmployee.historicalPayslips && dataPayslipEmployee.historicalPayslips.length > 0) {
+            return dataPayslipEmployee.historicalPayslips.map(payslip => ({
+                month: dayjs(payslip.monthDate).format('MMMM YYYY'),
+                grossPay: payslip.grossPay,
+                reimbursements: payslip.reimbursements,
+                deductions: payslip.deductions,
+                takeHome: payslip.netPay,
+                hasPayslip: payslip.hasPayslip,
+                hasTaxWorksheet: payslip.hasTaxWorksheet,
+                payrunUuid: payslip.payrunUuid,
+                payrunStatus: payslip.payrunStatus
+            }));
+        }
+        
+        if (dataPayslipEmployee.employee) {
+            return [{
+                month: dayjs().format('MMMM YYYY'),
+                grossPay: dataPayslipEmployee.employee.grossPay,
+                reimbursements: dataPayslipEmployee.employee.reimbursements,
+                deductions: dataPayslipEmployee.employee.deductions,
+                takeHome: dataPayslipEmployee.employee.netPay,
+                hasPayslip: true,
+                hasTaxWorksheet: dataPayslipEmployee.employee.taxes !== undefined
+            }];
+        }
+        return [];
+    };
+
+    const payslipData = generatePayslipData();
+    
+    const handleViewPayslip = (monthData) => {
+        console.log('View payslip for:', monthData);
+    };
+
+    const handleViewTaxWorksheet = (monthData) => {
+        console.log('View tax worksheet for:', monthData);
+    };
+
+    if (loading) {
+        return (
+            <div className="w-full h-full bg-white flex items-center justify-center">
+                <div className="text-gray-500">Loading payslip data...</div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="w-full h-full bg-white flex items-center justify-center">
+                <div className="text-red-500">Error loading payslip data: {error}</div>
+            </div>
+        );
+    }
+
     return (
-        <div className="w-full h-full bg-gray-50 overflow-y-auto">
-            <div className="max-w-7xl mx-auto p-6">
-                {/* Header with Financial Year Dropdown */}
+        <div className="w-full h-[890px] overflow-y-auto">
+            <div className="p-6">
+                {/* Header with Year Dropdown */}
                 <div className="mb-6">
                     <div className="flex items-center space-x-2">
                         <span className="text-sm font-medium text-blue-600">▼</span>
-                        <span className="text-sm text-gray-600">Financial Year :</span>
+                        <span className="text-sm text-gray-600">Year :</span>
                         <div className="relative">
                             <button
                                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -78,15 +122,12 @@ function PayslipEmployeePortal() {
                             </button>
 
                             {isDropdownOpen && (
-                                <div className="absolute top-full left-0 mt-1 w-32 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                                <div className="absolute top-full left-0 mt-1 w-24 bg-white border border-gray-200 rounded-md shadow-lg z-10">
                                     <div className="py-1">
-                                        {financialYears.map((year) => (
+                                        {years.map((year) => (
                                             <button
                                                 key={year}
-                                                onClick={() => {
-                                                    setSelectedYear(year);
-                                                    setIsDropdownOpen(false);
-                                                }}
+                                                onClick={() => handleYearChange(year)}
                                                 className={`block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
                                                     selectedYear === year 
                                                         ? 'bg-blue-50 text-blue-600' 
@@ -134,7 +175,15 @@ function PayslipEmployeePortal() {
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-200">
                                 {payslipData.map((row, index) => (
-                                    <tr key={index} className="hover:bg-gray-50">
+                                    <tr 
+                                        key={index} 
+                                        className="hover:bg-gray-50"
+                                        onMouseEnter={() => setHoveredRow(index)}
+                                        onMouseLeave={() => {
+                                            setHoveredRow(null);
+                                            setHoveredColumn(null);
+                                        }}
+                                    >
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                             {row.month}
                                         </td>
@@ -150,21 +199,43 @@ function PayslipEmployeePortal() {
                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
                                             {formatCurrency(row.takeHome)}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                        {/* Payslips Column */}
+                                        <td 
+                                            className="px-6 py-4 whitespace-nowrap text-sm"
+                                            onMouseEnter={() => setHoveredColumn('payslip')}
+                                            onMouseLeave={() => setHoveredColumn(null)}
+                                        >
                                             {row.hasPayslip ? (
-                                                <button className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
+                                                <button 
+                                                    onClick={() => handleViewPayslip(row)}
+                                                    className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
+                                                >
                                                     <Eye size={16} />
                                                     <span>View</span>
+                                                    {hoveredRow === index && hoveredColumn === 'payslip' && (
+                                                        <Download size={16} className="ml-1" />
+                                                    )}
                                                 </button>
                                             ) : (
                                                 <span className="text-gray-400">-</span>
                                             )}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                        {/* Tax Worksheet Column */}
+                                        <td 
+                                            className="px-6 py-4 whitespace-nowrap text-sm"
+                                            onMouseEnter={() => setHoveredColumn('tax')}
+                                            onMouseLeave={() => setHoveredColumn(null)}
+                                        >
                                             {row.hasTaxWorksheet ? (
-                                                <button className="text-blue-600 hover:text-blue-800 flex items-center space-x-1">
+                                                <button 
+                                                    onClick={() => handleViewTaxWorksheet(row)}
+                                                    className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
+                                                >
                                                     <Eye size={16} />
                                                     <span>View</span>
+                                                    {hoveredRow === index && hoveredColumn === 'tax' && (
+                                                        <Download size={16} className="ml-1" />
+                                                    )}
                                                 </button>
                                             ) : (
                                                 <span className="text-gray-400">-</span>
@@ -181,7 +252,7 @@ function PayslipEmployeePortal() {
                         <div className="text-center py-12">
                             <div className="text-gray-500">
                                 <p className="text-lg font-medium">No payslips found</p>
-                                <p className="text-sm mt-1">No payslip data available for the selected financial year.</p>
+                                <p className="text-sm mt-1">No payslip data available for the selected year.</p>
                             </div>
                         </div>
                     )}

@@ -84,7 +84,7 @@ function SalaryDetailEmployeePortal() {
                     </div>
                     
                     {/* Tab Content */}
-                    <div className="bg-white min-h-screen">
+                    <div className="bg-white h-full">
                         {activeTab == "Salary Structure" && (
                             <SalaryStructureEmployeePortal />
                         )}

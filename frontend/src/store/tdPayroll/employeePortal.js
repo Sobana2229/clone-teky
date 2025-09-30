@@ -42,6 +42,7 @@ const employeePortalStoreManagements = create((set, get) => ({
     dataCommissionComponent: null,
     dataGiftCouponsComponent: null,
     dataReimbursementComponent: null,
+    dataPayslipEmployee: null,
     
     getSalaryStructureEmployee: async (access_token) => {
         set({ loading: true, error: null });
@@ -188,7 +189,24 @@ const employeePortalStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
-    
+
+    getPayslipEmployee: async (access_token, year = null) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee-portal/payslip-employee", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params: { year },
+            });
+            set({ dataPayslipEmployee: response?.data ?? null });
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     getReimbursementEmployee: async (access_token, type) => {
         set({ loading: true, error: null });
         try {
