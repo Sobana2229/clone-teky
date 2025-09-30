@@ -424,6 +424,8 @@ export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type"
 
 export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
 
+export const regulationEmployeeHeaders = ["Date From", "Date To", "reason", "status", ""]
+
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
 
 export const fieldOptionsCriteriaBasedEmployees = ['Locations', 'Departments', 'Designations', 'Gender'];

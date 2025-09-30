@@ -18,6 +18,10 @@ const {
   City,
   EmploymentType,
   EmployeePersonalDetail,
+  AttendanceAndShift,
+  PaySchedule,
+  EmployeeRegilastion,
+  EmployeeRegilastionDetail
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -516,6 +520,14 @@ class ServiceReport {
     const transaction = await sequelize.transaction();
     try {
         const { startDate, endDate, search } = input;
+        
+        const dataPaySchedule = await PaySchedule.findOne({
+            where: {
+                organizationUuid,
+            },
+            transaction,
+        });
+
         const employee = await Employee.findOne({
             where: {
                 uuid,
@@ -524,38 +536,8 @@ class ServiceReport {
             attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'createdAt', 'email', 'employeeId'],
             include: [
                 {
-                    model: AttendanceEmployee,
-                    where: {
-                        createdAt: {
-                            [Op.between]: [new Date(startDate), new Date(endDate)],
-                        },
-                    },
-                    required: false
-                },
-                {
                     model: Departement,
-                    include: [
-                        {
-                            model: AttendanceAndDepartment,
-                            include: [
-                                {
-                                    model: Attendance,
-                                },
-                            ],
-                            required: false
-                        },
-                        {
-                            model: EligibilityCriteriaShift,
-                            include: [
-                                {
-                                    model: Shift,
-                                },
-                            ],
-                            required: false
-                        },
-                    ],
-                    required: false
-                }
+                },
             ],
             transaction,
         });
@@ -565,16 +547,99 @@ class ServiceReport {
             return {};
         }
 
+        const attendanceShiftData = await AttendanceAndShift.findOne({
+            include: [
+                {
+                    model: Shift,
+                    include: [
+                        {
+                            model: EligibilityCriteriaShift,
+                            where: {
+                                departmentUuid: employee?.Departement?.uuid,
+                            },
+                        },
+                    ],
+                },
+                {
+                    model: Attendance,
+                },
+            ],
+            transaction,
+        });
+
+        const parsedStartDate = dayjs(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
+        const parsedEndDate = dayjs(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
+
+        const attendanceRecords = await AttendanceEmployee.findAll({
+            where: {
+                employeeUuid: uuid,
+                createdAt: {
+                    [Op.between]: [parsedStartDate, parsedEndDate],
+                },
+            },
+            order: [['createdAt', 'ASC']],
+            transaction,
+        });
+
+        // NEW: Fetch approved regulations for this employee in the date range
+        const approvedRegulations = await EmployeeRegilastion.findAll({
+            where: {
+                employeeUuid: uuid,
+                organizationUuid,
+                status: 'approved',
+                [Op.or]: [
+                    {
+                        dateFrom: {
+                            [Op.between]: [parsedStartDate, parsedEndDate]
+                        }
+                    },
+                    {
+                        dateTo: {
+                            [Op.between]: [parsedStartDate, parsedEndDate]
+                        }
+                    },
+                    {
+                        [Op.and]: [
+                            { dateFrom: { [Op.lte]: parsedStartDate } },
+                            { dateTo: { [Op.gte]: parsedEndDate } }
+                        ]
+                    }
+                ]
+            },
+            include: [
+                {
+                    model: EmployeeRegilastionDetail,
+                    required: false
+                }
+            ],
+            transaction,
+        });
+
+        // NEW: Create map of dates covered by approved regulations
+        const regulationDates = new Set();
+        approvedRegulations.forEach(regulation => {
+            let currentRegDate = dayjs(regulation.dateFrom);
+            const endRegDate = dayjs(regulation.dateTo);
+            
+            while (currentRegDate.isBefore(endRegDate) || currentRegDate.isSame(endRegDate, 'day')) {
+                regulationDates.add(currentRegDate.format('YYYY-MM-DD'));
+                currentRegDate = currentRegDate.add(1, 'day');
+            }
+        });
+
         const calculateTotalHours = (attendanceRecords) => {
             if (!attendanceRecords || attendanceRecords.length === 0) return 0;
+            
             let totalMinutes = 0;
             attendanceRecords.forEach(record => {
                 if (record.checkIn && record.checkOut) {
                     const checkInTime = dayjs(record.checkIn);
                     const checkOutTime = dayjs(record.checkOut);
-                    totalMinutes += checkOutTime.diff(checkInTime, 'minute');
+                    const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
+                    totalMinutes += minutesWorked;
                 }
             });
+            
             return totalMinutes / 60;
         };
 
@@ -584,15 +649,17 @@ class ServiceReport {
             return hours + (minutes / 60) + (seconds / 3600);
         };
 
-        const getAttendanceThresholds = (department) => {
-            const attendance = department?.AttendanceAndDepartment?.Attendance;
-            const shift = department?.EligibilityCriteriaShift?.Shift;
+        const getAttendanceThresholds = (attendanceShiftData) => {
+            const attendance = attendanceShiftData?.Attendance;
+            const shift = attendanceShiftData?.Shift;
+            
             if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
                 const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
                 const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
                 const fullDayMinutes = endTime.diff(startTime, 'minute');
                 const fullDayHours = fullDayMinutes / 60;
                 const halfDayHours = fullDayHours / 2;
+                
                 return {
                     fullDayHours,
                     halfDayHours
@@ -603,6 +670,7 @@ class ServiceReport {
                     halfDayHours: timeStringToHours(attendance.halfDayHours)
                 };
             }
+            
             return {
                 fullDayHours: 8,
                 halfDayHours: 4
@@ -619,9 +687,17 @@ class ServiceReport {
             }
         };
 
-        const isWeekend = (date) => {
-            const dayOfWeek = dayjs(date).day();
-            return dayOfWeek === 0 || dayOfWeek === 6;
+        const isNonWorkingDay = (date, paySchedule) => {
+            if (!paySchedule || !paySchedule.workDays || paySchedule.workDays.length === 0) {
+                const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
+                return dayOfWeek === 0 || dayOfWeek === 6;
+            }
+
+            const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
+            const dayName = dayNames[dayOfWeek];
+            
+            return !paySchedule.workDays.includes(dayName);
         };
 
         const groupAttendanceByDate = (attendanceRecords) => {
@@ -636,16 +712,25 @@ class ServiceReport {
             return grouped;
         };
 
-        const attendanceByDate = groupAttendanceByDate(employee.AttendanceEmployees || []);
-        const thresholds = getAttendanceThresholds(employee.Departement);
-        const start = dayjs(startDate);
-        const end = dayjs(endDate);
+        const attendanceByDate = groupAttendanceByDate(attendanceRecords);
+        const thresholds = getAttendanceThresholds(attendanceShiftData);
+        const start = dayjs(startDate, 'DD-MMM-YYYY');
+        const end = dayjs(endDate, 'DD-MMM-YYYY');
         const attendanceData = {};
 
         let current = start;
         while (current.isBefore(end) || current.isSame(end, 'day')) {
             const dateStr = current.format('YYYY-MM-DD');
-            if (isWeekend(dateStr)) {
+            
+            // NEW: Priority logic - check for approved regulation first
+            if (regulationDates.has(dateStr)) {
+                // If there's an approved regulation for this date, mark as present
+                attendanceData[dateStr] = { 
+                    status: 'present', 
+                    type: 'Present (Regulated)',
+                    isRegulated: true 
+                };
+            } else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
                 attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
             } else if (attendanceByDate[dateStr]) {
                 const dayAttendance = attendanceByDate[dateStr];
@@ -655,6 +740,7 @@ class ServiceReport {
             } else {
                 attendanceData[dateStr] = { status: 'absent', type: 'Absent' };
             }
+            
             current = current.add(1, 'day');
         }
 

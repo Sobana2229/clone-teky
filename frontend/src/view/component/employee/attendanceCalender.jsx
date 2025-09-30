@@ -1,76 +1,49 @@
 import { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import isoWeek from "dayjs/plugin/isoWeek";
+import weekday from "dayjs/plugin/weekday";
 import reportStoreManagements from '../../../store/tdPayroll/report';
 import MonthlyNavigator from '../monthlyNavigator';
 import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
+
 dayjs.extend(isoWeek);
+dayjs.extend(weekday);
 
 const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const [currentMonth, setCurrentMonth] = useState(dayjs());
     const { dataAttandanceEmployee, fetchDataReport } = reportStoreManagements();
     const { dataAttandanceEmployeePortal, fetchDataReportEmployeePortal } = employeePortalStoreManagements();
-    const [monthOffset, setMonthOffset] = useState(0);
-    const baseStart = dayjs().startOf("week");
-    const startDate = baseStart.add(monthOffset * 7, "day");
-    const endDate = startDate.add(6, "day");
     const [search, setSearch] = useState("");
 
+    const startDate = currentMonth.startOf("month");
+    const endDate = currentMonth.endOf("month");
+
     useEffect(() => {
-        if(dataAttandanceEmployee?.length === 0 || dataAttandanceEmployeePortal?.length === 0){
-            const token = localStorage.getItem("accessToken");
-            if(isEmployeePortal){
-                fetchDataReportEmployeePortal(token, {
-                    startDate: startDate.format("DD-MMM-YYYY"),
-                    endDate: endDate.format("DD-MMM-YYYY"),
-                }, "attandance-employe", search);
-            } else {
-                fetchDataReport(token, {
-                    startDate: startDate.format("DD-MMM-YYYY"),
-                    endDate: endDate.format("DD-MMM-YYYY"),
-                }, "attandance-employe", search, employeeUuid);
-            }
+        const token = localStorage.getItem("accessToken");
+        
+        if(isEmployeePortal){
+            fetchDataReportEmployeePortal(token, {
+                startDate: startDate.format("DD-MMM-YYYY"),
+                endDate: endDate.format("DD-MMM-YYYY"),
+            }, "attandance-employe", search);
+        } else {
+            fetchDataReport(token, {
+                startDate: startDate.format("DD-MMM-YYYY"),
+                endDate: endDate.format("DD-MMM-YYYY"),
+            }, "attandance-employe", search, employeeUuid);
         }
-    }, []);
+    }, [currentMonth, search, employeeUuid, isEmployeePortal]);
 
     const handleMonthChange = (delta) => {
-        const newOffset = monthOffset + delta;
-        setMonthOffset(newOffset);
-        
-        const newStart = baseStart.clone().add(newOffset, "month").startOf("month");
-        const newEnd = newStart.clone().endOf("month");
-        const token = localStorage.getItem("accessToken");
-        if(isEmployeePortal){
-            fetchDataReportEmployeePortal(
-                token,
-                {
-                    startDate: newStart.format("DD-MMM-YYYY"),
-                    endDate: newEnd.format("DD-MMM-YYYY"),
-                },
-                "attandance-employe",
-                search,
-                employeeUuid
-            );
-        } else {
-            fetchDataReport(
-                token,
-                {
-                    startDate: newStart.format("DD-MMM-YYYY"),
-                    endDate: newEnd.format("DD-MMM-YYYY"),
-                },
-                "attandance-employe",
-                search,
-                employeeUuid
-            );
-        }
+        const newMonth = currentMonth.add(delta, "month");
+        setCurrentMonth(newMonth);
     };
-
 
     const getCalendarDays = () => {
         const startOfMonth = currentMonth.startOf('month');
         const endOfMonth = currentMonth.endOf('month');
-        const startOfWeek = startOfMonth.startOf('week');
-        const endOfWeek = endOfMonth.endOf('week');
+        const startOfWeek = startOfMonth.startOf('isoWeek');
+        const endOfWeek = endOfMonth.endOf('isoWeek');
         
         const days = [];
         let current = startOfWeek;
@@ -106,12 +79,12 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
         }
     };
 
-    const weekDays = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    const weekDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+    const attendanceData = isEmployeePortal ? dataAttandanceEmployeePortal : dataAttandanceEmployee;
 
     return (
-        <div className="w-full h-screen bg-gray-100 flex items-center justify-center p-4">
+        <div className="w-full h-screen flex items-center justify-center p-4">
             <div className="bg-white rounded-lg shadow-lg w-full">
-                {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b">
                     <div className="flex items-center space-x-4">
                         <div className="w-full">
@@ -119,7 +92,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                 startDate={startDate}
                                 endDate={endDate}
                                 onMonthChange={handleMonthChange}
-
+                                currentMonth={currentMonth}
                             />
                         </div>
                     </div>
@@ -132,9 +105,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                     </button>
                 </div>
 
-                {/* Calendar Grid */}
                 <div className="p-6">
-                    {/* Week days header */}
                     <div className="grid grid-cols-7 gap-1 mb-2">
                         {weekDays.map(day => (
                             <div key={day} className="p-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">
@@ -143,13 +114,12 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                         ))}
                     </div>
 
-                    {/* Calendar days */}
                     <div className="grid grid-cols-7 gap-1">
                         {getCalendarDays().map(day => {
                             const dateStr = day.format('YYYY-MM-DD');
                             const isCurrentMonth = day.month() === currentMonth.month();
                             const isToday = day.isSame(dayjs(), 'day');
-                            const attendance = isEmployeePortal ? dataAttandanceEmployeePortal[dateStr] : dataAttandanceEmployee[dateStr];
+                            const attendance = attendanceData?.[dateStr];
                             
                             return (
                                 <div
@@ -176,13 +146,18 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                             {attendance.type}
                                         </div>
                                     )}
+                                    
+                                    {process.env.NODE_ENV === 'development' && attendance && isCurrentMonth && (
+                                        <div className="text-xs text-gray-400 mt-1">
+                                            {dateStr}
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}
                     </div>
                 </div>
 
-                {/* Legend */}
                 <div className="px-6 pb-6">
                     <div className="flex flex-wrap gap-4 text-sm">
                         <div className="flex items-center gap-2">
@@ -201,10 +176,10 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                             <div className="w-4 h-4 bg-gray-100 border-l-4 border-gray-400 rounded"></div>
                             <span>Weekend</span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        {/* <div className="flex items-center gap-2">
                             <div className="w-4 h-4 bg-orange-100 border-l-4 border-orange-500 rounded"></div>
                             <span>Paid Leave</span>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
             </div>

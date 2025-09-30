@@ -44,6 +44,7 @@ const employeePortalStoreManagements = create((set, get) => ({
     dataReimbursementComponent: null,
     dataPayslipEmployee: null,
     dataEmployeeAnnualEarning: null,
+    dataEmployeeRegulationList: null,
     
     getSalaryStructureEmployee: async (access_token, year=null) => {
         set({ loading: true, error: null });
@@ -295,6 +296,58 @@ const employeePortalStoreManagements = create((set, get) => ({
                 },
             });
             return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createRegulation: async (access_token, formData, type) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/regulation/${type}`
+            const {data: response} = await axios.post(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateRegulation: async (access_token, formData, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/regulation/${type}/${uuid}`
+            const {data: response} = await axios.put(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data?.message || error.message });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getRegulation: async (access_token, params, type) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/regulation/${type}`
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params
+            });
+            set({ dataEmployeeRegulationList: response?.data || null });
         } catch (error) {
             set({ error: error?.response?.data?.message || error.message });
         } finally {
