@@ -126,7 +126,7 @@ class ControllerEmployee {
       let response;
       if(uuid){
         response = await ServiceEmployee.getPersonalDetail(organizationsUuid, uuid)
-      }else if(type === "employeePortal"){
+      }else if(type === "employee-portal"){
         response = await ServiceEmployee.getPersonalDetail(organizationsUuid, loginUser)
       }
       new Response(response)

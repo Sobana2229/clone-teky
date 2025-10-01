@@ -1,4 +1,4 @@
-import { CheckCircle, CheckFat, DoorOpen, DotsThree, DotsThreeOutlineVertical, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
+import { CheckCircle, CheckFat, DoorOpen, DotsThree, DotsThreeOutlineVertical, Download, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
@@ -10,6 +10,8 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
     const [approveAmount, setApproveAmount] = useState({});
+    const [hoveredRow, setHoveredRow] = useState(null);
+    const [hoveredColumn, setHoveredColumn] = useState(null);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -1514,6 +1516,102 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     </>
                                 </td>
                             )}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "payslipEmployeePortal" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) =>
+                               <th
+                                    key={idx}
+                                    scope="col"
+                                    className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                >
+                                    {el}
+                                </th>
+                            )}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr 
+                            key={idx} 
+                            className="hover:bg-gray-50 cursor-pointer"
+                            onMouseEnter={() => setHoveredRow(idx)}
+                            onMouseLeave={() => {
+                                setHoveredRow(null);
+                                setHoveredColumn(null);
+                            }}
+                        >
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.month}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.grossPay}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.reimbursements}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.deductions}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.takeHome}</p>
+                                </div>
+                            </td>
+                            <td 
+                                className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]"
+                                onMouseEnter={() => setHoveredColumn('payslip')}
+                                onMouseLeave={() => setHoveredColumn(null)}
+                            >
+                                {el.hasPayslip ? (
+                                    <button 
+                                        onClick={() => handleEdit(el, "payslip")}
+                                        className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
+                                    >
+                                        <Eye size={16} />
+                                        <span>View</span>
+                                        {hoveredRow === idx && hoveredColumn === 'payslip' && (
+                                            <Download size={16} className="ml-1" />
+                                        )}
+                                    </button>
+                                ) : (
+                                    <span className="text-gray-400">-</span>
+                                )}
+                            </td>
+                            {/* Tax Worksheet Column */}
+                            <td 
+                                className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]"
+                                onMouseEnter={() => setHoveredColumn('tax')}
+                                onMouseLeave={() => setHoveredColumn(null)}
+                            >
+                                {el.hasTaxWorksheet ? (
+                                    <button 
+                                        onClick={() => handleEdit(el, "tax")}
+                                        className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
+                                    >
+                                        <Eye size={16} />
+                                        <span>View</span>
+                                        {hoveredRow === idx && hoveredColumn === 'tax' && (
+                                            <Download size={16} className="ml-1" />
+                                        )}
+                                    </button>
+                                ) : (
+                                    <span className="text-gray-400">-</span>
+                                )}
+                            </td>
                         </tr>
                     ))}
                     </tbody>

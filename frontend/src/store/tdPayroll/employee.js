@@ -348,7 +348,7 @@ const employeeStoreManagements = create((set, get) => ({
             let url;
             if(uuid){
                 url = `/td-payroll/employee/personal-detail/${uuid}`
-            }else if(type === "employeePortal"){
+            }else if(type === "employee-portal"){
                 url = `/td-payroll/employee-portal/personal-detail/${type}`
             }
             const {data: response} = await axios.get(baseUrl + url, {

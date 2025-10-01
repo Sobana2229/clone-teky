@@ -426,6 +426,8 @@ export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status
 
 export const regulationEmployeeHeaders = ["Date From", "Date To", "reason", "status", ""]
 
+export const payslipEmployeePortalHeaders = ["Month", "Gross Pay", "Reimbursements", "Deductions", "Take Home", "Payslips", "Tax Worksheet"]
+
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
 
 export const fieldOptionsCriteriaBasedEmployees = ['Locations', 'Departments', 'Designations', 'Gender'];

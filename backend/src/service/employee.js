@@ -1622,6 +1622,21 @@ class ServiceEmployee {
         },{
           model: EmploymentType,
         },{
+          model: Organizations,
+          attributes: ["uuid", "countryId", "addressLine1", "addressLine2", "addressLine3", "stateId", "cityId", "postalCode"],
+          include: [
+            {
+              model: State,
+              attributes: ["name"],
+            },{
+              model: City,
+              attributes: ["name"],
+            },{
+              model: Country,
+              attributes: ["name"],
+            },
+          ]
+        },{
           model: EducationDetail,
           as: "EducationDetails",
         },{
