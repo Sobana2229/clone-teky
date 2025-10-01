@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { CaretDownIcon, Download, ArrowsClockwise } from "@phosphor-icons/react";
 import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
 import dayjs from "dayjs";
+import employeeStoreManagements from "../../../../store/tdPayroll/employee";
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 function EpfContributionSumEmployeePortal() {
     const { 
@@ -10,6 +13,14 @@ function EpfContributionSumEmployeePortal() {
         loading,
         error
     } = employeePortalStoreManagements();
+    const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
+    
+    useEffect(() => {
+        if(!dataEmployeePersonalDetail){
+            const access_token = localStorage.getItem("accessToken");
+            fetchEmployeePersonalDetail(access_token, null, "employee-portal");
+        }
+    }, []);
 
     // Generate Years sama seperti PayslipEmployeePortal (regular years, bukan financial years)
     const generateYears = () => {
@@ -24,6 +35,7 @@ function EpfContributionSumEmployeePortal() {
     const years = generateYears();
     const [selectedYear, setSelectedYear] = useState(years[0]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [downloading, setDownloading] = useState(false);
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -175,9 +187,139 @@ function EpfContributionSumEmployeePortal() {
         return `₹${amount.toLocaleString()}`;
     };
 
-    const handleExportPDF = () => {
-        console.log("Exporting EPF Contribution Summary as PDF");
-        // TODO: implement PDF export functionality
+    const handleDownloadPayslip = async () => {
+        setDownloading(true);
+        try {
+            // Cari element dengan data-epf-content
+            const epfElement = document.querySelector('[data-epf-content]');
+            if (!epfElement) {
+                alert("EPF content not found!");
+                return;
+            }
+
+            // Backup styles
+            const originalStyles = {
+                width: epfElement.style.width,
+                fontSize: epfElement.style.fontSize,
+                transform: epfElement.style.transform,
+                position: epfElement.style.position,
+                zIndex: epfElement.style.zIndex,
+                padding: epfElement.style.padding,
+                backgroundColor: epfElement.style.backgroundColor
+            };
+
+            // Apply temporary styles for capture
+            epfElement.style.width = '1200px';
+            epfElement.style.fontSize = '16px';
+            epfElement.style.transform = 'scale(1)';
+            epfElement.style.position = 'relative';
+            epfElement.style.zIndex = '9999';
+            epfElement.style.padding = '10px';
+            epfElement.style.backgroundColor = '#ffffff';
+
+            // Backup & apply table styles
+            const tables = epfElement.querySelectorAll('table');
+            const originalTableStyles = [];
+            tables.forEach((table, index) => {
+                originalTableStyles[index] = {
+                    width: table.style.width,
+                    fontSize: table.style.fontSize
+                };
+                table.style.width = '100%';
+                table.style.fontSize = '14px';
+            });
+
+            // Backup & apply text styles
+            const textElements = epfElement.querySelectorAll('th, td, h3, p, span');
+            const originalTextStyles = [];
+            textElements.forEach((el, index) => {
+                originalTextStyles[index] = el.style.fontSize;
+                if (el.tagName === 'H3') {
+                    el.style.fontSize = '24px';
+                } else if (el.tagName === 'TH' || el.tagName === 'TD') {
+                    el.style.fontSize = '14px';
+                } else {
+                    el.style.fontSize = '16px';
+                }
+            });
+
+            // Wait sedikit biar style ter-apply
+            await new Promise(resolve => setTimeout(resolve, 200));
+
+            // Capture element ke canvas
+            const canvas = await html2canvas(epfElement, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                width: 1200,
+                height: epfElement.scrollHeight,
+                windowWidth: 1200,
+                windowHeight: 1200,
+                x: 0,
+                y: 0,
+                logging: false
+            });
+
+            // Restore styles
+            Object.keys(originalStyles).forEach(key => {
+                epfElement.style[key] = originalStyles[key] || '';
+            });
+            tables.forEach((table, index) => {
+                table.style.width = originalTableStyles[index]?.width || '';
+                table.style.fontSize = originalTableStyles[index]?.fontSize || '';
+            });
+            textElements.forEach((el, index) => {
+                el.style.fontSize = originalTextStyles[index] || '';
+            });
+
+            // Convert canvas to image
+            const imgData = canvas.toDataURL('image/png', 1.0);
+
+            // Setup PDF
+            const pdf = new jsPDF({
+                orientation: 'landscape',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            const pageWidth = 297;   // A4 landscape width
+            const pageHeight = 210;  // A4 landscape height
+            const padding = 10;      // 10mm padding
+
+            // Available space after padding
+            const pdfWidth = pageWidth - padding * 2;
+            const pdfHeight = pageHeight - padding * 2;
+
+            // Hitung scale image
+            let finalWidth = pdfWidth;
+            let finalHeight = (canvas.height * finalWidth) / canvas.width;
+
+            if (finalHeight > pdfHeight) {
+                finalHeight = pdfHeight;
+                finalWidth = (canvas.width * finalHeight) / canvas.height;
+            }
+
+            // Posisi: center horizontal, padding top
+            const x = (pageWidth - finalWidth) / 2;
+            const y = padding;
+
+            // Add image ke PDF
+            pdf.addImage(imgData, 'PNG', x, y, finalWidth, finalHeight);
+
+            // Filename
+            const employeeName = dataEmployeePersonalDetail?.Employee?.firstName || 'Employee';
+            const fileName = `EPF_Contribution_Summary_${selectedYear}_${employeeName.replace(/\s+/g, '_')}.pdf`;
+
+            // Download
+            pdf.save(fileName);
+
+        } catch (error) {
+            console.error(error);
+            alert("Failed to download EPF summary. Please try again.");
+        } finally {
+            setDownloading(false);
+        }
     };
 
     if (loading) {
@@ -197,8 +339,8 @@ function EpfContributionSumEmployeePortal() {
     }
 
     return (
-        <div className="w-full h-full bg-gray-50 overflow-y-auto">
-            <div className="max-w-7xl mx-auto p-6">
+        <div className="w-[60%] h-full overflow-y-auto">
+            <div className="p-6">
                 {/* Header Section */}
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-4">
@@ -244,6 +386,20 @@ function EpfContributionSumEmployeePortal() {
                             </div>
                         </div>
                     </div>
+                    <div className="w-full flex items-center justify-end">
+                        <button
+                            onClick={handleDownloadPayslip}
+                            disabled={downloading}
+                            className={`flex items-center space-x-2 px-4 py-2 rounded-md transition-colors ${
+                                downloading 
+                                    ? 'bg-gray-400 cursor-not-allowed' 
+                                    : 'bg-blue-600 hover:bg-blue-700'
+                            } text-white`}
+                        >
+                            <span>{downloading ? '⏳' : '📥'}</span>
+                            <span>{downloading ? 'Generating...' : 'Download'}</span>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Summary Cards */}
@@ -284,57 +440,74 @@ function EpfContributionSumEmployeePortal() {
                     </div>
                 </div>
 
-                {/* Statutory Details */}
-                <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-                    <h3 className="text-sm font-medium text-gray-700 mb-4 uppercase tracking-wider">
-                        Statutory Details
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-sm text-gray-600">PF Account Number</span>
-                            <span className="text-sm text-gray-900">{statutoryDetails.pfAccountNumber}</span>
-                        </div>
-                        <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-sm text-gray-600">UAN</span>
-                            <span className="text-sm text-gray-900">{statutoryDetails.uan}</span>
-                        </div>
-                    </div>
-                </div>
-
                 {/* Monthly Contribution Table */}
-                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-                    <div className="px-6 py-4 border-b border-gray-200">
-                        <h3 className="text-lg font-semibold text-gray-900">Monthly Contribution Breakdown</h3>
+                <div data-epf-content className="bg-white overflow-hidden">
+                    <div className="bg-white p-6 mb-6 space-y-10">
+                        <h3 className="text-xl font-medium mb-4 uppercase tracking-wider">
+                            EPF Contribution Summary
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {/* PF Account Number */}
+                            <div className="flex flex-col">
+                            <span className="text-sm text-gray-600">PF Account Number</span>
+                            <span className="text-sm text-gray-900 text-left">{statutoryDetails.pfAccountNumber}</span>
+                            </div>
+
+                            {/* UAN */}
+                            <div className="flex flex-col">
+                            <span className="text-sm text-gray-600">UAN</span>
+                            <span className="text-sm text-gray-900 text-left">{statutoryDetails.uan}</span>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {/* Total Employer Contribution */}
+                            <div>
+                                <p className="text-sm text-gray-600 mb-2">Total Employer Contribution</p>
+                                <div className="text-xl font-semibold text-gray-900">
+                                    {formatCurrency(summaryData.totalEmployerContribution)}
+                                </div>
+                            </div>
+
+                            {/* Your Total Contribution */}
+                            <div className="">
+                                <div>
+                                    <p className="text-sm text-gray-600 mb-2">Your Total Contribution</p>
+                                    <div className="text-xl font-semibold text-gray-900">
+                                        {formatCurrency(summaryData.yourTotalContribution)}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    
+
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
+                            <thead className="bg-gray-200">
                                 <tr>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Month
+                                    <th scope="col" className="px-6 py-3 text-left text-base font-medium uppercase tracking-wider">
+                                        
                                     </th>
-                                    <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-x border-gray-200">
+                                    <th scope="col" colSpan={2} className="px-6 py-3 text-center text-base font-medium uppercase tracking-wider border-x border-gray-200">
                                         Your Contribution
                                     </th>
-                                    <th scope="col" colSpan={2} className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-x border-gray-200">
+                                    <th scope="col" colSpan={2} className="px-6 py-3 text-center text-base font-medium uppercase tracking-wider border-x border-gray-200">
                                         Employer Contribution
                                     </th>
                                 </tr>
-                                <tr className="bg-gray-50 border-t border-gray-200">
-                                    <th className="px-6 py-2 text-xs font-medium text-gray-400 uppercase">
-                                        {/* Empty for month column */}
+                                <tr className="bg-gray-200 border-t border-gray-200">
+                                    <th className="px-6 py-2 text-base font-medium uppercase">
+                                        Month
                                     </th>
-                                    <th className="px-3 py-2 text-xs font-medium text-gray-400 uppercase text-center">
+                                    <th className="px-3 py-2 text-base font-medium uppercase text-center">
                                         EPF
                                     </th>
-                                    <th className="px-3 py-2 text-xs font-medium text-gray-400 uppercase text-center border-r border-gray-200">
+                                    <th className="px-3 py-2 text-base font-medium uppercase text-center border-r border-gray-200">
                                         VPF
                                     </th>
-                                    <th className="px-3 py-2 text-xs font-medium text-gray-400 uppercase text-center">
+                                    <th className="px-3 py-2 text-base font-medium uppercase text-center">
                                         EPF
                                     </th>
-                                    <th className="px-3 py-2 text-xs font-medium text-gray-400 uppercase text-center border-r border-gray-200">
+                                    <th className="px-3 py-2 text-base font-medium uppercase text-center border-r border-gray-200">
                                         EPS
                                     </th>
                                 </tr>
@@ -342,39 +515,39 @@ function EpfContributionSumEmployeePortal() {
                             <tbody className="bg-white divide-y divide-gray-200">
                                 {monthlyData.map((row, index) => (
                                     <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                        <td className="px-6 py-5 whitespace-nowrap text-base font-medium text-gray-900">
                                             {row.month}
                                         </td>
-                                        <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center">
                                             {formatCurrency(row.yourContribution.epf)}
                                         </td>
-                                        <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-center border-r border-gray-200">
+                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center border-r border-gray-200">
                                             {formatCurrency(row.yourContribution.vpf)}
                                         </td>
-                                        <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-center">
+                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center">
                                             {formatCurrency(row.employerContribution.epf)}
                                         </td>
-                                        <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-center border-r border-gray-200">
+                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center border-r border-gray-200">
                                             {formatCurrency(row.employerContribution.eps)}
                                         </td>
                                     </tr>
                                 ))}
                                 
                                 {/* Total Row */}
-                                <tr className="bg-blue-50 border-t-2 border-blue-200">
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900">
+                                <tr className="border-t-2 border-blue-200">
+                                    <td className="px-6 py-5 whitespace-nowrap text-base font-bold text-gray-900">
                                         Total
                                     </td>
-                                    <td className="px-3 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center">
+                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center">
                                         {formatCurrency(totals.yourContribution.epf)}
                                     </td>
-                                    <td className="px-3 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center border-r border-gray-200">
+                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center border-r border-gray-200">
                                         {formatCurrency(totals.yourContribution.vpf)}
                                     </td>
-                                    <td className="px-3 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center">
+                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center">
                                         {formatCurrency(totals.employerContribution.epf)}
                                     </td>
-                                    <td className="px-3 py-4 whitespace-nowrap text-sm font-bold text-gray-900 text-center border-r border-gray-200">
+                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center border-r border-gray-200">
                                         {formatCurrency(totals.employerContribution.eps)}
                                     </td>
                                 </tr>

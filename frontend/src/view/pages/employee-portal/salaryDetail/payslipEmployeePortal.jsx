@@ -28,7 +28,6 @@ function PayslipEmployeePortal() {
     const [selectedYear, setSelectedYear] = useState(years[0]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [showPayslip, setShowPayslip] = useState(false);
-    const [showTax, setShowTax] = useState(false);
     const [tempData, setTempData] = useState({});
 
     useEffect(() => {
@@ -103,7 +102,7 @@ function PayslipEmployeePortal() {
     return (
         <div className="w-full h-[890px] overflow-y-auto">
             <div className="p-6">
-                {!showPayslip && !showTax && (
+                {!showPayslip && (
                     <>
                         {/* Header with Year Dropdown */}
                         <div className="mb-6">

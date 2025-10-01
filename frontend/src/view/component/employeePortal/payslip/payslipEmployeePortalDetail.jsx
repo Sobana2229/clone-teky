@@ -10,6 +10,7 @@ const PayslipEmployeePortalDetail = ({ data, monthActive, handleCancel }) => {
     const [selectedMonth, setSelectedMonth] = useState(monthActive);
     const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
     const [downloading, setDownloading] = useState(false);
+    
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         fetchEmployeePersonalDetail(access_token, null, "employee-portal");
