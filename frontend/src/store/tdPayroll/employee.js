@@ -69,7 +69,7 @@ const employeeStoreManagements = create((set, get) => ({
     findOneEmployee: async (access_token, uuid) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/" + uuid, {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/lastest-employee/" + uuid, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

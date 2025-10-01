@@ -93,7 +93,60 @@ class ServicePayrun {
             });
 
             if (payrunEmployee) {
+              // Calculate gross pay from all salary components
+              const basicPay = parseFloat(payrunEmployee.basicMonthly || 0);
+              const hra = parseFloat(payrunEmployee.hraMonthly || 0);
+              const dearnessAllowance = parseFloat(payrunEmployee.dearnessAllowanceMonthly || 0);
+              const conveyanceAllowance = parseFloat(payrunEmployee.conveyanceAllowanceMonthly || 0);
+              const childrenEducationAllowance = parseFloat(payrunEmployee.childrenEducationAllowanceMonthly || 0);
+              const hostelExpenditureAllowance = parseFloat(payrunEmployee.hostelExpenditureAllowanceMonthly || 0);
+              const transportAllowance = parseFloat(payrunEmployee.transportAllowanceMonthly || 0);
+              const helperAllowance = parseFloat(payrunEmployee.helperAllowanceMonthly || 0);
+              const travellingAllowance = parseFloat(payrunEmployee.travellingAllowanceMonthly || 0);
+              const uniformAllowance = parseFloat(payrunEmployee.uniformAllowanceMonthly || 0);
+              const dailyAllowance = parseFloat(payrunEmployee.dailyAllowanceMonthly || 0);
+              const cityCompensatoryAllowance = parseFloat(payrunEmployee.cityCompensatoryAllowanceMonthly || 0);
+              const overtimeAllowance = parseFloat(payrunEmployee.overtimeAllowanceMonthly || 0);
+              const telephoneAllowance = parseFloat(payrunEmployee.telephoneAllowanceMonthly || 0);
+              const fixedMedicalAllowance = parseFloat(payrunEmployee.fixedMedicalAllowanceMonthly || 0);
+              const projectAllowance = parseFloat(payrunEmployee.projectAllowanceMonthly || 0);
+              const foodAllowance = parseFloat(payrunEmployee.foodAllowanceMonthly || 0);
+              const holidayAllowance = parseFloat(payrunEmployee.holidayAllowanceMonthly || 0);
+              const entertainmentAllowance = parseFloat(payrunEmployee.entertainmentAllowanceMonthly || 0);
+              const foodCoupon = parseFloat(payrunEmployee.foodCouponMonthly || 0);
+              const researchAllowance = parseFloat(payrunEmployee.researchAllowanceMonthly || 0);
+              const booksAndPeriodicalsAllowance = parseFloat(payrunEmployee.booksAndPeriodicalsAllowanceMonthly || 0);
+              const fuelAllowance = parseFloat(payrunEmployee.fuelAllowanceMonthly || 0);
+              const driverAllowance = parseFloat(payrunEmployee.driverAllowanceMonthly || 0);
+              const leaveTravelAllowance = parseFloat(payrunEmployee.leaveTravelAllowanceMonthly || 0);
+              const vehicleMaintenanceAllowance = parseFloat(payrunEmployee.vehicleMaintenanceAllowanceMonthly || 0);
+              const telephoneAndInternetAllowance = parseFloat(payrunEmployee.telephoneAndInternetAllowanceMonthly || 0);
+              const shiftAllowance = parseFloat(payrunEmployee.shiftAllowanceMonthly || 0);
+              const fixedAllowance = parseFloat(payrunEmployee.fixedAllowanceMonthly || 0);
+              
+              // Calculate total gross pay
+              const grossPay = basicPay + hra + dearnessAllowance + conveyanceAllowance + 
+                               childrenEducationAllowance + hostelExpenditureAllowance + 
+                               transportAllowance + helperAllowance + travellingAllowance + 
+                               uniformAllowance + dailyAllowance + cityCompensatoryAllowance + 
+                               overtimeAllowance + telephoneAllowance + fixedMedicalAllowance + 
+                               projectAllowance + foodAllowance + holidayAllowance + 
+                               entertainmentAllowance + foodCoupon + researchAllowance + 
+                               booksAndPeriodicalsAllowance + fuelAllowance + driverAllowance + 
+                               leaveTravelAllowance + vehicleMaintenanceAllowance + 
+                               telephoneAndInternetAllowance + shiftAllowance + fixedAllowance;
+              
+              // Get other values using correct field names
+              const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
+              const deductions = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
+              const taxes = 0; // Not available in current structure
+              
+              // Calculate reimbursements from earnings
               let totalReimbursements = 0;
+              totalReimbursements += parseFloat(payrunEmployee.bonus || 0);
+              totalReimbursements += parseFloat(payrunEmployee.commission || 0);
+              totalReimbursements += parseFloat(payrunEmployee.leaveEncashment || 0);
+              
               const payrunMonth = dayjs(payrun.paymentDate).month();
               
               // Find the corresponding month in historicalPayslips and update it
@@ -105,11 +158,11 @@ class ServicePayrun {
                 historicalPayslips[monthIndex] = {
                   ...historicalPayslips[monthIndex],
                   monthDate: payrun.paymentDate,
-                  grossPay: parseFloat(payrunEmployee.grossPay || payrunEmployee.gross_pay || payrunEmployee.grossSalary || 0),
-                  deductions: parseFloat(payrunEmployee.deductions || payrunEmployee.totalDeductions || 0),
-                  taxes: parseFloat(payrunEmployee.taxes || payrunEmployee.totalTaxes || 0),
+                  grossPay: grossPay,
+                  deductions: deductions,
+                  taxes: taxes,
                   reimbursements: totalReimbursements,
-                  netPay: parseFloat(payrunEmployee.netPay || payrunEmployee.net_pay || payrunEmployee.netSalary || 0),
+                  netPay: netPay,
                   payrunUuid: payrun.uuid,
                   payrunStatus: payrun.status,
                   hasPayslip: true,

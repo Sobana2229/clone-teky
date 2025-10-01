@@ -16,7 +16,7 @@ class ControllerEmployee {
         })
         .build()
       let response;
-      if(uuid){
+      if(uuid){   
         response = await ServiceEmployee.getOne(uuid)
       }else{
         response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid)
