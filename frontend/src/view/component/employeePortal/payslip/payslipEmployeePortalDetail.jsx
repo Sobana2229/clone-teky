@@ -114,10 +114,6 @@ const PayslipEmployeePortalDetail = ({ data, monthActive, handleCancel }) => {
         }
     };
 
-    const handlePrintPayslip = () => {
-        console.log("Print Payslip clicked for:", selectedMonth.month);
-    };
-
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('en-IN', {
             style: 'currency',
@@ -386,13 +382,6 @@ const PayslipEmployeePortalDetail = ({ data, monthActive, handleCancel }) => {
                                         >
                                             <span>{downloading ? '⏳' : '📥'}</span>
                                             <span>{downloading ? 'Generating...' : 'Download'}</span>
-                                        </button>
-                                        <button
-                                            onClick={handlePrintPayslip}
-                                            className="flex items-center space-x-2 px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors"
-                                        >
-                                            <span>🖨️</span>
-                                            <span>Print</span>
                                         </button>
                                     </div>
                                 </div>

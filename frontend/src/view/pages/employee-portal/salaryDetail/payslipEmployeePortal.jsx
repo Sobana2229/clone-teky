@@ -77,16 +77,11 @@ function PayslipEmployeePortal() {
 
     const handleEdit = (data, type) => {
         setTempData(data);
-        if(type === "tax"){
-            setShowTax(true);
-        }else{
-            setShowPayslip(true);
-        }
+        setShowPayslip(true);
     };
 
     const handleCancel = () => {
         setShowPayslip(false);
-        setShowTax(false);
     };
 
     if (loading) {

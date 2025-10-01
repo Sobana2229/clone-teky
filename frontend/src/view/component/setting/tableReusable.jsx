@@ -1583,30 +1583,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     >
                                         <Eye size={16} />
                                         <span>View</span>
-                                        {hoveredRow === idx && hoveredColumn === 'payslip' && (
-                                            <Download size={16} className="ml-1" />
-                                        )}
-                                    </button>
-                                ) : (
-                                    <span className="text-gray-400">-</span>
-                                )}
-                            </td>
-                            {/* Tax Worksheet Column */}
-                            <td 
-                                className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]"
-                                onMouseEnter={() => setHoveredColumn('tax')}
-                                onMouseLeave={() => setHoveredColumn(null)}
-                            >
-                                {el.hasTaxWorksheet ? (
-                                    <button 
-                                        onClick={() => handleEdit(el, "tax")}
-                                        className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
-                                    >
-                                        <Eye size={16} />
-                                        <span>View</span>
-                                        {hoveredRow === idx && hoveredColumn === 'tax' && (
-                                            <Download size={16} className="ml-1" />
-                                        )}
                                     </button>
                                 ) : (
                                     <span className="text-gray-400">-</span>
