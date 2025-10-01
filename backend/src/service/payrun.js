@@ -42,7 +42,45 @@ class ServicePayrun {
           transaction
         });
 
+        // Get employee basic data for consistent naming
+        const employee = await Employee.findOne({
+          where: { uuid: employeeUuid },
+          attributes: ['firstName', 'middleName', 'lastName'],
+          transaction
+        });
+
+        const employeeName = employee ? `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim() : 'Unknown Employee';
+
+        // Create base template for all 12 months
         let historicalPayslips = [];
+        
+        // Generate all 12 months for the year
+        for (let month = 0; month < 12; month++) {
+          const monthDate = dayjs().year(filterYear).month(month).startOf('month').toDate();
+          const monthName = dayjs().year(filterYear).month(month).format('MMMM YYYY');
+          
+          // Default month data
+          const defaultMonthData = {
+            month: monthName,
+            monthDate: monthDate,
+            employeeUuid: employeeUuid,
+            employeeName: employeeName,
+            paidDays: 30,
+            grossPay: 0,
+            deductions: 0,
+            taxes: 0,
+            reimbursements: 0,
+            netPay: 0,
+            payrunUuid: null,
+            payrunStatus: 'draft',
+            hasPayslip: false,
+            hasTaxWorksheet: false
+          };
+          
+          historicalPayslips.push(defaultMonthData);
+        }
+
+        // Update months that have actual payrun data
         if (checkPayruns.length > 0) {
           for (const payrun of checkPayruns) {
             const payrunEmployee = await PayrunEmployeeSummary.findOne({
@@ -56,31 +94,32 @@ class ServicePayrun {
 
             if (payrunEmployee) {
               let totalReimbursements = 0;
-              const employee = await Employee.findOne({
-                where: { uuid: employeeUuid },
-                attributes: ['firstName', 'middleName', 'lastName'],
-                transaction
-              });
-
-              historicalPayslips.push({
-                month: dayjs(payrun.paymentDate).format('MMMM YYYY'),
-                monthDate: payrun.paymentDate,
-                employeeUuid: payrunEmployee.employeeUuid,
-                employeeName: employee ? `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim() : 'Unknown Employee',
-                paidDays: 30,
-                grossPay: parseFloat(payrunEmployee.grossPay || payrunEmployee.gross_pay || payrunEmployee.grossSalary || 0),
-                deductions: parseFloat(payrunEmployee.deductions || payrunEmployee.totalDeductions || 0),
-                taxes: parseFloat(payrunEmployee.taxes || payrunEmployee.totalTaxes || 0),
-                reimbursements: totalReimbursements,
-                netPay: parseFloat(payrunEmployee.netPay || payrunEmployee.net_pay || payrunEmployee.netSalary || 0),
-                payrunUuid: payrun.uuid,
-                payrunStatus: payrun.status,
-                hasPayslip: true,
-                hasTaxWorksheet: true
-              });
+              const payrunMonth = dayjs(payrun.paymentDate).month();
+              
+              // Find the corresponding month in historicalPayslips and update it
+              const monthIndex = historicalPayslips.findIndex(item => 
+                dayjs(item.monthDate).month() === payrunMonth
+              );
+              
+              if (monthIndex !== -1) {
+                historicalPayslips[monthIndex] = {
+                  ...historicalPayslips[monthIndex],
+                  monthDate: payrun.paymentDate,
+                  grossPay: parseFloat(payrunEmployee.grossPay || payrunEmployee.gross_pay || payrunEmployee.grossSalary || 0),
+                  deductions: parseFloat(payrunEmployee.deductions || payrunEmployee.totalDeductions || 0),
+                  taxes: parseFloat(payrunEmployee.taxes || payrunEmployee.totalTaxes || 0),
+                  reimbursements: totalReimbursements,
+                  netPay: parseFloat(payrunEmployee.netPay || payrunEmployee.net_pay || payrunEmployee.netSalary || 0),
+                  payrunUuid: payrun.uuid,
+                  payrunStatus: payrun.status,
+                  hasPayslip: true,
+                  hasTaxWorksheet: true
+                };
+              }
             }
           }
         } else {
+          // If no payruns exist, get salary detail for all months estimation
           const dataSalaryDetailEmployee = await SalaryDetail.findOne({
             where: {
               organizationUuid,
@@ -115,26 +154,20 @@ class ServicePayrun {
             }
 
             const netMonthly = grossMonthly + reimbursementsMonthly;
-            historicalPayslips.push({
-              month: dayjs().format('MMMM YYYY'),
-              monthDate: dayjs().toDate(),
-              employeeUuid: dataSalaryDetailEmployee.employeeUuid,
-              employeeName: `${dataSalaryDetailEmployee.Employee.firstName} ${dataSalaryDetailEmployee.Employee.middleName || ""} ${dataSalaryDetailEmployee.Employee.lastName || ""}`.trim(),
-              paidDays: 30,
+            
+            // Update all months with estimated salary data
+            historicalPayslips = historicalPayslips.map(item => ({
+              ...item,
               grossPay: grossMonthly,
-              deductions: 0,
-              taxes: 0,
               reimbursements: reimbursementsMonthly,
-              netPay: netMonthly,
-              payrunUuid: null,
-              payrunStatus: 'draft',
-              hasPayslip: false,
-              hasTaxWorksheet: false
-            });
+              netPay: netMonthly
+            }));
           }
         }
 
         await transaction.commit();
+        
+        // Calculate totals
         const totalGross = historicalPayslips.reduce((sum, item) => sum + item.grossPay, 0);
         const totalNet = historicalPayslips.reduce((sum, item) => sum + item.netPay, 0);
         const totalDeductions = historicalPayslips.reduce((sum, item) => sum + item.deductions, 0);
@@ -158,7 +191,7 @@ class ServicePayrun {
           where: {
             organizationUuid,
             paymentDate: {
-              [Op.lte]: dayjs().endOf('month').toDate()
+              [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
             }
           },
           attributes: ['uuid', 'status'],
@@ -840,37 +873,95 @@ class ServicePayrun {
     }
   }
 
-  static async createInitiateExit(input, organizationUuid, employeeUuid) {
-    const transaction = await sequelize.transaction();
+  static async createDetailEmployeePayrun(input, organizationUuid, uuid, payrunUuid = null, existingTransaction = null) {
+    const transaction = existingTransaction || await sequelize.transaction();
+    const shouldCommit = !existingTransaction;
     try {
-      const exitData = {
-        organizationUuid,
-        employeeUuid,
-        lastWorkingDay: input.lastWorkingDay,
-        reasonForExit: input.reasonForExit,
-        finalPaySchedule: input.finalPaySchedule,
-        finalSettlementDate: input.finalSettlementDate || null,
-        personalEmail: input.personalEmail,
-        notes: input.notes || null
-      };
+      const { data, earnings } = input;
+      
+      // Handle loan payments with duplicate prevention
+      for (const el of data?.loanDetails || []) {
+        const dataLoan = await Loan.findByPk(el?.loanUuid, {
+          include: [{ model: Employee, attributes: ["uuid"] }],
+          transaction
+        });
 
-      const existingExit = await EmployeeExitPayrun.findOne({
-        where: { organizationUuid, employeeUuid },
-        transaction,
-      });
+        if (!dataLoan) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage(`Loan not found`)
+            .build();
+        }
 
-      if (existingExit) {
-        await existingExit.update(exitData, { transaction });
-        await transaction.commit();
-        return `Employee exit updated successfully`;
-      } else {
-        await EmployeeExitPayrun.create(exitData, { transaction });
-        await transaction.commit();
-        return `Employee exit initiated successfully`;
+        // Check if LoanPayment already exists for this payrun period
+        const existingLoanPayment = await LoanPayment.findOne({
+          where: {
+            organizationUuid,
+            loanUuid: el.loanUuid,
+            employeeUuid: dataLoan.Employee?.uuid,
+            payrunUuid: payrunUuid,
+            payDate: {
+              [Op.gte]: dayjs().startOf("month").toDate(),
+              [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
+            }
+          },
+          transaction
+        });
+
+        if (!existingLoanPayment) {
+          await LoanPayment.create({
+            organizationUuid,
+            loanUuid: el.loanUuid,
+            employeeUuid: dataLoan.Employee?.uuid,
+            payDate: dayjs().format("YYYY-MM-DD"),
+            instalment: el.remainingInstalments,
+            payrunUuid: payrunUuid,
+            amount: el.instalmentAmount
+          }, { transaction });
+
+          // Update Loan only if payment is newly created
+          dataLoan.paidOffInstalment = (dataLoan.paidOffInstalment || 0) + 1;
+          dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+
+          await dataLoan.save({ transaction });
+        }
       }
 
+      const finalPayrunUuid = payrunUuid || input.payrunUuid || null;
+      const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
+        organizationUuid, 
+        uuid, 
+        data, 
+        earnings,
+        data.benefitDetails,
+        finalPayrunUuid
+      );
+      
+      // Check if PayrunEmployeeSummary already exists for this specific payrun
+      const existingSummary = await PayrunEmployeeSummary.findOne({
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid,
+          payrunUuid: finalPayrunUuid // Add payrunUuid to make it specific to this payrun
+        },
+        transaction
+      });
+      
+      let result;
+      if (existingSummary) {
+        result = await existingSummary.update(payrunSummaryPayload, { transaction });
+      } else {
+        result = await PayrunEmployeeSummary.create(payrunSummaryPayload, { transaction });
+      }
+      
+      if (shouldCommit) {
+        await transaction.commit();
+      }
+      return existingSummary ? 'Payrun employee summary updated successfully' : 'Payrun employee summary created successfully';
     } catch (error) {
-      await transaction.rollback();
+      if (shouldCommit) {
+        await transaction.rollback();
+      }
       throw error;
     }
   }
@@ -1094,7 +1185,7 @@ class ServicePayrun {
         where: {
           organizationUuid,
           paymentDate: {
-            [Op.lte]: dayjs().endOf('month').toDate()
+            [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
           }
         },
         transaction
@@ -1146,10 +1237,16 @@ class ServicePayrun {
       });
 
       for (const employee of employees) {
+        // Check if PayrunEmployeeSummary already exists for this specific payrun
         const existingSummary = await PayrunEmployeeSummary.findOne({
-          where: { employeeUuid: employee.uuid, organizationUuid },
+          where: { 
+            employeeUuid: employee.uuid, 
+            organizationUuid,
+            payrunUuid: payrunUuid // Add payrunUuid to check specific payrun
+          },
           transaction
         });
+        
         if (existingSummary) {
           const existingEarnings = [];
           if (existingSummary.bonus && parseFloat(existingSummary.bonus) > 0) {
