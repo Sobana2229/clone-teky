@@ -206,5 +206,3 @@ cron.schedule('0 0 * * *', async () => { // 00:00
 }, {
     timezone: "Asia/Jakarta"
 });
-
-console.log('Salary Revision Scheduler started - runs every 10 seconds for development');
