@@ -104,12 +104,6 @@ module.exports = {
         type: Sequelize.STRING,
       },
       
-      // Status tracking
-      status: {
-        type: Sequelize.ENUM('PENDING', 'PROCESSED', 'CANCELLED'),
-        defaultValue: 'PENDING'
-      },
-      
       processedAt: {
         type: Sequelize.DATE,
       },
