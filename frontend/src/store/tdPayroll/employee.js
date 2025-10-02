@@ -180,10 +180,11 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    updateSalaryDetailEmployee: async (formData, access_token, uuid) => {
+    updateSalaryDetailEmployee: async (formData, access_token, uuid, isRevise=false) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.put(baseUrl + "/td-payroll/employee/salary-detail/" + uuid, formData, {
+            const url = isRevise ? `/td-payroll/employee/salary-detail-revise/${uuid}` : `/td-payroll/employee/salary-detail/${uuid}`
+            const {data: response} = await axios.put(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

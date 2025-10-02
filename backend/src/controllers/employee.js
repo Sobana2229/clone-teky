@@ -93,6 +93,19 @@ class ControllerEmployee {
     }
   }
 
+  static async updateSalaryDetailRevise(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.updateSalaryDetail(req.body, organizationsUuid, uuid, true)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async createAttendanceEmployee(req, res, next) {
     try {
       const { organizationsUuid, uuid } = req.auth
@@ -111,6 +124,19 @@ class ControllerEmployee {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
       const response = await ServiceEmployee.getSalaryDetail(organizationsUuid, uuid)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getSalaryDetailRevise(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.getSalaryDetail(organizationsUuid, uuid, true)
       new Response(response)
         .customCode(200)
         .build(res)

@@ -8,6 +8,8 @@ route.get('/lastest-employee/:uuid', ControllerEmployee.getData);
 route.post('/attendance/:type', ControllerEmployee.createAttendanceEmployee);
 route.put('/salary-detail/:uuid', ControllerEmployee.updateSalaryDetail);
 route.get('/salary-detail/:uuid', ControllerEmployee.getSalaryDetail);
+route.put('/salary-detail-revise/:uuid', ControllerEmployee.updateSalaryDetailRevise);
+route.get('/salary-detail-revise/:uuid', ControllerEmployee.getSalaryDetailRevise);
 route.put('/personal-detail/:uuid', ControllerEmployee.update);
 route.get('/personal-detail/:uuid', ControllerEmployee.getPersonalDetail);
 route.get('/work-shift/:uuid', ControllerEmployee.getWorkShift);
