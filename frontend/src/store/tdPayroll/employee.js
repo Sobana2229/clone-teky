@@ -197,10 +197,11 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    getSalaryDetailEmployee: async (access_token, uuid) => {
+    getSalaryDetailEmployee: async (access_token, uuid, isRevise=false) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/salary-detail/" + uuid, {
+            const url = isRevise ? "/td-payroll/employee/salary-detail-revise/" + uuid : "/td-payroll/employee/salary-detail/" + uuid
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

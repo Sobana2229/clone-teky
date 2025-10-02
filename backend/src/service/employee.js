@@ -1695,7 +1695,7 @@ class ServiceEmployee {
     }
   }
 
-  static async getSalaryDetail(organizationsUuid, uuid, year) {
+  static async getSalaryDetail(organizationsUuid, uuid, year, isRevise = false) {
     const transaction = await sequelize.transaction();
     try {
       if (year) {
@@ -1754,6 +1754,44 @@ class ServiceEmployee {
         
         await transaction.commit();
         return monthlyData;
+      } else if (isRevise) {
+        // GET SalaryDetailRevise data (similar to else but with SalaryDetailRevise)
+        const checking = await Employee.findOne({ 
+            where: { 
+                uuid: uuid, 
+                organizationUuid: organizationsUuid 
+            }, 
+            transaction 
+        });
+        
+        if (!checking) {
+            throw new Throw()
+                .customCode(404)
+                .customMessage("Employee not found")
+                .build();
+        }
+        
+        const data = await SalaryDetailRevise.findOne({
+            where: {
+                employeeUuid: uuid,
+                organizationUuid: organizationsUuid
+            },
+            include: [
+                {
+                    model: SalaryDetailComponent,
+                    where: {
+                        salaryDetailReviseUuid: { 
+                            [Op.ne]: null 
+                        }
+                    },
+                    required: false  // LEFT JOIN instead of INNER JOIN
+                }
+            ],
+            transaction
+        });
+
+        await transaction.commit();
+        return data;
       } else {
         // Original monthly logic (unchanged)
         const checking = await Employee.findOne({ 
@@ -1791,7 +1829,7 @@ class ServiceEmployee {
       await transaction.rollback();
       throw error;
     }
-}
+  }
 
   static async getPersonalDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();

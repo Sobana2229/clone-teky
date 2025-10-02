@@ -211,7 +211,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        getSalaryDetailEmployee(access_token, uuid);
+        getSalaryDetailEmployee(access_token, uuid, isRevise);
     }, [uuid]);
 
     useEffect(() => {
@@ -247,6 +247,9 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                 vehicleMaintenanceAllowancePercentage: dataEmployeeSalaryDetail.vehicleMaintenanceAllowancePercentage?.toString() || '50',
                 telephoneAndInternetAllowancePercentage: dataEmployeeSalaryDetail.telephoneAndInternetAllowancePercentage?.toString() || '50',
                 shiftAllowancePercentage: dataEmployeeSalaryDetail.shiftAllowancePercentage?.toString() || '50',
+                revisionType: dataEmployeeSalaryDetail.revisionType || 'amount',
+                revisePercetage: dataEmployeeSalaryDetail.revisePercetage || '',
+                revisedSalaryEffectiveFrom: dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom || '',
             }));
         }
     }, [dataEmployeeSalaryDetail, uuid]);
@@ -1008,7 +1011,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         }
         if(response){ 
             const access_token = localStorage.getItem("accessToken");
-            await getSalaryDetailEmployee(access_token, uuid);
+            await getSalaryDetailEmployee(access_token, uuid, isRevise);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -1101,8 +1104,15 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                     name="revisedSalaryEffectiveFrom"
                                     type="date"
                                     required={true}
-                                    value={formData.revisedSalaryEffectiveFrom}
-                                    onChange={(e) => setFormData({...formData, revisedSalaryEffectiveFrom: e.target.value})} 
+                                    value={formData.revisedSalaryEffectiveFrom 
+                                        ? formData.revisedSalaryEffectiveFrom.split("T")[0] 
+                                        : ""}
+                                    onChange={(e) =>
+                                        setFormData({
+                                        ...formData,
+                                        revisedSalaryEffectiveFrom: e.target.value
+                                        })
+                                    }
                                     isFocusRing={false}
                                 />
                             </div>
