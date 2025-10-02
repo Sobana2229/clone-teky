@@ -52,7 +52,8 @@ function SalaryDetails({cancel, uuid}) {
         dataTelephoneAndInternetAllowanceComponent,
         dataShiftAllowanceComponent,
         dataCommissionComponent, 
-        dataGiftCouponsComponent 
+        dataGiftCouponsComponent,
+        dataEmployeePersonalDetail
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
@@ -188,7 +189,8 @@ function SalaryDetails({cancel, uuid}) {
         giftCoupons,
         reimbursements,
         statutoryComponentSpk,
-        salaryComponent
+        salaryComponent,
+        dataEmployeePersonalDetail
     });
 
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
@@ -734,6 +736,7 @@ function SalaryDetails({cancel, uuid}) {
             });
             
             setBonuses(updatedBonuses);
+            setIncludeOneTimeEarnings(true);
         }
     }, [salaryComponent, dataBonusComponent, uuid]);
     
@@ -1451,6 +1454,7 @@ function SalaryDetails({cancel, uuid}) {
                                 benefits={benefits}
                                 setBenefits={setBenefits}
                                 basicAmount={formData.annualCTC}
+                                dataEmployeePersonalDetail={dataEmployeePersonalDetail}
                             />
 
                             <tr className="h-5">

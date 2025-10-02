@@ -280,7 +280,7 @@ class ServicePayrun {
             include: [
               {
                 model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"]
               },
               {
                 model: SalaryDetailComponent,
@@ -337,7 +337,7 @@ class ServicePayrun {
             let employeeDeductionsMonthly = 0;
             let employerBenefitsMonthly = 0;
             
-            if (dataSpk?.isEnable && dataSpk.tapNumber && dataSpk.scpNumber) {
+            if (item.Employee?.isStatutoryComponents && dataSpk.tapNumber && dataSpk.scpNumber) {
               const pfWagesMonthly = grossMonthly;
               const employeeRate = 8.5;
               const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));

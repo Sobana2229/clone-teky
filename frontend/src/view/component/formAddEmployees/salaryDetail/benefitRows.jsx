@@ -4,7 +4,8 @@ const BenefitRows = ({
   statutoryComponentSpk, 
   benefits, 
   setBenefits,
-  basicAmount 
+  basicAmount,
+  dataEmployeePersonalDetail
 }) => {
   const calculateEPFBenefits = (basicMonthly) => {
     if (!statutoryComponentSpk || !basicMonthly) {
@@ -12,7 +13,7 @@ const BenefitRows = ({
     }
     const component = statutoryComponentSpk;
     const benefitItems = [];
-    if (!component.isEnable) {
+    if (!dataEmployeePersonalDetail?.Employee?.isStatutoryComponents) {
       return benefitItems;
     }
 

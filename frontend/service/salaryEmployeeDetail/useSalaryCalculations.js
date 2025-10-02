@@ -70,7 +70,8 @@ export const useSalaryCalculations = ({
     giftCoupons,
     reimbursements,
     statutoryComponentSpk,
-    salaryComponent
+    salaryComponent,
+    dataEmployeePersonalDetail
 }) => {
     return useMemo(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
@@ -182,7 +183,8 @@ export const useSalaryCalculations = ({
         // Calculate statutory components
         const { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual } = calculateStatutoryComponents(
             statutoryComponentSpk, 
-            basic.monthly
+            basic.monthly,
+            dataEmployeePersonalDetail
         );
         
         // Calculate fixed allowance

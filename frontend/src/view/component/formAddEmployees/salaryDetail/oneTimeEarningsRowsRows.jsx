@@ -147,7 +147,7 @@ const OneTimeEarningsRows = ({
                   <p className='text-base'>Schedule Payment</p>
                 </button>
                 
-                {showSchedule[component.uuid] && (
+                {(showSchedule[component.uuid] || data.payoutDate) && (
                   <input 
                     type="date" 
                     value={data.payoutDate}
