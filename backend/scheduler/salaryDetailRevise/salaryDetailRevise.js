@@ -1,11 +1,11 @@
-require('dotenv').config({path: ['../.env']})
+require('dotenv').config({path: ['../../.env']})
 const dayjs = require('dayjs');
 const cron = require('node-cron');
-const { SalaryDetail, SalaryDetailRevise, SalaryDetailComponent, sequelize } = require('../src/database/models');
+const { SalaryDetail, SalaryDetailRevise, SalaryDetailComponent, sequelize } = require('../../src/database/models');
 const { Op } = require('sequelize');
 
-cron.schedule('0 0 * * *', async () => { // 00:00
-// cron.schedule('*/10 * * * * *', async () => { // 10 sec, development
+// cron.schedule('0 0 * * *', async () => { // 00:00
+cron.schedule('*/10 * * * * *', async () => { // 10 sec, development
     console.log('Starting Salary Revision Scheduler at:', dayjs().format('YYYY-MM-DD HH:mm:ss'));
     
     const transaction = await sequelize.transaction();
