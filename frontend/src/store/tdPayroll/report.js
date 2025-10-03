@@ -35,7 +35,7 @@ const reportStoreManagements = create((set, get) => ({
                     break;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

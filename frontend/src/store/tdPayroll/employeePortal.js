@@ -191,7 +191,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -208,7 +208,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             set({ dataPayslipEmployee: response?.data ?? null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -234,7 +234,7 @@ const employeePortalStoreManagements = create((set, get) => ({
                     break;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -263,7 +263,7 @@ const employeePortalStoreManagements = create((set, get) => ({
                     break;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -280,7 +280,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -297,7 +297,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -314,7 +314,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -331,7 +331,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -349,7 +349,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             set({ dataEmployeeRegulationList: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -371,7 +371,7 @@ const employeePortalStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

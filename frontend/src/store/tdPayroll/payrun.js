@@ -33,7 +33,7 @@ const payrunStoreManagements = create((set, get) => ({
                     break;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -50,7 +50,7 @@ const payrunStoreManagements = create((set, get) => ({
             set({ payrunEmployee: response?.data ?? null });
             return true;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -66,7 +66,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -82,7 +82,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -98,7 +98,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             set({ payrunDataExitEmployee: response?.data ?? null });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -114,7 +114,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -131,7 +131,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             set({ payrunDataExitEmployeePoi: response?.data ?? null });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -148,7 +148,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -164,7 +164,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -182,7 +182,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             return response.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -198,7 +198,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             set({ payrunDownloadHistory: response?.data ?? [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -214,7 +214,7 @@ const payrunStoreManagements = create((set, get) => ({
             });
             set({ payrunData: response?.data ?? null });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -246,7 +246,7 @@ const payrunStoreManagements = create((set, get) => ({
                 return response?.data;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

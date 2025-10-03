@@ -60,7 +60,7 @@ const employeeStoreManagements = create((set, get) => ({
             set({ totalPage: response?.data?.totalPage || [] });
             set({ dataEmployees: response?.data?.list || [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -76,7 +76,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             set({ tempDataNewEmployee: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -92,7 +92,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -108,7 +108,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -124,7 +124,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data || null;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -158,7 +158,7 @@ const employeeStoreManagements = create((set, get) => ({
                     return [];
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -174,7 +174,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -191,7 +191,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -338,7 +338,7 @@ const employeeStoreManagements = create((set, get) => ({
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -360,7 +360,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             set({ dataEmployeePersonalDetail: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -376,7 +376,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             set({ employeeWorkShift: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -392,7 +392,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

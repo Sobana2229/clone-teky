@@ -40,7 +40,13 @@ function Layout() {
   const [showCalculator, setShowCalculator] = useState(false);
   const isRootPath = location.pathname === "/";
 
+  console.log(loanError, ">>>");
+  
   const errorHandlers = (error, storeName) => {
+    console.log(error?.code, ">>");
+    console.log(error.message, "???");
+    console.log(storeName, "!@?#!@?#");
+    
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
@@ -52,7 +58,7 @@ function Layout() {
     
     if (Array.isArray(error)) {
       error?.map(el => {
-        formatting.push(el?.message || el?.user || el);
+        formatting.push(el?.data.message || el?.data.user || el);
       });
     } else if (error && typeof error === 'object') {
       const errorMessage = error.message || error.user || error.error || error.msg;
@@ -66,7 +72,7 @@ function Layout() {
     const msg = formatting.join(", ");
     if (!msg) return;
     if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return;
-    if(error?.includes("marked as the filing address")){
+    if((error?.code === 400 || error?.code === 404)){
       toast(<CustomToast message={`${storeName}: ${msg}`} status={"warning"} />, {
         autoClose: 3000,
         closeButton: false,

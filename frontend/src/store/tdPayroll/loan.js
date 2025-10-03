@@ -21,7 +21,7 @@ const loanStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -37,7 +37,7 @@ const loanStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -64,7 +64,7 @@ const loanStoreManagements = create((set, get) => ({
                 set({ loanData: response?.data ?? null });
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -80,7 +80,7 @@ const loanStoreManagements = create((set, get) => ({
             });
             set({ loanPauseData: response?.data || [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -102,7 +102,7 @@ const loanStoreManagements = create((set, get) => ({
             });
             set({ loanDataByUuid: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

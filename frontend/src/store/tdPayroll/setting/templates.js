@@ -21,7 +21,7 @@ const settingTemplateStoreManagements = create((set, get) => ({
       
       set({ imgTamplateSetting: response?.filePath ?? null });
     } catch (error) {
-      set({ error: error?.response?.data?.data?.message, imgTamplateSetting: null });
+      set({ error: error?.response?.data });.data?.message, imgTamplateSetting: null });
     } finally {
       set({ loading: false });
     }
@@ -39,7 +39,7 @@ const settingTemplateStoreManagements = create((set, get) => ({
       
       set({ imgTamplateSetting: response?.filePath ?? null });
     } catch (error) {
-      set({ error: error?.response?.data?.data?.message, imgTamplateSetting: null });
+      set({ error: error?.response?.data });.data?.message, imgTamplateSetting: null });
     } finally {
       set({ loading: false });
     }
@@ -59,7 +59,7 @@ const settingTemplateStoreManagements = create((set, get) => ({
       
       set({ availableDetailTamplate: response?.data ?? null });
     } catch (error) {
-      set({ error: error?.response?.data?.data?.message, availableDetailTamplate: null });
+      set({ error: error?.response?.data });.data?.message, availableDetailTamplate: null });
     } finally {
       set({ loading: false });
     }
@@ -71,7 +71,7 @@ const settingTemplateStoreManagements = create((set, get) => ({
       const {data: response} = await axios.put(`${baseUrl}/td-payroll/setting-templates/available-detail-template`, body);
       set({ success: response?.data?.message ?? null });
     } catch (error) {
-      set({ error: error?.response?.data?.data?.message, success: null });
+      set({ error: error?.response?.data });.data?.message, success: null });
     } finally {
       set({ loading: false });
     }
