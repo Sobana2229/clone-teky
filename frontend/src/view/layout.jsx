@@ -40,13 +40,7 @@ function Layout() {
   const [showCalculator, setShowCalculator] = useState(false);
   const isRootPath = location.pathname === "/";
 
-  console.log(loanError, ">>>");
-  
-  const errorHandlers = (error, storeName) => {
-    console.log(error?.code, ">>");
-    console.log(error.message, "???");
-    console.log(storeName, "!@?#!@?#");
-    
+  const errorHandlers = (error, storeName) => { 
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
