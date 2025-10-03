@@ -310,7 +310,7 @@ function FormReimbursementEmployeePortal({handleCancel, data, isUpdate, tempUuid
             </div>
 
             {/* Bills Section */}
-            <div className="w-full h-[700px] overflow-y-scroll pb-5">
+            <div className="w-full h-[700px] overflow-y-auto pb-5">
                 <div className="grid grid-cols-6 gap-4 mb-4 text-sm font-medium text-gray-700">
                     <div>Reimbursement Type <span className="text-red-500">*</span></div>
                     <div>Bill Date</div>

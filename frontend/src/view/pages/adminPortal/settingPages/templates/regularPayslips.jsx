@@ -96,7 +96,7 @@ function RegularPayslips() {
                         <button className="h-10 w-10 rounded-full flex font-bold items-center justify-center bg-gray-500 text-gray-300" onClick={() => setShowModal(false)}>X</button>
                     </div>
                     <div className="w-full h-full pt-14">
-                        <div className="w-full h-full flex items-start justify-center overflow-y-scroll p-4">
+                        <div className="w-full h-full flex items-start justify-center overflow-y-auto p-4">
                             {currentTamplates === "Elegant Template" && ( <ElegantTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
                             {currentTamplates === "Standard Template" && ( <StandardTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
                             {currentTamplates === "Mini Template" && ( <MiniTemplate imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}

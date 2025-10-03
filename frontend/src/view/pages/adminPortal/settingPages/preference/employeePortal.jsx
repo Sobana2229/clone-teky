@@ -7,7 +7,7 @@ function EmployeePortal() {
     const [showDocuments, setShowDocuments] = useState(false);
     
     return (
-        <div className="w-full h-full flex flex-col items-start justify-start overflow-y-scroll relative">
+        <div className="w-full h-full flex flex-col items-start justify-start overflow-y-auto relative">
             <div className="w-full h-14 absolute top-0 left-0">
                 <HeaderReusable title="Employee Portal" />
             </div>

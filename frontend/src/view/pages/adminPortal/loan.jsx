@@ -41,18 +41,21 @@ function LoanPages() {
     setShowFormLoans(!showFormLoans);
     setShowDetail(false);
   }
-  
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 relative bg-gray-td-50`}>
+    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 relative bg-gray-td-100`}>
       {showDetail ? (
         <LoanDetail setShowDetail={setShowDetail} setShowFormLoans={handleShowForm} data={loanDataByUuid} dataList={loanData?.list} tempUuid={tempUuid} handleView={handleView} />
       ) : (
         !showFormLoans ? (
           <>
-            <FilterPage filterFor={"Loans"} addData={addLoans} />
-            <TableReusable dataHeaders={loanHeaders} dataTable={loanData?.list} tableFor="loans" handleView={handleView} />
-            <div className="w-full absolute bottom-5 flex items-center justify-end">
-              <PaginationPages totalPages={loanData?.totalPages} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+            <FilterPage filterFor={"Loans"} addData={addLoans} onlyAll={true} />
+            <div className="w-full px-10 py-2">
+              <div className="w-full h-[700px] bg-white relative overflow-y-auto rounded-xl overflow-hidden">
+                <TableReusable dataHeaders={loanHeaders} dataTable={loanData?.list} tableFor="loans" handleView={handleView} />
+                <div className="w-full absolute bottom-5 flex items-center justify-end">
+                  <PaginationPages totalPages={loanData?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                </div>
+              </div>
             </div>
           </>
         ) : (

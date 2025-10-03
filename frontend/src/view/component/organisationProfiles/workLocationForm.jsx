@@ -24,7 +24,7 @@ function WorkLocationForm({setShowFormOrganizationProfiles, data, isUpdate=false
         setShowFormOrganizationProfiles("");
     };
     return (
-        <div className="w-full flex-1 flex flex-col items-start justify-start p-5 bg-gray-td-200 overflow-y-scroll">
+        <div className="w-full flex-1 flex flex-col items-start justify-start p-5 bg-gray-td-200 overflow-y-auto">
             <div className="w-full flex-1 p-5 bg-white rounded-md">
                 {isUpdate ? (
                     <FormWorkLocation 

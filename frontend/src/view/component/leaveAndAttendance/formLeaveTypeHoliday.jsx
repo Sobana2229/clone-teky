@@ -193,7 +193,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
   };
 
   return (
-    <div className="w-full h-screen overflow-y-scroll flex items-start justify-normal pb-32">
+    <div className="w-full h-screen overflow-y-auto flex items-start justify-normal pb-32">
       <div className="w-1/2">
         <div className="w-full space-y-6 bg-white p-6">
           {/* Name */}

@@ -6,7 +6,7 @@ import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
 import { EmployeeHeadersoptionFilter, employeePageOptions } from "../../../data/dummy";
 
-function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
+function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll=false}) {
     const { 
         designationOptions, 
         departementOptions,  
@@ -100,7 +100,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
         setIsOpen(false);
     };
     return (
-        <div className="w-full border-b border-gray-200">
+        <div className="w-full">
             <div className="flex items-center justify-between p-4 bg-white">
                 {/* filter old */}
                 <div className="relative">
@@ -109,16 +109,18 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
                         onClick={() => setIsOpen(!isOpen)}
                     >
                         <h2 className="text-xl font-medium text-gray-800 capitalize">
-                            {filter?.status} {filterFor}
+                            {onlyAll ? "All" : filter?.status} {filterFor}
                         </h2>
-                        <CaretDown 
-                            weight="fill" 
-                            className={`text-lg transition-transform duration-200 ${
-                                isOpen ? "rotate-180" : ""
-                            }`} 
-                        />
+                        {!onlyAll && (
+                            <CaretDown 
+                                weight="fill" 
+                                className={`text-lg transition-transform duration-200 ${
+                                    isOpen ? "rotate-180" : ""
+                                }`} 
+                            />
+                        )}
                     </div>
-                    {isOpen && (
+                    {(isOpen && !onlyAll) && (
                         <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
                             {options?.map((option) => (
                                 <div
@@ -153,7 +155,12 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}}) {
                                 }}
                             className="px-4 py-2"
                             >
-                                <p className="capitalize">Add {filterFor}</p>
+                                <p className="capitalize">
+                                    {
+                                        filterFor == "Loans" ? "Create" : 
+                                        "Add"
+                                    } {filterFor}
+                                </p>
                             </button>
                         </div>
                         

@@ -117,7 +117,7 @@ function OrganisationProfile() {
     return (
         <div className="w-full h-full flex flex-col items-start justify-start">
             <HeaderReusable isTabsNotTittle={true} tabs={tabOrganisationProfiles} activeTab={activeTab} setActiveTab={setActiveTab} />
-            <div className="w-full h-full p-5 overflow-y-scroll">
+            <div className="w-full h-full p-5 overflow-y-auto">
                 <div className="w-full space-y-10">
                     <div className="w-1/2 flex flex-col space-y-20">
                         <div className="w-full flex flex-col space-y-2">

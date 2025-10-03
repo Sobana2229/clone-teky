@@ -299,7 +299,7 @@ function Layout() {
           )}
         </>
       )}
-      <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container relative">
+      <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">
         {showCalculator && (
           <div className="absolute bottom-0 left-3 z-50">
             <SimpleCalculator />

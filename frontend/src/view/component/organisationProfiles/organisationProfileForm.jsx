@@ -442,7 +442,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
     );
     
     return (
-        <div className="w-full flex-1 flex flex-col items-start justify-start p-5 bg-gray-td-200 overflow-y-scroll">
+        <div className="w-full flex-1 flex flex-col items-start justify-start p-5 bg-gray-td-200 overflow-y-auto">
             <div className="w-full flex-1 p-5 bg-white rounded-md">
                 <div className="w-full space-y-10">
                     <div className="w-1/2 flex flex-col space-y-10">

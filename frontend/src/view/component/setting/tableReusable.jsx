@@ -527,7 +527,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <th
                                 key={idx}
                                 scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                className="px-6 py-5 bg-blue-td-50 text-left text-base font-medium text-blue-td-600 uppercase tracking-wider border-b-[1px]"
                             >
                                 {el}
                             </th>
@@ -536,43 +536,34 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     </thead>
                     <tbody>
                     {dataTable?.map((el, idx) => (
-                        <tr onClick={() => handleView(el?.uuid, "Loans", "loan")} key={idx} className="hover:bg-gray-50 cursor-pointer">
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                        <tr key={idx} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
+                                {el?.Employee?.firstName} {el?.Employee?.middleName} {el?.Employee?.lastName}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
+                                {el?.loanNumber}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
+                                {el?.name}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.Employee?.firstName} {el?.Employee?.middleName} {el?.Employee?.lastName}</p>
+                                    <div className={
+                                        `py-0.5 px-3 capitalize rounded-full
+                                        ${el?.loanAmount - el?.amountRepaid !== 0 ? "bg-blue-td-50 text-blue-td-500" :
+                                            "bg-gray-200 text-gray-500"
+                                        }`
+                                    }>{el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}</div>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.loanNumber}</p>
-                                </div>
+                            <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%] text-base text-black border-b-[1px]">
+                                ${el?.amountRepaid}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.LoanName?.name}</p>
-                                </div>
+                            <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%] text-base text-black border-b-[1px]">
+                                ${el?.amountRepaid}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal"><p className="text-black text-sm font-normal">
-                                        {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
-                                    </p></p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.loanAmount}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.amountRepaid}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.loanAmount - el?.amountRepaid}</p>
-                                </div>
+                            <td className="px-6 py-4 whitespace-nowrap text-right pe-[5%] text-base text-black border-b-[1px]">
+                                ${Math.abs(el?.loanAmount - el?.amountRepaid)}
                             </td>
                         </tr>
                     ))}

@@ -73,7 +73,7 @@ function FormLoanName({ setShowModal, isSetting=false, data=null, setIsUpdate, i
         </div>
 
         {/* Data Table */}
-        <div className="w-full max-h-[300px] overflow-y-scroll">
+        <div className="w-full max-h-[300px] overflow-y-auto">
           {loanNameData?.map((loan) => (
             <div key={loan?.uuid} className="grid grid-cols-2 gap-4 py-3 border-b border-gray-100 pe-5">
               <div className="text-sm text-gray-900">
