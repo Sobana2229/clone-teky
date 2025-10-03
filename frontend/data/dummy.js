@@ -236,6 +236,11 @@ export const employeeGenderOptions = [
 
 export const employeeLoanEarning = ["Salary Advance", "Employee Loan"];
 
+export const employeeLoanEarningOptions = [
+    { label: "Salary Advance", value: true },
+    { label: "Employee Loan", value: false },
+];
+
 export const tableHeadEmployee = [
     "action",
     "EMPLOYEE NAME",

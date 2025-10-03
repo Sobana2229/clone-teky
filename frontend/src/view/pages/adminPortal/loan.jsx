@@ -14,6 +14,10 @@ function LoanPages() {
   const [showDetail, setShowDetail] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [tempUuid, setTempUuid] = useState("");
+  const [filter, setFilter] = useState({
+    employeeUuid: "",
+    isSalaryAdvance: "",
+  });
 
   useEffect(() => {
     if(!loanData){
@@ -25,6 +29,17 @@ function LoanPages() {
       getLoan(access_token, "loan", params);
     }
   }, []);
+
+  useEffect(() => {
+    const params = {
+      limit: 10, 
+      page: currentPage,
+      employeeUuid: filter?.employeeUuid,
+      isSalaryAdvance: filter?.isSalaryAdvance,
+    };
+    const access_token = localStorage.getItem("accessToken");
+    getLoan(access_token, "loan", params);
+  }, [filter, currentPage]);
 
   const addLoans = () => {
     setShowFormLoans(!showFormLoans)
@@ -48,7 +63,7 @@ function LoanPages() {
       ) : (
         !showFormLoans ? (
           <>
-            <FilterPage filterFor={"Loans"} addData={addLoans} onlyAll={true} />
+            <FilterPage filterFor={"Loans"} addData={addLoans} onlyAll={true} setFilter={setFilter} filter={filter} isAll={true} />
             <div className="w-full px-10 py-2">
               <div className="w-full h-[700px] bg-white relative overflow-y-auto rounded-xl overflow-hidden">
                 <TableReusable dataHeaders={loanHeaders} dataTable={loanData?.list} tableFor="loans" handleView={handleView} />

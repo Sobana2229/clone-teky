@@ -1,21 +1,16 @@
-import { ArrowDown, CaretDown, DotsThree, Funnel, GitBranch, MapPin, Notification, UserCircle, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowDown, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, UserCircle, Users, WarningCircle, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import organizationStoreManagements from "../../store/tdPayroll/setting/organization";
 import Select from "react-select";
 import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
-import { EmployeeHeadersoptionFilter, employeePageOptions } from "../../../data/dummy";
+import { EmployeeHeadersoptionFilter, employeeLoanEarningOptions, employeePageOptions } from "../../../data/dummy";
+import employeeStoreManagements from "../../store/tdPayroll/employee";
 
-function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll=false}) {
-    const { 
-        designationOptions, 
-        departementOptions,  
-        fetchOrganizationSetting, 
-    } = organizationStoreManagements();
-    const { 
-        fetchWorkLocationOptions,
-        workLocationOptions 
-    } = leaveAndAttendanceStoreManagements();
+function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll=false, isAll=false}) {
+    const { designationOptions, departementOptions,  fetchOrganizationSetting, } = organizationStoreManagements();
+    const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
+    const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [isOpen, setIsOpen] = useState(false);
     const options = filterFor === "employee" 
         ? EmployeeHeadersoptionFilter 
@@ -41,6 +36,13 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
         if(designationOptions?.length === 0) {
             const access_token = localStorage.getItem("accessToken");
             fetchOrganizationSetting("designation", access_token, false, null, true);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!dataEmployeesOptions) {
+            const access_token = localStorage.getItem("accessToken");
+            getEmployeeOverview(access_token, "employeeOptions");
         }
     }, []);
 
@@ -75,6 +77,20 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
         setFilter(prev => ({
             ...prev,
             workLocationUuid: selectedOption.value
+        }))
+    };
+
+    const handleEmployeeSelect = async (selectedOption) => {
+        setFilter(prev => ({
+            ...prev,
+            isSalaryAdvance: selectedOption.value
+        }))
+    };
+
+    const handleIsSalaryAdvanceSelect = async (selectedOption) => {
+        setFilter(prev => ({
+            ...prev,
+            employeeUuid: selectedOption.value
         }))
     };
 
@@ -196,116 +212,204 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                     <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
                     
                     <div className="flex w-[60%] space-x-4">
-                        <div className="relative w-[30%] flex items-center">
-                            <MapPin size={20} />
-                            <Select
-                                options={workLocationOptions}
-                                onChange={handleWorkLocationSelect}
-                                value={getSelectedValue(workLocationOptions, 'workLocationUuid')}
-                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                placeholder="Select Work Location"
-                                classNames={{
-                                    control: () =>
-                                        "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                    valueContainer: () => "!px-2 !py-1",
-                                    indicatorsContainer: () => "!px-1",
-                                }}
-                                styles={{
-                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                }}
-                                components={{ 
-                                    Option: (props) => (
-                                        <CustomOption 
-                                        props={props} 
-                                        onCreateNew={() => setModalWorkLocations(true)}
-                                        createNewLabel="New Work Location"
+                        {filterFor == "employee" && (
+                            <>
+                                <div className="relative w-[30%] flex items-center">
+                                    <MapPin size={20} />
+                                    <Select
+                                        options={workLocationOptions}
+                                        onChange={handleWorkLocationSelect}
+                                        value={getSelectedValue(workLocationOptions, 'workLocationUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Select Work Location"
+                                        classNames={{
+                                            control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{ 
+                                            Option: (props) => (
+                                                <CustomOption 
+                                                props={props} 
+                                                onCreateNew={() => setModalWorkLocations(true)}
+                                                createNewLabel="New Work Location"
+                                                />
+                                            )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (option.value === "create-new-data") {
+                                                return true;
+                                            }
+                                            if (!option.label || typeof option.label !== 'string') {
+                                                return false;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
+                                    />
+                                </div>
+                                
+                                <div className="relative w-[30%] flex items-center">
+                                    <GitBranch size={20} />
+                                    <Select
+                                        options={designationOptions}
+                                        onChange={handleDesignationSelect}
+                                        value={getSelectedValue(designationOptions, 'designationUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Select Department"
+                                        classNames={{
+                                            control: () =>
+                                            "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{ 
+                                            Option: (props) => (
+                                            <CustomOption 
+                                                props={props} 
+                                                onCreateNew={() => setModalDesignation(true)}
+                                                createNewLabel="New Designation"
+                                            />
+                                            )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (option.value === "create-new-data") {
+                                            return true;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
                                         />
-                                    )
-                                }}
-                                menuPortalTarget={document.body}
-                                filterOption={(option, rawInput) => {
-                                    if (option.value === "create-new-data") {
-                                        return true;
-                                    }
-                                    if (!option.label || typeof option.label !== 'string') {
-                                        return false;
-                                    }
-                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                }}
-                            />
-                        </div>
-                        
-                        <div className="relative w-[30%] flex items-center">
-                            <GitBranch size={20} />
-                            <Select
-                                options={designationOptions}
-                                onChange={handleDesignationSelect}
-                                value={getSelectedValue(designationOptions, 'designationUuid')}
-                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                placeholder="Select Department"
-                                classNames={{
-                                    control: () =>
-                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                    valueContainer: () => "!px-2 !py-1",
-                                    indicatorsContainer: () => "!px-1",
-                                }}
-                                styles={{
-                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                }}
-                                components={{ 
-                                    Option: (props) => (
-                                    <CustomOption 
-                                        props={props} 
-                                        onCreateNew={() => setModalDesignation(true)}
-                                        createNewLabel="New Designation"
+                                </div>
+                                
+                                <div className="relative w-[30%] flex items-center">
+                                    <UserCircle size={20} />
+                                    <Select
+                                        options={departementOptions}
+                                        onChange={handleDepartementSelect}
+                                        value={getSelectedValue(departementOptions, 'departementUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Select Designation"
+                                        classNames={{
+                                            control: () =>
+                                            "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{ 
+                                            Option: (props) => (
+                                            <CustomOption 
+                                                props={props} 
+                                                onCreateNew={() => setModalDepartement(true)}
+                                                createNewLabel="New Departement"
+                                            />
+                                            )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (option.value === "create-new-data") {
+                                            return true;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
                                     />
-                                    )
-                                }}
-                                menuPortalTarget={document.body}
-                                filterOption={(option, rawInput) => {
-                                    if (option.value === "create-new-data") {
-                                    return true;
-                                    }
-                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                }}
-                                />
-                        </div>
-                        
-                        <div className="relative w-[30%] flex items-center">
-                            <UserCircle size={20} />
-                            <Select
-                                options={departementOptions}
-                                onChange={handleDepartementSelect}
-                                value={getSelectedValue(departementOptions, 'departementUuid')}
-                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                placeholder="Select Designation"
-                                classNames={{
-                                    control: () =>
-                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                    valueContainer: () => "!px-2 !py-1",
-                                    indicatorsContainer: () => "!px-1",
-                                }}
-                                styles={{
-                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                }}
-                                components={{ 
-                                    Option: (props) => (
-                                    <CustomOption 
-                                        props={props} 
-                                        onCreateNew={() => setModalDepartement(true)}
-                                        createNewLabel="New Departement"
+                                </div>
+                            </>
+                        )}
+
+                        {filterFor == "Loans" && (
+                            <>
+                                <div className="relative w-[30%] flex items-center">
+                                    <Users size={20} />
+                                    <Select
+                                        options={dataEmployeesOptions}
+                                        onChange={handleEmployeeSelect}
+                                        value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Select an Employee "
+                                        classNames={{
+                                            control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{ 
+                                            Option: (props) => (
+                                                <CustomOption 
+                                                props={props} 
+                                                onCreateNew={() => setModalWorkLocations(true)}
+                                                createNewLabel="New Work Location"
+                                                />
+                                            )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (option.value === "create-new-data") {
+                                                return true;
+                                            }
+                                            if (!option.label || typeof option.label !== 'string') {
+                                                return false;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
                                     />
-                                    )
-                                }}
-                                menuPortalTarget={document.body}
-                                filterOption={(option, rawInput) => {
-                                    if (option.value === "create-new-data") {
-                                    return true;
-                                    }
-                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                }}
-                            />
-                        </div>
+                                </div>
+
+                                {isAll && (
+                                    <div className="relative w-[30%] flex items-center">
+                                        <CurrencyDollarIcon size={20} />
+                                        <Select
+                                            options={employeeLoanEarningOptions}
+                                            onChange={handleEmployeeSelect}
+                                            value={getSelectedValue(employeeLoanEarningOptions, 'isSalaryAdvance')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select Work Location"
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            components={{ 
+                                                Option: (props) => (
+                                                    <CustomOption 
+                                                    props={props} 
+                                                    onCreateNew={() => setModalWorkLocations(true)}
+                                                    createNewLabel="New Work Location"
+                                                    />
+                                                )
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                    return true;
+                                                }
+                                                if (!option.label || typeof option.label !== 'string') {
+                                                    return false;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
             </div>

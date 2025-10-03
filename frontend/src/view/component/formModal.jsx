@@ -98,7 +98,7 @@ function FormModal({
                   {!isExportFile && (
                     <div className="w-full flex items-center justify-between">
                       <div className="">
-                        {(formFor !== "otp" && formFor !== "fillingaddress" && formFor !== "exportPayrunDetail") && (
+                        {(formFor !== "otp" && formFor !== "fillingaddress" && formFor !== "exportPayrunDetail" && formFor !== "loanName") && (
                           <div className="flex items-center justify-center space-x-2">
                             <NotePencil size={24} />
                             <h1 className="text-lg font-normal text-gray-td-500">
@@ -122,6 +122,11 @@ function FormModal({
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
                             <h2 className="text-lg font-medium text-gray-800">Export Payroll Data</h2>
+                          </div>
+                        )}
+                        {formFor == "loanName" && (
+                          <div className="flex items-center space-x-2">
+                            <h2 className="text-xl font-normal text-gray-800">Manage Loans</h2>
                           </div>
                         )}
                       </div>

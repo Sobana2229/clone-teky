@@ -6,13 +6,15 @@ const dayjs = require('dayjs');
 const { Op } = require('sequelize');
 
 class Serviceloan {
-  static async get(organizationUuid, pagination) {
+  static async get(organizationUuid, pagination, employeeUuid, isSalaryAdvance) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
       const options = {
         where: {
           organizationUuid,
+          ...(employeeUuid && { employeeUuid }),
+          ...(isSalaryAdvance && { isSalaryAdvance })
         },
         include: [
           { model: LoanName },
@@ -159,7 +161,7 @@ class Serviceloan {
         .withEmployeeUuid()
         .withLoanAmount()
         .withLoanNameUuid()
-        .withPerquisiteRate()
+        // .withPerquisiteRate()
         .withReason()
         .build()
 
@@ -182,7 +184,7 @@ class Serviceloan {
     try {
       new ValidationLoan(input)
         .withName()
-        .withPerquisiteRate()
+        // .withPerquisiteRate()
         .build()
 
       const lowerCaseName = input.name.trim().toLowerCase();

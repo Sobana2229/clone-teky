@@ -12,6 +12,7 @@ import ButtonReusable from "../buttonReusable";
 import dayjs from "dayjs";
 import { CalendarDots } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
+import { CustomToast } from "../customToast";
 
 function LoanForm({setShowForm}) {
     const { getLoan, loanNameOptions, createLoans, loading } = loanStoreManagements();
@@ -24,7 +25,7 @@ function LoanForm({setShowForm}) {
         disbursementDate: "",
         reason: "",
         exemptFromPerquisite: false,
-        perquisiteRate: "0",
+        perquisiteRate: null,
         deductionStartDate: "",
         instalmentAmount: ""
     });
@@ -77,7 +78,7 @@ function LoanForm({setShowForm}) {
             setFormData(prev => ({
                 ...prev,
                 loanNameUuid: selectedOption.value,
-                perquisiteRate: selectedOption.perquisiteRate
+                perquisiteRate: selectedOption.perquisiteRate || null
             }));
         }
     };
@@ -104,12 +105,16 @@ function LoanForm({setShowForm}) {
             };
             const access_token = localStorage.getItem("accessToken");
             await getLoan(access_token, "loan", params);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
             });
             handleCancel();
         }
@@ -124,7 +129,7 @@ function LoanForm({setShowForm}) {
             disbursementDate: "",
             reason: "",
             exemptFromPerquisite: false,
-            perquisiteRate: "0",
+            perquisiteRate: null,
             deductionStartDate: "",
             instalmentAmount: ""
         });
