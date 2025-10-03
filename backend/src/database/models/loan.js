@@ -45,6 +45,10 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
+    isSalaryAdvance: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    },
     loanNumber: DataTypes.STRING,
     loanAmount: DataTypes.DECIMAL,
     paidOffInstalment: DataTypes.INTEGER,

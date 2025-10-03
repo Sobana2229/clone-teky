@@ -543,8 +543,8 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 {el?.loanNumber}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
-                                {el?.name}
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px] capitalize">
+                                {el?.LoanName?.name}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">

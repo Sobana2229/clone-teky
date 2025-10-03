@@ -11,6 +11,7 @@ import ReuseableInput from "../reuseableInput";
 import ButtonReusable from "../buttonReusable";
 import dayjs from "dayjs";
 import { CalendarDots } from "@phosphor-icons/react";
+import { employeeLoanEarning } from "../../../../data/dummy";
 
 function LoanForm({setShowForm}) {
     const { getLoan, loanNameOptions, createLoans, loading } = loanStoreManagements();
@@ -19,7 +20,7 @@ function LoanForm({setShowForm}) {
         loanNameUuid: "",
         employeeUuid: "", 
         loanAmount: "",
-        payslipName: "",
+        isSalaryAdvance: "",
         disbursementDate: "",
         reason: "",
         exemptFromPerquisite: false,
@@ -119,7 +120,7 @@ function LoanForm({setShowForm}) {
             loanNameUuid: "",
             employeeUuid: "", 
             loanAmount: "",
-            payslipName: "",
+            isSalaryAdvance: "",
             disbursementDate: "",
             reason: "",
             exemptFromPerquisite: false,
@@ -138,7 +139,7 @@ function LoanForm({setShowForm}) {
                 <div className="overflow-y-auto h-[650px] space-y-10 pb-10">
                     <div className="w-1/2 space-y-6">
                         <div className="grid grid-cols-1 gap-6">
-                            {/* Loan Name */}
+                             {/* Loan Name */}
                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
                                     Loan Name
@@ -188,6 +189,28 @@ function LoanForm({setShowForm}) {
                                         return option.label.toLowerCase().includes(rawInput.toLowerCase());
                                     }}
                                 />
+                            </div>
+
+                            {/* Earning Type */}
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">
+                                    Earning Type
+                                </label>
+                                <ReuseableInput
+                                    id="isSalaryAdvance"
+                                    name="isSalaryAdvance"
+                                    value={formData.isSalaryAdvance}
+                                    onChange={(e) => handleInputChange('isSalaryAdvance', e.target.value)}
+                                    as="select"
+                                    isFocusRing={false}
+                                    isBorderLeft={true}
+                                    borderColor={"red-td-500"}
+                                >
+                                    <option value="" hidden>Select</option>
+                                        {employeeLoanEarning?.map((el, idx) => (
+                                    <option key={idx} value={el === "Salary Advance" ? "true" : "false"} className="capitalize">{el}</option>
+                                    ))}
+                                </ReuseableInput>
                             </div>
                         </div>
 

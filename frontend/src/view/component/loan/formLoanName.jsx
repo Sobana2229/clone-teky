@@ -29,6 +29,7 @@ function FormLoanName({ setShowModal, isSetting=false, data=null, setIsUpdate, i
     const response = await createLoans(formData, access_token, "name");
     if (response) {
       await getLoan(access_token, "name");
+      await getLoan(access_token, "option");
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,
@@ -76,7 +77,7 @@ function FormLoanName({ setShowModal, isSetting=false, data=null, setIsUpdate, i
         <div className="w-full max-h-[300px] overflow-y-auto">
           {loanNameData?.map((loan) => (
             <div key={loan?.uuid} className="grid grid-cols-2 gap-4 py-3 border-b border-gray-100 pe-5">
-              <div className="text-sm text-gray-900">
+              <div className="text-sm text-gray-900 capitalize">
                 {loan.name}
               </div>
               <div className="flex items-center justify-between">

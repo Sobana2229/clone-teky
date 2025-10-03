@@ -124,6 +124,9 @@ class Serviceloan {
       if(type == "option"){
         const loanNameData = await LoanName.findAll({
           order: [['createdAt', 'DESC']],
+          where: {
+            organizationUuid
+          },
           transaction
         });
         await transaction.commit();
@@ -134,7 +137,11 @@ class Serviceloan {
         }));
       }else{
         const data = await LoanName.findAll({
-        }, { transaction })
+          where: {
+            organizationUuid
+          },
+        },
+        { transaction })
         await transaction.commit()
         return data;
       }
@@ -154,7 +161,6 @@ class Serviceloan {
         .withLoanNameUuid()
         .withPerquisiteRate()
         .withReason()
-        .withPayslipName()
         .build()
 
       await Loan.create({
@@ -179,8 +185,23 @@ class Serviceloan {
         .withPerquisiteRate()
         .build()
 
+      const lowerCaseName = input.name.trim().toLowerCase();
+      const existingLoanName = await LoanName.findOne({
+        where: {
+          name: lowerCaseName,
+          organizationUuid
+        },
+        transaction
+      })
+      if(existingLoanName){
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Loan name with name ${input.name} already exist`)
+          .build()
+      }
       await LoanName.create({
         ...input,
+        name: lowerCaseName,
         organizationUuid
       }, { transaction })
 

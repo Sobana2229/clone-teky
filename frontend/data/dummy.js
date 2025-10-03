@@ -234,6 +234,8 @@ export const employeeGenderOptions = [
     {value: "other", label: "Other"},
 ];
 
+export const employeeLoanEarning = ["Salary Advance", "Employee Loan"];
+
 export const tableHeadEmployee = [
     "action",
     "EMPLOYEE NAME",
