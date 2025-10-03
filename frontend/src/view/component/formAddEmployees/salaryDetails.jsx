@@ -1574,10 +1574,10 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                             </div>
                                             <div className="flex w-[22%] text-red-td-500 items-center justify-between pe-4">
                                                 <p className="text-center font-bold text-lg">
-                                                    {deficit.monthly < 0 ? `-${formatCurrency(Math.abs(deficit.monthly))}` : formatCurrency(deficit.monthly)}
+                                                    -{deficit.monthly < 0 ? `-${formatCurrency(Math.abs(deficit.monthly))}` : formatCurrency(deficit.monthly)}
                                                 </p>
                                                 <p className="text-center font-bold text-lg">
-                                                    {deficit.annual < 0 ? `-${formatCurrency(Math.abs(deficit.annual))}` : formatCurrency(deficit.annual)}
+                                                    -{deficit.annual < 0 ? `-${formatCurrency(Math.abs(deficit.annual))}` : formatCurrency(deficit.annual)}
                                                 </p>
                                             </div>
                                         </div>
