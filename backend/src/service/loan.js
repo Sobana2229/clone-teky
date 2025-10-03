@@ -6,7 +6,7 @@ const dayjs = require('dayjs');
 const { Op } = require('sequelize');
 
 class Serviceloan {
-  static async get(organizationUuid, pagination, employeeUuid, isSalaryAdvance) {
+  static async get(organizationUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
@@ -14,7 +14,8 @@ class Serviceloan {
         where: {
           organizationUuid,
           ...(employeeUuid && { employeeUuid }),
-          ...(isSalaryAdvance && { isSalaryAdvance })
+          ...(isSalaryAdvance && { isSalaryAdvance }),
+          ...(loanNameUuid && { loanNameUuid })
         },
         include: [
           { model: LoanName },
@@ -46,6 +47,189 @@ class Serviceloan {
     } catch (error) {
       await transaction.rollback()
       throw error
+    }
+  }
+
+  static async getCardLoan(organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const data = await Loan.findAll({
+        where: { organizationUuid },
+        include: [
+          { model: LoanName },
+          {
+            model: Employee,
+            attributes: ['firstName', 'middleName', 'lastName']
+          },
+        ],
+        order: [['createdAt', 'DESC']],
+        transaction
+      });
+
+      await transaction.commit();
+
+      // Group by loan type for summary cards
+      const groupedSummary = data.reduce((acc, loan) => {
+        // Skip invalid loans tanpa LoanName
+        if (!loan.LoanName?.name) {
+          return acc;
+        }
+
+        let category;
+        let displayName;
+        
+        // Use loan name sebagai category untuk semua case
+        category = loan.LoanName.name.toLowerCase();
+        displayName = `${loan.LoanName.name.charAt(0).toUpperCase()}${loan.LoanName.name.slice(1)} Loan`;
+
+        if (!acc[category]) {
+          acc[category] = {
+            name: displayName,
+            loanTypeName: loan.LoanName.name, // Store original loan name
+            employees: new Set(),
+            loans: [],
+            regularLoans: [], // Track regular loans
+            advanceLoans: []  // Track advance salary loans
+          };
+        }
+        
+        // Add unique employee
+        const employeeName = `${loan.Employee.firstName} ${loan.Employee.lastName}`;
+        acc[category].employees.add(employeeName);
+        acc[category].loans.push(loan);
+        
+        // Separate by loan type
+        if (loan.isSalaryAdvance === true) {
+          acc[category].advanceLoans.push(loan);
+        } else {
+          acc[category].regularLoans.push(loan);
+        }
+        
+        return acc;
+      }, {});
+
+      // Calculate aggregated totals
+      const regularEmployees = new Set();
+      const advanceEmployees = new Set();
+      let totalRegularLoans = 0;
+      let totalAdvanceLoans = 0;
+      let allRegularLoans = [];
+      let allAdvanceLoans = [];
+
+      Object.values(groupedSummary).forEach(group => {
+        // Track employees by loan type
+        group.regularLoans.forEach(loan => {
+          const empName = `${loan.Employee.firstName} ${loan.Employee.lastName}`;
+          regularEmployees.add(empName);
+        });
+        
+        group.advanceLoans.forEach(loan => {
+          const empName = `${loan.Employee.firstName} ${loan.Employee.lastName}`;
+          advanceEmployees.add(empName);
+        });
+        
+        // Sum loans by type
+        totalRegularLoans += group.regularLoans.length;
+        totalAdvanceLoans += group.advanceLoans.length;
+        allRegularLoans = allRegularLoans.concat(group.regularLoans);
+        allAdvanceLoans = allAdvanceLoans.concat(group.advanceLoans);
+      });
+
+      // Convert to summary cards
+      const summaryCards = Object.keys(groupedSummary).map(key => ({
+        id: key,
+        name: groupedSummary[key].name,
+        loanTypeName: groupedSummary[key].loanTypeName,
+        employeeCount: groupedSummary[key].employees.size,
+        totalLoans: groupedSummary[key].loans.length,
+        regularCount: groupedSummary[key].regularLoans.length,
+        advanceCount: groupedSummary[key].advanceLoans.length,
+        // Add flags untuk frontend
+        hasRegular: groupedSummary[key].regularLoans.length > 0,
+        hasAdvance: groupedSummary[key].advanceLoans.length > 0
+      }));
+
+      // CREATE 2 AGGREGATE CARDS
+      const aggregateCards = [];
+
+      // 1. "All Loans" aggregate card (untuk Loans section)
+      if (totalRegularLoans > 0) {
+        aggregateCards.push({
+          id: 'all-loans',
+          name: 'All Loans',
+          loanTypeName: 'All Loans',
+          employeeCount: regularEmployees.size,
+          totalLoans: totalRegularLoans,
+          regularCount: totalRegularLoans,
+          advanceCount: 0,
+          hasRegular: true,
+          hasAdvance: false,
+          isAggregate: true,
+          aggregateType: 'loans' // For filtering
+        });
+      }
+
+      // 2. "All Advance Salary" aggregate card (untuk Advance Salary section)  
+      if (totalAdvanceLoans > 0) {
+        aggregateCards.push({
+          id: 'all-advance',
+          name: 'All Advance Salary',
+          loanTypeName: 'All Advance Salary',
+          employeeCount: advanceEmployees.size,
+          totalLoans: totalAdvanceLoans,
+          regularCount: 0,
+          advanceCount: totalAdvanceLoans,
+          hasRegular: false,
+          hasAdvance: true,
+          isAggregate: true,
+          aggregateType: 'advance' // For filtering
+        });
+      }
+
+      // Combine: Aggregate cards first, then individual cards
+      const finalSummaryCards = [...aggregateCards, ...summaryCards];
+
+      // Add aggregate categories ke groupedData
+      const finalGroupedData = {
+        ...groupedSummary
+      };
+
+      // Add aggregate groups
+      if (totalRegularLoans > 0) {
+        finalGroupedData['all-loans'] = {
+          name: 'All Loans',
+          loanTypeName: 'All Loans',
+          employees: regularEmployees,
+          loans: allRegularLoans,
+          regularLoans: allRegularLoans,
+          advanceLoans: [],
+          isAggregate: true,
+          aggregateType: 'loans'
+        };
+      }
+
+      if (totalAdvanceLoans > 0) {
+        finalGroupedData['all-advance'] = {
+          name: 'All Advance Salary',
+          loanTypeName: 'All Advance Salary',
+          employees: advanceEmployees,
+          loans: allAdvanceLoans,
+          regularLoans: [],
+          advanceLoans: allAdvanceLoans,
+          isAggregate: true,
+          aggregateType: 'advance'
+        };
+      }
+      
+      return {
+        loans: data,
+        summaryCards: finalSummaryCards,
+        groupedData: finalGroupedData
+      };
+
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 

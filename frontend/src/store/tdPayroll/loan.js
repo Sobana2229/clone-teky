@@ -10,6 +10,7 @@ const loanStoreManagements = create((set, get) => ({
     loanNameData: null,
     loanNameOptions: [],
     loanPauseData: null,
+    loanCard: null,
 
     createLoans: async (formData, access_token, type) => {
         set({ loading: true, error: null });
@@ -54,6 +55,8 @@ const loanStoreManagements = create((set, get) => ({
             });
             if(type === "name"){
                 set({ loanNameData: response?.data ?? null });
+            }else if(type === "card-loan"){
+                set({ loanCard: response?.data ?? null });
             }else if(type === "option"){
                 const LoanNameData = [
                     ...response?.data,

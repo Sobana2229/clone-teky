@@ -14,14 +14,14 @@ import { CalendarDots } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
 import { CustomToast } from "../customToast";
 
-function LoanForm({setShowForm}) {
+function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelectedLoanData }) {
     const { getLoan, loanNameOptions, createLoans, loading } = loanStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [formData, setFormData] = useState({
         loanNameUuid: "",
         employeeUuid: "", 
         loanAmount: "",
-        isSalaryAdvance: "",
+        isSalaryAdvance: isAdvance, // Set dari prop
         disbursementDate: "",
         reason: "",
         exemptFromPerquisite: false,
@@ -30,7 +30,16 @@ function LoanForm({setShowForm}) {
         instalmentAmount: ""
     });
     const [modalLoans, setModalLoans] = useState(false);
-    const [isLoanAdvance, setIsLoanAdvance] = useState(false);
+    const [isLoanAdvance, setIsLoanAdvance] = useState(isAdvance);
+
+    // Update form data ketika isAdvance prop berubah
+    useEffect(() => {
+        setIsLoanAdvance(isAdvance);
+        setFormData(prev => ({
+            ...prev,
+            isSalaryAdvance: isAdvance
+        }));
+    }, [isAdvance]);
 
     useEffect(() => {
         if(loanNameOptions?.length == 0){
@@ -47,13 +56,23 @@ function LoanForm({setShowForm}) {
     }, []);
 
     useEffect(() => {
+        // Cek jika loan name yang dipilih adalah Salary Advance
         const findLoan = loanNameOptions.find(loan => loan.value == formData?.loanNameUuid);
         if(findLoan?.label == 'Salary Advance'){
             setIsLoanAdvance(true);
-        } else {
+            setFormData(prev => ({
+                ...prev,
+                isSalaryAdvance: true
+            }));
+        } else if (!isAdvance) {
+            // Hanya reset jika bukan dari prop isAdvance
             setIsLoanAdvance(false);
+            setFormData(prev => ({
+                ...prev,
+                isSalaryAdvance: false
+            }));
         }
-    }, [formData?.loanNameUuid]);
+    }, [formData?.loanNameUuid, isAdvance]);
 
     const handleInputChange = (field, value) => {
         if (field && typeof field === 'object' && field.target) {
@@ -69,7 +88,6 @@ function LoanForm({setShowForm}) {
             }));
         }
     };
-
 
     const handleLoanSelect = async (selectedOption) => {
         if(selectedOption.value == "create-new-data"){
@@ -93,9 +111,10 @@ function LoanForm({setShowForm}) {
     const handleSubmit = async () => {
         const payload = {
             ...formData,
+            isSalaryAdvance: isAdvance || isLoanAdvance, // Prioritize prop, then state
             paidOffInstalment: formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0 ? 
-                                    Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount)) : 1
-        }
+                                Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount)) : 1
+        };
         const access_token = localStorage.getItem("accessToken");
         const response = await createLoans(payload, access_token, "loans");
         if (response) {
@@ -105,6 +124,7 @@ function LoanForm({setShowForm}) {
             };
             const access_token = localStorage.getItem("accessToken");
             await getLoan(access_token, "loan", params);
+            await getLoan(access_token, "card-loan");
             toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -117,6 +137,7 @@ function LoanForm({setShowForm}) {
                 }
             });
             handleCancel();
+            setSelectedLoanData(null);
         }
     };
 
@@ -125,7 +146,7 @@ function LoanForm({setShowForm}) {
             loanNameUuid: "",
             employeeUuid: "", 
             loanAmount: "",
-            isSalaryAdvance: "",
+            isSalaryAdvance: isAdvance, // Reset to prop value
             disbursementDate: "",
             reason: "",
             exemptFromPerquisite: false,
@@ -134,18 +155,22 @@ function LoanForm({setShowForm}) {
             instalmentAmount: ""
         });
         setShowForm();
+        setSelectedLoanData(null);
     };
 
     return (
         <div className="w-full h-full overflow-y-auto flex-col flex items-start justify-start bg-white rounded-xl">
-            <HeaderReusable title="Create Loan" handleCancel={handleCancel} />
+            <HeaderReusable 
+                title={isAdvance ? "Create Advance Salary" : "Create Loan"} 
+                handleCancel={handleCancel} 
+            />
             
-            <div className="w-full p-6 items-start justify-start bg-white">
-                <div className="overflow-y-auto h-[650px] space-y-10 pb-10">
+            <div className="w-full p-6 items-start justify-start bg-white">                
+                <div className="overflow-y-auto h-[600px] space-y-10 pb-10">
                     <div className="w-1/2 space-y-6">
                         <div className="grid grid-cols-1 gap-6">
-                             {/* Loan Name */}
-                            <div className="space-y-2">
+                             {/* Loan Name - Hide jika isAdvance dari prop */}
+                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
                                     Loan Name
                                 </label>
@@ -195,28 +220,6 @@ function LoanForm({setShowForm}) {
                                     }}
                                 />
                             </div>
-
-                            {/* Earning Type */}
-                            <div className="space-y-2">
-                                <label className="block text-sm font-medium text-gray-700">
-                                    Earning Type
-                                </label>
-                                <ReuseableInput
-                                    id="isSalaryAdvance"
-                                    name="isSalaryAdvance"
-                                    value={formData.isSalaryAdvance}
-                                    onChange={(e) => handleInputChange('isSalaryAdvance', e.target.value)}
-                                    as="select"
-                                    isFocusRing={false}
-                                    isBorderLeft={true}
-                                    borderColor={"red-td-500"}
-                                >
-                                    <option value="" hidden>Select</option>
-                                        {employeeLoanEarning?.map((el, idx) => (
-                                    <option key={idx} value={el === "Salary Advance" ? "true" : "false"} className="capitalize">{el}</option>
-                                    ))}
-                                </ReuseableInput>
-                            </div>
                         </div>
 
                         <div className="grid grid-cols-1 gap-6">
@@ -250,15 +253,6 @@ function LoanForm({setShowForm}) {
                                         }
                                         }),
                                     }}
-                                    components={{ 
-                                        Option: (props) => (
-                                        <CustomOption 
-                                            props={props} 
-                                            onCreateNew={() => setModalLoans(true)}
-                                            createNewLabel="New Loan"
-                                        />
-                                        )
-                                    }}
                                     menuPortalTarget={document.body}
                                     filterOption={(option, rawInput) => {
                                         if (option.value === "create-new-data") {
@@ -272,10 +266,10 @@ function LoanForm({setShowForm}) {
                                 />
                             </div>
 
-                            {/* Loan Amount */}
+                            {/* Loan Amount dengan dynamic label */}
                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
-                                    {isLoanAdvance ? "Advance" : "Loan"} Amount<span className="text-red-500">*</span>
+                                    {isAdvance || isLoanAdvance ? "Advance Amount" : "Loan Amount"}<span className="text-red-500">*</span>
                                     <span className="ml-1 text-gray-400 cursor-help" title="Enter loan amount in rupiah">ⓘ</span>
                                 </label>
                                 <div className="relative">
@@ -285,7 +279,7 @@ function LoanForm({setShowForm}) {
                                         isDollar={true}
                                         value={formData.loanAmount}
                                         onChange={(e) => handleInputChange('loanAmount', e.target.value)}
-                                        placeholder="Enter Loan Amount"
+                                        placeholder={`Enter ${isAdvance || isLoanAdvance ? 'Advance' : 'Loan'} Amount`}
                                         isFocusRing={false}
                                         isBorderLeft={true}
                                         type="number"
@@ -364,7 +358,7 @@ function LoanForm({setShowForm}) {
                                             isDollar={true}
                                             value={formData.instalmentAmount}
                                             onChange={(e) => handleInputChange('instalmentAmount', e.target.value)}
-                                            placeholder="Enter Loan Amount"
+                                            placeholder="Enter Instalment Amount"
                                             isFocusRing={false}
                                             isBorderLeft={true}
                                             type="number"
@@ -375,6 +369,7 @@ function LoanForm({setShowForm}) {
                             </div>
                         </div>
                     </div>
+                    
                     {/* Loan Information */}
                     {formData?.loanAmount && formData?.instalmentAmount && (
                         <div className="w-[90%] bg-blue-td-50 rounded-lg p-4 mt-5">
@@ -384,11 +379,11 @@ function LoanForm({setShowForm}) {
                                 </div>
                                 <div className="ml-3">
                                     <p className="text-sm">
-                                        {`This loan will be fully paid off in ${
+                                        {`This ${isAdvance || isLoanAdvance ? 'advance' : 'loan'} will be fully paid off in ${
                                             formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0
                                             ? Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount))
                                             : 1
-                                        } instalments. The first deduction for this loan will be on ${
+                                        } instalments. The first deduction for this ${isAdvance || isLoanAdvance ? 'advance' : 'loan'} will be on ${
                                             (formData.deductionStartDate || formData.disbursementDate)
                                             ? dayjs(formData.deductionStartDate || formData.disbursementDate).format("DD/MM/YYYY")
                                             : "Not Set"
@@ -399,6 +394,7 @@ function LoanForm({setShowForm}) {
                         </div>
                     )}
                 </div>
+                
                 {/* Action Buttons */}
                 <div className="flex items-center justify-between pt-6 border-t">
                     <div className="flex space-x-4">

@@ -62,7 +62,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                             {isAddData && (
                                 <div
                                     ref={dropdownRef}
-                                    className={`relative capitalize py-2 px-4 
+                                    className={`relative capitalize py-2 px-4 min-w-32 w-fit 
                                         ${ status != "paid" ? "bg-[#3F8DFB]  text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
                                 >
                                 <button
@@ -70,7 +70,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                         setShowDropdown((prev) => !prev);
                                         handleShowModal ? handleShowModal() : "";
                                     }}
-                                    className="flex items-center space-x-2"
+                                    className="flex items-center space-x-2 whitespace-nowrap"
                                 >
                                     {needIconAddData && <Plus />}
                                     <span>{addDataTitle}</span>
@@ -93,6 +93,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 )}
                                 </div>
                             )}
+                            
                             {isOption && (
                                 <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
                                     <DotsThree className="text-xl" />

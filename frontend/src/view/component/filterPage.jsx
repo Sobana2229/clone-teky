@@ -7,7 +7,7 @@ import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/le
 import { EmployeeHeadersoptionFilter, employeeLoanEarningOptions, employeePageOptions } from "../../../data/dummy";
 import employeeStoreManagements from "../../store/tdPayroll/employee";
 
-function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll=false, isAll=false}) {
+function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll=false, isAll=false, isHeader=true}) {
     const { designationOptions, departementOptions,  fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
@@ -80,17 +80,19 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
         }))
     };
 
+    // FIXED: Handle employee selection - untuk employeeUuid
     const handleEmployeeSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            isSalaryAdvance: selectedOption.value
+            employeeUuid: selectedOption.value
         }))
     };
 
+    // FIXED: Handle salary advance selection - untuk isSalaryAdvance
     const handleIsSalaryAdvanceSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            employeeUuid: selectedOption.value
+            isSalaryAdvance: selectedOption.value
         }))
     };
 
@@ -115,97 +117,101 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
         }))
         setIsOpen(false);
     };
+
     return (
         <div className="w-full">
-            <div className="flex items-center justify-between p-4 bg-white">
-                {/* filter old */}
-                <div className="relative">
-                    <div 
-                        className="flex items-center space-x-2 cursor-pointer"
-                        onClick={() => setIsOpen(!isOpen)}
-                    >
-                        <h2 className="text-xl font-medium text-gray-800 capitalize">
-                            {onlyAll ? "All" : filter?.status} {filterFor}
-                        </h2>
-                        {!onlyAll && (
-                            <CaretDown 
-                                weight="fill" 
-                                className={`text-lg transition-transform duration-200 ${
-                                    isOpen ? "rotate-180" : ""
-                                }`} 
-                            />
-                        )}
-                    </div>
-                    {(isOpen && !onlyAll) && (
-                        <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
-                            {options?.map((option) => (
-                                <div
-                                    key={option.value}
-                                    className="px-4 py-2 hover:bg-gray-100 cursor-pointer capitalize"
-                                    onClick={() => handleOptionSelect(option.value)}
-                                >
-                                    {option.label}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-                
-                <div className="flex items-center space-x-5">
-                    <div className="flex items-center justify-center space-x-3">
-                        {filterFor == "employee" && (
-                            <div className="flex items-center justify-center text-orange-500 bg-orange-100 relative rounded-md">
-                                <button className="text-lg flex items-center justify-between">
-                                    <p className="px-4 py-2 capitalize">Incomplete Employee</p>
-                                    <div className="flex items-center justify-center px-2 py-1 border-l-2 border-l-orange-200">
-                                        <CaretDown size={20} />
-                                    </div>
-                                </button>
-                            </div>
-                        )}
-
-                        <div className="flex items-center text-lg justify-center bg-blue-600 text-white relative rounded-md">
-                            <button onClick={
-                                ()=> {
-                                    addData()
-                                }}
-                            className="px-4 py-2"
-                            >
-                                <p className="capitalize">
-                                    {
-                                        filterFor == "Loans" ? "Create" : 
-                                        "Add"
-                                    } {filterFor}
-                                </p>
-                            </button>
-                        </div>
-                        
-                        <div className="relative" ref={dropdownRef}>
-                            <button 
-                                onClick={toggleDropdown}
-                                className="text-gray-500 rounded-md border-2 hover:bg-gray-50"
-                            >
-                                <DotsThree className="text-[40px]" />
-                            </button>
-
-                            {isOpenOptions && (
-                                <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
-                                    {employeePageOptions?.map(el => {
-                                        return(
-                                            <button
-                                                onClick={() => handleMenuClick(el)}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
-                                            >
-                                                <span>{el}</span>
-                                            </button>
-                                        )
-                                    })}
-                                </div>
+            {isHeader && (
+                <div className="flex items-center justify-between p-4 bg-white">
+                    {/* filter old */}
+                    <div className="relative">
+                        <div 
+                            className="flex items-center space-x-2 cursor-pointer"
+                            onClick={() => setIsOpen(!isOpen)}
+                        >
+                            <h2 className="text-xl font-medium text-gray-800 capitalize">
+                                {onlyAll ? "All" : filter?.status} {filterFor}
+                            </h2>
+                            {!onlyAll && (
+                                <CaretDown 
+                                    weight="fill" 
+                                    className={`text-lg transition-transform duration-200 ${
+                                        isOpen ? "rotate-180" : ""
+                                    }`} 
+                                />
                             )}
                         </div>
+                        {(isOpen && !onlyAll) && (
+                            <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                                {options?.map((option) => (
+                                    <div
+                                        key={option.value}
+                                        className="px-4 py-2 hover:bg-gray-100 cursor-pointer capitalize"
+                                        onClick={() => handleOptionSelect(option.value)}
+                                    >
+                                        {option.label}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    
+                    <div className="flex items-center space-x-5">
+                        <div className="flex items-center justify-center space-x-3">
+                            {filterFor == "employee" && (
+                                <div className="flex items-center justify-center text-orange-500 bg-orange-100 relative rounded-md">
+                                    <button className="text-lg flex items-center justify-between">
+                                        <p className="px-4 py-2 capitalize">Incomplete Employee</p>
+                                        <div className="flex items-center justify-center px-2 py-1 border-l-2 border-l-orange-200">
+                                            <CaretDown size={20} />
+                                        </div>
+                                    </button>
+                                </div>
+                            )}
+
+                            <div className="flex items-center text-lg justify-center bg-blue-600 text-white relative rounded-md">
+                                <button onClick={
+                                    ()=> {
+                                        addData()
+                                    }}
+                                className="px-4 py-2"
+                                >
+                                    <p className="capitalize">
+                                        {
+                                            filterFor == "Loans" ? "Create" : 
+                                            "Add"
+                                        } {filterFor}
+                                    </p>
+                                </button>
+                            </div>
+                            
+                            <div className="relative" ref={dropdownRef}>
+                                <button 
+                                    onClick={toggleDropdown}
+                                    className="text-gray-500 rounded-md border-2 hover:bg-gray-50"
+                                >
+                                    <DotsThree className="text-[40px]" />
+                                </button>
+
+                                {isOpenOptions && (
+                                    <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                        {employeePageOptions?.map(el => {
+                                            return(
+                                                <button
+                                                    key={el}
+                                                    onClick={() => handleMenuClick(el)}
+                                                    className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                >
+                                                    <span>{el}</span>
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
             {/* filter old */}
             <div className="w-full my-5 px-10">
                 <div className="flex items-center w-full px-5 py-2 border-t border-gray-200 bg-white rounded-md">
@@ -260,7 +266,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                         onChange={handleDesignationSelect}
                                         value={getSelectedValue(designationOptions, 'designationUuid')}
                                         className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select Department"
+                                        placeholder="Select Designation"
                                         classNames={{
                                             control: () =>
                                             "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
@@ -296,7 +302,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                         onChange={handleDepartementSelect}
                                         value={getSelectedValue(departementOptions, 'departementUuid')}
                                         className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select Designation"
+                                        placeholder="Select Department"
                                         classNames={{
                                             control: () =>
                                             "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
@@ -311,7 +317,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                             <CustomOption 
                                                 props={props} 
                                                 onCreateNew={() => setModalDepartement(true)}
-                                                createNewLabel="New Departement"
+                                                createNewLabel="New Department"
                                             />
                                             )
                                         }}
@@ -333,10 +339,10 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                     <Users size={20} />
                                     <Select
                                         options={dataEmployeesOptions}
-                                        onChange={handleEmployeeSelect}
+                                        onChange={handleEmployeeSelect} // FIXED: Correct handler
                                         value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
                                         className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select an Employee "
+                                        placeholder="Select an Employee"
                                         classNames={{
                                             control: () =>
                                                 "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
@@ -345,15 +351,6 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                         }}
                                         styles={{
                                             menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        components={{ 
-                                            Option: (props) => (
-                                                <CustomOption 
-                                                props={props} 
-                                                onCreateNew={() => setModalWorkLocations(true)}
-                                                createNewLabel="New Work Location"
-                                                />
-                                            )
                                         }}
                                         menuPortalTarget={document.body}
                                         filterOption={(option, rawInput) => {
@@ -373,10 +370,10 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                         <CurrencyDollarIcon size={20} />
                                         <Select
                                             options={employeeLoanEarningOptions}
-                                            onChange={handleEmployeeSelect}
+                                            onChange={handleIsSalaryAdvanceSelect} // FIXED: Correct handler
                                             value={getSelectedValue(employeeLoanEarningOptions, 'isSalaryAdvance')}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Select Work Location"
+                                            placeholder="Select loan type"
                                             classNames={{
                                                 control: () =>
                                                     "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
@@ -385,15 +382,6 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                             }}
                                             styles={{
                                                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                            }}
-                                            components={{ 
-                                                Option: (props) => (
-                                                    <CustomOption 
-                                                    props={props} 
-                                                    onCreateNew={() => setModalWorkLocations(true)}
-                                                    createNewLabel="New Work Location"
-                                                    />
-                                                )
                                             }}
                                             menuPortalTarget={document.body}
                                             filterOption={(option, rawInput) => {
