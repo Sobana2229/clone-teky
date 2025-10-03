@@ -12,9 +12,11 @@ function StatutoryComponents() {
     const [isEdit, setIsEdit] = useState(false);
     
     useEffect(() => {
-        const access_token = localStorage.getItem("accessToken");
-        fetchStatutoryComponent(access_token, "spk");
-    }, [statutoryComponentSpk]);
+        if(!fetchStatutoryComponent){
+            const access_token = localStorage.getItem("accessToken");
+            fetchStatutoryComponent(access_token, "spk");
+        }
+    }, []);
     
     return (
         <>

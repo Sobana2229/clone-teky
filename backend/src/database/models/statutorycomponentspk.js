@@ -33,6 +33,14 @@ module.exports = (sequelize, DataTypes) => {
     isEnable: DataTypes.BOOLEAN,
     isAdminCharges: DataTypes.BOOLEAN,
     adminFee: DataTypes.DECIMAL,
+    proRateRestrictedPF: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
+      considerAllComponents: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
   }, {
     sequelize,
     modelName: 'StatutoryComponentSpk',
