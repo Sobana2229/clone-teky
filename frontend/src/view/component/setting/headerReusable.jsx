@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
 import dayjs from "dayjs";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
@@ -25,7 +25,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
             {(!isTabsNotTittle && !showUploadFile) ? (
                 <div className={`w-full flex ${needTabs ? " flex-col h-fit pt-3 space-y-3" : "h-16 items-center justify-between"} px-6 border-b`} style={{ minHeight: needTabs ? 64 : 64 }}>
                     <div className="w-full flex items-center justify-between">
-                        <div className="flex space-x-3 items-center justify-start">
+                        <div className={`w-full flex space-x-3 items-center ${handleCancel ? "justify-between" : "justify-start"}`}>
                             {handleBack && (
                                 <button onClick={handleBack} className="text-2xl flex items-center justify-center">
                                     <ArrowSquareLeft  />
@@ -51,6 +51,11 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                         : statusShowGlobal[status]
                                     )}
                                 </div>
+                            )}
+                            {handleCancel && (
+                                <button onClick={handleCancel} className="h-5 w-5 rounded-full border-2 border-gray-td-300 flex items-center justify-center text-sm text-gray-td-300">
+                                    X
+                                </button>
                             )}
                         </div>
                         <div className="h-full flex items-center justify-center space-x-4">

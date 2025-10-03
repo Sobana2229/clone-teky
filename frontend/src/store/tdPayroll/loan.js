@@ -57,7 +57,7 @@ const loanStoreManagements = create((set, get) => ({
             }else if(type === "option"){
                 const LoanNameData = [
                     ...response?.data,
-                    // { value: 'create-new-data', label: 'New Work Location' }
+                    { value: 'create-new-data', label: 'New Loan' }
                 ];
                 set({ loanNameOptions: LoanNameData || [] });
             }else{

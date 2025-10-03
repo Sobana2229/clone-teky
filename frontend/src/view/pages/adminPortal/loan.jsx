@@ -43,7 +43,7 @@ function LoanPages() {
   }
   
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 relative`}>
+    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 relative bg-gray-td-50`}>
       {showDetail ? (
         <LoanDetail setShowDetail={setShowDetail} setShowFormLoans={handleShowForm} data={loanDataByUuid} dataList={loanData?.list} tempUuid={tempUuid} handleView={handleView} />
       ) : (
@@ -56,7 +56,9 @@ function LoanPages() {
             </div>
           </>
         ) : (
-          <LoanForm setShowForm={handleShowForm} />
+          <div className="w-full p-5">
+            <LoanForm setShowForm={handleShowForm} />
+          </div>
         )
       )}
     </div>
