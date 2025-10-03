@@ -21,7 +21,7 @@ const settingTemplateStoreManagements = create((set, get) => ({
       
       set({ imgTamplateSetting: response?.filePath ?? null });
     } catch (error) {
-      set({ error: error?.response?.data });.data?.message, imgTamplateSetting: null });
+      set({ error: error?.response?.data });
     } finally {
       set({ loading: false });
     }
@@ -39,7 +39,7 @@ const settingTemplateStoreManagements = create((set, get) => ({
       
       set({ imgTamplateSetting: response?.filePath ?? null });
     } catch (error) {
-      set({ error: error?.response?.data });.data?.message, imgTamplateSetting: null });
+      set({ error: error?.response?.data });
     } finally {
       set({ loading: false });
     }
