@@ -431,6 +431,8 @@ export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type"
 
 export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
 
+export const loanDetailHeaders = ["INSTALMENT STATUS", "INSTALMENT DATE", "AMOUNT REPAID", "TOTAL AMOUNT REPAID", "REMAINING AMOUNT"]
+
 export const regulationEmployeeHeaders = ["Date From", "Date To", "reason", "status", ""]
 
 export const payslipEmployeePortalHeaders = ["Month", "Gross Pay", "Reimbursements", "Deductions", "Take Home", "Payslips"]

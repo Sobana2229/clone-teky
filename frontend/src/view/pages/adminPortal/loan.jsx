@@ -14,6 +14,7 @@ function LoanPages() {
   const [activeSection, setActiveSection] = useState('loans');
   const [selectedLoanData, setSelectedLoanData] = useState(null);
   const [showFormLoans, setShowFormLoans] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
 
   useEffect(() => {
     if(!loanCard){
@@ -209,7 +210,9 @@ function LoanPages() {
   return (
     <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-12">
       {/* Header always visible */}
-      <HeaderReusable {...headerProps} />
+      {!showDetail && (
+        <HeaderReusable {...headerProps} />
+      )}
       
       {/* Content area */}
       {showFormLoans ? (
@@ -231,6 +234,8 @@ function LoanPages() {
           loanNameUuid={selectedLoanData.loanNameUuid}
           loanName={selectedLoanData.loanName}
           onBack={handleBackToSummary}
+          showDetail={showDetail} 
+          setShowDetail={setShowDetail}
         />
       ) : (
         // Summary cards view
