@@ -1,4 +1,4 @@
-import { CheckCircle, CheckFat, DoorOpen, DotsThree, DotsThreeOutlineVertical, Download, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
+import { CheckCircle, CheckFat, DoorOpen, DotsThree, DotsThreeOutlineVertical, Download, Eye, Lock, NotePencil, Pencil, PenIcon, Prohibit, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
@@ -378,7 +378,13 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-center justify-center space-y-2">
-                                    <CheckCircle size={20} className={`${el?.considerSpk ? "text-green-td-500" : "text-black"}`} />
+                                    {el?.considerSpk ? 
+                                    (
+                                        <CheckCircle size={20} className={`text-green-td-500`} />
+                                    )
+                                    : (
+                                        <Prohibit size={20} className={`text-gray-td-500`} />
+                                    )}
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
