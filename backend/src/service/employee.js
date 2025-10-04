@@ -112,7 +112,7 @@ class ServiceEmployee {
       return employeeData.map(c => ({
         value: c.uuid,
         label: `${c.firstName} ${c.middleName} ${c.lastName}`,
-        additionalInfo: c?.EmployeePersonalDetail?.idNumber || ''
+        additionalInfo: c?.employeeId || ''
       }));
     } catch (error) {
       throw error

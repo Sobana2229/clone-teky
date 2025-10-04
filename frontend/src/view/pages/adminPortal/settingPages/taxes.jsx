@@ -36,7 +36,7 @@ function Taxes() {
     }, [taxData]);
     
     return (
-        <div className={`w-full h-full overflow-y-auto flex-col flex items-start justify-start ${showEdit && "bg-white"}  rounded-md`}>
+        <div className={`w-full h-[700px] overflow-y-auto flex-col flex items-start justify-start ${showEdit && "bg-white"}  rounded-md`}>
             {!showEdit ? (
                 <ShowTaxeDetail data={tempData} setShowForm={setShowEdit} />
             ) : (
