@@ -3,6 +3,7 @@ import loanStoreManagements from "../../../store/tdPayroll/loan";
 import ButtonReusable from "../buttonReusable";
 import { toast } from "react-toastify";
 import { CustomToast } from "../customToast";
+import ReuseableInput from "../reuseableInput";
 
 function FormPauseLoan({setShowModal, data}) {
     const { loading, pauseLoan, getLoanPause, loanPauseData } = loanStoreManagements();
@@ -174,24 +175,18 @@ function FormPauseLoan({setShowModal, data}) {
                         <label className="block text-sm font-medium text-gray-700">
                             Reason <span className="text-red-500">*</span>
                         </label>
-                        <textarea
-                            placeholder="Enter a Reason for Pausing the Loan"
+                        <ReuseableInput
+                            as="textarea"
+                            id="reason"
+                            name="reason"
+                            placeholder="Payment has been paused Now and resume later month"
                             value={formData.reason}
                             onChange={(e) => handleInputChange('reason', e.target.value)}
-                            maxLength={100}
-                            rows={4}
-                            className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none ${
-                                errors.reason ? 'border-red-500' : 'border-gray-300'
-                            }`}
+                            rows={2}
+                            isFocusRing={false}
+                            isBorderLeft={true}
+                            borderColor="red-td-500"
                         />
-                        <div className="flex justify-between items-center">
-                            {errors.reason && (
-                                <p className="text-sm text-red-600">{errors.reason}</p>
-                            )}
-                            <p className="text-sm text-gray-500 ml-auto">
-                                Max 100 characters ({formData.reason.length}/100)
-                            </p>
-                        </div>
                     </div>
                 </div>
 

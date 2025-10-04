@@ -37,7 +37,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
     };
 
     return (
-        <div className="w-full overflow-x-auto h-[85%]">
+        <div className="w-full overflow-x-auto overflow-y-auto h-[85%]">
             {tableFor === "Departments" ? (
                 <table className="w-full table-auto">
                     <thead>
@@ -587,31 +587,37 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     <tbody>
                     {dataTable?.map((el, idx) => (
                         <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black flex items-center justify-center relative">
+                                <div className={`flex-col h-9 w-9 rounded-full ${el?.status === "paid" ? "bg-blue-td-500" : "bg-white border border-black"} space-y-2 flex items-center justify-center z-20`}>
+                                    {el?.status === "paid" ? (
+                                    <CheckFat className="text-white text-lg" weight="fill" />
+                                    ) : (
+                                    <h1 className="text-xl">{idx + 1}</h1>
+                                    )}
+                                </div>
+
+                                {idx !== dataTable?.length - 1 && (
+                                    <div className="w-0.5 h-16 absolute -bottom-[70%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
+                                )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.claimNumber}</p>
+                                    <p>{dayjs(el?.date).format("DD/MM/YYYY")}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.claimDate?.toLocaleString("en-US")}</p>
+                            <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
+                                <div className="flex flex-col items-end justify-center space-y-2">
+                                  <p>${(el?.expectedAmount ?? el?.amountRepaid)?.toLocaleString("en-US")}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.totalAmount?.toLocaleString("en-US")}</p>
+                            <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
+                                <div className="flex flex-col items-end justify-center space-y-2">
+                                    <p>${el?.totalAmountRepaid?.toLocaleString("en-US")}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">
-                                        ${el?.status === "approve" ? el?.approvedAmount?.toLocaleString("en-US") : 0}
-                                    </p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.status}</p>
+                            <td className="px-6 pe-[4%] py-4 whitespace-nowrap text-right text-base text-red-td-400">
+                                <div className="flex flex-col items-end justify-center space-y-2">
+                                    <p>${el?.remainingAmount?.toLocaleString("en-US")}</p>
                                 </div>
                             </td>
                         </tr>

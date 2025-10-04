@@ -11,6 +11,7 @@ const loanStoreManagements = create((set, get) => ({
     loanNameOptions: [],
     loanPauseData: null,
     loanCard: null,
+    loanPaymentHistory: null,
 
     createLoans: async (formData, access_token, type) => {
         set({ loading: true, error: null });
@@ -111,7 +112,11 @@ const loanStoreManagements = create((set, get) => ({
         try {
             let url;
             if(uuid){
-                url = `/td-payroll/loan/find/${uuid}`
+                if(type === "loan-payment"){
+                    url = `/td-payroll/loan/${type}/${uuid}`
+                }else{
+                    url = `/td-payroll/loan/find/${uuid}`
+                }
             }else if(type === "employeePortalLoan"){
                 url = `/td-payroll/employee-portal/loan/${type}`
             }
@@ -120,7 +125,14 @@ const loanStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ loanDataByUuid: response?.data || null });
+            switch (type) {
+                case "loan-payment":
+                    set({ loanPaymentHistory: response?.data || null });
+                    break;
+                default:
+                    set({ loanDataByUuid: response?.data || null });
+                    break;
+            }
         } catch (error) {
             set({ error: error?.response?.data });
         } finally {

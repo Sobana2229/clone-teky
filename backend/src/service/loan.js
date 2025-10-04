@@ -1,4 +1,4 @@
-const { LoanName, sequelize, Loan, Employee, LoanPause } = require('../database/models')
+const { LoanName, sequelize, Loan, Employee, LoanPause, LoanPayment } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
 const ValidationLoan = require('../validations/loan');
 const { generateLoanNumber } = require('../../helper/globalHalper');
@@ -253,6 +253,120 @@ class Serviceloan {
 
       await transaction.commit();
       return data;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getDetailLoan(organizationUuid, uuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      const loanData = await Loan.findOne({
+        where: { uuid, organizationUuid },
+        transaction
+      });
+
+      if (!loanData) {
+        await transaction.rollback();
+        throw new Error('Loan not found');
+      }
+
+      const existingPayments = await LoanPayment.findAll({
+        where: {
+          loanUuid: uuid,
+          organizationUuid
+        },
+        order: [['payDate', 'ASC']],
+        transaction
+      });
+
+      const result = [];
+      let runningBalance = parseFloat(loanData.loanAmount);
+      let totalAmountRepaid = 0;
+      
+      const loanAmount = parseFloat(loanData.loanAmount);
+      const instalmentAmount = parseFloat(loanData.instalmentAmount);
+      const totalInstalments = parseInt(loanData.paidOffInstalment);
+
+      // **Generate payment schedule sampai balance = 0**
+      for (let i = 0; i < totalInstalments && runningBalance > 0; i++) { // **ADD: && runningBalance > 0**
+        const existingPayment = existingPayments[i];
+        
+        if (existingPayment) {
+          // **PAID installment**
+          const paidAmount = parseFloat(existingPayment.amount || 0);
+          totalAmountRepaid += paidAmount;
+          runningBalance -= paidAmount;
+          
+          const response = {
+            installmentNumber: i + 1,
+            date: existingPayment.payDate,
+            amountRepaid: paidAmount,
+            totalAmountRepaid: totalAmountRepaid,
+            remainingAmount: Math.max(0, runningBalance),
+            instalment: existingPayment.instalment,
+            payrunUuid: existingPayment.payrunUuid,
+            status: 'paid'
+          };
+          
+          result.push(response);
+        } else {
+          // **UNPAID installment**
+          const unpaidInstalmentNumber = i + 1;
+          
+          const futureDate = dayjs(loanData.deductionStartDate)
+            .add(i, 'month')
+            .format('YYYY-MM-DD');
+
+          // **Adjust instalment amount untuk cicilan terakhir**
+          const adjustedInstalmentAmount = runningBalance < instalmentAmount ? 
+            runningBalance : instalmentAmount;
+          
+          // **Calculate remaining setelah cicilan ini dibayar**
+          const remainingAfterThisPayment = Math.max(0, runningBalance - adjustedInstalmentAmount);
+          
+          const response = {
+            installmentNumber: unpaidInstalmentNumber,
+            date: futureDate,
+            amountRepaid: 0,
+            expectedAmount: adjustedInstalmentAmount,
+            totalAmountRepaid: totalAmountRepaid, // **KEEP: totalAmountRepaid tetap sama untuk unpaid**
+            remainingAmount: remainingAfterThisPayment,
+            instalment: unpaidInstalmentNumber,
+            payrunUuid: null,
+            status: 'unpaid'
+          };
+          
+          result.push(response);
+          
+          // **Update running balance**
+          runningBalance = remainingAfterThisPayment;
+          
+          // **BREAK: jika balance sudah 0, stop generating**
+          if (runningBalance === 0) {
+            break;
+          }
+        }
+      }
+
+      await transaction.commit();
+      
+      return {
+        loanDetails: loanData,
+        paymentSchedule: result,
+        summary: {
+          loanAmount: loanAmount,
+          totalAmountRepaid: totalAmountRepaid,
+          remainingAmount: Math.max(0, loanAmount - totalAmountRepaid),
+          totalInstalments: result.length, // **ACTUAL: jumlah installment yang dibutuhkan**
+          originalInstalments: totalInstalments, // **ORIGINAL: dari database**
+          paidInstalments: existingPayments.length,
+          unpaidInstalments: result.length - existingPayments.length,
+          nextPaymentDate: result.find(r => r.status === 'unpaid')?.date || null
+        }
+      };
+
     } catch (error) {
       await transaction.rollback();
       throw error;

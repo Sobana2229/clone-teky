@@ -34,6 +34,24 @@ class ControllerLoan {
     }
   }
 
+  static async getDetailLoan(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: userLogin } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        if(type == "loan-payment"){
+          response = await Serviceloan.getDetailLoan(organizationsUuid, uuid)
+        }
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async getLoanPause(req, res, next) {
     try {
       const { organizationsUuid, uuid: userLogin } = req.auth
