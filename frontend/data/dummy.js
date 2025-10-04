@@ -435,6 +435,8 @@ export const loanDetailHeaders = ["INSTALMENT STATUS", "INSTALMENT DATE", "AMOUN
 
 export const regulationEmployeeHeaders = ["Date From", "Date To", "reason", "status", ""]
 
+export const loanPaymentModeList = ["Cheque", "Cash", "Bank Transfer", "Others"]
+
 export const payslipEmployeePortalHeaders = ["Month", "Gross Pay", "Reimbursements", "Deductions", "Take Home", "Payslips"]
 
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];

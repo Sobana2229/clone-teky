@@ -33,6 +33,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     const [openMenu, setOpenMenu] = useState(false);
     const [modalPauseLoans, setModalPauseLoans] = useState(false);
     const [showModalConfirm, setShowModalConfirm] = useState(false);
+    const [showModalRecordPayment, setShowModalRecordPayment] = useState(false);
     
     // NEW: Employee filter state
     const [selectedEmployeeUuid, setSelectedEmployeeUuid] = useState("");
@@ -115,7 +116,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     };
 
     const handleRecordRepayment = () => {
-        console.log("Record repayment clicked");
+        setShowModalRecordPayment(true);
     };
 
     const handleShowForm = (type) => {
@@ -494,6 +495,35 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                     </div>
                 </div>
             </div>
+
+            <Modal
+                isOpen={showModalRecordPayment}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                    overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                    },
+                    content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                    },
+                }}>
+                <FormModal
+                    setShowModal={setShowModalRecordPayment} 
+                    formFor="recordPaymentLoan"
+                    titleForm="Record Repayment"
+                    data={data}
+                />
+            </Modal>
 
             <Modal
                 isOpen={modalPauseLoans}
