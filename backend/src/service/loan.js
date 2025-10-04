@@ -245,7 +245,7 @@ class Serviceloan {
           { model: LoanName },
           { 
             model: Employee,
-            attributes: ['firstName', 'middleName', 'lastName', 'employeeId']
+            attributes: ['firstName', 'middleName', 'lastName', 'employeeId', 'uuid']
           },
         ],
         transaction
@@ -337,7 +337,7 @@ class Serviceloan {
     }
   }
 
-  static async create(input, organizationUuid) {
+  static async modifyLoan(input, organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationLoan(input)
@@ -345,21 +345,103 @@ class Serviceloan {
         .withEmployeeUuid()
         .withLoanAmount()
         .withLoanNameUuid()
-        // .withPerquisiteRate()
         .withReason()
         .build()
+        
+      if(uuid){
+        // **UPDATE MODE: Check if loan exists**
+        const existingLoan = await Loan.findOne({
+          where: { 
+            uuid: uuid, 
+            organizationUuid 
+          },
+          include: [
+            { model: LoanName },
+            { 
+              model: Employee, 
+              attributes: ['uuid', 'firstName', 'middleName', 'lastName'] 
+            }
+          ],
+          transaction
+        });
 
-      await Loan.create({
-        ...input,
-        organizationUuid,
-        loanNumber: generateLoanNumber(),
-        amountRepaid: 0,
-      }, { transaction })
-      await transaction.commit()
-      return "success create loan"
+        if (!existingLoan) {
+          throw new Error('Loan not found');
+        }
+
+        // **Check if loan has any payments made**
+        const hasPayments = parseFloat(existingLoan.amountRepaid) > 0;
+        
+        // **Prepare update data**
+        const updateData = {
+          loanNameUuid: input.loanNameUuid,
+          employeeUuid: input.employeeUuid,
+          loanAmount: input.loanAmount,
+          isSalaryAdvance: input.isSalaryAdvance || false,
+          disbursementDate: input.disbursementDate,
+          deductionStartDate: input.deductionStartDate,
+          instalmentAmount: input.instalmentAmount,
+          reason: input.reason,
+          exemptFromPerquisite: input.exemptFromPerquisite || false,
+          perquisiteRate: input.perquisiteRate || null,
+        };
+
+        // **Recalculate paidOffInstalment if loan amount or instalment amount changed**
+        if (input.loanAmount && input.instalmentAmount) {
+          const newPaidOffInstalment = Math.ceil(
+            parseFloat(input.loanAmount) / parseFloat(input.instalmentAmount)
+          );
+          
+          // **If loan has payments, adjust based on remaining amount**
+          if (hasPayments) {
+            const remainingAmount = parseFloat(input.loanAmount) - parseFloat(existingLoan.amountRepaid);
+            updateData.paidOffInstalment = remainingAmount > 0 ? 
+              Math.ceil(remainingAmount / parseFloat(input.instalmentAmount)) : 0;
+          } else {
+            updateData.paidOffInstalment = newPaidOffInstalment;
+          }
+        }
+
+        // **Update the loan record**
+        await Loan.update(updateData, {
+          where: { 
+            uuid: uuid, 
+            organizationUuid 
+          },
+          transaction
+        });
+
+        // **Check if loan payments need to be recalculated**
+        if (hasPayments && (
+          parseFloat(input.loanAmount) !== parseFloat(existingLoan.loanAmount) ||
+          parseFloat(input.instalmentAmount) !== parseFloat(existingLoan.instalmentAmount)
+        )) {
+          // **Update related loan payments if necessary**
+          await this.updateLoanPaymentSchedule(uuid, updateData, transaction);
+        }
+
+        await transaction.commit();
+        return "Loan updated successfully";
+
+      } else {
+        // **CREATE MODE: Create new loan**
+        const newLoanData = {
+          ...input,
+          organizationUuid,
+          loanNumber: generateLoanNumber(),
+          amountRepaid: 0,
+          // **Calculate paidOffInstalment**
+          paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
+            Math.ceil(parseFloat(input.loanAmount) / parseFloat(input.instalmentAmount)) : 1
+        };
+
+        await Loan.create(newLoanData, { transaction });
+        await transaction.commit();
+        return "Loan created successfully";
+      }
     } catch (error) {
-      await transaction.rollback()
-      throw error
+      await transaction.rollback();
+      throw error;
     }
   }
 

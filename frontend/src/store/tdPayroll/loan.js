@@ -28,6 +28,23 @@ const loanStoreManagements = create((set, get) => ({
         }
     },
 
+    updateLoans: async (formData, access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/loan/${type}/${uuid}`
+            const {data: response} = await axios.put(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     pauseLoan: async (access_token, formData, uuid) => {
         set({ loading: true, error: null });
         try {

@@ -57,7 +57,25 @@ class ControllerLoan {
       }else if(type == "name"){
         response = await Serviceloan.createLoanName(req.body, organizationsUuid)
       }else{
-        response = await Serviceloan.create(req.body, organizationsUuid)
+        response = await Serviceloan.modifyLoan(req.body, organizationsUuid)
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async updateLoan(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        if(type == "loans"){
+          response = await Serviceloan.modifyLoan(req.body, organizationsUuid, uuid)
+        }
       }
       new Response(response)
         .customCode(200)

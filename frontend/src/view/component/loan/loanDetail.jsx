@@ -6,7 +6,7 @@ import FormModal from "../formModal";
 import TableReusable from "../setting/tableReusable";
 import { loanDetailHeaders } from "../../../../data/dummy";
 
-function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView}) {
+function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate}) {
     const [loanData, setLoanData] = useState({
         loanNumber: "",
         status: "",
@@ -107,8 +107,13 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         console.log("Record repayment clicked");
     };
 
-    const handlePauseLoan = () => {
-        setModalPauseLoans(true);
+    const handleShowForm = (type) => {
+        if(type === "pause"){
+            setModalPauseLoans(true);
+        }else{
+            setShowFormLoans(true);
+            setIsUpdate(true);
+        }
     };
 
     const employeeOptions = getEmployeeOptions();
@@ -150,12 +155,21 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                 <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                                     <button
                                         onClick={() => {
-                                            handlePauseLoan();
+                                            handleShowForm("edit");
                                             setOpenMenu(false);
                                         }}
                                         className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                     >
-                                        Edit
+                                        Edit Loan
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            handleShowForm("pause");
+                                            setOpenMenu(false);
+                                        }}
+                                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                    >
+                                        Pause Instalment Deduction
                                     </button>
                                 </div>
                             )}

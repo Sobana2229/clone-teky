@@ -13,6 +13,7 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
   const [showFormLoans, setShowFormLoans] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [tempUuid, setTempUuid] = useState("");
+  const [isUpdate, setIsUpdate] = useState(false);
   
   // Dynamic initial filter berdasarkan props
   const [filter, setFilter] = useState({
@@ -68,10 +69,6 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
     return params;
   };
 
-  const addLoans = () => {
-    setShowFormLoans(!showFormLoans);
-  }
-
   const handleView = async (uuid, item, type) => {
     setTempUuid(uuid);
     const access_token = localStorage.getItem("accessToken");
@@ -84,27 +81,6 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
     setShowDetail(false);
   }
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-    }
-  }
-
-  // Dynamic title berdasarkan context
-  const getTitle = () => {
-    if (loanName) {
-      return loanName; // "All Loans", "All Advance Salary", "Bike Loan", etc.
-    }
-    
-    if (isAdvance === true) {
-      return "Advance Salary";
-    } else if (isAdvance === false) {
-      return "Loans";
-    }
-    
-    return "All Loans & Advance Salary";
-  };
-
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start relative bg-gray-td-100`}>
       {showDetail ? (
@@ -115,6 +91,7 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
           dataList={loanData?.list} 
           tempUuid={tempUuid} 
           handleView={handleView} 
+          setIsUpdate={setIsUpdate}
         />
       ) : (
         !showFormLoans ? (
@@ -152,6 +129,9 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
               setShowForm={handleShowForm} 
               isAdvance={isAdvance}
               loanType={isAdvance ? "advance-salary" : "loans"}
+              data={loanDataByUuid} 
+              isUpdate={isUpdate}
+              setShowDetail={setShowDetail}
             />
           </div>
         )

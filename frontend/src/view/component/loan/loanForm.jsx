@@ -14,8 +14,8 @@ import { CalendarDots } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
 import { CustomToast } from "../customToast";
 
-function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelectedLoanData }) {
-    const { getLoan, loanNameOptions, createLoans, loading } = loanStoreManagements();
+function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelectedLoanData, data, isUpdate, setShowDetail}) {
+    const { getLoan, loanNameOptions, createLoans, updateLoans, loading } = loanStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [formData, setFormData] = useState({
         loanNameUuid: "",
@@ -32,14 +32,39 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
     const [modalLoans, setModalLoans] = useState(false);
     const [isLoanAdvance, setIsLoanAdvance] = useState(isAdvance);
 
-    // Update form data ketika isAdvance prop berubah
+    // **FIX: Populate form data when in update mode**
     useEffect(() => {
-        setIsLoanAdvance(isAdvance);
-        setFormData(prev => ({
-            ...prev,
-            isSalaryAdvance: isAdvance
-        }));
-    }, [isAdvance]);
+        if (isUpdate && data) {
+            console.log("Populating form data for update:", data);
+            
+            setFormData({
+                loanNameUuid: data.loanNameUuid || "",
+                employeeUuid: data.employeeUuid || "", 
+                loanAmount: data.loanAmount || "",
+                isSalaryAdvance: data.isSalaryAdvance || isAdvance,
+                disbursementDate: data.disbursementDate ? dayjs(data.disbursementDate).format('YYYY-MM-DD') : "",
+                reason: data.reason || "",
+                exemptFromPerquisite: data.exemptFromPerquisite || false,
+                perquisiteRate: data.perquisiteRate || null,
+                deductionStartDate: data.deductionStartDate ? dayjs(data.deductionStartDate).format('YYYY-MM-DD') : "",
+                instalmentAmount: data.instalmentAmount || ""
+            });
+            
+            // Set isLoanAdvance state berdasarkan data
+            setIsLoanAdvance(data.isSalaryAdvance || isAdvance);
+        }
+    }, [isUpdate, data, isAdvance]);
+
+    // Update form data ketika isAdvance prop berubah (hanya jika bukan update mode)
+    useEffect(() => {
+        if (!isUpdate) {
+            setIsLoanAdvance(isAdvance);
+            setFormData(prev => ({
+                ...prev,
+                isSalaryAdvance: isAdvance
+            }));
+        }
+    }, [isAdvance, isUpdate]);
 
     useEffect(() => {
         if(loanNameOptions?.length == 0){
@@ -56,6 +81,9 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
     }, []);
 
     useEffect(() => {
+        // Skip auto-detection jika dalam mode update
+        if (isUpdate) return;
+        
         // Cek jika loan name yang dipilih adalah Salary Advance
         const findLoan = loanNameOptions.find(loan => loan.value == formData?.loanNameUuid);
         if(findLoan?.label == 'Salary Advance'){
@@ -72,7 +100,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                 isSalaryAdvance: false
             }));
         }
-    }, [formData?.loanNameUuid, isAdvance]);
+    }, [formData?.loanNameUuid, isAdvance, isUpdate]);
 
     const handleInputChange = (field, value) => {
         if (field && typeof field === 'object' && field.target) {
@@ -108,15 +136,26 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
         }));
     };
 
+    // **FIX: Update handleSubmit untuk support update mode**
     const handleSubmit = async () => {
         const payload = {
             ...formData,
-            isSalaryAdvance: isAdvance || isLoanAdvance, // Prioritize prop, then state
+            isSalaryAdvance: isAdvance || isLoanAdvance,
             paidOffInstalment: formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0 ? 
                                 Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount)) : 1
         };
+
         const access_token = localStorage.getItem("accessToken");
-        const response = await createLoans(payload, access_token, "loans");
+        let response;
+
+        if (isUpdate && data?.uuid) {
+            // Update existing loan
+            response = await updateLoans(payload, access_token, "loans", data.uuid);
+        } else {
+            // Create new loan
+            response = await createLoans(payload, access_token, "loans");
+        }
+
         if (response) {
             const params = {
                 limit: 10, 
@@ -125,7 +164,11 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
             const access_token = localStorage.getItem("accessToken");
             await getLoan(access_token, "loan", params);
             await getLoan(access_token, "card-loan");
-            toast(<CustomToast message={response} status={"success"} />, {
+            
+            toast(<CustomToast 
+                message={isUpdate ? "Loan updated successfully!" : response} 
+                status={"success"} 
+            />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -136,8 +179,12 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                     padding: 0
                 }
             });
-            handleCancel();
-            setSelectedLoanData(null);
+            if(isUpdate){
+                setShowDetail(true);
+            }else{
+                handleCancel();
+                setSelectedLoanData(null);
+            }
         }
     };
 
@@ -158,10 +205,21 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
         setSelectedLoanData(null);
     };
 
+    // **FIX: Helper functions untuk mendapatkan selected values**
+    const getSelectedLoanName = () => {
+        if (!formData.loanNameUuid) return null;
+        return loanNameOptions.find(option => option.value === formData.loanNameUuid);
+    };
+
+    const getSelectedEmployee = () => {
+        if (!formData.employeeUuid) return null;
+        return dataEmployeesOptions?.find(option => option.value === formData.employeeUuid);
+    };
+
     return (
         <div className="w-full h-full overflow-y-auto flex-col flex items-start justify-start bg-white rounded-xl">
             <HeaderReusable 
-                title={isAdvance ? "Create Advance Salary" : "Create Loan"} 
+                title={isUpdate ? (isAdvance ? "Edit Advance Salary" : "Edit Loan") : (isAdvance ? "Create Advance Salary" : "Create Loan")} 
                 handleCancel={handleCancel} 
             />
             
@@ -169,13 +227,14 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                 <div className="overflow-y-auto h-[600px] space-y-10 pb-10">
                     <div className="w-1/2 space-y-6">
                         <div className="grid grid-cols-1 gap-6">
-                             {/* Loan Name - Hide jika isAdvance dari prop */}
+                             {/* Loan Name */}
                              <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
                                     Loan Name
                                 </label>
                                 <Select
                                     options={loanNameOptions}
+                                    value={getSelectedLoanName()} // **FIX: Set selected value**
                                     onChange={handleLoanSelect}
                                     className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                                     classNames={{
@@ -230,6 +289,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                                 </label>
                                 <Select
                                     options={dataEmployeesOptions}
+                                    value={getSelectedEmployee()} // **FIX: Set selected value**
                                     onChange={handleEmployeeSelect}
                                     className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                                     classNames={{
@@ -398,7 +458,11 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                 {/* Action Buttons */}
                 <div className="flex items-center justify-between pt-6 border-t">
                     <div className="flex space-x-4">
-                        <ButtonReusable title={"Save"} action={handleSubmit} isLoading={loading} />
+                        <ButtonReusable 
+                            title={isUpdate ? "Update" : "Save"} 
+                            action={handleSubmit} 
+                            isLoading={loading} 
+                        />
                         {!loading && <ButtonReusable title={"Cancel"} action={handleCancel} isBLue={false} />}
                     </div>
                 </div>
