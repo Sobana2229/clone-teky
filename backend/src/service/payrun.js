@@ -126,15 +126,15 @@ class ServicePayrun {
               
               // Calculate total gross pay
               const grossPay = basicPay + hra + dearnessAllowance + conveyanceAllowance + 
-                               childrenEducationAllowance + hostelExpenditureAllowance + 
-                               transportAllowance + helperAllowance + travellingAllowance + 
-                               uniformAllowance + dailyAllowance + cityCompensatoryAllowance + 
-                               overtimeAllowance + telephoneAllowance + fixedMedicalAllowance + 
-                               projectAllowance + foodAllowance + holidayAllowance + 
-                               entertainmentAllowance + foodCoupon + researchAllowance + 
-                               booksAndPeriodicalsAllowance + fuelAllowance + driverAllowance + 
-                               leaveTravelAllowance + vehicleMaintenanceAllowance + 
-                               telephoneAndInternetAllowance + shiftAllowance + fixedAllowance;
+                              childrenEducationAllowance + hostelExpenditureAllowance + 
+                              transportAllowance + helperAllowance + travellingAllowance + 
+                              uniformAllowance + dailyAllowance + cityCompensatoryAllowance + 
+                              overtimeAllowance + telephoneAllowance + fixedMedicalAllowance + 
+                              projectAllowance + foodAllowance + holidayAllowance + 
+                              entertainmentAllowance + foodCoupon + researchAllowance + 
+                              booksAndPeriodicalsAllowance + fuelAllowance + driverAllowance + 
+                              leaveTravelAllowance + vehicleMaintenanceAllowance + 
+                              telephoneAndInternetAllowance + shiftAllowance + fixedAllowance;
               
               // Get other values using correct field names
               const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
@@ -258,7 +258,7 @@ class ServicePayrun {
           transaction
         });
 
-        let dataSalaryDetailEmployee;
+        let rawSalaryDetailEmployee;
         if (checkPayrun) {
           const payrunEmployees = await PayrunEmployeeSummary.findAll({
             where: {
@@ -270,7 +270,7 @@ class ServicePayrun {
           });
           
           const employeeUuids = payrunEmployees.map(pe => pe.employeeUuid);
-          dataSalaryDetailEmployee = await SalaryDetail.findAll({
+          rawSalaryDetailEmployee = await SalaryDetail.findAll({
             where: {
               organizationUuid,
               employeeUuid: {
@@ -293,7 +293,7 @@ class ServicePayrun {
             transaction
           });
         } else {
-          dataSalaryDetailEmployee = await SalaryDetail.findAll({
+          rawSalaryDetailEmployee = await SalaryDetail.findAll({
             where: {
               organizationUuid
             },
@@ -318,6 +318,17 @@ class ServicePayrun {
             transaction
           });
         }
+
+        // **FIX: Deduplicate employees by employeeUuid**
+        const employeeMap = new Map();
+        rawSalaryDetailEmployee.forEach(item => {
+          if (!employeeMap.has(item.employeeUuid)) {
+            employeeMap.set(item.employeeUuid, item);
+          }
+        });
+        
+        // Convert Map back to array - this removes duplicates
+        const dataSalaryDetailEmployee = Array.from(employeeMap.values());
 
         const dataSpk = await StatutoryComponentSpk.findOne({
           where: {organizationUuid},
@@ -414,6 +425,7 @@ class ServicePayrun {
         const payroll = fullPayroll.slice(startIndex, endIndex);
 
         await transaction.commit();
+        
         const result = {
           dataPaySchedule,
           payroll,
@@ -472,13 +484,14 @@ class ServicePayrun {
   static async getDetailEmployeePayrun(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      // **FIX: Import and extend dayjs plugins at the top**
+      const isSameOrAfter = require('dayjs/plugin/isSameOrAfter');
+      dayjs.extend(isSameOrAfter);
+      
       const dataLoan = await Loan.findAll({
         where: { 
           employeeUuid: uuid, 
           organizationUuid, 
-          instalmentAmount: {
-            [Op.gt]: 0
-          }
         },
         include: [{ model: LoanName }],
         transaction
@@ -541,17 +554,33 @@ class ServicePayrun {
         });        
         return !!loanPause;
       };
+
+      // **FIX: Updated calculateLoanDeductions with proper plugin usage**
       const calculateLoanDeductions = async (loans) => {
         const results = [];
+        const currentDate = dayjs();
+        
         for (const loan of loans) {
-          const currentDate = new Date();
-          const deductionStartDate = new Date(loan.deductionStartDate);
+          const disbursementDate = dayjs(loan.disbursementDate);
+          const deductionStartDate = dayjs(loan.deductionStartDate);
           let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
-          if (currentDate >= deductionStartDate && loan.paidOffInstalment > 0) {
+          
+          // **FIX: Use isSameOrAfter properly after extending**
+          const isLoanDisbursed = currentDate.isSameOrAfter(disbursementDate, 'day');
+          const hasRemainingInstalments = loan.paidOffInstalment > 0;
+          
+          // **FIX: Include loan if it has instalment amount > 0, disbursed and has remaining instalments**
+          if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
-            if (isPaused) {
+            
+            // **FIX: Check if deduction has started**
+            const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
+            
+            // **FIX: Set instalmentAmount to 0 if paused OR deduction hasn't started**
+            if (isPaused || !isDeductionStarted) {
               instalmentAmount = 0;
             }
+            
             results.push({
               loanUuid: loan.uuid,
               loanName: loan.LoanName.name,
@@ -559,11 +588,19 @@ class ServicePayrun {
               remainingInstalments: loan.paidOffInstalment,
               totalLoanAmount: parseFloat(loan.loanAmount) || 0,
               amountRepaid: parseFloat(loan.amountRepaid) || 0,
-              isPaused: isPaused
+              isPaused: isPaused,
+              isDeductionStarted: isDeductionStarted,
+              disbursementDate: loan.disbursementDate,
+              deductionStartDate: loan.deductionStartDate,
+              debugInfo: {
+                currentDateFormatted: currentDate.format('YYYY-MM-DD HH:mm:ss'),
+                disbursementFormatted: disbursementDate.format('YYYY-MM-DD HH:mm:ss'),
+                deductionStartFormatted: deductionStartDate.format('YYYY-MM-DD HH:mm:ss')
+              }
             });
           }
         }
-        return results.filter(Boolean);
+        return results;
       };
 
       // Calculate reimbursement amounts
@@ -572,11 +609,9 @@ class ServicePayrun {
         let totalReimbursementAmount = 0;
 
         reimbursements.forEach(reimbursement => {
-          // Use approvedAmount from reimbursement level, not billAmount from individual bills
           const approvedAmount = parseFloat(reimbursement.approvedAmount) || 0;
           
           if (approvedAmount > 0) {
-            // Push reimbursement as single item using approvedAmount
             reimbursementDetails.push({
               reimbursementUuid: reimbursement.uuid,
               claimNumber: reimbursement.claimNumber,
@@ -585,7 +620,6 @@ class ServicePayrun {
               approvedAmount: approvedAmount,
               status: reimbursement.status,
               billsCount: reimbursement.bills?.length || 0,
-              // Optional: include bills details if needed
               bills: reimbursement.bills?.map(bill => ({
                 billUuid: bill.uuid,
                 billNo: bill.billNo,
@@ -626,7 +660,6 @@ class ServicePayrun {
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
         
-        // Net Pay = Gross Pay - Deductions + Reimbursements (using approvedAmount)
         const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
 
         await transaction.commit();
@@ -656,7 +689,6 @@ class ServicePayrun {
         };
       }
 
-      // Rest of the function remains the same for SalaryDetail path...
       const dataSalaryDetailEmployee = await SalaryDetail.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         attributes: ['uuid', 'organizationUuid', 'employeeUuid', 'annualCTC', 'totalAnnual', ...monthlyAttributesSalaryComponent],
@@ -672,7 +704,6 @@ class ServicePayrun {
         return null;
       }
 
-      // Check employee citizenship category before fetching SPK data
       const checkEmployee = await EmployeePersonalDetail.findOne({
         where: {
           employeeUuid: uuid,
@@ -702,7 +733,6 @@ class ServicePayrun {
       
       const existingReimbursements = PayrollHelper.calculateReimbursements(dataSalaryDetailEmployee.SalaryDetailComponents);
       
-      // Combine existing reimbursements dengan approved amount dari portal
       const totalReimbursements = existingReimbursements + reimbursementDetails.totalAmount;
       
       const payrollSummary = PayrollHelper.calculatePayrollSummary(dataSalaryDetailEmployee, benefitDetails, totalReimbursements, totalLoanDeduction);
