@@ -13,7 +13,7 @@ class ServicePayrun {
   static async getCurrentMonth(organizationUuid, pagination, employeeUuid, year = null) {
     const transaction = await sequelize.transaction();
     try {
-      if (employeeUuid){
+      if (employeeUuid) {
         const filterYear = year ? parseInt(year) : dayjs().year();
         const dateFilter = {
           paymentDate: {
@@ -240,16 +240,23 @@ class ServicePayrun {
         };
       } else {
         const { page, limit, offset } = pagination;
+        
+        // FIX: Check payrun for CURRENT MONTH only
+        const currentMonthStart = dayjs().startOf('month');
+        const currentMonthEnd = dayjs().endOf('month');
+        
         const checkPayrun = await Payrun.findOne({
           where: {
             organizationUuid,
             paymentDate: {
-              [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
+              [Op.gte]: currentMonthStart.toDate(),
+              [Op.lte]: currentMonthEnd.toDate()
             }
           },
-          attributes: ['uuid', 'status'],
+          attributes: ['uuid', 'status', 'paymentDate'],
           transaction
         });
+
         const dataPaySchedule = await PaySchedule.findOne({
           where: {
             organizationUuid
@@ -258,8 +265,24 @@ class ServicePayrun {
           transaction
         });
 
+        // Enhance pay schedule with current month context
+        let enhancedPaySchedule = dataPaySchedule;
+        if (dataPaySchedule) {
+          // Calculate current month pay date based on schedule
+          const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
+          const currentMonthPayDate = dayjs().date(payDayOfMonth);
+          
+          enhancedPaySchedule = {
+            ...dataPaySchedule.toJSON(),
+            currentMonthPayDate: currentMonthPayDate.toDate(),
+            isCurrentMonthReady: !checkPayrun,
+            currentMonthName: dayjs().format('MMMM YYYY')
+          };
+        }
+
         let rawSalaryDetailEmployee;
         if (checkPayrun) {
+          // Get employees from existing payrun
           const payrunEmployees = await PayrunEmployeeSummary.findAll({
             where: {
               payrunUuid: checkPayrun.uuid,
@@ -293,6 +316,7 @@ class ServicePayrun {
             transaction
           });
         } else {
+          // Get all active employees for current month payrun preparation
           rawSalaryDetailEmployee = await SalaryDetail.findAll({
             where: {
               organizationUuid
@@ -300,10 +324,10 @@ class ServicePayrun {
             include: [
               {
                 model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'],
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"],
                 where: {
                   joinDate: {
-                    [Op.lte]: dayjs().endOf('month').toDate()
+                    [Op.lte]: currentMonthEnd.toDate()
                   }
                 }
               },
@@ -427,7 +451,7 @@ class ServicePayrun {
         await transaction.commit();
         
         const result = {
-          dataPaySchedule,
+          dataPaySchedule: enhancedPaySchedule,
           payroll,
           totalNetMonthly,
           totalGrossMonthly,
@@ -441,6 +465,9 @@ class ServicePayrun {
           totalData,
           totalPage,
           checkPayrun,
+          isCurrentMonthReady: !checkPayrun,
+          currentMonth: dayjs().format('MMMM YYYY'),
+          currentMonthStatus: checkPayrun ? checkPayrun.status : 'ready'
         };
 
         return result;
@@ -559,24 +586,68 @@ class ServicePayrun {
       const calculateLoanDeductions = async (loans) => {
         const results = [];
         const currentDate = dayjs();
+        const currentMonthStart = dayjs().startOf('month').toDate();
+        const currentMonthEnd = dayjs().endOf('month').toDate();
+        
+        // **NEW: Batch query all existing payments for current month**
+        const existingPaymentsThisMonth = await LoanPayment.findAll({
+          where: {
+            loanUuid: {
+              [Op.in]: loans.map(loan => loan.uuid)
+            },
+            employeeUuid: uuid,
+            organizationUuid,
+            payDate: {
+              [Op.gte]: currentMonthStart,
+              [Op.lte]: currentMonthEnd
+            }
+          },
+          transaction
+        });
+
+        // Create a Map for quick lookup
+        const paymentMap = new Map();
+        existingPaymentsThisMonth.forEach(payment => {
+          paymentMap.set(payment.loanUuid, payment);
+        });
         
         for (const loan of loans) {
           const disbursementDate = dayjs(loan.disbursementDate);
           const deductionStartDate = dayjs(loan.deductionStartDate);
           let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
           
-          // **FIX: Use isSameOrAfter properly after extending**
           const isLoanDisbursed = currentDate.isSameOrAfter(disbursementDate, 'day');
           const hasRemainingInstalments = loan.paidOffInstalment > 0;
           
-          // **FIX: Include loan if it has instalment amount > 0, disbursed and has remaining instalments**
           if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
-            const isPaused = await isLoanPausedThisMonth(loan.uuid);
             
-            // **FIX: Check if deduction has started**
+            // **NEW: Check if payment exists using Map lookup**
+            const existingPayment = paymentMap.get(loan.uuid);
+            
+            if (existingPayment) {
+              // Payment exists, set amount to 0
+              results.push({
+                loanUuid: loan.uuid,
+                loanName: loan.LoanName.name,
+                instalmentAmount: 0, // Skip deduction
+                remainingInstalments: loan.paidOffInstalment,
+                totalLoanAmount: parseFloat(loan.loanAmount) || 0,
+                amountRepaid: parseFloat(loan.amountRepaid) || 0,
+                isPaused: false,
+                isDeductionStarted: true,
+                isAlreadyPaid: true,
+                paymentDate: existingPayment.payDate,
+                paymentAmount: parseFloat(existingPayment.amount) || 0,
+                disbursementDate: loan.disbursementDate,
+                deductionStartDate: loan.deductionStartDate
+              });
+              continue;
+            }
+
+            // Continue with existing logic for loans without payments
+            const isPaused = await isLoanPausedThisMonth(loan.uuid);
             const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
             
-            // **FIX: Set instalmentAmount to 0 if paused OR deduction hasn't started**
             if (isPaused || !isDeductionStarted) {
               instalmentAmount = 0;
             }
@@ -590,13 +661,9 @@ class ServicePayrun {
               amountRepaid: parseFloat(loan.amountRepaid) || 0,
               isPaused: isPaused,
               isDeductionStarted: isDeductionStarted,
+              isAlreadyPaid: false,
               disbursementDate: loan.disbursementDate,
-              deductionStartDate: loan.deductionStartDate,
-              debugInfo: {
-                currentDateFormatted: currentDate.format('YYYY-MM-DD HH:mm:ss'),
-                disbursementFormatted: disbursementDate.format('YYYY-MM-DD HH:mm:ss'),
-                deductionStartFormatted: deductionStartDate.format('YYYY-MM-DD HH:mm:ss')
-              }
+              deductionStartDate: loan.deductionStartDate
             });
           }
         }
