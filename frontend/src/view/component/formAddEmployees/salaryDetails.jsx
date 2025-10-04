@@ -150,7 +150,8 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         shiftAllowanceAmount: '',
         revisionType: 'amount',
         revisePercetage: '',
-        revisedSalaryEffectiveFrom: ""
+        revisedSalaryEffectiveFrom: "",
+        resultCalculateAnnualCTC: "",
     });
     const [reimbursements, setReimbursements] = useState({});
     const [isDataLoaded, setIsDataLoaded] = useState(false);
@@ -1077,7 +1078,16 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                                 name="revisePercetage"
                                                 type="number"
                                                 value={formData.revisePercetage}
-                                                onChange={(e) => setFormData({...formData, revisePercetage: e.target.value})} 
+                                                onChange={(e) => {
+                                                    const percentage = parseFloat(e.target.value) || 0;
+                                                    const currentCTC = parseFloat(formData?.annualCTC) || 0;
+                                                    const newCTC = currentCTC * (1 + percentage / 100);
+                                                    setFormData({
+                                                        ...formData, 
+                                                        revisePercetage: e.target.value,
+                                                        resultCalculateAnnualCTC: newCTC
+                                                    });
+                                                }} 
                                                 isFocusRing={false}
                                                 isPercentage={true}
                                             />
@@ -1121,31 +1131,57 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                 )}
 
                 <div className="w-full flex items-center justify-start mb-10">
-                    <div className="w-full flex items-center px-5">
-                        <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
-                        <div className="flex items-center justify-center">
+                    {formData.revisionType === 'percentage' ? (
+                        <div className="w-full flex items-center px-5">
+                            <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
                             <div className="flex items-center justify-center">
-                                <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
-                                    $
-                                </div>
-                                <input 
-                                    type="text" 
-                                    placeholder="0" 
-                                    value={formData.annualCTC}
-                                    onChange={(e) => setFormData({...formData, annualCTC: e.target.value})}
-                                    disabled={formData.revisionType === 'percentage'}
-                                    className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
-                                        formData.revisionType === 'percentage' 
-                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
-                                            : 'bg-transparent'
-                                    }`}
-                                />
-                                <div className="w-[50%] text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
-                                    <p>per year</p>
+                                <div className="flex items-center justify-center">
+                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                        $
+                                    </div>
+                                    <input 
+                                        type="text" 
+                                        value={
+                                            (parseFloat(formData?.annualCTC || 0) * 
+                                            (1 + (parseFloat(formData?.revisePercetage || 0) / 100))
+                                            )
+                                        }
+                                        disabled
+                                        className="w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 bg-gray-100 text-gray-400 cursor-not-allowed"
+                                    />
+                                    <div className="w-[50%] text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                        <p>per year</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    ) : (
+                        <div className="w-full flex items-center px-5">
+                            <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
+                            <div className="flex items-center justify-center">
+                                <div className="flex items-center justify-center">
+                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                        $
+                                    </div>
+                                    <input 
+                                        type="text" 
+                                        placeholder="0" 
+                                        value={formData.annualCTC}
+                                        onChange={(e) => setFormData({...formData, annualCTC: e.target.value})}
+                                        disabled={formData.revisionType === 'percentage'}
+                                        className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                            formData.revisionType === 'percentage' 
+                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                                : 'bg-transparent'
+                                        }`}
+                                    />
+                                    <div className="w-[50%] text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                        <p>per year</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
                 
                 <div className="relative overflow-x-auto w-full">
