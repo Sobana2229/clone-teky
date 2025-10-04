@@ -67,11 +67,12 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
     }, [isAdvance, isUpdate]);
 
     useEffect(() => {
-        if(loanNameOptions?.length == 0){
-            const access_token = localStorage.getItem("accessToken");
-            getLoan(access_token, "option");
+        const access_token = localStorage.getItem("accessToken");
+        const params = {
+            loanType
         }
-    }, []);
+        getLoan(access_token, "option", params);
+    }, [loanType]);
 
     useEffect(() => {
         if (!dataEmployeesOptions) {
@@ -230,7 +231,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                              {/* Loan Name */}
                              <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
-                                    Loan Name
+                                    {loanType === "loans" ? "Loan" : "Advance Salary"} Name
                                 </label>
                                 <Select
                                     options={loanNameOptions}
@@ -493,6 +494,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                     setShowModal={setModalLoans} 
                     formFor="loanName"
                     titleForm="Loan Name"
+                    data={loanType}
                 />
             </Modal>
         </div>

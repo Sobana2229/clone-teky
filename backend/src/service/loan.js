@@ -423,14 +423,15 @@ class Serviceloan {
     }
   }
 
-  static async getLoanName(organizationUuid, type) {
+  static async getLoanName(organizationUuid, type, loanType) {
     const transaction = await sequelize.transaction();
     try {
       if(type == "option"){
         const loanNameData = await LoanName.findAll({
           order: [['createdAt', 'DESC']],
           where: {
-            organizationUuid
+            organizationUuid,
+            isAdvanceSalary: loanType === "loans" ? false : true
           },
           transaction
         });

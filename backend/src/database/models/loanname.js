@@ -29,7 +29,11 @@ module.exports = (sequelize, DataTypes) => {
       }
     },
     name: DataTypes.STRING,
-    perquisiteRate: DataTypes.DECIMAL
+    perquisiteRate: DataTypes.DECIMAL,
+    isAdvanceSalary: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    }
   }, {
     sequelize,
     modelName: 'LoanName',

@@ -30,7 +30,8 @@ function FormLoanName({ setShowModal, isSetting=false, data=null, setIsUpdate, i
     const access_token = localStorage.getItem("accessToken");
     const payload = {
       ...formData,
-      perquisiteRate: formData.perquisiteRate ? formData.perquisiteRate : null
+      perquisiteRate: formData.perquisiteRate ? formData.perquisiteRate : null,
+      isAdvanceSalary: data === "loans" ? "false" : "true"
     }
     const response = await createLoans(payload, access_token, "name");
     if (response) {
