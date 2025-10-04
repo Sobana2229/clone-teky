@@ -22,37 +22,54 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
         proRateRestrictedPF: false,
         considerAllComponents: true,
         isAdminCharges: false,
-        adminFee: null
+        adminFee: ''
     });
-    const [showPreview, setShowPreview] = useState(isEdit? true : false);
+    const [showPreview, setShowPreview] = useState(isEdit ? true : false);
     const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
     const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
     const [showInfo, setShowInfo] = useState(false);
     const [showDetailCalculation, setShowDetailCalculation] = useState(isEdit ? false : true);
 
     useEffect(() => {
-        if(taxCompanyData){
-            setFormData(prev => ({
-                tapNumber: taxCompanyData?.tapAccountNo || prev.tapNumber,
-                deductionCycle: "Monthly",
-                scpNumber: taxCompanyData?.scpAccountNo || prev.scpNumber,
-                employeeContributionRate: prev.employeeContributionRate,
-                employerContributionRate: prev.employerContributionRate,
-                proRateRestrictedPF: prev.proRateRestrictedPF,
-                considerAllComponents: prev.considerAllComponents,
-                isAdminCharges: statutoryComponentSpk?.isAdminCharges || prev.isAdminCharges,
-                adminFee: statutoryComponentSpk?.adminFee || prev.adminFee,
-                proRateRestrictedPF: statutoryComponentSpk?.proRateRestrictedPF || prev.proRateRestrictedPF,
-                considerAllComponents: statutoryComponentSpk?.considerAllComponents || prev.considerAllComponents,
-            }))
-        }else{
-            const access_token = localStorage.getItem("accessToken");
-            fetchTax(access_token, "company");
+        const access_token = localStorage.getItem("accessToken");
+        if (isEdit) {
+            if (!taxCompanyData) {
+                fetchTax(access_token, "company");
+            }
+            if (!statutoryComponentSpk) {
+                fetchStatutoryComponent(access_token, "spk");
+            }
+        } else {
+            if (!taxCompanyData) {
+                fetchTax(access_token, "company");
+            }
         }
-    }, [taxCompanyData]);
+    }, [isEdit]);
 
     useEffect(() => {
-       setShowPreview(!showPreview)
+        if (isEdit && statutoryComponentSpk && taxCompanyData) {
+            setFormData({
+                tapNumber: taxCompanyData?.tapAccountNo || statutoryComponentSpk?.tapNumber || '',
+                deductionCycle: statutoryComponentSpk?.deductionCycle || "Monthly",
+                scpNumber: taxCompanyData?.scpAccountNo || statutoryComponentSpk?.scpNumber || '',
+                employeeContributionRate: '8.5% of Actual PF Wage',
+                employerContributionRate: '12% of Actual PF Wage',
+                proRateRestrictedPF: statutoryComponentSpk?.proRateRestrictedPF || false,
+                considerAllComponents: statutoryComponentSpk?.considerAllComponents || true,
+                isAdminCharges: statutoryComponentSpk?.isAdminCharges || false,
+                adminFee: statutoryComponentSpk?.adminFee || ''
+            });
+        } else if (!isEdit && taxCompanyData) {
+            setFormData(prev => ({
+                ...prev,
+                tapNumber: taxCompanyData?.tapAccountNo || '',
+                scpNumber: taxCompanyData?.scpAccountNo || ''
+            }));
+        }
+    }, [isEdit, statutoryComponentSpk, taxCompanyData]);
+
+    useEffect(() => {
+        setShowPreview(!showPreview)
     }, [showDetailCalculation]);
 
     const handleInputChange = (field, value) => {
@@ -85,13 +102,15 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
     const handleEnable = async () => {
         const body = {
             ...formData,
-            isEnable: true
+            isEnable: true,
+            adminFee: formData.isAdminCharges ? Number(formData.adminFee) || 0 : null
         };
         const access_token = localStorage.getItem("accessToken");
-        let response
-        if(statutoryComponentSpk){
+        let response;
+        
+        if (isEdit && statutoryComponentSpk) {
             response = await updateStatutoryComponent(body, access_token, "spk", statutoryComponentSpk?.uuid);
-        }else{
+        } else {
             response = await createStatutoryComponent(body, access_token, "spk");
         }
         if (response) {
@@ -113,10 +132,14 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
 
     return (
         <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-md">
+            {/* Your existing JSX */}
             <div className="w-full px-10 py-5">
-                <h2 className="text-blue-td-500 font-semibold text-2xl">Skim Persaraan Kebangsaan</h2>
+                <h2 className="text-blue-td-500 font-semibold text-2xl">
+                    {isEdit ? 'Edit Skim Persaraan Kebangsaan' : 'Skim Persaraan Kebangsaan'}
+                </h2>
             </div>
             
+            {/* Rest of your existing JSX... */}
             <div className="w-full flex items-start justify-between space-x-20 px-10 pb-10">
                 {/* Left Column - Form Fields */}
                 <div className="lg:col-span-2 bg-white">
@@ -179,6 +202,8 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                             </div>
                         </div>
                     </div>
+
+                    {/* Rest of your form fields... */}
                     <div className="w-full flex flex-col space-y-6">
                         {/* Employee Contribution Rate */}
                         <div>
@@ -214,16 +239,6 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                                 <p>Employer Contribution Rate</p>
                             </div>
                             <div className="w-full flex items-center justify-start relative">
-                                {/* <select
-                                    value={formData.employerContributionRate}
-                                    onChange={(e) => handleInputChange('employerContributionRate', e.target.value)}
-                                    disabled
-                                    className="w-full px-3 py-2.5 border border-gray-td-300 rounded-s-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                >
-                                    <option value="12% of Actual PF Wage">12% of Actual PF Wage</option>
-                                    <option value="10% of Actual PF Wage">10% of Actual PF Wage</option>
-                                    <option value="8% of Actual PF Wage">8% of Actual PF Wage</option>
-                                </select> */}
                                 <input
                                     type="text"
                                     value={formData.employerContributionRate}
@@ -232,15 +247,15 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                                     className="w-full px-3 py-2 bg-white border border-gray-td-300 rounded-s-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                 />
                                 <button 
-                                    onClick={() => setShowSplitupEmployer(true)} // Gunakan state employer
+                                    onClick={() => setShowSplitupEmployer(true)}
                                     className="text-blue-600 text-sm w-32 rounded-r-md border border-gray-td-300 px-3 py-2.5">
                                     View Splitup
                                 </button>
-                                {showSplitupEmployer && ( // Gunakan state employer
+                                {showSplitupEmployer && (
                                     <ViewSplitUpPopUp 
                                         setShowSplitup={setShowSplitupEmployer} 
-                                        subComponents={subComponentsEmployer} // Gunakan data employer
-                                        isEmployee={false} // Set ke false untuk employer
+                                        subComponents={subComponentsEmployer}
+                                        isEmployee={false}
                                     />
                                 )}
                             </div>
@@ -260,19 +275,20 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                                     onChange={(e) => handleInputChange('isAdminCharges', e.target.checked)}
                                     className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-td-300 rounded"
                                 />
-                                <label htmlFor="proRateRestrictedPF" className="ml-2 text-sm">
-                                    Include admin charges in employee’s salary structure. 
+                                <label htmlFor="isAdminCharges" className="ml-2 text-sm">
+                                    Include admin charges in employee's salary structure. 
                                 </label>
 
                                 {formData?.isAdminCharges && (
                                     <div className="">
                                         <input 
-                                            type="text" 
+                                            type="number" 
                                             name="adminFee"
                                             id="adminFee"
                                             value={formData.adminFee}
                                             onChange={(e) => handleInputChange('adminFee', e.target.value)}
                                             className="w-20 border px-2 border-gray-td-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                                            placeholder="0"
                                         />
                                     </div>
                                 )}
@@ -317,7 +333,7 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                             onClick={handleEnable}
                             className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
                         >
-                            Enable
+                            {isEdit ? 'Save' : 'Enable'}
                         </button>
                         <button
                             onClick={handleCancel}
@@ -382,13 +398,6 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                         <p className="text-sm text-gray-600 mb-2">
                             Do you want to preview SPK calculation for multiple cases, based on the preferences you have configured?
                         </p>
-                        {/* <button
-                            onClick={() => setShowSpkCalculation(true)}
-                            className="text-xs text-blue-600 hover:underline flex items-center space-x-2"
-                        >
-                            <Eye size={14} />
-                            <span>Preview SPK Calculation</span>
-                        </button> */}
                     </div>
                 </div>
             </div>
@@ -399,25 +408,26 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
                 ariaHideApp={false}
                 style={{
                     overlay: {
-                    backgroundColor: "rgba(0, 0, 0, 0.5)",
-                    zIndex: 1000,
+                        backgroundColor: "rgba(0, 0, 0, 0.5)",
+                        zIndex: 1000,
                     },
                     content: {
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    border: "none",
-                    backgroundColor: "transparent",
-                    padding: 0,
-                    margin: 0,
-                    overflow: "hidden",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        border: "none",
+                        backgroundColor: "transparent",
+                        padding: 0,
+                        margin: 0,
+                        overflow: "hidden",
                     },
-                }}>
+                }}
+            >
                 <SpkStatutoryCalculation setShowForm={setShowPreview} />
             </Modal>
         </div>
     );
 }
 
-export default FormSpkStatutoryComponents
+export default FormSpkStatutoryComponents;
