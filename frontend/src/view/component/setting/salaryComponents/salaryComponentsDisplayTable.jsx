@@ -64,6 +64,7 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
                     padding: 0
                 }
             });
+            setShowModalConfirm(false);
         }
     }
 

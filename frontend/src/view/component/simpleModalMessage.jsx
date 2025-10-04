@@ -39,7 +39,7 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
                 </div>
                 <div className="w-full flex items-center justify-between space-x-2 pt-5 border-t px-5">
                     <div className="flex items-start justify-start space-x-2">
-                        <ButtonReusable title={"save"} action={() => handleConfirm(tempUuid, true, inputUser)} />
+                        <ButtonReusable title={isDelete ? "delete" : "save"} action={() => handleConfirm(tempUuid, true, inputUser)} />
                         <ButtonReusable title={"cancel"} action={() => setShowModal(!showModal)} isBLue={false} />
                     </div>
                     {!isDelete && (
