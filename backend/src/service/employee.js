@@ -27,7 +27,8 @@ const {
   State,
   Country,
   ShiftEmployee,
-  SalaryDetailRevise
+  SalaryDetailRevise,
+  SalaryComponentReimbursement
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -538,7 +539,6 @@ class ServiceEmployee {
             transaction
         });
 
-        // FIXED: Proper update/create logic for SalaryDetail
         if (existingSalary) {
             existingSalary = await existingSalary.update(body, { transaction });
         } else {
@@ -924,6 +924,33 @@ class ServiceEmployee {
           }
         }
 
+        // Handle Fixed Medical Allowance Component
+        if (input?.selectedFixedMedicalAllowanceComponent) {
+          const existingSalaryDetailComponentFMA = await SalaryDetailComponent.findOne({
+            where: {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
+              type: "Fixed Medical Allowance"
+            },
+            transaction
+          });
+
+          const bodySalaryDetailComponentFMA = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
+            amount: input?.fixedMedicalAllowanceAmount?.toString() ?? input?.fixedMedicalAllowancePercentage?.toString(),
+            type: "Fixed Medical Allowance"
+          }
+
+          if (existingSalaryDetailComponentFMA) {
+            await existingSalaryDetailComponentFMA.update(bodySalaryDetailComponentFMA, { transaction });
+          } else {
+            await SalaryDetailComponent.create(bodySalaryDetailComponentFMA, { transaction });
+          }
+        }
+
         // Handle Project Allowance Component
         if (input?.selectedProjectAllowanceComponent) {
           const existingSalaryDetailComponentPJA = await SalaryDetailComponent.findOne({
@@ -951,7 +978,7 @@ class ServiceEmployee {
           }
         }
 
-        // Handle Food Allowance Component - FIXED typo
+        // Handle Food Allowance Component
         if (input?.selectedFoodAllowanceComponent) {
           const existingSalaryDetailComponentFA = await SalaryDetailComponent.findOne({
             where: {
@@ -967,7 +994,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
-            amount: input?.foodAllowanceAmount?.toString() ?? input?.foodAllowancePercentage?.toString(), // FIXED: was "faoodAllowanceAmount"
+            amount: input?.foodAllowanceAmount?.toString() ?? input?.foodAllowancePercentage?.toString(),
             type: "Food Allowance"
           }
 
@@ -1248,33 +1275,6 @@ class ServiceEmployee {
           }
         }
 
-        // Handle Fixed Medical Allowance Component
-        if (input?.selectedFixedMedicalAllowanceComponent) {
-          const existingSalaryDetailComponentFMA = await SalaryDetailComponent.findOne({
-            where: {
-              organizationUuid: organizationsUuid,
-              salaryDetailUuid: salaryDetailUuid,
-              salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
-              type: "Fixed Medical Allowance"
-            },
-            transaction
-          });
-
-          const bodySalaryDetailComponentFMA = {
-            organizationUuid: organizationsUuid,
-            salaryDetailUuid: salaryDetailUuid,
-            salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
-            amount: input?.fixedMedicalAllowanceAmount?.toString() ?? input?.fixedMedicalAllowancePercentage?.toString(),
-            type: "Fixed Medical Allowance"
-          }
-
-          if (existingSalaryDetailComponentFMA) {
-            await existingSalaryDetailComponentFMA.update(bodySalaryDetailComponentFMA, { transaction });
-          } else {
-            await SalaryDetailComponent.create(bodySalaryDetailComponentFMA, { transaction });
-          }
-        }
-
         // Handle Shift Allowance Component
         if (input?.selectedShiftAllowanceComponent) {
           const existingSalaryDetailComponentSA = await SalaryDetailComponent.findOne({
@@ -1302,7 +1302,7 @@ class ServiceEmployee {
           }
         }
 
-        // SAFER APPROACH: Custom Allowance - UPDATE/CREATE without DELETE
+        // Handle Custom Allowances
         if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
             if (amount && !isNaN(amount) && parseFloat(amount) > 0) {
@@ -1333,7 +1333,7 @@ class ServiceEmployee {
           }
         }
 
-        // SAFER APPROACH: Bonus - UPDATE/CREATE without DELETE
+        // Handle Bonuses
         if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
           for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
             if (bonus.amount && !isNaN(bonus.amount) && parseFloat(bonus.amount) >= 0) {
@@ -1365,7 +1365,7 @@ class ServiceEmployee {
           }
         }
 
-        // SAFER APPROACH: Commission - UPDATE/CREATE without DELETE
+        // Handle Commissions
         if (input?.commissions && Object.keys(input.commissions).length > 0) {
           for (const [componentUuid, commission] of Object.entries(input.commissions)) {
             if (commission.amount && !isNaN(commission.amount) && parseFloat(commission.amount) >= 0) {
@@ -1397,7 +1397,7 @@ class ServiceEmployee {
           }
         }
 
-        // SAFER APPROACH: Gift Coupon - UPDATE/CREATE without DELETE
+        // Handle Gift Coupons
         if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
           for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
             if (giftCoupon.amount && !isNaN(giftCoupon.amount) && parseFloat(giftCoupon.amount) >= 0) {
@@ -1429,32 +1429,94 @@ class ServiceEmployee {
           }
         }
 
-        // SAFER APPROACH: Reimbursements - UPDATE/CREATE without DELETE
+        // Enhanced Reimbursements handling with FBP support
         if (input?.reimbursements && Object.keys(input.reimbursements).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.reimbursements)) {
-            if (amount && !isNaN(amount) && parseFloat(amount) >= 0) {
-              const existingReimbursement = await SalaryDetailComponent.findOne({
-                where: {
+            // Check if this component exists and is FBP
+            const salaryComponentReimbursement = await SalaryComponentReimbursement.findOne({
+              where: {
+                uuid: componentUuid,
+                organizationUuid: organizationsUuid
+              },
+              transaction
+            });
+
+            if (salaryComponentReimbursement) {
+              const isFBP = salaryComponentReimbursement.includeFlexibleBenefit === true;
+              const isSelected = input?.fbpSelections?.[componentUuid] === true;
+
+              // For FBP components, only process if selected
+              // For regular components, always process
+              const shouldProcess = isFBP ? isSelected : true;
+
+              if (shouldProcess && amount && !isNaN(amount) && parseFloat(amount) >= 0) {
+                // Handle SalaryDetailComponent with isChecked for FBP
+                const existingReimbursement = await SalaryDetailComponent.findOne({
+                  where: {
+                    organizationUuid: organizationsUuid,
+                    salaryDetailUuid: salaryDetailUuid,
+                    salaryComponentReimbursementUuid: componentUuid,
+                    type: "Reimbursements"
+                  },
+                  transaction
+                });
+
+                const bodyData = {
                   organizationUuid: organizationsUuid,
                   salaryDetailUuid: salaryDetailUuid,
                   salaryComponentReimbursementUuid: componentUuid,
-                  type: "Reimbursements"
+                  amount: amount.toString(),
+                  salaryDetailReviseUuid: null,
+                  type: "Reimbursements",
+                  isChecked: isFBP ? isSelected : null // Set isChecked for FBP components
+                };
+
+                if (existingReimbursement) {
+                  await existingReimbursement.update(bodyData, { transaction });
+                } else {
+                  await SalaryDetailComponent.create(bodyData, { transaction });
+                }
+              } else if (isFBP && !isSelected) {
+                // Remove SalaryDetailComponent for unselected FBP
+                await SalaryDetailComponent.destroy({
+                  where: {
+                    organizationUuid: organizationsUuid,
+                    salaryDetailUuid: salaryDetailUuid,
+                    salaryComponentReimbursementUuid: componentUuid,
+                    type: "Reimbursements"
+                  },
+                  transaction
+                });
+              }
+            }
+          }
+        }
+
+        // Handle FBP components that are unchecked but exist in fbpSelections
+        if (input?.fbpSelections && Object.keys(input.fbpSelections).length > 0) {
+          for (const [componentUuid, isSelected] of Object.entries(input.fbpSelections)) {
+            // Only handle unchecked components that are not in reimbursements
+            if (!isSelected && !input.reimbursements?.[componentUuid]) {
+              const salaryComponentReimbursement = await SalaryComponentReimbursement.findOne({
+                where: {
+                  uuid: componentUuid,
+                  organizationUuid: organizationsUuid,
+                  includeFlexibleBenefit: true
                 },
                 transaction
               });
 
-              const bodyData = {
-                organizationUuid: organizationsUuid,
-                salaryDetailUuid: salaryDetailUuid,
-                salaryComponentReimbursementUuid: componentUuid,
-                amount: amount.toString(),
-                type: "Reimbursements"
-              };
-
-              if (existingReimbursement) {
-                await existingReimbursement.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+              if (salaryComponentReimbursement) {
+                // Remove any existing SalaryDetailComponent
+                await SalaryDetailComponent.destroy({
+                  where: {
+                    organizationUuid: organizationsUuid,
+                    salaryDetailUuid: salaryDetailUuid,
+                    salaryComponentReimbursementUuid: componentUuid,
+                    type: "Reimbursements"
+                  },
+                  transaction
+                });
               }
             }
           }

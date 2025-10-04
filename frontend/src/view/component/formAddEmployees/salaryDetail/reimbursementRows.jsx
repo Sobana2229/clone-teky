@@ -8,8 +8,10 @@ const ReimbursementRows = ({
   const getReimbursementComponents = () => {    
     if (!salaryComponent?.reimbursement) return [];
     const allReimbursements = salaryComponent.reimbursement;
-    const activeOnes = allReimbursements.filter(item => item.markAsActive);
-    return activeOnes;
+    const activeNonFbpOnes = allReimbursements.filter(item => 
+      item.markAsActive && !item.includeFlexibleBenefit
+    );
+    return activeNonFbpOnes;
   };
 
   useEffect(() => {

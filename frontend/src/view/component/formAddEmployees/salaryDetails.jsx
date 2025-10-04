@@ -15,6 +15,7 @@ import EarningRow from './salaryDetail/earningRow';
 import { Info } from '@phosphor-icons/react';
 import ReimbursementFbpRows from './salaryDetail/reimbursementFbpRows';
 import ReuseableInput from '../reuseableInput';
+import { CustomToast } from '../customToast';
 
 function SalaryDetails({cancel, uuid, isRevise}) {
     const { 
@@ -157,6 +158,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
     const [isDataLoaded, setIsDataLoaded] = useState(false);
     const [benefits, setBenefits] = useState({});
     const [includeOneTimeEarnings, setIncludeOneTimeEarnings] = useState(false);
+    const [fbpSelections, setFbpSelections] = useState({});
 
     const calculations = useSalaryCalculations({
         formData,
@@ -193,6 +195,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         commissions,
         giftCoupons,
         reimbursements,
+        fbpSelections,
         statutoryComponentSpk,
         salaryComponent,
         dataEmployeePersonalDetail
@@ -804,25 +807,52 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         }
     }, [salaryComponent, dataGiftCouponsComponent, uuid]);    
 
+    // Update useEffect yang handle reimbursements
     useEffect(() => {
         let activeReimbursements = [];
+        let activeFbpReimbursements = [];
+        
         if (salaryComponent?.reimbursement) {
+            // Split regular vs FBP reimbursements - FIXED: Use includeFlexibleBenefit
             activeReimbursements = salaryComponent.reimbursement.filter(
-                item => item.markAsActive === true
+                item => item.markAsActive === true && !item.includeFlexibleBenefit
+            );
+            activeFbpReimbursements = salaryComponent.reimbursement.filter(
+                item => item.markAsActive === true && item.includeFlexibleBenefit === true
             );
         }
 
+        // Handle regular reimbursements
         if (activeReimbursements.length > 0) {
             const updatedReimbursements = {};
             activeReimbursements.forEach(component => {
                 const existingData = dataReimbursementComponent?.find(
                     item => item.salaryComponentReimbursementUuid === component.uuid
                 );
-
-                updatedReimbursements[component.uuid] =
-                    existingData?.amount || component.amount || '';
+                updatedReimbursements[component.uuid] = existingData?.amount || component.amount || '';
             });
-            setReimbursements(updatedReimbursements);
+            setReimbursements(prev => ({...prev, ...updatedReimbursements}));
+        }
+
+        // Handle FBP selections initialization
+        if (activeFbpReimbursements.length > 0) {
+            const initialFbpSelections = {};
+            activeFbpReimbursements.forEach(component => {
+                const existingData = dataReimbursementComponent?.find(
+                    item => item.salaryComponentReimbursementUuid === component.uuid
+                );
+                
+                // ✅ FIXED: Only true if explicitly true
+                initialFbpSelections[component.uuid] = existingData && existingData.isChecked === true;
+                
+                if (existingData) {
+                    setReimbursements(prev => ({
+                        ...prev,
+                        [component.uuid]: existingData.amount || ''
+                    }));
+                }
+            });
+            setFbpSelections(initialFbpSelections);
         }
     }, [salaryComponent, dataReimbursementComponent, uuid]);
 
@@ -998,6 +1028,13 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             commissions: commissions,
             giftCoupons: giftCoupons,
             reimbursements: reimbursements,
+            fbpSelections: fbpSelections, // ✅ ADD: FBP selections
+            fbpReimbursements: Object.keys(fbpSelections)
+                .filter(uuid => fbpSelections[uuid])
+                .reduce((acc, uuid) => {
+                    acc[uuid] = reimbursements[uuid] || '';
+                    return acc;
+                }, {}), // ✅ ADD: Only selected FBP amounts
             revisionType: formData?.revisionType,
             revisePercetage: formData?.revisePercetage,
             revisedSalaryEffectiveFrom: formData?.revisedSalaryEffectiveFrom,
@@ -1013,13 +1050,17 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         if(response){ 
             const access_token = localStorage.getItem("accessToken");
             await getSalaryDetailEmployee(access_token, uuid, isRevise);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
         }
     };
 
@@ -1579,7 +1620,14 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 setReimbursements={setReimbursements}
                             />
 
-                            <ReimbursementFbpRows />
+                            <ReimbursementFbpRows 
+                                salaryComponent={salaryComponent}
+                                reimbursements={reimbursements}
+                                setReimbursements={setReimbursements}
+                                fbpSelections={fbpSelections}
+                                setFbpSelections={setFbpSelections}
+                                dataReimbursementComponent={dataReimbursementComponent} // ✅ ADD
+                            />
 
                             <BenefitRows 
                                 statutoryComponentSpk={statutoryComponentSpk}

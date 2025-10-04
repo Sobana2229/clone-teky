@@ -69,6 +69,7 @@ export const useSalaryCalculations = ({
     commissions,
     giftCoupons,
     reimbursements,
+    fbpSelections,
     statutoryComponentSpk,
     salaryComponent,
     dataEmployeePersonalDetail
@@ -76,7 +77,6 @@ export const useSalaryCalculations = ({
     return useMemo(() => {
         const ctc = parseFloat(formData.annualCTC) || 0;
         
-        // Calculate bonus amount
         const totalOneTimeEarnings = calculateOneTimeEarnings(
             salaryComponent, 
             bonuses, 
@@ -85,91 +85,35 @@ export const useSalaryCalculations = ({
         );
         const fixedCTC = ctc - totalOneTimeEarnings;
         
-        // Calculate basic salary
         const basic = calculateBasicSalary(selectedBasicComponent, formData, fixedCTC);
-        
-        // Calculate HRA
         const hra = calculateHRA(selectedHouseRentAllowanceComponent, formData, fixedCTC, basic.annual);
-        
-        // Calculate Dearness Allowance
         const dearnessAllowance = calculateDearnessAllowance(selectedDearnessAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Conveyance Allowance
         const conveyanceAllowance = calculateConveyanceAllowance(selectedConveyanceAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Children Education Allowance
         const childrenEducationAllowance = calculateChildrenEducationAllowance(selectedChildrenEducationAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Hostel Expenditure Allowance
         const hostelExpenditureAllowance = calculateHostelExpenditureAllowance(selectedHostelExpenditureAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Hostel Expenditure Allowance
         const transportAllowance = calculateTransportAllowance(selectedTransportAllowanceComponent, formData, fixedCTC, basic.annual);
-        
-        // Calculate Helper Allowance
         const helperAllowance = calculateHelperAllowance(selectedHelperAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Travelling Allowance
         const travellingAllowance = calculateTravellingAllowance(selectedTravellingAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Uniform Allowance
         const uniformAllowance = calculateUniformAllowance(selectedUniformAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Daily Allowance
         const dailyAllowance = calculateDailyAllowance(selectedDailyAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate City Compensatory Allowance
         const cityCompensatoryAllowance = calculateCityCompensatoryAllowance(selectedCityCompensatoryAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Overtime Allowance
         const overtimeAllowance = calculateOvertimeAllowance(selectedOvertimeAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Telephone Allowance
         const telephoneAllowance = calculateTelephoneAllowance(selectedTelephoneAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Fixed Medical Allowance
         const fixedMedicalAllowance = calculateFixedMedicalAllowance(selectedFixedMedicalAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Project Allowance
         const projectAllowance = calculateProjectAllowance(selectedProjectAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Food Allowance
         const foodAllowance = calculateFoodAllowance(selectedFoodAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Holiday Allowance
         const holidayAllowance = calculateHolidayAllowance(selectedHolidayAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Entertainment Allowance
         const entertainmentAllowance = calculateEntertainmentAllowance(selectedEntertainmentAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Food Coupon
         const foodCoupon = calculateFoodCoupon(selectedFoodCouponComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Research Allowance
         const researchAllowance = calculateResearchAllowance(selectedResearchAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Books And Periodicals Allowance
         const booksAndPeriodicalsAllowance = calculateBooksAndPeriodicalsAllowance(selectedBooksAndPeriodicalsAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Fuel Allowance
         const fuelAllowance = calculateFuelAllowance(selectedFuelAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Driver Allowance
         const driverAllowance = calculateDriverAllowance(selectedDriverAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Leave Travel Allowance
         const leaveTravelAllowance = calculateLeaveTravelAllowance(selectedLeaveTravelAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Vehicle Maintenance Allowance
         const vehicleMaintenanceAllowance = calculateVehicleMaintenanceAllowance(selectedVehicleMaintenanceAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Telephone And Internet Allowance
         const telephoneAndInternetAllowance = calculateTelephoneAndInternetAllowance(selectedTelephoneAndInternetAllowanceComponent, formData, fixedCTC, basic.annual);
-
-        // Calculate Shift Allowance
         const shiftAllowance = calculateShiftAllowance(selectedShiftAllowanceComponent, formData, fixedCTC, basic.annual);
         
-        // Calculate custom allowances
         const customAllowancesTotal = calculateCustomAllowances(
             salaryComponent, 
             customAllowances, 
@@ -177,29 +121,28 @@ export const useSalaryCalculations = ({
             fixedCTC
         );
         
-        // Calculate reimbursements
-        const totalReimbursementsAnnual = calculateReimbursements(salaryComponent, reimbursements);
+        const totalReimbursementsAnnual = calculateReimbursements(
+            salaryComponent, 
+            reimbursements, 
+            fbpSelections
+        );
         
-        // Calculate statutory components
         const { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual } = calculateStatutoryComponents(
             statutoryComponentSpk, 
             basic.monthly,
             dataEmployeePersonalDetail
         );
         
-        // Calculate fixed allowance
         const fixedAllowanceAnnual = Math.max(0, 
             fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - shiftAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
         );
         const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
         
-        // Calculate gross and net salary
         const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + uniformAllowance.annual + dailyAllowance.annual + cityCompensatoryAllowance.annual + overtimeAllowance.annual + telephoneAllowance.annual + fixedMedicalAllowance.annual + projectAllowance.annual + foodAllowance.annual + holidayAllowance.annual + entertainmentAllowance.annual + researchAllowance.annual + foodCoupon.annual + booksAndPeriodicalsAllowance.annual + fuelAllowance.annual + driverAllowance.annual + leaveTravelAllowance.annual + vehicleMaintenanceAllowance.annual + telephoneAndInternetAllowance.annual + shiftAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + fixedAllowanceAnnual;
         const grossSalaryMonthly = grossSalaryAnnual / 12;
         const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
         const netSalaryMonthly = netSalaryAnnual / 12;
         
-        // Calculate final amounts
         const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
         const totalCostToCompanyAnnual = ctcCalculated + totalEmployerBenefitsAnnual;
         const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
@@ -351,6 +294,7 @@ export const useSalaryCalculations = ({
         selectedConveyanceAllowanceComponent,
         selectedChildrenEducationAllowanceComponent,
         selectedHostelExpenditureAllowanceComponent,
+        selectedTransportAllowanceComponent,
         selectedHelperAllowanceComponent,
         selectedTravellingAllowanceComponent,
         selectedUniformAllowanceComponent,
@@ -377,7 +321,9 @@ export const useSalaryCalculations = ({
         commissions,
         giftCoupons,
         reimbursements,
+        fbpSelections,
         statutoryComponentSpk,
-        salaryComponent
+        salaryComponent,
+        dataEmployeePersonalDetail
     ]);
 };

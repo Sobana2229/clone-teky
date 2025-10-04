@@ -41,11 +41,6 @@ module.exports = (sequelize, DataTypes) => {
     },
     salaryDetailReviseUuid: {
       type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "salaryDetailReviseUuid is required" },
-        isUUID: 4
-      }
     },
     salaryComponentEarningUuid: {
       type: DataTypes.UUID,
@@ -67,6 +62,10 @@ module.exports = (sequelize, DataTypes) => {
     type: DataTypes.STRING,
     payoutDate: {
       type: DataTypes.DATE,
+    },
+    isChecked: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
     }
   }, {
     sequelize,
