@@ -907,73 +907,16 @@ class ServicePayrun {
             .build();
         }
 
-        await LoanPayment.create({
-          organizationUuid,
-          loanUuid: el.loanUuid,
-          employeeUuid: dataLoan.Employee?.uuid,
-          payDate: dayjs().format("YYYY-MM-DD"),
-          instalment: el.remainingInstalments,
-          payrunUuid: payrunUuid,
-          amount: el.instalmentAmount
-        }, { transaction });
-
-        // Update Loan
-        dataLoan.paidOffInstalment = (dataLoan.paidOffInstalment || 0) + 1;
-        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
-
-        await dataLoan.save({ transaction });
-      }
-
-      const finalPayrunUuid = payrunUuid || input.payrunUuid || null;
-      const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
-        organizationUuid, 
-        uuid, 
-        data, 
-        earnings,
-        data.benefitDetails,
-        finalPayrunUuid
-      );
-      const existingSummary = await PayrunEmployeeSummary.findOne({
-        where: { employeeUuid: uuid, organizationUuid },
-        transaction
-      });
-      
-      let result;
-      if (existingSummary) {
-        result = await existingSummary.update(payrunSummaryPayload, { transaction });
-      } else {
-        result = await PayrunEmployeeSummary.create(payrunSummaryPayload, { transaction });
-      }
-      if (shouldCommit) {
-        await transaction.commit();
-      }
-      return existingSummary ? 'Payrun employee summary updated successfully' : 'Payrun employee summary created successfully';
-    } catch (error) {
-      if (shouldCommit) {
-        await transaction.rollback();
-      }
-      throw error;
-    }
-  }
-
-  static async createDetailEmployeePayrun(input, organizationUuid, uuid, payrunUuid = null, existingTransaction = null) {
-    const transaction = existingTransaction || await sequelize.transaction();
-    const shouldCommit = !existingTransaction;
-    try {
-      const { data, earnings } = input;
-      
-      // Handle loan payments with duplicate prevention
-      for (const el of data?.loanDetails || []) {
-        const dataLoan = await Loan.findByPk(el?.loanUuid, {
-          include: [{ model: Employee, attributes: ["uuid"] }],
+        const paidCount = await LoanPayment.count({
+          where: {
+            loanUuid: el.loanUuid,
+            organizationUuid
+          },
           transaction
         });
-
-        if (!dataLoan) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage(`Loan not found`)
-            .build();
+        const nextInstalment = paidCount + 1;
+        if (nextInstalment > dataLoan.paidOffInstalment) {
+          throw new Error(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`);
         }
 
         // Check if LoanPayment already exists for this payrun period
@@ -982,11 +925,7 @@ class ServicePayrun {
             organizationUuid,
             loanUuid: el.loanUuid,
             employeeUuid: dataLoan.Employee?.uuid,
-            payrunUuid: payrunUuid,
-            payDate: {
-              [Op.gte]: dayjs().startOf("month").toDate(),
-              [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
-            }
+            payrunUuid: payrunUuid
           },
           transaction
         });
@@ -997,15 +936,11 @@ class ServicePayrun {
             loanUuid: el.loanUuid,
             employeeUuid: dataLoan.Employee?.uuid,
             payDate: dayjs().format("YYYY-MM-DD"),
-            instalment: el.remainingInstalments,
+            instalment: nextInstalment,
             payrunUuid: payrunUuid,
             amount: el.instalmentAmount
           }, { transaction });
-
-          // Update Loan only if payment is newly created
-          dataLoan.paidOffInstalment = (dataLoan.paidOffInstalment || 0) + 1;
           dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
-
           await dataLoan.save({ transaction });
         }
       }
@@ -1019,13 +954,11 @@ class ServicePayrun {
         data.benefitDetails,
         finalPayrunUuid
       );
-      
-      // Check if PayrunEmployeeSummary already exists for this specific payrun
       const existingSummary = await PayrunEmployeeSummary.findOne({
         where: { 
           employeeUuid: uuid, 
           organizationUuid,
-          payrunUuid: finalPayrunUuid // Add payrunUuid to make it specific to this payrun
+          payrunUuid: finalPayrunUuid
         },
         transaction
       });

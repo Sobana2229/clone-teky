@@ -7,12 +7,12 @@ import ReuseableInput from "../reuseableInput";
 import { loanPaymentModeList } from "../../../../data/dummy";
 
 function FormRecordPaymentLoan({setShowModal, data}) {
+    const { createLoans, getLoanByUuid} = loanStoreManagements();
     // **FormData**
     const [formData, setFormData] = useState({
         repaymentAmount: "",
         repaymentDate: "",
         paymentMode: "",
-        remarks: ""
     });
 
     // **OnChange Handler**
@@ -32,8 +32,34 @@ function FormRecordPaymentLoan({setShowModal, data}) {
     };
 
     // **Handle Submit - Log FormData**
-    const handleSubmit = () => {
-        console.log("FormData:", formData);
+    const handleSubmit = async () => {
+        const payload = {
+            ...formData,
+            loanUuid: data.uuid,
+            employeeUuid: data?.Employee?.uuid,
+        }
+        const access_token = localStorage.getItem("accessToken");
+        const response = await createLoans(payload, access_token, "loan-payment");
+        if (response) {
+            await getLoanByUuid(access_token, data?.uuid, "loan-payment");
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                background: 'transparent',
+                boxShadow: 'none',
+                padding: 0
+                }
+            });
+            setFormData({
+                repaymentAmount: "",
+                repaymentDate: "",
+                paymentMode: "",
+            });
+            setShowModal(false);
+        }
     };
 
     return (
@@ -97,7 +123,7 @@ function FormRecordPaymentLoan({setShowModal, data}) {
                         >
                             <option value="">Select Payment Mode</option>
                             {loanPaymentModeList?.map((el, idx) => (
-                                <option value={el.value} key={el.value}>{el.label}</option>
+                                <option value={el} key={el}>{el}</option>
                             ))}
                         </ReuseableInput>
                     </div>

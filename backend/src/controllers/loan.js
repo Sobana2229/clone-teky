@@ -74,6 +74,8 @@ class ControllerLoan {
         response = await Serviceloan.createPauseLoan(req.body, organizationsUuid, uuid)
       }else if(type == "name"){
         response = await Serviceloan.createLoanName(req.body, organizationsUuid)
+      }else if(type == "loan-payment"){
+        response = await Serviceloan.createPayment(req.body, organizationsUuid)
       }else{
         response = await Serviceloan.modifyLoan(req.body, organizationsUuid)
       }

@@ -607,12 +607,21 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
                                 <div className="flex flex-col items-end justify-center space-y-2">
-                                  <p>${(el?.expectedAmount ?? el?.amountRepaid)?.toLocaleString("en-US")}</p>
+                                    <p>
+                                        {el?.status === "paid" 
+                                            ? `$${el?.amountRepaid?.toLocaleString("en-US")}` 
+                                            : `$${el?.expectedAmount?.toLocaleString("en-US")}`
+                                        }
+                                    </p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
                                 <div className="flex flex-col items-end justify-center space-y-2">
-                                    <p>${el?.totalAmountRepaid?.toLocaleString("en-US")}</p>
+                                    <p>${
+                                            idx == dataTable?.length - 1  ? `${el?.expectedAmount?.toLocaleString("en-US")}` : 
+                                            el?.totalAmountRepaid?.toLocaleString("en-US")
+                                        }
+                                    </p>
                                 </div>
                             </td>
                             <td className="px-6 pe-[4%] py-4 whitespace-nowrap text-right text-base text-red-td-400">

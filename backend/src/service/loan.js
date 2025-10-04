@@ -282,29 +282,34 @@ class Serviceloan {
       });
 
       const result = [];
-      let runningBalance = parseFloat(loanData.loanAmount);
-      let totalAmountRepaid = 0;
-      
       const loanAmount = parseFloat(loanData.loanAmount);
       const instalmentAmount = parseFloat(loanData.instalmentAmount);
       const totalInstalments = parseInt(loanData.paidOffInstalment);
+      
+      // Calculate actual total amount repaid from payments
+      const totalAmountRepaid = existingPayments.reduce((sum, payment) => {
+        return sum + parseFloat(payment.amount || 0);
+      }, 0);
+      
+      let runningTotalPaid = 0;
+      let runningRemainingBalance = loanAmount; // Start with full amount
 
-      // **Generate payment schedule sampai balance = 0**
-      for (let i = 0; i < totalInstalments && runningBalance > 0; i++) { // **ADD: && runningBalance > 0**
+      // Generate payment schedule
+      for (let i = 0; i < totalInstalments; i++) {
         const existingPayment = existingPayments[i];
         
         if (existingPayment) {
-          // **PAID installment**
+          // PAID installment
           const paidAmount = parseFloat(existingPayment.amount || 0);
-          totalAmountRepaid += paidAmount;
-          runningBalance -= paidAmount;
+          runningTotalPaid += paidAmount;
+          runningRemainingBalance -= paidAmount; // Reduce from running balance
           
           const response = {
             installmentNumber: i + 1,
             date: existingPayment.payDate,
             amountRepaid: paidAmount,
-            totalAmountRepaid: totalAmountRepaid,
-            remainingAmount: Math.max(0, runningBalance),
+            totalAmountRepaid: runningTotalPaid,
+            remainingAmount: Math.max(0, runningRemainingBalance),
             instalment: existingPayment.instalment,
             payrunUuid: existingPayment.payrunUuid,
             status: 'paid'
@@ -312,27 +317,27 @@ class Serviceloan {
           
           result.push(response);
         } else {
-          // **UNPAID installment**
+          // UNPAID installment
           const unpaidInstalmentNumber = i + 1;
           
           const futureDate = dayjs(loanData.deductionStartDate)
             .add(i, 'month')
             .format('YYYY-MM-DD');
 
-          // **Adjust instalment amount untuk cicilan terakhir**
-          const adjustedInstalmentAmount = runningBalance < instalmentAmount ? 
-            runningBalance : instalmentAmount;
+          // Adjust instalment amount untuk cicilan terakhir
+          const adjustedInstalmentAmount = runningRemainingBalance < instalmentAmount ? 
+            runningRemainingBalance : instalmentAmount;
           
-          // **Calculate remaining setelah cicilan ini dibayar**
-          const remainingAfterThisPayment = Math.max(0, runningBalance - adjustedInstalmentAmount);
+          // Calculate remaining setelah cicilan ini dibayar (hypothetical)
+          const hypotheticalRemainingAfterPayment = Math.max(0, runningRemainingBalance - adjustedInstalmentAmount);
           
           const response = {
             installmentNumber: unpaidInstalmentNumber,
             date: futureDate,
             amountRepaid: 0,
             expectedAmount: adjustedInstalmentAmount,
-            totalAmountRepaid: totalAmountRepaid, // **KEEP: totalAmountRepaid tetap sama untuk unpaid**
-            remainingAmount: remainingAfterThisPayment,
+            totalAmountRepaid: runningTotalPaid, // Actual total paid so far
+            remainingAmount: hypotheticalRemainingAfterPayment, // Progressive decrease!
             instalment: unpaidInstalmentNumber,
             payrunUuid: null,
             status: 'unpaid'
@@ -340,11 +345,11 @@ class Serviceloan {
           
           result.push(response);
           
-          // **Update running balance**
-          runningBalance = remainingAfterThisPayment;
+          // Update running balance untuk next iteration (hypothetical calculation)
+          runningRemainingBalance = hypotheticalRemainingAfterPayment;
           
-          // **BREAK: jika balance sudah 0, stop generating**
-          if (runningBalance === 0) {
+          // Break jika balance habis
+          if (runningRemainingBalance === 0) {
             break;
           }
         }
@@ -359,8 +364,8 @@ class Serviceloan {
           loanAmount: loanAmount,
           totalAmountRepaid: totalAmountRepaid,
           remainingAmount: Math.max(0, loanAmount - totalAmountRepaid),
-          totalInstalments: result.length, // **ACTUAL: jumlah installment yang dibutuhkan**
-          originalInstalments: totalInstalments, // **ORIGINAL: dari database**
+          totalInstalments: result.length,
+          originalInstalments: totalInstalments,
           paidInstalments: existingPayments.length,
           unpaidInstalments: result.length - existingPayments.length,
           nextPaymentDate: result.find(r => r.status === 'unpaid')?.date || null
@@ -661,6 +666,159 @@ class Serviceloan {
     } catch (error) {
       await transaction.rollback()
       throw error
+    }
+  }
+
+  static async createPayment(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      // Validasi input required
+      if (!input.loanUuid || !input.employeeUuid || !input.repaymentDate || !input.repaymentAmount || !input.paymentMode) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage('loanUuid, employeeUuid, repaymentDate, and repaymentAmount are required')
+          .build();
+      }
+
+      // Validasi amount
+      if (parseFloat(input.repaymentAmount) <= 0) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage('Repayment amount must be greater than 0')
+          .build();
+      }
+
+      // Validasi date tidak boleh bulan lalu
+      const paymentDate = dayjs(input.repaymentDate);
+      const currentMonth = dayjs().startOf('month');
+      
+      if (paymentDate.isBefore(currentMonth)) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage('Payment date cannot be in the past month')
+          .build();
+      }
+
+      // Cek loan exists
+      const dataLoan = await Loan.findOne({
+        where: { 
+          uuid: input.loanUuid,
+          employeeUuid: input.employeeUuid,
+          organizationUuid: organizationUuid 
+        },
+        transaction
+      });
+
+      if (!dataLoan) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage('Loan not found')
+          .build();
+      }
+
+      // Validasi payment date range berdasarkan loan schedule
+      const deductionStartDate = dayjs(dataLoan.deductionStartDate);
+      const totalInstalments = parseInt(dataLoan.paidOffInstalment);
+      
+      // Calculate final installment date (start + total instalments - 1 month)
+      const finalInstallmentDate = deductionStartDate.add(totalInstalments - 1, 'month');
+      const maxAllowedPaymentDate = finalInstallmentDate.endOf('month');
+      
+      if (paymentDate.isAfter(maxAllowedPaymentDate)) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Payment date cannot be after ${maxAllowedPaymentDate.format('MMMM YYYY')}. Loan schedule ends in ${finalInstallmentDate.format('MMMM YYYY')}.`)
+          .build();
+      }
+
+      // Validasi minimum date - tidak boleh sebelum deduction start
+      if (paymentDate.isBefore(deductionStartDate.startOf('month'))) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Payment date cannot be before loan deduction start date (${deductionStartDate.format('MMMM YYYY')})`)
+          .build();
+      }
+
+      // Simple month validation dengan dayjs - universal untuk semua database
+      const existingPaymentInMonth = await LoanPayment.findOne({
+        where: {
+          loanUuid: input.loanUuid,
+          employeeUuid: input.employeeUuid,
+          organizationUuid,
+          payDate: {
+            [Op.gte]: paymentDate.startOf('month').toDate(),
+            [Op.lte]: paymentDate.endOf('month').toDate()
+          }
+        },
+        transaction
+      });
+
+      if (existingPaymentInMonth) {
+        throw new Throw()
+          .customCode(409)
+          .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')}`)
+          .build();
+      }
+
+      // Cek LoanPayment yang terakhir untuk validasi lunas
+      const lastPayment = await LoanPayment.findOne({
+        where: {
+          loanUuid: input.loanUuid,
+          employeeUuid: input.employeeUuid,
+          organizationUuid
+        },
+        order: [['payDate', 'DESC']],
+        transaction
+      });
+
+      // Validasi: kalau loan sudah lunas (last instalment = paidOffInstalment), skip
+      if (lastPayment && lastPayment.instalment >= dataLoan.paidOffInstalment) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage('Loan is already fully paid')
+          .build();
+      }
+
+      // Hitung installment count
+      const installmentCount = await LoanPayment.count({
+        where: {
+          loanUuid: input.loanUuid,
+          employeeUuid: input.employeeUuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      const nextInstalment = installmentCount + 1;
+
+      // Validasi: jangan sampai over max cicilan (double check)
+      if (nextInstalment > dataLoan.paidOffInstalment) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`)
+          .build();
+      }
+
+      // Create payment
+      const newPayment = await LoanPayment.create({
+        organizationUuid: organizationUuid,
+        loanUuid: input.loanUuid,
+        employeeUuid: input.employeeUuid,
+        payDate: input.repaymentDate,
+        instalment: nextInstalment,
+        amount: parseFloat(input.repaymentAmount)
+      }, { transaction });
+
+      // Update loan
+      dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + parseFloat(input.repaymentAmount);
+      await dataLoan.save({ transaction });
+      
+      await transaction.commit();
+      
+      return "Success create loan payment";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 
