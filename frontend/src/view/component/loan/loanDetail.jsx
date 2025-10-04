@@ -6,9 +6,12 @@ import FormModal from "../formModal";
 import TableReusable from "../setting/tableReusable";
 import { loanDetailHeaders } from "../../../../data/dummy";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
+import SimpleModalMessage from "../simpleModalMessage";
+import { CustomToast } from "../customToast";
+import { toast } from "react-toastify";
 
-function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate}) {
-    const { getLoanByUuid, loanPaymentHistory } = loanStoreManagements();
+function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate, setSelectedLoanData, isAdvance, loanNameUuid}) {
+    const { getLoanByUuid, loanPaymentHistory, getLoan, deleteLoans } = loanStoreManagements();
     const [loanData, setLoanData] = useState({
         loanNumber: "",
         status: "",
@@ -29,6 +32,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     });
     const [openMenu, setOpenMenu] = useState(false);
     const [modalPauseLoans, setModalPauseLoans] = useState(false);
+    const [showModalConfirm, setShowModalConfirm] = useState(false);
     
     // NEW: Employee filter state
     const [selectedEmployeeUuid, setSelectedEmployeeUuid] = useState("");
@@ -117,9 +121,39 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     const handleShowForm = (type) => {
         if(type === "pause"){
             setModalPauseLoans(true);
+        }else if(type === "delete"){
+            setShowModalConfirm(true);
         }else{
             setShowFormLoans(true);
             setIsUpdate(true);
+        }
+    };
+
+    const handleDelete = async () => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await deleteLoans(access_token, "loans-detail", data.uuid);
+        if (response) {
+            const params = {
+                limit: 10, 
+                page: 1,
+                isSalaryAdvance: isAdvance, 
+                loanNameUuid
+            };
+            await getLoan(access_token, "loan", params);
+            await getLoan(access_token, "card-loan");
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            setShowModalConfirm(false);
+            setShowDetail(false);
         }
     };
 
@@ -177,6 +211,15 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                         className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center"
                                     >
                                         Pause Instalment Deduction
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            handleShowForm("delete");
+                                            setOpenMenu(false);
+                                        }}
+                                        className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center"
+                                    >
+                                        Delete
                                     </button>
                                 </div>
                             )}
@@ -479,6 +522,37 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                     titleForm="pauseLoans"
                     data={tempUuid}
                 />
+            </Modal>
+
+            <Modal
+                isOpen={showModalConfirm}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                },
+            }}>
+            <SimpleModalMessage
+                setShowModal={setShowModalConfirm} 
+                showModal={showModalConfirm}
+                message={`Are you sure you want to delete ${data?.LoanName?.name} for ${loanData?.employeeName}?`}
+                isDelete={true}
+                modalFor={"loan"}
+                handleConfirm={handleDelete}
+            />
             </Modal>
         </div>
     );

@@ -91,6 +91,23 @@ const loanStoreManagements = create((set, get) => ({
         }
     },
 
+    deleteLoans: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/loan/${type}/${uuid}`
+            const {data: response} = await axios.delete(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     getLoanPause: async (access_token, uuid) => {
         set({ loading: true, error: null });
         try {

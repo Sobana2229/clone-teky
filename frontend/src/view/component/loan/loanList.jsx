@@ -8,7 +8,7 @@ import { loanHeaders } from "../../../../data/dummy";
 import PaginationPages from "../paginations";
 import LoanDetail from "./loanDetail";
 
-function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setShowDetail}) {
+function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setShowDetail, setSelectedLoanData}) {
   const { getLoan, loanData, loanDataByUuid, getLoanByUuid } = loanStoreManagements();
   const [showFormLoans, setShowFormLoans] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -92,6 +92,9 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
           tempUuid={tempUuid} 
           handleView={handleView} 
           setIsUpdate={setIsUpdate}
+          setSelectedLoanData={setSelectedLoanData}
+          isAdvance={isAdvance}
+          loanNameUuid={loanNameUuid}
         />
       ) : (
         !showFormLoans ? (

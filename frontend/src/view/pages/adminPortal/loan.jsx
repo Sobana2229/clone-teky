@@ -233,6 +233,7 @@ function LoanPages() {
           isAdvance={selectedLoanData.isAdvance}
           loanNameUuid={selectedLoanData.loanNameUuid}
           loanName={selectedLoanData.loanName}
+          setSelectedLoanData={setSelectedLoanData}
           onBack={handleBackToSummary}
           showDetail={showDetail} 
           setShowDetail={setShowDetail}

@@ -102,6 +102,24 @@ class ControllerLoan {
       next(error)
     }
   }
+
+  static async deleteLoan(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        if(type == "loans-detail"){
+          response = await Serviceloan.deleteLoan(organizationsUuid, uuid)
+        }
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 
 module.exports = ControllerLoan

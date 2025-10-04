@@ -559,6 +559,75 @@ class Serviceloan {
     }
   }
 
+  static async deleteLoan(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const loanData = await Loan.findOne({
+        where: { 
+          uuid, 
+          organizationUuid 
+        },
+        transaction
+      });
+
+      if (!loanData) {
+        await transaction.rollback();
+        throw new Error('Loan not found');
+      }
+
+      // **2. Check business rules - prevent deletion if loan has payments**
+      const existingPayments = await LoanPayment.findAll({
+        where: {
+          loanUuid: uuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      if (existingPayments.length > 0) {
+        await transaction.rollback();
+        throw new Error('Cannot delete loan that has payment records. Please contact administrator.');
+      }
+
+      // **3. Check if loan amount has been repaid**
+      const totalRepaid = parseFloat(loanData.amountRepaid || 0);
+      if (totalRepaid > 0) {
+        await transaction.rollback();
+        throw new Error(`Cannot delete loan with repayment history. Amount repaid: ${totalRepaid}`);
+      }
+
+      // **4. Delete related records first (if any)**
+      await sequelize.models.LoanPause?.destroy({
+        where: {
+          loanUuid: uuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      // **5. Delete the main loan record**
+      const deletedCount = await Loan.destroy({
+        where: {
+          uuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      if (deletedCount === 0) {
+        await transaction.rollback();
+        throw new Error('Failed to delete loan');
+      }
+
+      await transaction.commit();
+      
+      return "Loan deleted successfully"
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async createLoanName(input, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {

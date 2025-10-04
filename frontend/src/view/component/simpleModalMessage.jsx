@@ -2,12 +2,12 @@ import { Info, PencilLine, X } from "@phosphor-icons/react";
 import ButtonReusable from "./buttonReusable";
 import { useState } from "react";
 
-function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, isDelete=false, title, tempUuid, isInput=false}) {
+function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, isDelete=false, title, tempUuid, isInput=false, modalFor}) {
     const [inputUser, setInputUser] = useState('');
     return (
         <div className="w-full h-full flex items-center justify-center">
             <div className="w-1/3 bg-white py-5 rounded-md shadow-md">
-                {isDelete && (
+                {(isDelete && modalFor != "loan") && (
                     <div className="w-full flex items-center justify-start border-b px-5 pb-2 space-x-2">
                         <PencilLine />
                         <h1 className="text-lg font-light capitalize">Delete {title}</h1> 
@@ -42,7 +42,9 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
                         <ButtonReusable title={"save"} action={() => handleConfirm(tempUuid, true, inputUser)} />
                         <ButtonReusable title={"cancel"} action={() => setShowModal(!showModal)} isBLue={false} />
                     </div>
-                    <span className="text-red-td-300 font-normal">* indicates mandatory fields</span>
+                    {!isDelete && (
+                        <span className="text-red-td-300 font-normal">* indicates mandatory fields</span>
+                    )}
                 </div>
             </div>
         </div>
