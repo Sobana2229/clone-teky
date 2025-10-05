@@ -27,10 +27,10 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             limit: 10, 
             page: currentPage,
         };
-        const tagetData = fetchType ? fetchType : 
+        const targetData = fetchType ? fetchType : 
                             employeeUuid ? "admin-portal" : 
                             "employee-portal";
-        getRegulation(access_token, params, tagetData, employeeUuid)
+        getRegulation(access_token, params, targetData, employeeUuid)
     }, [employeeUuid, fetchType]);
 
     const handleInputChange = (field, value) => {
@@ -53,6 +53,19 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         }));
     };
 
+    const convertTo24Hour = (time12h, ampm) => {
+        const [hours, minutes] = time12h.split(':');
+        let hours24 = parseInt(hours);
+        
+        if (ampm === 'AM' && hours24 === 12) {
+            hours24 = 0;
+        } else if (ampm === 'PM' && hours24 !== 12) {
+            hours24 += 12;
+        }
+        
+        return `${hours24.toString().padStart(2, '0')}:${minutes}`;
+    };
+
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
         const regulationData = {
@@ -61,25 +74,30 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             reason: formData.reason,
             details: Object.entries(formData.actualHours).map(([date, hours]) => {
                 const attendance = attendanceData[date];
+                const checkIn24 = convertTo24Hour(hours.checkInTime, hours.checkInAmPm);
+                const checkOut24 = convertTo24Hour(hours.checkOutTime, hours.checkOutAmPm);
+                
                 return {
                     date,
                     loggedCheckIn: attendance?.checkIn || null,
                     loggedCheckOut: attendance?.checkOut || null,
-                    actualCheckIn: dayjs(`${date} ${hours.checkInTime} ${hours.checkInAmPm}`, 'YYYY-MM-DD HH:mm A').toISOString(),
-                    actualCheckOut: dayjs(`${date} ${hours.checkOutTime} ${hours.checkOutAmPm}`, 'YYYY-MM-DD HH:mm A').toISOString()
+                    actualCheckIn: dayjs(`${date} ${checkIn24}`, 'YYYY-MM-DD HH:mm').toISOString(),
+                    actualCheckOut: dayjs(`${date} ${checkOut24}`, 'YYYY-MM-DD HH:mm').toISOString()
                 };
             })
         };
-        const tagetData = fetchType ? fetchType : 
+        
+        const targetData = fetchType ? fetchType : 
                     employeeUuid ? "admin-portal" : 
                     "employee-portal";
-        const response =  await createRegulation(access_token, regulationData, tagetData, employeeUuid);
+        const response = await createRegulation(access_token, regulationData, targetData, employeeUuid);
+        
         if(response){
             const params = {
                 limit: 10, 
                 page: currentPage,
             };
-            await getRegulation(access_token, params, tagetData, employeeUuid)
+            await getRegulation(access_token, params, targetData, employeeUuid)
             toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -130,17 +148,18 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         const payload = {
             status: type
         }
-        const tagetData = fetchType ? fetchType : 
+        const targetData = fetchType ? fetchType : 
                     employeeUuid ? "admin-portal" : 
                     "employee-portal";
         const access_token = localStorage.getItem("accessToken");
-        const response =  await updateRegulation(access_token, payload, tagetData, uuid);
+        const response = await updateRegulation(access_token, payload, targetData, uuid);
+        
         if(response){
             const params = {
                 limit: 10, 
                 page: currentPage,
             };
-            await getRegulation(access_token, params, tagetData, employeeUuid)
+            await getRegulation(access_token, params, targetData, employeeUuid)
             toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -160,6 +179,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             })
         }
     };
+
     return (
         <div className="w-full min-h-screen flex items-start justify-start p-4 relative">
             <div className="bg-white rounded-lg shadow-lg w-full">
@@ -186,9 +206,19 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                 <div className="p-6">
                     {!showForm && (
                         <>
-                            <TableReusable dataHeaders={regulationEmployeeHeaders} dataTable={dataEmployeeRegulationList?.list} tableFor="employeePortalRegulation" handleEdit={handleEdit} role={user?.role?.name} />
+                            <TableReusable 
+                                dataHeaders={regulationEmployeeHeaders} 
+                                dataTable={dataEmployeeRegulationList?.list} 
+                                tableFor="employeePortalRegulation" 
+                                handleEdit={handleEdit} 
+                                role={user?.role?.name} 
+                            />
                             <div className="w-full absolute bottom-5 flex items-center justify-end">
-                                <PaginationPages totalPages={dataEmployeeRegulationList?.totalPages} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                                <PaginationPages 
+                                    totalPages={dataEmployeeRegulationList?.totalPages} 
+                                    currentPage={currentPage} 
+                                    setCurrentPage={setCurrentPage} 
+                                />
                             </div>
                         </>
                     )}
@@ -254,13 +284,37 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                                                 {attendance?.checkOut ? dayjs(attendance.checkOut).format('HH:mm A') : '-'}
                                                             </td>
                                                             
+                                                            {/* Check-In Time with 12-hour format */}
                                                             <td className="border border-gray-200 px-2 py-3">
-                                                                <input
-                                                                    type="time"
-                                                                    value={actualHour?.checkInTime || '00:00'}
-                                                                    onChange={(e) => handleActualHourChange(date, 'checkInTime', e.target.value)}
-                                                                    className="w-full text-xs border border-gray-300 rounded px-2 py-1"
-                                                                />
+                                                                <div className="flex gap-1">
+                                                                    <select
+                                                                        value={actualHour?.checkInTime?.split(':')[0] || '12'}
+                                                                        onChange={(e) => {
+                                                                            const minute = actualHour?.checkInTime?.split(':')[1] || '00';
+                                                                            handleActualHourChange(date, 'checkInTime', `${e.target.value}:${minute}`);
+                                                                        }}
+                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                                                    >
+                                                                        {Array.from({length: 12}, (_, i) => {
+                                                                            const hour = (i + 1).toString().padStart(2, '0');
+                                                                            return <option key={hour} value={hour}>{hour}</option>;
+                                                                        })}
+                                                                    </select>
+                                                                    <span className="text-xs self-center">:</span>
+                                                                    <select
+                                                                        value={actualHour?.checkInTime?.split(':')[1] || '00'}
+                                                                        onChange={(e) => {
+                                                                            const hour = actualHour?.checkInTime?.split(':')[0] || '12';
+                                                                            handleActualHourChange(date, 'checkInTime', `${hour}:${e.target.value}`);
+                                                                        }}
+                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                                                    >
+                                                                        {Array.from({length: 60}, (_, i) => {
+                                                                            const minute = i.toString().padStart(2, '0');
+                                                                            return <option key={minute} value={minute}>{minute}</option>;
+                                                                        })}
+                                                                    </select>
+                                                                </div>
                                                             </td>
                                                             <td className="border border-gray-200 px-2 py-3">
                                                                 <select
@@ -272,13 +326,38 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                                                     <option value="PM">PM</option>
                                                                 </select>
                                                             </td>
+                                                            
+                                                            {/* Check-Out Time with 12-hour format */}
                                                             <td className="border border-gray-200 px-2 py-3">
-                                                                <input
-                                                                    type="time"
-                                                                    value={actualHour?.checkOutTime || '00:00'}
-                                                                    onChange={(e) => handleActualHourChange(date, 'checkOutTime', e.target.value)}
-                                                                    className="w-full text-xs border border-gray-300 rounded px-2 py-1"
-                                                                />
+                                                                <div className="flex gap-1">
+                                                                    <select
+                                                                        value={actualHour?.checkOutTime?.split(':')[0] || '12'}
+                                                                        onChange={(e) => {
+                                                                            const minute = actualHour?.checkOutTime?.split(':')[1] || '00';
+                                                                            handleActualHourChange(date, 'checkOutTime', `${e.target.value}:${minute}`);
+                                                                        }}
+                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                                                    >
+                                                                        {Array.from({length: 12}, (_, i) => {
+                                                                            const hour = (i + 1).toString().padStart(2, '0');
+                                                                            return <option key={hour} value={hour}>{hour}</option>;
+                                                                        })}
+                                                                    </select>
+                                                                    <span className="text-xs self-center">:</span>
+                                                                    <select
+                                                                        value={actualHour?.checkOutTime?.split(':')[1] || '00'}
+                                                                        onChange={(e) => {
+                                                                            const hour = actualHour?.checkOutTime?.split(':')[0] || '12';
+                                                                            handleActualHourChange(date, 'checkOutTime', `${hour}:${e.target.value}`);
+                                                                        }}
+                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                                                    >
+                                                                        {Array.from({length: 60}, (_, i) => {
+                                                                            const minute = i.toString().padStart(2, '0');
+                                                                            return <option key={minute} value={minute}>{minute}</option>;
+                                                                        })}
+                                                                    </select>
+                                                                </div>
                                                             </td>
                                                             <td className="border border-gray-200 px-2 py-3">
                                                                 <select

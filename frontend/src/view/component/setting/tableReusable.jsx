@@ -1570,9 +1570,9 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                 </button>
                                             </>
                                         ) : (
-                                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                                            <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
                                             
-                                            </td>
+                                            </div>
                                         )}
                                     </>
                                 </td>
