@@ -158,7 +158,7 @@ const RegulationEmployee = ({employeeUuid}) => {
             <div className="bg-white rounded-lg shadow-lg w-full">
                 <div className="flex items-center justify-between p-6 border-b">
                     <h1 className="text-xl font-semibold">Employee Regulation</h1>
-                    {user?.role?.name != "ORGANIZATION_ADMIN" && (
+                    {!user?.role?.name?.includes("ADMIN") && (
                         <button 
                             onClick={() => {
                                 setShowForm(!showForm)

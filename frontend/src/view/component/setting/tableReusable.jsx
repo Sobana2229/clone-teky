@@ -1551,7 +1551,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
 
-                            {role == "ORGANIZATION_ADMIN" && (
+                            {role?.includes("ADMIN") && (
                                 <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
                                     <>
                                         {(el?.status === "pending" || el?.status === "draft") ? (
