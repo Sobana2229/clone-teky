@@ -96,7 +96,7 @@ class ValidationTax extends ValidationIndex {
       .withScpAccountNo()
       .withTaxPaymentFrequency()
       // .withDeductorName()
-      .withDeductorIdNumber()
+      // .withDeductorIdNumber()
       // .withDeductorDesignation()
   }
 

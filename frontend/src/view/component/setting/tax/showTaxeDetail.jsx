@@ -22,9 +22,9 @@ function ShowTaxeDetail({data, setShowForm}) {
 
     return (
         <div className="w-full flex items-start justify-start">
-            <div className="w-1/3 bg-white rounded-lg p-5 px-10 shadow-sm border border-gray-200">
+            <div className="w-1/3 bg-white rounded-xl p-10 px-10 shadow-sm border border-gray-200">
                 {/* Header */}
-                <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center justify-start space-x-10 mb-6">
                     <h2 className="text-2xl font-bold text-blue-600">
                         Organisation Tax Details
                     </h2>
@@ -34,83 +34,83 @@ function ShowTaxeDetail({data, setShowForm}) {
                 </div>
 
                 {/* Organisation Tax Details */}
-                <div className="space-y-4 mb-8">
+                <div className="space-y-10 mb-8">
                     <div className="flex justify-between items-center">
                         <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">Organisation Type</span>
+                            <span className="text-base font-medium text-gray-600">Organisation Type</span>
                         </div>
                         <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.organisationType}</span>
+                            <span className="text-base text-gray-900 font-medium">{taxData.organisationType}</span>
                         </div>
                     </div>
                     
                     <div className="flex justify-between items-center">
                         <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">ROC Number</span>
+                            <span className="text-base font-medium text-gray-600">ROC Number</span>
                         </div>
                         <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.rocNumber}</span>
-                        </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center">
-                        <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">TAP Account Number</span>
-                        </div>
-                        <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.tapAccountNumber}</span>
+                            <span className="text-base text-gray-900 font-medium">{taxData.rocNumber}</span>
                         </div>
                     </div>
                     
                     <div className="flex justify-between items-center">
                         <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">SCP Account Number</span>
+                            <span className="text-base font-medium text-gray-600">TAP Account Number</span>
                         </div>
                         <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.scpAccountNumber}</span>
+                            <span className="text-base text-gray-900 font-medium">{taxData.tapAccountNumber}</span>
                         </div>
                     </div>
                     
                     <div className="flex justify-between items-center">
                         <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">Tax Payment Frequency</span>
+                            <span className="text-base font-medium text-gray-600">SCP Account Number</span>
                         </div>
                         <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.taxPaymentFrequency}</span>
+                            <span className="text-base text-gray-900 font-medium">{taxData.scpAccountNumber}</span>
+                        </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center">
+                        <div className="w-1/2">
+                            <span className="text-base font-medium text-gray-600">Tax Payment Frequency</span>
+                        </div>
+                        <div className="w-1/2">
+                            <span className="text-base text-gray-900 font-medium">{taxData.taxPaymentFrequency}</span>
                         </div>
                     </div>
                 </div>
 
                 {/* Tax Deductor Details */}
-                <div className="space-y-4 pt-2 border-t">
+                <div className="space-y-10 pt-5 border-t">
                     <h2 className="text-2xl font-bold text-blue-600">
                         Tax Deductor Details
                     </h2>
                     
                     <div className="flex justify-between items-center">
                         <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">Type</span>
+                            <span className="text-base font-medium text-gray-600">Type</span>
                         </div>
                         <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.deductorType}</span>
-                        </div>
-                    </div>
-                    
-                    <div className="flex justify-between items-center">
-                        <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">Deductor's Name</span>
-                        </div>
-                        <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.deductorName}</span>
+                            <span className="text-base text-gray-900 font-medium">{taxData.deductorType}</span>
                         </div>
                     </div>
                     
                     <div className="flex justify-between items-center">
                         <div className="w-1/2">
-                            <span className="text-sm font-medium text-gray-600">Deductor's ID Number</span>
+                            <span className="text-base font-medium text-gray-600">Deductor's Name</span>
                         </div>
                         <div className="w-1/2">
-                            <span className="text-sm text-gray-900 font-medium">{taxData.deductorIdNumber}</span>
+                            <span className="text-base text-gray-900 font-medium">{taxData.deductorName}</span>
+                        </div>
+                    </div>
+                    
+                    <div className="flex justify-between items-center">
+                        <div className="w-1/2">
+                            <span className="text-base font-medium text-gray-600">Deductor's ID Number</span>
+                        </div>
+                        <div className="w-1/2">
+                            <span className="text-base text-gray-900 font-medium">{taxData.deductorIdNumber}</span>
                         </div>
                     </div>
                 </div>

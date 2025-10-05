@@ -61,13 +61,6 @@ class ValidationLoan extends ValidationIndex {
     }).min(1, { message: "Reason is required" })
     return this
   }
-
-  withPayslipName() {
-    this.field.payslipName = z.string({
-      message: "Please enter your Payslip Name"
-    }).min(1, { message: "Payslip Name is required" })
-    return this
-  }
 }
 
 module.exports = ValidationLoan

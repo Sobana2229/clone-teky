@@ -40,7 +40,7 @@ function Layout() {
   const [showCalculator, setShowCalculator] = useState(false);
   const isRootPath = location.pathname === "/";
 
-  const errorHandlers = (error, storeName) => {
+  const errorHandlers = (error, storeName) => { 
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
@@ -52,7 +52,7 @@ function Layout() {
     
     if (Array.isArray(error)) {
       error?.map(el => {
-        formatting.push(el?.message || el?.user || el);
+        formatting.push(el?.data.message || el?.data.user || el);
       });
     } else if (error && typeof error === 'object') {
       const errorMessage = error.message || error.user || error.error || error.msg;
@@ -66,7 +66,7 @@ function Layout() {
     const msg = formatting.join(", ");
     if (!msg) return;
     if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return;
-    if(error?.includes("marked as the filing address")){
+    if((error?.code === 400 || error?.code === 404)){
       toast(<CustomToast message={`${storeName}: ${msg}`} status={"warning"} />, {
         autoClose: 3000,
         closeButton: false,
@@ -244,7 +244,7 @@ function Layout() {
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", 
+    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/regularization-attendance", 
     "/salary-revision", 
     // "/form-six-teen", 
     "/loan", "/giving", "/documents", "/reports", 
@@ -291,15 +291,15 @@ function Layout() {
        !location.pathname.includes("/invite-employee") &&
        !location.pathname.includes("/invite-sender-email") && (
         <>
-          {!location.pathname.includes("/employee-portal") && (
+          {/* {!location.pathname.includes("/employee-portal") && (
             <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
-          )}
+          )} */}
           {!location.pathname.includes("/setting") && (
             <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
           )}
         </>
       )}
-      <div className="w-full h-full flex items-center justify-center overflow-y-scroll scroll-container relative">
+      <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">
         {showCalculator && (
           <div className="absolute bottom-0 left-3 z-50">
             <SimpleCalculator />

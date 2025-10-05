@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
 import dayjs from "dayjs";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
@@ -25,7 +25,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
             {(!isTabsNotTittle && !showUploadFile) ? (
                 <div className={`w-full flex ${needTabs ? " flex-col h-fit pt-3 space-y-3" : "h-16 items-center justify-between"} px-6 border-b`} style={{ minHeight: needTabs ? 64 : 64 }}>
                     <div className="w-full flex items-center justify-between">
-                        <div className="flex space-x-3 items-center justify-start">
+                        <div className={`w-full flex space-x-3 items-center ${handleCancel ? "justify-between" : "justify-start"}`}>
                             {handleBack && (
                                 <button onClick={handleBack} className="text-2xl flex items-center justify-center">
                                     <ArrowSquareLeft  />
@@ -52,12 +52,17 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                     )}
                                 </div>
                             )}
+                            {handleCancel && (
+                                <button onClick={handleCancel} className="h-5 w-5 rounded-full border-2 border-gray-td-300 flex items-center justify-center text-sm text-gray-td-300">
+                                    X
+                                </button>
+                            )}
                         </div>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (
                                 <div
                                     ref={dropdownRef}
-                                    className={`relative capitalize py-2 px-4 
+                                    className={`relative capitalize py-2 px-4 min-w-32 w-fit 
                                         ${ status != "paid" ? "bg-[#3F8DFB]  text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
                                 >
                                 <button
@@ -65,7 +70,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                         setShowDropdown((prev) => !prev);
                                         handleShowModal ? handleShowModal() : "";
                                     }}
-                                    className="flex items-center space-x-2"
+                                    className="flex items-center space-x-2 whitespace-nowrap"
                                 >
                                     {needIconAddData && <Plus />}
                                     <span>{addDataTitle}</span>
@@ -88,6 +93,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 )}
                                 </div>
                             )}
+                            
                             {isOption && (
                                 <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
                                     <DotsThree className="text-xl" />

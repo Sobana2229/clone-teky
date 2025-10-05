@@ -9,11 +9,10 @@ import { toast } from "react-toastify";
 import UploadFormFile from "../../../component/uploadFormFile";
 import { CustomToast } from "../../../component/customToast";
 
-function Departments({handleShowFormDepartments, setIsUpdate, setTempUuid, setFormData}) {
+function Departments({handleShowFormDepartments, setIsUpdate, setTempUuid, setFormData, setShowUploadFile, showUploadFile}) {
     const {pathname} = useLocation();
     const [currentPage, setCurrentPage] = useState(1);
     const { fetchOrganizationSetting, departementList, loading, deleteOrganizationSetting } = organizationStoreManagements();
-    const [showUploadFile, setShowUploadFile] = useState(false);
 
     useEffect(() => {
         if(departementList.length === 0){

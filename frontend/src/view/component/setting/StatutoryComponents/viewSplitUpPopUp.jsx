@@ -18,7 +18,7 @@ function ViewSplitUpPopUp({ setShowSplitup, isEmployee=false, subComponents, isD
     return (
         <div 
             ref={popupRef}
-            className={`absolute z-10 bg-white border border-gray-200 rounded-lg shadow-lg p-4 ${isDisplay ? "w-[300px]" : "w-[70%]"} top-10 right-0`}
+            className={`absolute z-10 bg-white border border-gray-200 rounded-lg shadow-lg p-4 ${isDisplay ? "w-[300px]" : "w-1/2"} top-10 right-0`}
         >
             <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-normal text-blue-td-500">CONTRIBUTION RATE</span>

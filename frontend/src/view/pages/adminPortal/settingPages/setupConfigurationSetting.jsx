@@ -22,7 +22,7 @@ function SetupConfigurationSetting() {
     const navigate = useNavigate();
     const { fetchOrganizationSetting, designationList, loading, deleteOrganizationSetting, createOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
     const [activeIdx, setActiveIdx] = useState(0);
-    const [showFormOrganizationProfiles, setShowFormOrganizationProfiles] = useState("");
+    const [showSetupConfiguration, setShowSetupConfiguration] = useState("");
     const [isUpdate, setIsUpdate] = useState(false);
     const [tempUuid, setTempUuid] = useState("");
     const [formData, setFormData] = useState({});
@@ -38,7 +38,7 @@ function SetupConfigurationSetting() {
         }else if(formFor == "Designations"){
             setModalDesignation(true);
         }else{
-            setShowFormOrganizationProfiles(formFor);
+            setShowSetupConfiguration(formFor);
         }
     }
 
@@ -90,10 +90,10 @@ function SetupConfigurationSetting() {
 
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
-            <HeaderReusable title={"Organisation Profiles"}  handleBack={() => navigate(-1)} />
-            {!showFormOrganizationProfiles ? (
+            <HeaderReusable title={"Setup & Configuration"}  handleBack={() => navigate(-1)} />
+            {!showSetupConfiguration ? (
                 <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 px-2 flex-col min-h-0">
-                    <div className="w-full flex-1 py-5 space-y-5 overflow-y-scroll pe-2 min-h-0">
+                    <div className="w-full flex-1 py-5 space-y-5 overflow-y-auto pe-2 min-h-0">
                         {/* Top bar buttons */}
                         <div className="w-full rounded-md bg-white p-3 flex items-center justify-between space-x-2 flex-shrink-0">
                             <div className="flex">
@@ -114,27 +114,6 @@ function SetupConfigurationSetting() {
                                     );
                                 })}
                             </div>
-                            {activeIdx !== 0 && (
-                                <div className="flex items-center justify-center space-x-4">
-                                    <button onClick={() => {
-                                        if(activeIdx == 2){
-                                            setFormData({});
-                                            setModalDepartement(true);
-                                        }else if(activeIdx == 3){
-                                            setFormData({});
-                                            setModalDesignation(true);
-                                        }else{
-                                            handleShowForm(SetupConfigurationTopBarSettings[activeIdx]);
-                                        }
-                                    }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
-                                        <PlusSquare className="text-lg" />
-                                        <p>add {SetupConfigurationTopBarSettings[activeIdx]}</p>
-                                    </button>
-                                    <button className="p-2 rounded-md transition-all bg-blue-td-50 text-blue-td-600 shadow-md flex items-center justify-center space-x-2 capitalize">
-                                        <BoxArrowUp className="text-xl" /> 
-                                    </button>
-                                </div>
-                            )}
                         </div>
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
@@ -146,11 +125,11 @@ function SetupConfigurationSetting() {
                 </div>
             ) : (
                 <>
-                    {(showFormOrganizationProfiles == "organisation profile" || showFormOrganizationProfiles == "organisation address" || showFormOrganizationProfiles == "organisation bank Detail" || showFormOrganizationProfiles == "contact person") && (
-                        <OrganisationProfileForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} />
+                    {(showSetupConfiguration == "organisation profile" || showSetupConfiguration == "organisation address" || showSetupConfiguration == "organisation bank Detail" || showSetupConfiguration == "contact person") && (
+                        <OrganisationProfileForm setShowSetupConfiguration={setShowSetupConfiguration} showSetupConfiguration={showSetupConfiguration} />
                     )}
-                    {showFormOrganizationProfiles == "Work Locations" && (
-                        <WorkLocationForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+                    {showSetupConfiguration == "Work Locations" && (
+                        <WorkLocationForm setShowSetupConfiguration={setShowSetupConfiguration} showSetupConfiguration={showSetupConfiguration} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
                     )}
                 </>
             )}

@@ -10,202 +10,468 @@ const { getEmployerContributionRate } = require('../../helper/globalHalper');
 const {PayrollHelper, monthlyAttributesSalaryComponent} = require('../../helper/payrunHelper');
 
 class ServicePayrun {
-  static async getCurrentMonth(organizationUuid, pagination) {
+  static async getCurrentMonth(organizationUuid, pagination, employeeUuid, year = null) {
     const transaction = await sequelize.transaction();
     try {
-      const { page, limit, offset } = pagination;
-      const checkPayrun = await Payrun.findOne({
-        where: {
-          organizationUuid,
+      if (employeeUuid) {
+        const filterYear = year ? parseInt(year) : dayjs().year();
+        const dateFilter = {
           paymentDate: {
-            [Op.lte]: dayjs().endOf('month').toDate()
+            [Op.between]: [
+              dayjs().year(filterYear).startOf('year').toDate(),
+              dayjs().year(filterYear).endOf('year').toDate()
+            ]
           }
-        },
-        attributes: ['uuid', 'status'],
-        transaction
-      });
-      const dataPaySchedule = await PaySchedule.findOne({
-        where: {
-          organizationUuid
-        },
-        attributes: ['uuid', 'payDate'],
-        transaction
-      });
-
-      let dataSalaryDetailEmployee;
-      if (checkPayrun) {
-        const payrunEmployees = await PayrunEmployeeSummary.findAll({
+        };
+        
+        const checkPayruns = await Payrun.findAll({
           where: {
-            payrunUuid: checkPayrun.uuid,
-            organizationUuid
+            organizationUuid,
+            ...dateFilter
           },
-          attributes: ['employeeUuid'],
+          attributes: ['uuid', 'status', 'paymentDate', 'createdAt'],
+          order: [['paymentDate', 'DESC']],
           transaction
         });
         
-        const employeeUuids = payrunEmployees.map(pe => pe.employeeUuid);
-        dataSalaryDetailEmployee = await SalaryDetail.findAll({
-          where: {
-            organizationUuid,
-            employeeUuid: {
-              [Op.in]: employeeUuids
-            }
-          },
-          include: [
-            {
-              model: Employee,
-              attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
-            },
-            {
-              model: SalaryDetailComponent,
-              where: {
-                type: "Reimbursements",
-              },
-              required: false
-            }
-          ],
-          transaction
-        });
-      } else {
-        dataSalaryDetailEmployee = await SalaryDetail.findAll({
+        const dataPaySchedule = await PaySchedule.findOne({
           where: {
             organizationUuid
           },
-          include: [
-            {
-              model: Employee,
-              attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'],
-              where: {
-                joinDate: {
-                  [Op.lte]: dayjs().endOf('month').toDate()
-                }
-              }
-            },
-            {
-              model: SalaryDetailComponent,
-              where: {
-                type: "Reimbursements",
-              },
-              required: false
-            }
-          ],
+          attributes: ['uuid', 'payDate'],
           transaction
         });
-      }
 
-      const dataSpk = await StatutoryComponentSpk.findOne({
-        where: {organizationUuid},
-        transaction,
-      });
+        // Get employee basic data for consistent naming
+        const employee = await Employee.findOne({
+          where: { uuid: employeeUuid },
+          attributes: ['firstName', 'middleName', 'lastName'],
+          transaction
+        });
 
-      const allEmployees = await Promise.all(
-        dataSalaryDetailEmployee.map(async (item) => {
-          const checkStatusPayrun = await PayRunRestriction.findOne({
-            where: {
-              employeeUuid: item.Employee?.uuid,
-            },
-            transaction
-          });
-          const annualSalary = Number(item.annualCTC) || Number(item.totalAnnual);
-          const grossMonthly = Math.round(annualSalary / 12);
-          let employeeDeductionsMonthly = 0;
-          let employerBenefitsMonthly = 0;
+        const employeeName = employee ? `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim() : 'Unknown Employee';
+
+        // Create base template for all 12 months
+        let historicalPayslips = [];
+        
+        // Generate all 12 months for the year
+        for (let month = 0; month < 12; month++) {
+          const monthDate = dayjs().year(filterYear).month(month).startOf('month').toDate();
+          const monthName = dayjs().year(filterYear).month(month).format('MMMM YYYY');
           
-          if (dataSpk?.isEnable && dataSpk.tapNumber && dataSpk.scpNumber) {
-            const pfWagesMonthly = grossMonthly;
-            const employeeRate = 8.5;
-            const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
+          // Default month data
+          const defaultMonthData = {
+            month: monthName,
+            monthDate: monthDate,
+            employeeUuid: employeeUuid,
+            employeeName: employeeName,
+            paidDays: 30,
+            grossPay: 0,
+            deductions: 0,
+            taxes: 0,
+            reimbursements: 0,
+            netPay: 0,
+            payrunUuid: null,
+            payrunStatus: 'draft',
+            hasPayslip: false,
+            hasTaxWorksheet: false
+          };
+          
+          historicalPayslips.push(defaultMonthData);
+        }
 
-            const employerConfig = getEmployerContributionRate(pfWagesMonthly);
-            let employerContributionMonthly = 0;
-            if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
-              employerContributionMonthly = employerConfig.fixedAmount;
-            } else {
-              employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
-              if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
-                employerContributionMonthly = employerConfig.minAmount;
+        // Update months that have actual payrun data
+        if (checkPayruns.length > 0) {
+          for (const payrun of checkPayruns) {
+            const payrunEmployee = await PayrunEmployeeSummary.findOne({
+              where: {
+                payrunUuid: payrun.uuid,
+                employeeUuid,
+                organizationUuid
+              },
+              transaction
+            });
+
+            if (payrunEmployee) {
+              // Calculate gross pay from all salary components
+              const basicPay = parseFloat(payrunEmployee.basicMonthly || 0);
+              const hra = parseFloat(payrunEmployee.hraMonthly || 0);
+              const dearnessAllowance = parseFloat(payrunEmployee.dearnessAllowanceMonthly || 0);
+              const conveyanceAllowance = parseFloat(payrunEmployee.conveyanceAllowanceMonthly || 0);
+              const childrenEducationAllowance = parseFloat(payrunEmployee.childrenEducationAllowanceMonthly || 0);
+              const hostelExpenditureAllowance = parseFloat(payrunEmployee.hostelExpenditureAllowanceMonthly || 0);
+              const transportAllowance = parseFloat(payrunEmployee.transportAllowanceMonthly || 0);
+              const helperAllowance = parseFloat(payrunEmployee.helperAllowanceMonthly || 0);
+              const travellingAllowance = parseFloat(payrunEmployee.travellingAllowanceMonthly || 0);
+              const uniformAllowance = parseFloat(payrunEmployee.uniformAllowanceMonthly || 0);
+              const dailyAllowance = parseFloat(payrunEmployee.dailyAllowanceMonthly || 0);
+              const cityCompensatoryAllowance = parseFloat(payrunEmployee.cityCompensatoryAllowanceMonthly || 0);
+              const overtimeAllowance = parseFloat(payrunEmployee.overtimeAllowanceMonthly || 0);
+              const telephoneAllowance = parseFloat(payrunEmployee.telephoneAllowanceMonthly || 0);
+              const fixedMedicalAllowance = parseFloat(payrunEmployee.fixedMedicalAllowanceMonthly || 0);
+              const projectAllowance = parseFloat(payrunEmployee.projectAllowanceMonthly || 0);
+              const foodAllowance = parseFloat(payrunEmployee.foodAllowanceMonthly || 0);
+              const holidayAllowance = parseFloat(payrunEmployee.holidayAllowanceMonthly || 0);
+              const entertainmentAllowance = parseFloat(payrunEmployee.entertainmentAllowanceMonthly || 0);
+              const foodCoupon = parseFloat(payrunEmployee.foodCouponMonthly || 0);
+              const researchAllowance = parseFloat(payrunEmployee.researchAllowanceMonthly || 0);
+              const booksAndPeriodicalsAllowance = parseFloat(payrunEmployee.booksAndPeriodicalsAllowanceMonthly || 0);
+              const fuelAllowance = parseFloat(payrunEmployee.fuelAllowanceMonthly || 0);
+              const driverAllowance = parseFloat(payrunEmployee.driverAllowanceMonthly || 0);
+              const leaveTravelAllowance = parseFloat(payrunEmployee.leaveTravelAllowanceMonthly || 0);
+              const vehicleMaintenanceAllowance = parseFloat(payrunEmployee.vehicleMaintenanceAllowanceMonthly || 0);
+              const telephoneAndInternetAllowance = parseFloat(payrunEmployee.telephoneAndInternetAllowanceMonthly || 0);
+              const shiftAllowance = parseFloat(payrunEmployee.shiftAllowanceMonthly || 0);
+              const fixedAllowance = parseFloat(payrunEmployee.fixedAllowanceMonthly || 0);
+              
+              // Calculate total gross pay
+              const grossPay = basicPay + hra + dearnessAllowance + conveyanceAllowance + 
+                              childrenEducationAllowance + hostelExpenditureAllowance + 
+                              transportAllowance + helperAllowance + travellingAllowance + 
+                              uniformAllowance + dailyAllowance + cityCompensatoryAllowance + 
+                              overtimeAllowance + telephoneAllowance + fixedMedicalAllowance + 
+                              projectAllowance + foodAllowance + holidayAllowance + 
+                              entertainmentAllowance + foodCoupon + researchAllowance + 
+                              booksAndPeriodicalsAllowance + fuelAllowance + driverAllowance + 
+                              leaveTravelAllowance + vehicleMaintenanceAllowance + 
+                              telephoneAndInternetAllowance + shiftAllowance + fixedAllowance;
+              
+              // Get other values using correct field names
+              const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
+              const deductions = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
+              const taxes = 0; // Not available in current structure
+              
+              // Calculate reimbursements from earnings
+              let totalReimbursements = 0;
+              totalReimbursements += parseFloat(payrunEmployee.bonus || 0);
+              totalReimbursements += parseFloat(payrunEmployee.commission || 0);
+              totalReimbursements += parseFloat(payrunEmployee.leaveEncashment || 0);
+              
+              const payrunMonth = dayjs(payrun.paymentDate).month();
+              
+              // Find the corresponding month in historicalPayslips and update it
+              const monthIndex = historicalPayslips.findIndex(item => 
+                dayjs(item.monthDate).month() === payrunMonth
+              );
+              
+              if (monthIndex !== -1) {
+                historicalPayslips[monthIndex] = {
+                  ...historicalPayslips[monthIndex],
+                  monthDate: payrun.paymentDate,
+                  grossPay: grossPay,
+                  deductions: deductions,
+                  taxes: taxes,
+                  reimbursements: totalReimbursements,
+                  netPay: netPay,
+                  payrunUuid: payrun.uuid,
+                  payrunStatus: payrun.status,
+                  hasPayslip: true,
+                  hasTaxWorksheet: true
+                };
               }
             }
+          }
+        } else {
+          // If no payruns exist, get salary detail for all months estimation
+          const dataSalaryDetailEmployee = await SalaryDetail.findOne({
+            where: {
+              organizationUuid,
+              employeeUuid
+            },
+            include: [
+              {
+                model: Employee,
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
+              },
+              {
+                model: SalaryDetailComponent,
+                where: {
+                  type: "Reimbursements",
+                },
+                required: false
+              }
+            ],
+            transaction
+          });
 
-            let adminMonthly = 0;
-            if (dataSpk.isAdminCharges && dataSpk.adminFee) {
-              const adminFee = parseFloat(dataSpk.adminFee) || 0;
-              if (dataSpk.deductionCycle === 'Monthly') {
-                adminMonthly = adminFee;
-              } else if (dataSpk.deductionCycle === 'Annually') {
-                adminMonthly = Math.round(adminFee / 12);
-              }  
+          if (dataSalaryDetailEmployee) {
+            const annualSalary = Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual);
+            const grossMonthly = Math.round(annualSalary / 12);
+
+            let reimbursementsMonthly = 0;
+            if (dataSalaryDetailEmployee.SalaryDetailComponents && dataSalaryDetailEmployee.SalaryDetailComponents.length > 0) {
+              dataSalaryDetailEmployee.SalaryDetailComponents.forEach(component => {
+                const amount = parseFloat(component.amount) || 0;
+                reimbursementsMonthly += amount;
+              });
             }
-            employerBenefitsMonthly = employeeContributionMonthly + employerContributionMonthly + adminMonthly; 
-          }
 
-          let reimbursementsMonthly = 0;
-          if (item.SalaryDetailComponents && item.SalaryDetailComponents.length > 0) {
-            item.SalaryDetailComponents.forEach(component => {
-              const amount = parseFloat(component.amount) || 0;
-              reimbursementsMonthly += amount;
-            });
+            const netMonthly = grossMonthly + reimbursementsMonthly;
+            
+            // Update all months with estimated salary data
+            historicalPayslips = historicalPayslips.map(item => ({
+              ...item,
+              grossPay: grossMonthly,
+              reimbursements: reimbursementsMonthly,
+              netPay: netMonthly
+            }));
           }
+        }
 
-          const netMonthly = grossMonthly - employeeDeductionsMonthly + reimbursementsMonthly;
-          return {
-            employeeUuid: item.employeeUuid,
-            employeeName: `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim(),
-            paidDays: 30,
-            grossPay: grossMonthly,
-            deductions: employeeDeductionsMonthly,
-            taxes: 0,
-            benefits: employerBenefitsMonthly,
-            reimbursements: reimbursementsMonthly,
-            netPay: netMonthly,
-            status: checkStatusPayrun
+        await transaction.commit();
+        
+        // Calculate totals
+        const totalGross = historicalPayslips.reduce((sum, item) => sum + item.grossPay, 0);
+        const totalNet = historicalPayslips.reduce((sum, item) => sum + item.netPay, 0);
+        const totalDeductions = historicalPayslips.reduce((sum, item) => sum + item.deductions, 0);
+        const totalReimbursements = historicalPayslips.reduce((sum, item) => sum + item.reimbursements, 0);
+        const totalTaxes = historicalPayslips.reduce((sum, item) => sum + item.taxes, 0);
+
+        return {
+          dataPaySchedule,
+          historicalPayslips,
+          totalNetMonthly: totalNet,
+          totalGrossMonthly: totalGross,
+          totalTaxesMonthly: totalTaxes,
+          totalDeductionsMonthly: totalDeductions,
+          totalReimbursementsMonthly: totalReimbursements,
+          countRecords: historicalPayslips.length,
+          listEmployees: historicalPayslips
+        };
+      } else {
+        const { page, limit, offset } = pagination;
+        
+        // FIX: Check payrun for CURRENT MONTH only
+        const currentMonthStart = dayjs().startOf('month');
+        const currentMonthEnd = dayjs().endOf('month');
+        
+        const checkPayrun = await Payrun.findOne({
+          where: {
+            organizationUuid,
+            paymentDate: {
+              [Op.gte]: currentMonthStart.toDate(),
+              [Op.lte]: currentMonthEnd.toDate()
+            }
+          },
+          attributes: ['uuid', 'status', 'paymentDate'],
+          transaction
+        });
+
+        const dataPaySchedule = await PaySchedule.findOne({
+          where: {
+            organizationUuid
+          },
+          attributes: ['uuid', 'payDate'],
+          transaction
+        });
+
+        // Enhance pay schedule with current month context
+        let enhancedPaySchedule = dataPaySchedule;
+        if (dataPaySchedule) {
+          // Calculate current month pay date based on schedule
+          const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
+          const currentMonthPayDate = dayjs().date(payDayOfMonth);
+          
+          enhancedPaySchedule = {
+            ...dataPaySchedule.toJSON(),
+            currentMonthPayDate: currentMonthPayDate.toDate(),
+            isCurrentMonthReady: !checkPayrun,
+            currentMonthName: dayjs().format('MMMM YYYY')
           };
-        })
-      );
+        }
 
-      const fullPayroll = allEmployees.map(item => ({
-        employeeUuid: item.employeeUuid,
-        grossMonthly: item.grossPay,
-        deductionsMonthly: item.deductions,
-        netMonthly: item.netPay,
-        taxesMonthly: item.taxes
-      }));
+        let rawSalaryDetailEmployee;
+        if (checkPayrun) {
+          // Get employees from existing payrun
+          const payrunEmployees = await PayrunEmployeeSummary.findAll({
+            where: {
+              payrunUuid: checkPayrun.uuid,
+              organizationUuid
+            },
+            attributes: ['employeeUuid'],
+            transaction
+          });
+          
+          const employeeUuids = payrunEmployees.map(pe => pe.employeeUuid);
+          rawSalaryDetailEmployee = await SalaryDetail.findAll({
+            where: {
+              organizationUuid,
+              employeeUuid: {
+                [Op.in]: employeeUuids
+              }
+            },
+            include: [
+              {
+                model: Employee,
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"]
+              },
+              {
+                model: SalaryDetailComponent,
+                where: {
+                  type: "Reimbursements",
+                },
+                required: false
+              }
+            ],
+            transaction
+          });
+        } else {
+          // Get all active employees for current month payrun preparation
+          rawSalaryDetailEmployee = await SalaryDetail.findAll({
+            where: {
+              organizationUuid
+            },
+            include: [
+              {
+                model: Employee,
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"],
+                where: {
+                  joinDate: {
+                    [Op.lte]: currentMonthEnd.toDate()
+                  }
+                }
+              },
+              {
+                model: SalaryDetailComponent,
+                where: {
+                  type: "Reimbursements",
+                },
+                required: false
+              }
+            ],
+            transaction
+          });
+        }
 
-      const totalNetMonthly = fullPayroll.reduce((acc, cur) => acc + cur.netMonthly, 0);
-      const totalGrossMonthly = fullPayroll.reduce((acc, cur) => acc + cur.grossMonthly, 0);
-      const totalTaxesMonthly = fullPayroll.reduce((acc, cur) => acc + cur.taxesMonthly, 0);
-      const totalDeductionsMonthly = fullPayroll.reduce((acc, cur) => acc + cur.deductionsMonthly, 0);
-      const totalBenefitsMonthly = allEmployees.reduce((acc, cur) => acc + cur.benefits, 0);
-      const totalReimbursementsMonthly = allEmployees.reduce((acc, cur) => acc + cur.reimbursements, 0);
-      const countEmployees = dataSalaryDetailEmployee.length;
+        // **FIX: Deduplicate employees by employeeUuid**
+        const employeeMap = new Map();
+        rawSalaryDetailEmployee.forEach(item => {
+          if (!employeeMap.has(item.employeeUuid)) {
+            employeeMap.set(item.employeeUuid, item);
+          }
+        });
+        
+        // Convert Map back to array - this removes duplicates
+        const dataSalaryDetailEmployee = Array.from(employeeMap.values());
 
-      const totalData = countEmployees;
-      const totalPage = Math.ceil(limit ? totalData / limit : 1);
-      
-      const startIndex = offset || 0;
-      const endIndex = (offset || 0) + (limit || totalData);
-      const listEmployees = allEmployees.slice(startIndex, endIndex);
-      const payroll = fullPayroll.slice(startIndex, endIndex);
+        const dataSpk = await StatutoryComponentSpk.findOne({
+          where: {organizationUuid},
+          transaction,
+        });
 
-      await transaction.commit();
-      const result = {
-        dataPaySchedule,
-        payroll,
-        totalNetMonthly,
-        totalGrossMonthly,
-        totalTaxesMonthly,
-        totalDeductionsMonthly,
-        totalBenefitsMonthly,
-        totalReimbursementsMonthly,
-        countEmployees,
-        listEmployees,
-        page,
-        totalData,
-        totalPage,
-        checkPayrun,
-      };
+        const allEmployees = await Promise.all(
+          dataSalaryDetailEmployee.map(async (item) => {
+            const checkStatusPayrun = await PayRunRestriction.findOne({
+              where: {
+                employeeUuid: item.Employee?.uuid,
+              },
+              transaction
+            });
+            const annualSalary = Number(item.annualCTC) || Number(item.totalAnnual);
+            const grossMonthly = Math.round(annualSalary / 12);
+            let employeeDeductionsMonthly = 0;
+            let employerBenefitsMonthly = 0;
+            
+            if (item.Employee?.isStatutoryComponents && dataSpk.tapNumber && dataSpk.scpNumber) {
+              const pfWagesMonthly = grossMonthly;
+              const employeeRate = 8.5;
+              const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
 
-      return result;
+              const employerConfig = getEmployerContributionRate(pfWagesMonthly);
+              let employerContributionMonthly = 0;
+              if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
+                employerContributionMonthly = employerConfig.fixedAmount;
+              } else {
+                employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
+                if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
+                  employerContributionMonthly = employerConfig.minAmount;
+                }
+              }
+
+              let adminMonthly = 0;
+              if (dataSpk.isAdminCharges && dataSpk.adminFee) {
+                const adminFee = parseFloat(dataSpk.adminFee) || 0;
+                if (dataSpk.deductionCycle === 'Monthly') {
+                  adminMonthly = adminFee;
+                } else if (dataSpk.deductionCycle === 'Annually') {
+                  adminMonthly = Math.round(adminFee / 12);
+                }  
+              }
+              employerBenefitsMonthly = employeeContributionMonthly + employerContributionMonthly + adminMonthly; 
+            }
+
+            let reimbursementsMonthly = 0;
+            if (item.SalaryDetailComponents && item.SalaryDetailComponents.length > 0) {
+              item.SalaryDetailComponents.forEach(component => {
+                const amount = parseFloat(component.amount) || 0;
+                reimbursementsMonthly += amount;
+              });
+            }
+
+            const netMonthly = grossMonthly - employeeDeductionsMonthly + reimbursementsMonthly;
+            return {
+              employeeUuid: item.employeeUuid,
+              employeeName: `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim(),
+              paidDays: 30,
+              grossPay: grossMonthly,
+              deductions: employeeDeductionsMonthly,
+              taxes: 0,
+              benefits: employerBenefitsMonthly,
+              reimbursements: reimbursementsMonthly,
+              netPay: netMonthly,
+              status: checkStatusPayrun
+            };
+          })
+        );
+
+        const fullPayroll = allEmployees.map(item => ({
+          employeeUuid: item.employeeUuid,
+          grossMonthly: item.grossPay,
+          deductionsMonthly: item.deductions,
+          netMonthly: item.netPay,
+          taxesMonthly: item.taxes
+        }));
+
+        const totalNetMonthly = fullPayroll.reduce((acc, cur) => acc + cur.netMonthly, 0);
+        const totalGrossMonthly = fullPayroll.reduce((acc, cur) => acc + cur.grossMonthly, 0);
+        const totalTaxesMonthly = fullPayroll.reduce((acc, cur) => acc + cur.taxesMonthly, 0);
+        const totalDeductionsMonthly = fullPayroll.reduce((acc, cur) => acc + cur.deductionsMonthly, 0);
+        const totalBenefitsMonthly = allEmployees.reduce((acc, cur) => acc + cur.benefits, 0);
+        const totalReimbursementsMonthly = allEmployees.reduce((acc, cur) => acc + cur.reimbursements, 0);
+        const countEmployees = dataSalaryDetailEmployee.length;
+
+        const totalData = countEmployees;
+        const totalPage = Math.ceil(limit ? totalData / limit : 1);
+        
+        const startIndex = offset || 0;
+        const endIndex = (offset || 0) + (limit || totalData);
+        const listEmployees = allEmployees.slice(startIndex, endIndex);
+        const payroll = fullPayroll.slice(startIndex, endIndex);
+
+        await transaction.commit();
+        
+        const result = {
+          dataPaySchedule: enhancedPaySchedule,
+          payroll,
+          totalNetMonthly,
+          totalGrossMonthly,
+          totalTaxesMonthly,
+          totalDeductionsMonthly,
+          totalBenefitsMonthly,
+          totalReimbursementsMonthly,
+          countEmployees,
+          listEmployees,
+          page,
+          totalData,
+          totalPage,
+          checkPayrun,
+          isCurrentMonthReady: !checkPayrun,
+          currentMonth: dayjs().format('MMMM YYYY'),
+          currentMonthStatus: checkPayrun ? checkPayrun.status : 'ready'
+        };
+
+        return result;
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -245,13 +511,14 @@ class ServicePayrun {
   static async getDetailEmployeePayrun(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      // **FIX: Import and extend dayjs plugins at the top**
+      const isSameOrAfter = require('dayjs/plugin/isSameOrAfter');
+      dayjs.extend(isSameOrAfter);
+      
       const dataLoan = await Loan.findAll({
         where: { 
           employeeUuid: uuid, 
           organizationUuid, 
-          instalmentAmount: {
-            [Op.gt]: 0
-          }
         },
         include: [{ model: LoanName }],
         transaction
@@ -314,17 +581,77 @@ class ServicePayrun {
         });        
         return !!loanPause;
       };
+
+      // **FIX: Updated calculateLoanDeductions with proper plugin usage**
       const calculateLoanDeductions = async (loans) => {
         const results = [];
+        const currentDate = dayjs();
+        const currentMonthStart = dayjs().startOf('month').toDate();
+        const currentMonthEnd = dayjs().endOf('month').toDate();
+        
+        // **NEW: Batch query all existing payments for current month**
+        const existingPaymentsThisMonth = await LoanPayment.findAll({
+          where: {
+            loanUuid: {
+              [Op.in]: loans.map(loan => loan.uuid)
+            },
+            employeeUuid: uuid,
+            organizationUuid,
+            payDate: {
+              [Op.gte]: currentMonthStart,
+              [Op.lte]: currentMonthEnd
+            }
+          },
+          transaction
+        });
+
+        // Create a Map for quick lookup
+        const paymentMap = new Map();
+        existingPaymentsThisMonth.forEach(payment => {
+          paymentMap.set(payment.loanUuid, payment);
+        });
+        
         for (const loan of loans) {
-          const currentDate = new Date();
-          const deductionStartDate = new Date(loan.deductionStartDate);
+          const disbursementDate = dayjs(loan.disbursementDate);
+          const deductionStartDate = dayjs(loan.deductionStartDate);
           let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
-          if (currentDate >= deductionStartDate && loan.paidOffInstalment > 0) {
+          
+          const isLoanDisbursed = currentDate.isSameOrAfter(disbursementDate, 'day');
+          const hasRemainingInstalments = loan.paidOffInstalment > 0;
+          
+          if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
+            
+            // **NEW: Check if payment exists using Map lookup**
+            const existingPayment = paymentMap.get(loan.uuid);
+            
+            if (existingPayment) {
+              // Payment exists, set amount to 0
+              results.push({
+                loanUuid: loan.uuid,
+                loanName: loan.LoanName.name,
+                instalmentAmount: 0, // Skip deduction
+                remainingInstalments: loan.paidOffInstalment,
+                totalLoanAmount: parseFloat(loan.loanAmount) || 0,
+                amountRepaid: parseFloat(loan.amountRepaid) || 0,
+                isPaused: false,
+                isDeductionStarted: true,
+                isAlreadyPaid: true,
+                paymentDate: existingPayment.payDate,
+                paymentAmount: parseFloat(existingPayment.amount) || 0,
+                disbursementDate: loan.disbursementDate,
+                deductionStartDate: loan.deductionStartDate
+              });
+              continue;
+            }
+
+            // Continue with existing logic for loans without payments
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
-            if (isPaused) {
+            const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
+            
+            if (isPaused || !isDeductionStarted) {
               instalmentAmount = 0;
             }
+            
             results.push({
               loanUuid: loan.uuid,
               loanName: loan.LoanName.name,
@@ -332,11 +659,15 @@ class ServicePayrun {
               remainingInstalments: loan.paidOffInstalment,
               totalLoanAmount: parseFloat(loan.loanAmount) || 0,
               amountRepaid: parseFloat(loan.amountRepaid) || 0,
-              isPaused: isPaused
+              isPaused: isPaused,
+              isDeductionStarted: isDeductionStarted,
+              isAlreadyPaid: false,
+              disbursementDate: loan.disbursementDate,
+              deductionStartDate: loan.deductionStartDate
             });
           }
         }
-        return results.filter(Boolean);
+        return results;
       };
 
       // Calculate reimbursement amounts
@@ -345,11 +676,9 @@ class ServicePayrun {
         let totalReimbursementAmount = 0;
 
         reimbursements.forEach(reimbursement => {
-          // Use approvedAmount from reimbursement level, not billAmount from individual bills
           const approvedAmount = parseFloat(reimbursement.approvedAmount) || 0;
           
           if (approvedAmount > 0) {
-            // Push reimbursement as single item using approvedAmount
             reimbursementDetails.push({
               reimbursementUuid: reimbursement.uuid,
               claimNumber: reimbursement.claimNumber,
@@ -358,7 +687,6 @@ class ServicePayrun {
               approvedAmount: approvedAmount,
               status: reimbursement.status,
               billsCount: reimbursement.bills?.length || 0,
-              // Optional: include bills details if needed
               bills: reimbursement.bills?.map(bill => ({
                 billUuid: bill.uuid,
                 billNo: bill.billNo,
@@ -399,7 +727,6 @@ class ServicePayrun {
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
         
-        // Net Pay = Gross Pay - Deductions + Reimbursements (using approvedAmount)
         const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
 
         await transaction.commit();
@@ -429,7 +756,6 @@ class ServicePayrun {
         };
       }
 
-      // Rest of the function remains the same for SalaryDetail path...
       const dataSalaryDetailEmployee = await SalaryDetail.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         attributes: ['uuid', 'organizationUuid', 'employeeUuid', 'annualCTC', 'totalAnnual', ...monthlyAttributesSalaryComponent],
@@ -445,16 +771,35 @@ class ServicePayrun {
         return null;
       }
 
-      const dataSpk = await StatutoryComponentSpk.findOne({
-        where: { organizationUuid },
+      const checkEmployee = await EmployeePersonalDetail.findOne({
+        where: {
+          employeeUuid: uuid,
+          organizationUuid: organizationUuid,
+        },
         transaction,
       });
+
+      let dataSpk = null;
+      if (!checkEmployee || checkEmployee?.citizenshipCategory == "Foreign") {
+        dataSpk = null;
+      } else {
+        dataSpk = await StatutoryComponentSpk.findOne({
+          where: { organizationUuid: organizationUuid },
+          transaction,
+        });
+
+        if (!dataSpk) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("SPK not found for this organization")
+            .build();
+        }
+      }
 
       const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round((Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual)) / 12));
       
       const existingReimbursements = PayrollHelper.calculateReimbursements(dataSalaryDetailEmployee.SalaryDetailComponents);
       
-      // Combine existing reimbursements dengan approved amount dari portal
       const totalReimbursements = existingReimbursements + reimbursementDetails.totalAmount;
       
       const payrollSummary = PayrollHelper.calculatePayrollSummary(dataSalaryDetailEmployee, benefitDetails, totalReimbursements, totalLoanDeduction);
@@ -629,21 +974,42 @@ class ServicePayrun {
             .build();
         }
 
-        await LoanPayment.create({
-          organizationUuid,
-          loanUuid: el.loanUuid,
-          employeeUuid: dataLoan.Employee?.uuid,
-          payDate: dayjs().format("YYYY-MM-DD"),
-          instalment: el.remainingInstalments,
-          payrunUuid: payrunUuid,
-          amount: el.instalmentAmount
-        }, { transaction });
+        const paidCount = await LoanPayment.count({
+          where: {
+            loanUuid: el.loanUuid,
+            organizationUuid
+          },
+          transaction
+        });
+        const nextInstalment = paidCount + 1;
+        if (nextInstalment > dataLoan.paidOffInstalment) {
+          throw new Error(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`);
+        }
 
-        // Update Loan
-        dataLoan.paidOffInstalment = (dataLoan.paidOffInstalment || 0) + 1;
-        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+        // Check if LoanPayment already exists for this payrun period
+        const existingLoanPayment = await LoanPayment.findOne({
+          where: {
+            organizationUuid,
+            loanUuid: el.loanUuid,
+            employeeUuid: dataLoan.Employee?.uuid,
+            payrunUuid: payrunUuid
+          },
+          transaction
+        });
 
-        await dataLoan.save({ transaction });
+        if (!existingLoanPayment) {
+          await LoanPayment.create({
+            organizationUuid,
+            loanUuid: el.loanUuid,
+            employeeUuid: dataLoan.Employee?.uuid,
+            payDate: dayjs().format("YYYY-MM-DD"),
+            instalment: nextInstalment,
+            payrunUuid: payrunUuid,
+            amount: el.instalmentAmount
+          }, { transaction });
+          dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+          await dataLoan.save({ transaction });
+        }
       }
 
       const finalPayrunUuid = payrunUuid || input.payrunUuid || null;
@@ -656,7 +1022,11 @@ class ServicePayrun {
         finalPayrunUuid
       );
       const existingSummary = await PayrunEmployeeSummary.findOne({
-        where: { employeeUuid: uuid, organizationUuid },
+        where: { 
+          employeeUuid: uuid, 
+          organizationUuid,
+          payrunUuid: finalPayrunUuid
+        },
         transaction
       });
       
@@ -666,6 +1036,7 @@ class ServicePayrun {
       } else {
         result = await PayrunEmployeeSummary.create(payrunSummaryPayload, { transaction });
       }
+      
       if (shouldCommit) {
         await transaction.commit();
       }
@@ -674,41 +1045,6 @@ class ServicePayrun {
       if (shouldCommit) {
         await transaction.rollback();
       }
-      throw error;
-    }
-  }
-
-  static async createInitiateExit(input, organizationUuid, employeeUuid) {
-    const transaction = await sequelize.transaction();
-    try {
-      const exitData = {
-        organizationUuid,
-        employeeUuid,
-        lastWorkingDay: input.lastWorkingDay,
-        reasonForExit: input.reasonForExit,
-        finalPaySchedule: input.finalPaySchedule,
-        finalSettlementDate: input.finalSettlementDate || null,
-        personalEmail: input.personalEmail,
-        notes: input.notes || null
-      };
-
-      const existingExit = await EmployeeExitPayrun.findOne({
-        where: { organizationUuid, employeeUuid },
-        transaction,
-      });
-
-      if (existingExit) {
-        await existingExit.update(exitData, { transaction });
-        await transaction.commit();
-        return `Employee exit updated successfully`;
-      } else {
-        await EmployeeExitPayrun.create(exitData, { transaction });
-        await transaction.commit();
-        return `Employee exit initiated successfully`;
-      }
-
-    } catch (error) {
-      await transaction.rollback();
       throw error;
     }
   }
@@ -932,7 +1268,7 @@ class ServicePayrun {
         where: {
           organizationUuid,
           paymentDate: {
-            [Op.lte]: dayjs().endOf('month').toDate()
+            [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
           }
         },
         transaction
@@ -984,10 +1320,16 @@ class ServicePayrun {
       });
 
       for (const employee of employees) {
+        // Check if PayrunEmployeeSummary already exists for this specific payrun
         const existingSummary = await PayrunEmployeeSummary.findOne({
-          where: { employeeUuid: employee.uuid, organizationUuid },
+          where: { 
+            employeeUuid: employee.uuid, 
+            organizationUuid,
+            payrunUuid: payrunUuid // Add payrunUuid to check specific payrun
+          },
           transaction
         });
+        
         if (existingSummary) {
           const existingEarnings = [];
           if (existingSummary.bonus && parseFloat(existingSummary.bonus) > 0) {

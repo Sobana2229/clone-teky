@@ -1,8 +1,10 @@
+import AttandancePage from "./attandancePage";
+
 function ReportPages() {
     return (
-      <div className="w-full h-screen flex items-center justify-center">
-        <h1>ReportPages</h1>
-      </div>
+      <>
+        <AttandancePage />
+      </>
     );
 }
 

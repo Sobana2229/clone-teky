@@ -14,6 +14,7 @@ module.exports = (sequelize, DataTypes) => {
       SalaryDetailComponent.belongsTo(models.SalaryDetail, { foreignKey: 'salaryDetailUuid', });
       SalaryDetailComponent.belongsTo(models.SalaryComponentEarning, { foreignKey: 'salaryComponentEarningUuid', });
       SalaryDetailComponent.belongsTo(models.SalaryComponentReimbursement, { foreignKey: 'salaryComponentReimbursementUuid' });
+      SalaryDetailComponent.belongsTo(models.SalaryDetailRevise, { foreignKey: 'salaryDetailReviseUuid', });
     }
   }
   SalaryDetailComponent.init({
@@ -38,6 +39,9 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
+    salaryDetailReviseUuid: {
+      type: DataTypes.UUID,
+    },
     salaryComponentEarningUuid: {
       type: DataTypes.UUID,
       // allowNull: false,
@@ -58,6 +62,10 @@ module.exports = (sequelize, DataTypes) => {
     type: DataTypes.STRING,
     payoutDate: {
       type: DataTypes.DATE,
+    },
+    isChecked: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
     }
   }, {
     sequelize,

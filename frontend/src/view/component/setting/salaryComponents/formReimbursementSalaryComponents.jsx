@@ -7,9 +7,11 @@ import CustomOption from "../../customOption";
 import FormModal from "../../formModal";
 import Modal from "react-modal";
 import salaryComponentStoreManagements from "../../../../store/tdPayroll/setting/salaryComponent";
+import { CustomToast } from "../../customToast";
+import ReuseableInput from "../../reuseableInput";
 
-function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
-    const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading, createSalaryComponent } = salaryComponentStoreManagements();
+function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, setIsCreate }) {
+    const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading, createSalaryComponent, dataReimbursement } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         reimbursementType: '',
         nameInPayslip: '',
@@ -20,6 +22,25 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         markAsActive: false
     });
     const [modalReimbursementType, setModalReimbursementType] = useState(false);
+
+    useEffect(() => {
+        if (isCreate) {
+            setFormData({
+                reimbursementType: '',
+                nameInPayslip: '',
+                includeFlexibleBenefit: false,
+                restrictFBPOverride: false,
+                isCarryForward: false,
+                amount: 0,
+                markAsActive: false
+            });
+        } else {
+            setFormData({
+                ...dataReimbursement,
+                reimbursementType: dataReimbursement?.reimbursementTypeUuid
+            });
+        }
+    }, [isCreate]);
 
     useEffect(() => {
         if(reimbursementTypeOptions?.length == 0){
@@ -52,14 +73,18 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         const access_token = localStorage.getItem("accessToken");
         const response = await createOptionSalaryComponent(formData, "reimbursementType", access_token);
         if(response){
-            await fetchOptionSalaryComponent(access_token, "reimbursementType");
-            toast.success(response, {
+            await fetchOptionSalaryComponent(access_token, "reimbursement");
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
             setModalReimbursementType(false);
         }
     }
@@ -68,27 +93,39 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
         const access_token = localStorage.getItem("accessToken");
         const response = await createSalaryComponent(formData, access_token, "reimbursement");
         if(response){
-            // await fetchOptionSalaryComponent(access_token, "reimbursementType");
-            toast.success(response, {
+            await fetchOptionSalaryComponent(access_token, "reimbursement");
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
             setShowForm("");
         }
     };
 
     const handleCancel = () => {
         setShowForm(false);
+        setIsCreate(false);
+    };
+
+    const getSelectedValue = () => {
+        if (!formData?.reimbursementType || !Array.isArray(reimbursementTypeOptions)) return null;
+        console.log(reimbursementTypeOptions.find(option => option.value === formData.reimbursementType) || null, ">>>");
+        
+        return reimbursementTypeOptions.find(option => option.value === formData.reimbursementType) || null;
     };
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title={`New ${showForm}`} />
+        <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-lg">
+            <HeaderReusable title={`${isCreate ? "New" : "Update"} ${showForm}`} />
             
-            <div className="w-1/2 p-6 bg-white">
+            <div className="w-full p-6 bg-white">
                 <div className="space-y-6">
                     {/* Reimbursement Type */}
                     <div className="space-y-2">
@@ -98,7 +135,8 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                         <Select
                             options={reimbursementTypeOptions}
                             onChange={handleReimbursementTypeSelect}
-                            className='w-1/2 bg-transparent border focus:ring-0 outline-none text-sm rounded-lg'
+                            value={getSelectedValue()}
+                            className='w-1/2 bg-transparent border focus:ring-0 outline-none text-sm rounded-lg border-l-[6px] border-l-blue-td-500'
                             classNames={{
                             control: () =>
                                     "!rounded-none !rounded-lg !border !border-gray-300 !bg-white !shadow-none !h-full",
@@ -111,9 +149,9 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                             components={{ 
                             Option: (props) => (
                                 <CustomOption 
-                                props={props} 
-                                onCreateNew={() => setModalReimbursementType(true)}
-                                createNewLabel="New Designation"
+                                    props={props} 
+                                    onCreateNew={() => setModalReimbursementType(true)}
+                                    createNewLabel="New Reimbursement Type"
                                 />
                             )
                             }}
@@ -128,17 +166,15 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                     </div>
 
                     {/* Name in Payslip */}
-                    <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-700">
-                            Name in Payslip <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                            type="text"
+                    <div className="w-1/2">
+                        <ReuseableInput
+                            label="Name in Payslip"
+                            id="nameInPayslip"
                             name="nameInPayslip"
                             value={formData.nameInPayslip}
                             onChange={handleInputChange}
-                            className={`w-1/2 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                            placeholder="Enter name as it should appear in payslip"
+                            isFocusRing={false}
+                            isBorderLeft={true}
                         />
                     </div>
 
@@ -220,19 +256,17 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                             {formData.includeFlexibleBenefit ? 'Enter Maximum Amount' : 'Enter Amount'} <span className="text-red-500">*</span>
                         </label>
                         <div className="flex">
-                            <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md">
-                                $
-                            </span>
-                            <input
-                                type="number"
-                                name="amount"
-                                value={formData.amount}
-                                onChange={handleInputChange}
-                                min="0"
-                                step="0.01"
-                                className={`w-[200px] px-3 py-2 border rounded-r-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
-                                placeholder="0"
-                            />
+                            <div className="w-1/5">
+                                <ReuseableInput
+                                    id="amount"
+                                    name="amount"
+                                    type="number"
+                                    value={formData.amount}
+                                    onChange={handleInputChange}
+                                    isFocusRing={false}
+                                    isDollar={true}
+                                />
+                            </div>
                             <span className="inline-flex items-center px-3 text-sm text-gray-500">
                                 per month
                             </span>
@@ -262,18 +296,11 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                         </label>
                     </div>
 
-                    {/* General Note */}
-                    <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
-                        <div className="flex">
-                            <div className="flex-shrink-0">
-                                <Info className="h-5 w-5 text-yellow-400" />
-                            </div>
-                            <div className="ml-3">
-                                <p className="text-sm text-yellow-700">
-                                    <strong>Note:</strong> Once you associate this component with an employee, you will only be able to edit the Name in Payslip and Amount. The changes you make to Amount will apply only to new employees.
-                                </p>
-                            </div>
-                        </div>
+                    {/* Note */}
+                    <div className="bg-orange-200 rounded-md p-2">
+                        <p className="text-sm text-gray-td-400">
+                            <strong className="text-black">Note:</strong> As you've already associated this component with one or more employees, you can only edit the Name in Payslip and Amount. The changes made to Amount will apply only to new employees.
+                        </p>
                     </div>
 
                     {/* Action Buttons */}
@@ -329,8 +356,8 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm }) {
                     setShowModal={setModalReimbursementType} 
                     submit={handleReimbursementTypeSubmit}
                     isSingle={true}
-                    label={"Reimbursement Type"}
-                    titleForm={"Reimbursement Type"}
+                    label={"Reimbursement Name"}
+                    titleForm={"Reimbursement"}
                 />
                 </Modal>
         </div>

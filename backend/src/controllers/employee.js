@@ -1,19 +1,26 @@
 const { Request } = require("../../helper/request")
 const { Response } = require("../../helper/response")
 const ServiceEmployee = require("../service/employee")
+const ServiceReport = require("../service/report")
 
 class ControllerEmployee {
-  static async list(req, res, next) {
+  static async getData(req, res, next) {
     try {
       const {limit, page, workLocationUuid, designationUuid, departementUuid, status} = req.query
       const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
           page
         })
         .build()
-      const response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid)
+      let response;
+      if(uuid){   
+        response = await ServiceEmployee.getOne(uuid)
+      }else{
+        response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid)
+      }
       new Response(response)
         .customCode(200)
         .build(res)
@@ -86,6 +93,19 @@ class ControllerEmployee {
     }
   }
 
+  static async updateSalaryDetailRevise(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.updateSalaryDetail(req.body, organizationsUuid, uuid, true)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async createAttendanceEmployee(req, res, next) {
     try {
       const { organizationsUuid, uuid } = req.auth
@@ -112,16 +132,41 @@ class ControllerEmployee {
     }
   }
 
-  static async getPersonaldetail(req, res, next) {
+  static async getSalaryDetailRevise(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.getSalaryDetail(organizationsUuid, uuid, false, true)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getPersonalDetail(req, res, next) {
     try {
       const { organizationsUuid, uuid: loginUser} = req.auth
       const { uuid, type } = req.params;
       let response;
       if(uuid){
-        response = await ServiceEmployee.getPersonaldetail(organizationsUuid, uuid)
-      }else if(type === "employeePortal"){
-        response = await ServiceEmployee.getPersonaldetail(organizationsUuid, loginUser)
+        response = await ServiceEmployee.getPersonalDetail(organizationsUuid, uuid)
+      }else if(type === "employee-portal"){
+        response = await ServiceEmployee.getPersonalDetail(organizationsUuid, loginUser)
       }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getAttendanceDetail(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: loginUser} = req.auth
+      const response = await ServiceReport.getEmployeeAttendanceCalendar(req.body,organizationsUuid, loginUser);
       new Response(response)
         .customCode(200)
         .build(res)

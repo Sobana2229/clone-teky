@@ -147,7 +147,7 @@ function FormLeaveType({handleShowForm, section, data = {}, tempUuid, isUpdate=f
   };
 
   return (
-    <div className="w-full h-screen overflow-y-scroll flex items-start justify-normal pb-32">
+    <div className="w-full h-screen overflow-y-auto flex items-start justify-normal pb-32">
       <div className="w-full max-w-4xl space-y-6 bg-white p-6">
         {/* Header */}
         <div className="mb-6">

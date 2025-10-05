@@ -25,6 +25,7 @@ function OrganisationSetting() {
     const [formData, setFormData] = useState({});
     const [modalDepartement, setModalDepartement] = useState(false);
     const [modalDesignation, setModalDesignation] = useState(false);
+    const [showUploadFile, setShowUploadFile] = useState(false);
 
     const handleShowForm = (formFor, isEdit) => {
         if(!isEdit){
@@ -90,7 +91,7 @@ function OrganisationSetting() {
             <HeaderReusable title={"Organisation Profiles"}  handleBack={() => navigate(-1)} />
             {!showFormOrganizationProfiles ? (
                 <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 px-2 flex-col min-h-0">
-                    <div className="w-full flex-1 py-5 space-y-5 overflow-y-scroll pe-2 min-h-0">
+                    <div className="w-full flex-1 py-5 space-y-5 overflow-y-auto pe-2 min-h-0">
                         {/* Top bar buttons */}
                         <div className="w-full rounded-md bg-white p-3 flex items-center justify-between space-x-2 flex-shrink-0">
                             <div className="flex">
@@ -127,7 +128,7 @@ function OrganisationSetting() {
                                         <PlusSquare className="text-lg" />
                                         <p>add {OrganisationTopBarSettings[activeIdx]}</p>
                                     </button>
-                                    <button className="p-2 rounded-md transition-all bg-blue-td-50 text-blue-td-600 shadow-md flex items-center justify-center space-x-2 capitalize">
+                                    <button onClick={() => setShowUploadFile(true)} className="p-2 rounded-md transition-all bg-blue-td-50 text-blue-td-600 shadow-md flex items-center justify-center space-x-2 capitalize">
                                         <BoxArrowUp className="text-xl" /> 
                                     </button>
                                 </div>
@@ -136,9 +137,9 @@ function OrganisationSetting() {
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
                             {activeIdx === 0 && <OrganisationProfile handleShowForm={handleShowForm} />}
-                            {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} tempUuid={tempUuid} />}
-                            {activeIdx === 2 && <Departments handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
-                            {activeIdx === 3 && <Designations handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} />}
+                            {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} tempUuid={tempUuid} setShowUploadFile={setShowUploadFile} showUploadFile={showUploadFile} />}
+                            {activeIdx === 2 && <Departments handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} setShowUploadFile={setShowUploadFile} showUploadFile={showUploadFile} />}
+                            {activeIdx === 3 && <Designations handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} setShowUploadFile={setShowUploadFile} showUploadFile={showUploadFile} />}
                         </div>
                     </div>
                 </div>

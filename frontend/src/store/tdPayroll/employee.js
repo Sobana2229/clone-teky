@@ -46,6 +46,7 @@ const employeeStoreManagements = create((set, get) => ({
     lastestEmployeeAttendance: null,
     employeeShiftData: [],
     employeeWorkShift: [],
+    tempDataNewEmployee: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -59,7 +60,23 @@ const employeeStoreManagements = create((set, get) => ({
             set({ totalPage: response?.data?.totalPage || [] });
             set({ dataEmployees: response?.data?.list || [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    findOneEmployee: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/lastest-employee/" + uuid, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ tempDataNewEmployee: response?.data || null });
+        } catch (error) {
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -75,7 +92,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -91,7 +108,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -107,7 +124,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data || null;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -141,7 +158,7 @@ const employeeStoreManagements = create((set, get) => ({
                     return [];
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -157,32 +174,34 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
     },
 
-    updateSalaryDetailEmployee: async (formData, access_token, uuid) => {
+    updateSalaryDetailEmployee: async (formData, access_token, uuid, isRevise=false) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.put(baseUrl + "/td-payroll/employee/salary-detail/" + uuid, formData, {
+            const url = isRevise ? `/td-payroll/employee/salary-detail-revise/${uuid}` : `/td-payroll/employee/salary-detail/${uuid}`
+            const {data: response} = await axios.put(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
     },
 
-    getSalaryDetailEmployee: async (access_token, uuid) => {
+    getSalaryDetailEmployee: async (access_token, uuid, isRevise=false) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee/salary-detail/" + uuid, {
+            const url = isRevise ? "/td-payroll/employee/salary-detail-revise/" + uuid : "/td-payroll/employee/salary-detail/" + uuid
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
@@ -319,7 +338,7 @@ const employeeStoreManagements = create((set, get) => ({
             const reimbursement = comps.filter(i => isType(i, 'reimbursements'));
             set({ dataReimbursementComponent: orNull(reimbursement) });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -331,7 +350,7 @@ const employeeStoreManagements = create((set, get) => ({
             let url;
             if(uuid){
                 url = `/td-payroll/employee/personal-detail/${uuid}`
-            }else if(type === "employeePortal"){
+            }else if(type === "employee-portal"){
                 url = `/td-payroll/employee-portal/personal-detail/${type}`
             }
             const {data: response} = await axios.get(baseUrl + url, {
@@ -341,7 +360,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             set({ dataEmployeePersonalDetail: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -357,7 +376,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             set({ employeeWorkShift: response?.data || null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -373,7 +392,7 @@ const employeeStoreManagements = create((set, get) => ({
             });
             return response;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

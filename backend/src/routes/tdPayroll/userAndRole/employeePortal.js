@@ -5,6 +5,7 @@ const ControllerEmployeePortal = require('../../../controllers/employeePortal');
 const ControllerLoan = require('../../../controllers/loan');
 const uploadProfile = uploadHelper("reimbursementEmployeePortal", "uploads", null, false, true);
 
+route.post('/attendance-detail', ControllerEmployee.getAttendanceDetail);
 route.get('/:type', ControllerEmployeePortal.get);
 route.post(
     "/:type",
@@ -12,7 +13,7 @@ route.post(
     ControllerEmployeePortal.create
 );
 route.get('/loan/:type', ControllerLoan.getLoan);
-route.get('/personal-detail/:type', ControllerEmployee.getPersonaldetail);
+route.get('/personal-detail/:type', ControllerEmployee.getPersonalDetail);
 route.put(
   "/:type/:uuid",
   uploadProfile.any(),

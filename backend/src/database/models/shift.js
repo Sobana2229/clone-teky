@@ -14,6 +14,7 @@ module.exports = (sequelize, DataTypes) => {
       Shift.hasMany(models.EligibilityCriteriaShift, { foreignKey: "shiftUuid" })
       Shift.hasMany(models.CoreHoursSlotShift, { foreignKey: "shiftUuid" })
       Shift.hasMany(models.WeekendScheduleShift, { foreignKey: "shiftUuid" })
+      Shift.hasOne(models.AttendanceAndShift, { foreignKey: "shiftUuid" })
     }
   }
   Shift.init({

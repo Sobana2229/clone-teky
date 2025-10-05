@@ -12,6 +12,7 @@ import ShiftEmployeeDetail from "./shiftEmployeeDetail";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import OverviewEmployeePages from "./overviewEmployeePages";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
+import AttendanceEmployeeDetail from "./attendanceEmployeeDetail";
 
 function DetailEmployeePages() {
   const { activeTab: activeTabPayrun, changeActiveTab } = payrunStoreManagements();
@@ -64,6 +65,7 @@ function DetailEmployeePages() {
           {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
           {activeTab === "Investments" && <InvestmentEmployeeDetail />}
           {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
+          {activeTab === "Attendance" && <AttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
           {activeTab === "Loans" && <LoanEmployeeDetail />}
           {activeTab === "Shift" && <ShiftEmployeeDetail />}
         </>

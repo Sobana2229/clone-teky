@@ -5,7 +5,7 @@ import { subComponentsEmployee, subComponentsEmployer } from '../../../../../dat
 import statutoryComponentStoreManagements from '../../../../store/tdPayroll/setting/statutoryComponent';
 import { toast } from "react-toastify";
 
-function EmployeesProvidentFundDisplay({data, setShowForm}) {
+function EmployeesProvidentFundDisplay({data, setShowForm, setIsEdit}) {
     const { fetchStatutoryComponent, updateStatutoryComponent } = statutoryComponentStoreManagements();
     const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
     const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
@@ -41,17 +41,17 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
         {
             label: "Admin Charges",
             value: "✓",
-            isCheckmark: true
+            isCheckmark: data?.isAdminCharges ? true : false
         },
         {
             label: "Pro-rate Restricted Basic Wage",
             value: "✓",
-            isCheckmark: true
+            isCheckmark: data?.proRateRestrictedPF ? true : false
         },
         {
             label: "Salary Component",
             value: "✓",
-            isCheckmark: true
+            isCheckmark: data?.considerAllComponents ? true : false
         }
     ];
     const calculateSPK = () => {
@@ -104,17 +104,20 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
     return (
         <>
             <div className="w-full flex items-start justify-between px-5">
-                <div className="w-1/2 bg-white">
+                <div className="w-[55%] bg-white">
                     {/* Header */}
-                    <div className="flex items-center justify-between pt-5">
-                        <h2 className="text-3xl font-semibold text-blue-td-500">Skim Persaraan Kebangsaan</h2>
-                        <button onClick={() => setShowForm(true)} className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
+                    <div className="flex items-center justify-start space-x-5 pt-5 px-5">
+                        <h2 className="text-3xl font-semibold text-blue-td-600">Skim Persaraan Kebangsaan</h2>
+                        <button onClick={() => {
+                            setShowForm(true)
+                            setIsEdit(true);
+                        }} className="p-2 text-gray-500 hover:text-gray-700 transition-colors">
                             <NotePencil size={30} />
                         </button>
                     </div>
 
                     {/* Data Table */}
-                    <div className="p-5">
+                    <div className="p-5 border-r border-[#FFE2B8]">
                         <div className="space-y-4">
                             {epfData.map((item, index) => (
                                 <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4 py-2">
@@ -128,7 +131,7 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
 
                                     {/* Value Column */}
                                     <div className="text-sm text-gray-900">
-                                        <div className="font-medium flex items-center justify-between relative">
+                                        <div className="font-medium flex items-center justify-start space-x-5 relative">
                                             {item.isCheckmark ? (
                                                 <span className="text-green-600 text-lg">✓</span>
                                             ) : (
@@ -170,15 +173,15 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
                 </div>
                 
                 {/* Right Column - Sample Calculation */}
-                <div className="w-1/2 pl-8">
-                    <div className="bg-orange-100 rounded-lg shadow-sm p-6 h-fit mt-10">
+                <div className="w-[40%]">
+                    <div className="bg-[#FFF3E0] rounded-lg shadow-sm p-6 h-fit mt-10">
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Sample SPK Calculation</h3>
-                        <p className="text-sm text-gray-600 mb-6">
+                        <p className="text-base text-gray-600 mb-6">
                             Let's assume the wage is ${calculation.pfWage.toLocaleString()}. The breakup of contribution will be:
                         </p>
 
-                        <div className="space-y-4 bg-orange-300 p-3 rounded-md">
-                            <div className="border-b border-gray-td-200 pb-2 px-4">
+                        <div className="space-y-4 bg-[#FFB85C] p-3 rounded-md">
+                            <div className="border-b border-[#FFD08F] pb-2 px-4">
                                 <h4 className="text-sm font-medium text-gray-700 mb-2">Employee's Contribution</h4>
                                 <div className="flex justify-between text-sm">
                                     <span className="text-gray-600">SPK (8.5% of ${calculation.pfWage.toLocaleString()})</span>
@@ -197,9 +200,9 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
                             </div>
 
                             {data?.adminFee && (
-                                <div className="border-b border-gray-td-200 pb-2">
+                                <div className="border-b border-[#FFD08F] pb-2">
                                     <div className="space-y-1">
-                                        <div className="flex justify-between text-sm">
+                                        <div className="flex justify-between text-sm px-4">
                                             <span className="text-gray-600">SPK Admin Charges</span>
                                             <span className="font-medium">
                                                 ${data?.adminFee.toLocaleString()}
@@ -214,9 +217,12 @@ function EmployeesProvidentFundDisplay({data, setShowForm}) {
                             </div>
                         </div>
 
-                        <div className="mt-6">
-                            <p className="text-xs text-gray-600 mb-2">
-                                💡 Do you want to preview SPK calculation for multiple cases, based on the preferences you have configured?
+                        <div className="mt-6 flex items-start justify-start space-x-2">
+                            <div className="">
+                                💡
+                            </div>
+                            <p className="text-sm text-gray-600 mb-2">
+                                Do you want to preview SPK calculation for multiple cases, based on the preferences you have configured?
                             </p>
                             {/* <button
                                 onClick={() => setShowSpkCalculation(true)}

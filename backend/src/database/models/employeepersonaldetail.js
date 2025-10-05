@@ -14,6 +14,8 @@ module.exports = (sequelize, DataTypes) => {
       EmployeePersonalDetail.belongsTo(models.EmploymentType, {
         foreignKey: 'employmentTypeUuid'
       });
+      EmployeePersonalDetail.belongsTo(models.City, { foreignKey: 'cityId' });
+      EmployeePersonalDetail.belongsTo(models.State, { foreignKey: 'stateId' });
     }
   }
 
@@ -183,7 +185,31 @@ module.exports = (sequelize, DataTypes) => {
     },
     permanentCountry: {
       type: DataTypes.STRING
-    }
+    },
+
+    FatherName: {
+      type: DataTypes.STRING
+    },
+    differentlyAbledType: {
+      type: DataTypes.STRING
+    },
+    pinCode: {
+      type: DataTypes.STRING
+    },
+    cityId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "City is required" }
+      }
+    },
+    stateId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "State is required" }
+      }
+    },
   }, {
     sequelize,
     modelName: 'EmployeePersonalDetail',

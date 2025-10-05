@@ -17,7 +17,7 @@ const payScheduleStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -33,7 +33,7 @@ const payScheduleStoreManagements = create((set, get) => ({
             });
             set({ payScheduleData: response?.data ?? null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -49,7 +49,7 @@ const payScheduleStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -65,10 +65,14 @@ const payScheduleStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
+    },
+
+    clearData: () => {
+        set({ payScheduleData: null });
     },
 
     clearError: () => {

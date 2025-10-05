@@ -132,7 +132,7 @@ export const referenceSideBarSetting = ["Employee Portal", "Web Tabs", "FBP Pref
 
 export const tabOrganisationProfiles = ["Organisation Profile"];
 
-export const tabOverviewEmployees = ["Overview", "Salary Details", "Investments", "Payslips & Forms", "Loans", "Shift"];
+export const tabOverviewEmployees = ["Overview", "Salary Details", "Investments", "Payslips & Forms", "Attendance", "Loans", "Shift"];
 
 export const tabApprovalSettings = ["Pay Run", "Salary Revision"];
 
@@ -143,6 +143,8 @@ export const backupDataHeaders = ["Backup Time", "	User Name", "File Type", "Exp
 export const modalRestrictionEmployee = "You cannot add new employees directly in Zoho Payroll since the Zoho People integration is enabled. Please add the employee in Zoho People so that the employee can be fetched in Zoho Payroll."
 
 export const modalConfirmDeleteWorkLocation = "Are you sure you want to permanently delete this work location? This action cannot be undone."
+
+export const modalConfirmDeleteEarning = 'You are about to delete the Earning "Basic". This cannot be undone. Are you sure you want to proceed?'
 
 export const templateRegularPayslipsList = ["Elegant Template", "Standard Template", "Mini Template", "Simple Template", "Lite Template", "Simple Spreadsheet Template", "Professional Template"];
 
@@ -225,10 +227,18 @@ export const benefitsDataElegantTemplate = [
 ];
 
 export const employeeGender = ["male", "female", "other"];
+export const employeeCitizenCategory = ["Brunei Citizen", "Permanent", "Foreigner"];
 export const employeeGenderOptions = [
     {value: "male", label: "Male"},
     {value: "female", label: "Female"},
     {value: "other", label: "Other"},
+];
+
+export const employeeLoanEarning = ["Salary Advance", "Employee Loan"];
+
+export const employeeLoanEarningOptions = [
+    { label: "Salary Advance", value: "true" },
+    { label: "Employee Loan", value: "false" },
 ];
 
 export const tableHeadEmployee = [
@@ -237,6 +247,12 @@ export const tableHeadEmployee = [
     "WORK EMAIL",
     "DEPARTMENT",
     "EMPLOYEE STATUS",
+    "PORTAL ACCESS",
+];
+
+export const employeePageOptions = [
+    "Import data",
+    "Export data",
 ];
 
 export const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -415,13 +431,55 @@ export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type"
 
 export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
 
+export const loanDetailHeaders = ["INSTALMENT STATUS", "INSTALMENT DATE", "AMOUNT REPAID", "TOTAL AMOUNT REPAID", "REMAINING AMOUNT"]
+
+export const regulationEmployeeHeaders = ["Date From", "Date To", "reason", "status", ""]
+
+export const loanPaymentModeList = ["Cheque", "Cash", "Bank Transfer", "Others"]
+
+export const payslipEmployeePortalHeaders = ["Month", "Gross Pay", "Reimbursements", "Deductions", "Take Home", "Payslips"]
+
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
 
 export const fieldOptionsCriteriaBasedEmployees = ['Locations', 'Departments', 'Designations', 'Gender'];
 
-export const applicableToOptions = ["Shift", "Department", "Employment Type", "User"];
+export const applicableToOptions = ["Shift"];
 
 export const senderEmailSettingHeaders = ["Name", "Email Address", "", ""]
+
+export const salaryDetailPortalConfig = [
+    {
+        id: "salary-structure",
+        label: "Salary Structure",
+        hasDropdown: false
+    },
+    {
+        id: "payslips", 
+        label: "Payslips",
+        hasDropdown: false
+    },
+    {
+        id: "annual-earnings",
+        label: "Annual Earnings", 
+        hasDropdown: false
+    },
+    {
+        id: "epf-contribution",
+        label: "EPF Contribution Summary",
+        hasDropdown: true,
+        subTabs: [
+            "EPF Contribution Summary",
+            "Employee State Insurance Summary", 
+            "TN Labour Welfare Fund Summary"
+        ]
+    }
+];
+
+export const getOrdinal = (n) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
 
 export const salaryComponentEarningType = [
     "Basic", 
@@ -668,3 +726,25 @@ export const validateField = (name, value) => {
 
 export const OrganisationDateFormat = [ "DD/MM/YYYY [13/09/2025]", "YYYY-MM-DD [2025/09/13]", "DD Month YYYY [13 September 2025]" ]
 export const accountTypeBankDetails = [ "Business Current Account", "Current Account", "Corporate Deposit Account", "Foreign Currency Account", "Savings Account" ]
+export const employeeDifferentlyAbledType = [ "None", "Visual", "Hearing", "Speech" ]
+
+export const flexibleBenefitComponents = [
+  {
+    id: 1,
+    name: "Vehicle Maintenance Reimbursement",
+    maxAmount: 6000,
+    isRestricted: true
+  },
+  {
+    id: 2,
+    name: "Laptop",
+    maxAmount: 2000,
+    isRestricted: true
+  },
+  {
+    id: 3,
+    name: "Dress",
+    maxAmount: 500,
+    isRestricted: true
+  }
+];

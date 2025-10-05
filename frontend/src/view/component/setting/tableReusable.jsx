@@ -1,4 +1,4 @@
-import { CheckFat, DoorOpen, DotsThree, Eye, Lock, NotePencil, Pencil, PenIcon, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
+import { CheckCircle, CheckFat, DoorOpen, DotsThree, DotsThreeOutlineVertical, Download, Eye, Lock, NotePencil, Pencil, PenIcon, Prohibit, Trash, TrashIcon, Triangle, WarningCircleIcon, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 const baseUrl = import.meta.env.VITE_BASEURL;
 const token = localStorage.getItem("zoho_access_token");
@@ -6,10 +6,12 @@ import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
 import ReuseableInput from "../reuseableInput";
 
-function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading }) {    
+function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading, role }) {    
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
     const [approveAmount, setApproveAmount] = useState({});
+    const [hoveredRow, setHoveredRow] = useState(null);
+    const [hoveredColumn, setHoveredColumn] = useState(null);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -35,7 +37,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
     };
 
     return (
-        <div className="w-full overflow-x-auto h-[85%]">
+        <div className="w-full overflow-x-auto overflow-y-auto h-[85%]">
             {tableFor === "Departments" ? (
                 <table className="w-full table-auto">
                     <thead>
@@ -346,13 +348,13 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     <thead>
                         <tr>
                             {dataHeaders?.map((el, idx) => (
-                            <th
-                                key={idx}
-                                scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                            >
-                                {el}
-                            </th>
+                                <th
+                                    key={idx}
+                                    scope="col"
+                                    className={`px-6 py-4 bg-blue-td-50 text-blue-td-500 ${el == "Consider for SPK" ? "text-center" : "text-left"} text-lg font-medium uppercase tracking-wider border-b-[1px]`}
+                                >
+                                    {el}
+                                </th>
                             ))}
                         </tr>
                     </thead>
@@ -361,43 +363,51 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                         <tr key={idx} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.earningName}</p>
+                                    <p className="text-lg font-normal">{el?.earningName}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{dayjs(el?.startDate).format('DD/MM/YYYY')}</p>
+                                    <p className="text-black sm font-normal">{el?.earningName}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.calculationType}</p>
+                                    <p className="text-black font-normal">{el?.payType && `${el?.payType};`} {el?.calculationType}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.considerSpk ? "Yes" : "No"}</p>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-center justify-center space-y-2">
+                                    {el?.considerSpk ? 
+                                    (
+                                        <CheckCircle size={20} className={`text-green-td-500`} />
+                                    )
+                                    : (
+                                        <Prohibit size={20} className={`text-gray-td-500`} />
+                                    )}
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className={`${el?.isActive ? "text-green-500" : "text-black"} text-sm font-normal`}>{el?.isActive ? "Active" : "Inactive"}</p>
+                                    <div className={`flex items-center justify-center px-4 py-1 ${el?.isActive ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
+                                        <p className={`${el?.isActive ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{el?.isActive ? "Active" : "Inactive"}</p>
+                                    </div>
                                 </div>
                             </td>
                             <td className="text-black border-b-[1px]">
                                 <div className="relative" ref={openMenu === el?.uuid ? menuRef : null}>
                                     <button 
                                     onClick={() => setOpenMenu(openMenu === el?.uuid ? null : el?.uuid)}
-                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                    className="h-6 w-6 rounded-full border-[2px] flex items-center justify-center border-gray-td-500"
                                     >
-                                        <Pencil size={16} className="text-gray-600" />
+                                        <DotsThreeOutlineVertical size={16} className="text-gray-td-500" />
                                     </button>
 
                                     {openMenu === el?.uuid && (
-                                        <div className="absolute right-20 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                        <div className="absolute right-16 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden">
                                             <button
-                                                onClick={() => handleDelete(el?.uuid, "Earnings", "earning")}
-                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                                onClick={() => handleDelete(el?.uuid, "Earnings", "earning", "delete")}
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
                                                 Delete
                                             </button>
@@ -406,13 +416,16 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                     handleEdit(el?.uuid, "Earnings", "earning");
                                                     setOpenMenu(null);
                                                 }}
-                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
                                                 Edit
                                             </button>
                                             <button
-                                                onClick={() => handleChangeActiveStatus(el?.uuid, "Earnings", "earning")}
-                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                onClick={() => {
+                                                    handleChangeActiveStatus(el?.uuid, "Earnings", "earning")
+                                                    setOpenMenu(null);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
                                                 Mark as {el?.isActive ? "Inactive" : "Active"}
                                             </button>
@@ -429,13 +442,13 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     <thead>
                         <tr>
                             {dataHeaders?.map((el, idx) => (
-                            <th
-                                key={idx}
-                                scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                            >
-                                {el}
-                            </th>
+                                <th
+                                    key={idx}
+                                    scope="col"
+                                    className={`px-6 py-4 bg-blue-td-50 text-blue-td-500 ${el == "Consider for SPK" ? "text-center" : "text-left"} text-lg font-medium uppercase tracking-wider border-b-[1px]`}
+                                >
+                                    {el}
+                                </th>
                             ))}
                         </tr>
                     </thead>
@@ -443,50 +456,60 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     {dataTable?.map((el, idx) => (
                         <tr key={idx} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.nameInPayslip}</p>
+                                <div className="flex items-center justify-start space-x-2">
+                                    <p className="text-lg font-normal">{el?.nameInPayslip}</p>
+                                    {el?.includeFlexibleBenefit && (
+                                        <div className="bg-orange-50 text-orange-500 border-l-2 border-orange-500 flex items-center justify-center px-2">
+                                            <p className="text-xs font-normal">FBP</p>
+                                        </div>
+                                    )}
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{dayjs(el?.startDate).format('DD/MM/YYYY')}</p>
+                                    <p className="text-black font-normal">{el?.ReimbursementType?.name}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.ReimbursementType?.name}</p>
+                                    <p className="text-black font-normal">{el?.amount} per month</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className={`${el?.isActive ? "text-green-500" : "text-black"} text-sm font-normal`}>{el?.isActive ? "Active" : "Inactive"}</p>
+                                    <div className={`flex items-center justify-center px-4 py-1 ${el?.markAsActive ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
+                                        <p className={`${el?.markAsActive ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{el?.markAsActive ? "Active" : "Inactive"}</p>
+                                    </div>
                                 </div>
                             </td>
                             <td className="text-black border-b-[1px]">
                                 <div className="relative" ref={openMenu === el?.uuid ? menuRef : null}>
                                     <button 
                                     onClick={() => setOpenMenu(openMenu === el?.uuid ? null : el?.uuid)}
-                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                    className="h-6 w-6 rounded-full border-[2px] flex items-center justify-center border-gray-td-500"
                                     >
-                                        <Pencil size={16} className="text-gray-600" />
+                                        <DotsThreeOutlineVertical size={16} className="text-gray-td-500" />
                                     </button>
 
                                     {openMenu === el?.uuid && (
-                                        <div className="absolute right-20 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                        <div className="absolute right-16 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden">
                                             <button
-                                                onClick={() => handleDelete(el?.uuid, "Earnings", "earning")}
-                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                                onClick={() => {
+                                                    handleEdit(el?.uuid, "Reimbursements", "reimbursement");
+                                                    setOpenMenu(null);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
-                                                Delete
+                                                Edit
                                             </button>
                                             <button
                                                 onClick={() => {
-                                                    handleEdit(el?.uuid, "Earnings", "earning");
+                                                    handleChangeActiveStatus(el?.uuid, "Reimbursements", "reimbursement")
                                                     setOpenMenu(null);
                                                 }}
-                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
                                             >
-                                                Edit
+                                                Mark as {el?.isActive ? "Inactive" : "Active"}
                                             </button>
                                         </div>
                                     )}
@@ -504,7 +527,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <th
                                 key={idx}
                                 scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                className="px-6 py-5 bg-blue-td-50 text-left text-base font-medium text-blue-td-600 uppercase tracking-wider border-b-[1px]"
                             >
                                 {el}
                             </th>
@@ -514,41 +537,96 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     <tbody>
                     {dataTable?.map((el, idx) => (
                         <tr onClick={() => handleView(el?.uuid, "Loans", "loan")} key={idx} className="hover:bg-gray-50 cursor-pointer">
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-td-500 border-b-[1px]">
+                                {el?.Employee?.firstName} {el?.Employee?.middleName} {el?.Employee?.lastName}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
+                                {el?.loanNumber}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px] capitalize">
+                                {el?.LoanName?.name}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.Employee?.firstName} {el?.Employee?.middleName} {el?.Employee?.lastName}</p>
+                                    <div className={
+                                        `py-0.5 px-3 capitalize rounded-full
+                                        ${el?.loanAmount - el?.amountRepaid !== 0 ? "bg-blue-td-50 text-blue-td-500" :
+                                            "bg-gray-200 text-gray-500"
+                                        }`
+                                    }>{el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}</div>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                            <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%] text-base text-black border-b-[1px]">
+                                ${el?.amountRepaid}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%] text-base text-black border-b-[1px]">
+                                ${el?.amountRepaid}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right pe-[5%] text-base text-black border-b-[1px]">
+                                ${Math.abs(el?.loanAmount - el?.amountRepaid)}
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "loanDetails" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) => (
+                            <th
+                                key={idx}
+                                scope="col"
+                                className="px-6 py-3 text-left text-base font-normal text-blue-td-500 uppercase tracking-wider border-b-[1px]"
+                            >
+                                {el}
+                            </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black flex items-center justify-center relative">
+                                <div className={`flex-col h-9 w-9 rounded-full ${el?.status === "paid" ? "bg-blue-td-500" : "bg-white border border-black"} space-y-2 flex items-center justify-center z-20`}>
+                                    {el?.status === "paid" ? (
+                                    <CheckFat className="text-white text-lg" weight="fill" />
+                                    ) : (
+                                    <h1 className="text-xl">{idx + 1}</h1>
+                                    )}
+                                </div>
+
+                                {idx !== dataTable?.length - 1 && (
+                                    <div className="w-0.5 h-16 absolute -bottom-[70%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
+                                )}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black">
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.loanNumber}</p>
+                                    <p>{dayjs(el?.date).format("DD/MM/YYYY")}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.LoanName?.name}</p>
+                            <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
+                                <div className="flex flex-col items-end justify-center space-y-2">
+                                    <p>
+                                        {el?.status === "paid" 
+                                            ? `$${el?.amountRepaid?.toLocaleString("en-US")}` 
+                                            : `$${el?.expectedAmount?.toLocaleString("en-US")}`
+                                        }
+                                    </p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal"><p className="text-black text-sm font-normal">
-                                        {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
-                                    </p></p>
+                            <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
+                                <div className="flex flex-col items-end justify-center space-y-2">
+                                    <p>${
+                                            idx == dataTable?.length - 1  ? `${el?.expectedAmount?.toLocaleString("en-US")}` : 
+                                            el?.totalAmountRepaid?.toLocaleString("en-US")
+                                        }
+                                    </p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.loanAmount}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.amountRepaid}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.loanAmount - el?.amountRepaid}</p>
+                            <td className="px-6 pe-[4%] py-4 whitespace-nowrap text-right text-base text-red-td-400">
+                                <div className="flex flex-col items-end justify-center space-y-2">
+                                    <p>${el?.remainingAmount?.toLocaleString("en-US")}</p>
                                 </div>
                             </td>
                         </tr>
@@ -1426,6 +1504,149 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                             <X  size={16} className="text-gray-600" />
                                         </button>
                                     </>
+                                )}
+                            </td>
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "employeePortalRegulation" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) =>
+                                idx !== dataHeaders?.length - 1 && (
+                                    <th
+                                        key={idx}
+                                        scope="col"
+                                        className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                    >
+                                        {el}
+                                    </th>
+                                )
+                            )}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.dateFrom}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.dateTo}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.reason}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.status}</p>
+                                </div>
+                            </td>
+
+                            {role == "ORGANIZATION_ADMIN" && (
+                                <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
+                                    <>
+                                        {(el?.status === "pending" || el?.status === "draft") ? (
+                                            <>
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "approved")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <CheckFat  size={16} className="text-gray-600" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "rejected")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <X  size={16} className="text-gray-600" />
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                                            
+                                            </td>
+                                        )}
+                                    </>
+                                </td>
+                            )}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
+            ) : tableFor === "payslipEmployeePortal" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) =>
+                               <th
+                                    key={idx}
+                                    scope="col"
+                                    className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                >
+                                    {el}
+                                </th>
+                            )}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr 
+                            key={idx} 
+                            className="hover:bg-gray-50 cursor-pointer"
+                            onMouseEnter={() => setHoveredRow(idx)}
+                            onMouseLeave={() => {
+                                setHoveredRow(null);
+                                setHoveredColumn(null);
+                            }}
+                        >
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.month}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.grossPay}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.reimbursements}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.deductions}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.takeHome}</p>
+                                </div>
+                            </td>
+                            <td 
+                                className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]"
+                                onMouseEnter={() => setHoveredColumn('payslip')}
+                                onMouseLeave={() => setHoveredColumn(null)}
+                            >
+                                {el.hasPayslip ? (
+                                    <button 
+                                        onClick={() => handleEdit(el, "payslip")}
+                                        className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
+                                    >
+                                        <Eye size={16} />
+                                        <span>View</span>
+                                    </button>
+                                ) : (
+                                    <span className="text-gray-400">-</span>
                                 )}
                             </td>
                         </tr>

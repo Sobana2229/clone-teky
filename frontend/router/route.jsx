@@ -35,6 +35,8 @@ import ForgotPassword from "../src/view/pages/auth/forgotPassword";
 import ReimbursementEmployeePortal from "../src/view/pages/employee-portal/reimbursementEmployeePortal";
 import ProfileEmployeePortal from "../src/view/pages/employee-portal/profileEmployeePortal";
 import LoanEmployeePortal from "../src/view/pages/employee-portal/loanEmployeePortal";
+import LeaveAttendanceEmployeePortal from "../src/view/pages/employee-portal/leaveAttendanceEmployeePortal";
+import RegularizationAttendance from "../src/view/pages/adminPortal/regularizationAttendance";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -110,6 +112,7 @@ const adminRoutes = [
     { path: "pay-runs", element: <PayRuns /> },
     { path: "reimbursement", element: <Reimbursement /> },
     { path: "proof-of-investments", element: <ProofOfInvestments /> },
+    { path: "regularization-attendance", element: <RegularizationAttendance /> },
     { path: "salary-revision", element: <SalaryRevision /> },
     { path: "form-six-teen", element: <FormSixTeen /> },
     { path: "loan", element: <LoanPages /> },
@@ -127,6 +130,7 @@ const adminRoutes = [
 const employeePortalRoutes = [
     { path: "employee-portal", element: <HomeEmployeePortal /> },
     { path: "employee-portal/salary-Detail", element: <SalaryDetailEmployeePortal /> },
+    { path: "employee-portal/leave-attendance", element: <LeaveAttendanceEmployeePortal /> },
     { path: "employee-portal/reimbursement", element: <ReimbursementEmployeePortal /> },
     { path: "employee-portal/investment", element: <InvestmentsEmployeePortal /> },
     { path: "employee-portal/document", element: <DocumentEmployeePortal /> },

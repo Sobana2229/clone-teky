@@ -782,10 +782,10 @@ export const calculateReimbursements = (salaryComponent, reimbursements) => {
     }, 0);
 };
 
-export const calculateStatutoryComponents = (statutoryComponentSpk, basicMonthly) => {
+export const calculateStatutoryComponents = (statutoryComponentSpk, basicMonthly, dataEmployeePersonalDetail) => {
     let totalEmployerBenefitsAnnual = 0;
     let totalEmployeeDeductionsAnnual = 0;
-    if (!statutoryComponentSpk?.isEnable || basicMonthly <= 0) {
+    if (!dataEmployeePersonalDetail?.Employee?.isStatutoryComponents || basicMonthly <= 0) {
         return { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual };
     }
 

@@ -1,13 +1,15 @@
 const { Request } = require("../../helper/request")
-const { Response } = require("../../helper/response")
+const { Response } = require("../../helper/response");
+const ServiceEmployee = require("../service/employee");
 const ServiceEmployeePortal = require("../service/employeePortal");
+const ServicePayrun = require("../service/payrun");
 
 class ControllerEmployeePortal {
   static async get(req, res, next) {
     try {
       const { organizationsUuid, uuid: employeeUuid } = req.auth
       const { type, uuid } = req.params
-      const {limit, page} = req.query;
+      const { limit, page, year } = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
@@ -21,6 +23,10 @@ class ControllerEmployeePortal {
         }else{
           response = await ServiceEmployeePortal.get(organizationsUuid, employeeUuid, type)
         }
+      } else if (type === "salary-structure"){
+        response = await ServiceEmployee.getSalaryDetail(organizationsUuid, employeeUuid, year)
+      } else if (type === "payslip-employee"){
+        response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination, employeeUuid, year); // Only pass year
       } else if (type?.toLowerCase().includes("list")) {
         response = await ServiceEmployeePortal.list(organizationsUuid, employeeUuid, pagination, type)
       }

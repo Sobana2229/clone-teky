@@ -8,6 +8,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
     listEarning: null,
     listReimbursement: null,
     dataEarning: null,
+    dataReimbursement: null,
     salaryComponent: null,
     reimbursementTypeOptions: [],
 
@@ -21,7 +22,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -37,7 +38,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -53,7 +54,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -69,7 +70,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });            
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -85,7 +86,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });            
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -101,13 +102,13 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });
             set({ salaryComponent: response?.data ?? null });
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
     },
 
-    getOneSalaryComponent: async (access_token, type, uuid) => {
+    findOneComponent: async (access_token, type, uuid) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.get(baseUrl + `/td-payroll/salary-component/${type}/${uuid}`, {
@@ -115,9 +116,18 @@ const salaryComponentStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ dataEarning: response?.data ?? null });
+            switch (type) {
+                case "earning":
+                    set({ dataEarning: response?.data ?? null });
+                    break;
+                case "reimbursement":
+                    set({ dataReimbursement: response?.data ?? null });
+                    break;
+                default:
+                    break;
+            }
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -144,7 +154,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
                     break;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -169,7 +179,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
                     break;
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

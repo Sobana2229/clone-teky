@@ -19,7 +19,7 @@ function IndividualForm({setShowForm}) {
         taxPaymentFrequency: 'Monthly',
         deductorTypeSection: 'Employee',
         deductorName: '',
-        deductorIdNumber: null,
+        deductorIdNumber: '',
         deductorDesignation: '',
         deductorType: '',
         deductorUuid: ''
@@ -34,11 +34,12 @@ function IndividualForm({setShowForm}) {
 
     useEffect(() => {
         if (taxIndividualData) {
+            const registerDate = taxIndividualData?.registerDate 
+                ? new Date(taxIndividualData.registerDate).toISOString().split('T')[0] 
+                : '';
             setFormData({
                 ieNumber: taxIndividualData?.ieNumber || '',
-                registerDate: taxIndividualData?.registerDate
-                    ? new Date(taxIndividualData?.registerDate).toISOString().split('T')[0]
-                    : '',
+                registerDate: registerDate,
                 tapAccountNo: taxIndividualData?.tapAccountNo || '',
                 scpAccountNo: taxIndividualData?.scpAccountNo || '',
                 individualEmployerName: taxIndividualData?.individualEmployerName || '',
@@ -46,16 +47,16 @@ function IndividualForm({setShowForm}) {
                 taxPaymentFrequency: taxIndividualData?.taxPaymentFrequency || 'Monthly',
                 deductorTypeSection: taxIndividualData?.isEmployee ? 'Employee' : 'Non-Employee',
                 deductorName: taxIndividualData?.deductorName || '',
-                deductorIdNumber: Number(taxIndividualData?.deductorIdNumber) || '',
+                deductorIdNumber: taxIndividualData?.deductorIdNumber || '',
                 deductorDesignation: taxIndividualData?.deductorDesignation || '',
                 deductorType: taxIndividualData?.deductorType || '',
-                deductorUuid: taxIndividualData?.deductorUuid
+                deductorUuid: taxIndividualData?.deductorUuid || ''
             });
         } else {
             const access_token = localStorage.getItem("accessToken");
             fetchTax(access_token, "individual");
         }
-    }, [taxIndividualData]);
+    }, [taxIndividualData, dataEmployeesOptions]);
 
     const handleInputChange = (field, value, additionalInfo) => {
         if (field === 'deductorTypeSection') {
@@ -63,22 +64,26 @@ function IndividualForm({setShowForm}) {
                 setFormData(prev => ({
                     ...prev,
                     [field]: value,
-                    deductorIdNumber: taxIndividualData?.isEmployee ? Number(taxIndividualData?.deductorIdNumber) : "",
+                    deductorIdNumber: taxIndividualData?.isEmployee ? taxIndividualData?.deductorIdNumber : "",
                     deductorName: "",
+                    deductorUuid: "" 
                 }));
             } else if (value === 'Non-Employee') {
                 setFormData(prev => ({
                     ...prev,
                     [field]: value,
-                    deductorIdNumber: !taxIndividualData?.isEmployee ? Number(taxIndividualData?.deductorIdNumber) : "",
+                    deductorIdNumber: !taxIndividualData?.isEmployee ? taxIndividualData?.deductorIdNumber : "",
                     deductorName: "",
+                    deductorUuid: ""
                 }));
             }
         } else if (field === 'deductorUuid') {
+            const selectedOption = dataEmployeesOptions?.find(opt => opt.value === value);
             setFormData(prev => ({
                 ...prev,
-                deductorName: value,
-                deductorIdNumber: additionalInfo,
+                deductorUuid: value,
+                deductorName: selectedOption?.label || "",
+                deductorIdNumber: additionalInfo || selectedOption?.additionalInfo || ""
             }));
         } else {
             setFormData(prev => ({
@@ -91,7 +96,7 @@ function IndividualForm({setShowForm}) {
     const handleSubmit = async () => {
         const body = { 
             ...formData, 
-            deductorIdNumber: Number(formData?.deductorIdNumber),
+            deductorIdNumber: formData?.deductorIdNumber ? String(formData.deductorIdNumber) : "",
             isEmployee: formData.deductorTypeSection === 'Employee' 
         };
         const access_token = localStorage.getItem("accessToken");
@@ -188,13 +193,12 @@ function IndividualForm({setShowForm}) {
                     </label>
                     <div className="relative">
                         <input
-                            type="text"
+                            type="date"
                             value={formData.registerDate}
                             onChange={(e) => handleInputChange('registerDate', e.target.value)}
-                            placeholder="dd-mm-yyyy"
                             className="w-full px-3 py-2.5 pr-10 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                         />
-                        <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
                     </div>
                 </div>
 
@@ -322,15 +326,22 @@ function IndividualForm({setShowForm}) {
                             <Select
                                 options={dataEmployeesOptions}
                                 value={
-                                    formData.deductorUuid
-                                    ? dataEmployeesOptions?.find(opt => opt.value === formData?.deductorUuid) || null
+                                    formData.deductorUuid && dataEmployeesOptions
+                                    ? dataEmployeesOptions.find(opt => opt.value === formData.deductorUuid) || null
                                     : null
                                 }
-                                onChange={(selected) => handleInputChange('deductorUuid', selected?.value || '', selected?.additionalInfo || '')}
+                                onChange={(selected) => {
+                                    if (selected) {
+                                        handleInputChange('deductorUuid', selected.value, selected.additionalInfo);
+                                    } else {
+                                        handleInputChange('deductorUuid', '', '');
+                                    }
+                                }}
                                 placeholder="Select a Tax Deductor"
                                 styles={customSelectStyles}
                                 className="react-select-container"
                                 classNamePrefix="react-select"
+                                isClearable
                                 components={{
                                     DropdownIndicator: ({ ...props }) => (
                                         <div {...props.innerProps} className="px-2">
@@ -349,7 +360,7 @@ function IndividualForm({setShowForm}) {
                                 type="text"
                                 value={formData.deductorName}
                                 onChange={(e) => handleInputChange('deductorName', e.target.value)}
-                                placeholder="Enter father's name"
+                                placeholder="Enter deductor's name"
                                 className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                             />
                         </div>
@@ -396,8 +407,11 @@ function IndividualForm({setShowForm}) {
                                     ]}
                                     value={formData.deductorType ? { value: formData.deductorType, label: formData.deductorType } : null}
                                     onChange={(selected) => handleInputChange('deductorType', selected?.value || '')}
-                                    placeholder="Select a Tax Deductor"
+                                    placeholder="Select ID Type"
                                     styles={customSelectStyles}
+                                    className="react-select-container"
+                                    classNamePrefix="react-select"
+                                    isClearable
                                     components={{
                                         DropdownIndicator: ({ ...props }) => (
                                             <div {...props.innerProps} className="px-2">

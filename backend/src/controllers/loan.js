@@ -7,7 +7,7 @@ class ControllerLoan {
     try {
       const { organizationsUuid, uuid: userLogin } = req.auth
       const { type, uuid } = req.params;
-      const {limit, page} = req.query;
+      const {limit, page, employeeUuid, isSalaryAdvance, loanNameUuid, loanType} = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
@@ -18,11 +18,31 @@ class ControllerLoan {
       if(uuid){
         response = await Serviceloan.getOne(organizationsUuid, uuid)
       }else if(type == "loan"){
-        response = await Serviceloan.get(organizationsUuid, pagination)
+        response = await Serviceloan.get(organizationsUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid)
+      }else if(type == "card-loan"){
+        response = await Serviceloan.getCardLoan(organizationsUuid)
       }else if(type == "employeePortalLoan"){
         response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin)
       }else{
-        response = await Serviceloan.getLoanName(organizationsUuid, type)
+        response = await Serviceloan.getLoanName(organizationsUuid, type, loanType)
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getDetailLoan(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: userLogin } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        if(type == "loan-payment"){
+          response = await Serviceloan.getDetailLoan(organizationsUuid, uuid)
+        }
       }
       new Response(response)
         .customCode(200)
@@ -54,8 +74,46 @@ class ControllerLoan {
         response = await Serviceloan.createPauseLoan(req.body, organizationsUuid, uuid)
       }else if(type == "name"){
         response = await Serviceloan.createLoanName(req.body, organizationsUuid)
+      }else if(type == "loan-payment"){
+        response = await Serviceloan.createPayment(req.body, organizationsUuid)
       }else{
-        response = await Serviceloan.create(req.body, organizationsUuid)
+        response = await Serviceloan.modifyLoan(req.body, organizationsUuid)
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async updateLoan(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        if(type == "loans"){
+          response = await Serviceloan.modifyLoan(req.body, organizationsUuid, uuid)
+        }
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async deleteLoan(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(uuid){
+        if(type == "loans-detail"){
+          response = await Serviceloan.deleteLoan(organizationsUuid, uuid)
+        }
       }
       new Response(response)
         .customCode(200)

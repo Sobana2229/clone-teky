@@ -104,7 +104,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
   };
 
   return (
-    <div className="w-full h-screen overflow-y-scroll flex items-start justify-normal pb-32">
+    <div className="w-full h-screen overflow-y-auto flex items-start justify-normal pb-32">
       <div className="w-full space-y-6 bg-white p-6">
         {/* Scrollable Content */}
         <div className="w-1/2 flex-1">
@@ -188,9 +188,9 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
 
             <div className="space-y-4">
               {/* Shift Margin Section */}
-              <ShiftMargin formData={formData} setFormData={setFormData} handleChange={handleChange} />
+              {/* <ShiftMargin formData={formData} setFormData={setFormData} handleChange={handleChange} /> */}
               {/* Core Working Hours Section */}
-              <CoreWorkingHours formData={formData} setFormData={setFormData} handleChange={handleChange}/>
+              {/* <CoreWorkingHours formData={formData} setFormData={setFormData} handleChange={handleChange}/> */}
             </div>
 
             {/* Weekend Based On */}

@@ -116,7 +116,7 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
   };
 
   return (
-    <div className="w-full h-screen overflow-y-scroll  flex items-start justify-normal pb-32">
+    <div className="w-full h-screen overflow-y-auto  flex items-start justify-normal pb-32">
       <div className="w-full max-w-4xl space-y-6 bg-white p-6">
         {/* Settings Name */}
         <div className="space-y-2">

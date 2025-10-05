@@ -62,6 +62,13 @@ class ServiceSalaryComponent {
             uuid
           }
         })
+      } else if(type === "reimbursement"){
+        data = await SalaryComponentReimbursement.findOne({
+          where: {
+            organizationUuid: organizationsUuid,
+            uuid
+          }
+        })
       }
       return data;
     } catch (error) {
@@ -387,8 +394,8 @@ class ServiceSalaryComponent {
     try {  
       if(type === "earning"){
         new ValidationSalaryComponent(input)
-          .withEarningName()
-          .withNameInPayslip()
+          // .withEarningName()
+          // .withNameInPayslip()
           .withCalculationType()
           .build()
         if(uuid){
@@ -441,22 +448,36 @@ class ServiceSalaryComponent {
     const transaction = await sequelize.transaction();
     try {  
       if(type === "earning"){
-        if (type === "earning") {
-          if (uuid) {
-            const component = await SalaryComponentEarning.findOne({
-              where: { uuid, organizationUuid },
-              transaction,
-            });
+        if (uuid) {
+          const component = await SalaryComponentEarning.findOne({
+            where: { uuid, organizationUuid },
+            transaction,
+          });
 
-            if (!component) {
-              throw new Error("Salary Component not found");
-            }
-            const newStatus = !component.isActive;
-            await SalaryComponentEarning.update(
-              { isActive: newStatus },
-              { where: { uuid }, transaction }
-            );
+          if (!component) {
+            throw new Error("Salary Component not found");
           }
+          const newStatus = !component.isActive;
+          await SalaryComponentEarning.update(
+            { isActive: newStatus },
+            { where: { uuid }, transaction }
+          );
+        }
+      } else if (type === "reimbursement"){
+        if (uuid) {
+          const component = await SalaryComponentReimbursement.findOne({
+            where: { uuid, organizationUuid },
+            transaction,
+          });
+
+          if (!component) {
+            throw new Error("Reimbursement Component not found");
+          }
+          const newStatus = !component.markAsActive;
+          await SalaryComponentReimbursement.update(
+            { markAsActive: newStatus },
+            { where: { uuid }, transaction }
+          );
         }
       }
       await transaction.commit();

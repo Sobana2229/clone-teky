@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import zohoStore from "../../../store/zohoStoreManagement";
@@ -7,13 +7,14 @@ import LoadingIcon from "../../component/loadingIcon";
 import WeeklyNavigator from "../../component/weeklyNavigator";
 import TableReusable from "../../component/tableReusable";
 import TableReusableStikcyRows from "../../component/tableReusableStickyRows";
+import reportStoreManagements from "../../../store/tdPayroll/report";
 
 dayjs.extend(isoWeek);
 
 function AttandancePage() {
-  const navigate = useNavigate();
   const {pathname} = useLocation();
-  const { dataAttandancePayroll, loading, fetchZohoAttandancePayroll } = zohoStore();
+  const { } = zohoStore();
+  const { dataAttandancePayroll, loading, fetchDataReport } = reportStoreManagements();
   const [weekOffset, setWeekOffset] = useState(0);
   const baseStart = dayjs().startOf("week");
   const startDate = baseStart.add(weekOffset * 7, "day");
@@ -23,20 +24,20 @@ function AttandancePage() {
 
   useEffect(() => {
     if(dataAttandancePayroll?.length === 0){
-      const token = localStorage.getItem("zoho_access_token");
-      fetchZohoAttandancePayroll(token, {
+      const token = localStorage.getItem("accessToken");
+      fetchDataReport(token, {
         startDate: startDate.format("DD-MMM-YYYY"),
         endDate: endDate.format("DD-MMM-YYYY"),
-      }, search);
+      }, "attandance", search);
     }
   }, [pathname]);
 
   useEffect(() => {
-    const token = localStorage.getItem("zoho_access_token");
-    fetchZohoAttandancePayroll(token, {
+    const token = localStorage.getItem("accessToken");
+    fetchDataReport(token, {
       startDate: startDate.format("DD-MMM-YYYY"),
       endDate: endDate.format("DD-MMM-YYYY"),
-    }, search);
+    }, "attandance", search);
   }, [search]);
 
   const handleWeekChange = (delta) => {
@@ -45,12 +46,12 @@ function AttandancePage() {
 
     const newStart = baseStart.add(newOffset * 7, "day");
     const newEnd = newStart.add(6, "day");
-    const token = localStorage.getItem("zoho_access_token");
+    const token = localStorage.getItem("accessToken");
 
-    fetchZohoAttandancePayroll(token, {
+    fetchDataReport(token, {
       startDate: newStart.format("DD-MMM-YYYY"),
       endDate: newEnd.format("DD-MMM-YYYY"),
-    }, search);
+    }, "attandance", search);
   };
 
   return (

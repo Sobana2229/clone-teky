@@ -52,10 +52,10 @@ const EarningRow = ({
               placeholder="0" 
               value={formData[`${formFieldPrefix}Percentage`] || ''}
               onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Percentage`]: e.target.value})}
-              className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
+              className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-s-md border-2 text-left" 
             />
-            <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
-              % of Basic
+            <div className="w-[30%] text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
+              <p>% of Basic</p>
             </div>
           </div>
         );
@@ -64,13 +64,12 @@ const EarningRow = ({
       if (componentKey === 'conveyanceAllowance') {
         return (
           <div className="flex items-center justify-center">
-            <span className="mr-1">$</span>
             <input 
               type="text" 
               placeholder="0" 
               value={formData[`${formFieldPrefix}Amount`] || ''}
               onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Amount`]: e.target.value})}
-              className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+              className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-md border-2 text-right"
             />
           </div>
         );
@@ -85,10 +84,10 @@ const EarningRow = ({
             placeholder="0" 
             value={formData[`${formFieldPrefix}Percentage`] || ''}
             onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Percentage`]: e.target.value})}
-            className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
+            className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-s-md border-2 text-left" 
           />
-          <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
-            % of CTC
+          <div className="w-[30%] text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
+              <p>% of CTC</p>
           </div>
         </div>
       );
@@ -100,29 +99,28 @@ const EarningRow = ({
             placeholder="0" 
             value={formData[`${formFieldPrefix}Percentage`] || ''}
             onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Percentage`]: e.target.value})}
-            className="w-16 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-l-md border-2" 
+            className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-s-md border-2 text-left" 
           />
-          <div className="w-fit px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2">
-            % of Basic
+          <div className="w-[30%] text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
+              <p> % of Basic</p>
           </div>
         </div>
       );
     } else if (selectedComponent?.calculationType === 'Flat Amount') {
       return (
         <div className="flex items-center justify-center">
-          <span className="mr-1">$</span>
           <input 
             type="text" 
             placeholder="0" 
             value={formData[`${formFieldPrefix}Amount`] || ''}
             onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Amount`]: e.target.value})}
-            className="w-20 px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+            className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-md border-2 text-right" 
           />
         </div>
       );
     }
     
-    return <span>Fixed amount</span>;
+    return <span className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</span>;
   };
   
   const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
@@ -135,7 +133,7 @@ const EarningRow = ({
           <td className="px-6 py-2">
             <div className="relative">
               <select 
-                className="w-full px-2 py-1 bg-transparent focus:ring-0 outline-none text-sm border-2 rounded-md appearance-none cursor-pointer"
+                className={`w-full pe-4 py-2 text-lg bg-transparent focus:ring-0 outline-none ${components.length > 1 && 'border-b'} appearance-none cursor-pointer`}
                 value={selectedComponent?.uuid || ''}
                 onChange={(e) => {
                   const component = components.find(comp => comp.uuid === e.target.value);
@@ -148,15 +146,17 @@ const EarningRow = ({
                   </option>
                 ))}
               </select>
-              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
+              {components.length > 1 && (
+                <div className="absolute inset-y-0 right-2 flex items-center px-2 pointer-events-none">
+                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              )}
             </div>
           </td>
           {selectedComponent?.calculationType === 'Flat Amount' ? (
-            <td className="px-6 py-2 text-left">Fixed amount</td>
+            <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
           ) : (
             <td className="px-6 py-2">
               {renderCalculationInput()}
@@ -164,14 +164,20 @@ const EarningRow = ({
           )}
           <td className="px-6 py-2">
             {selectedComponent?.calculationType === 'Percentage of Basic' || selectedComponent?.calculationType === 'Percentage of CTC' ? (
-              <div className="text-center font-medium">${calculationValue?.monthly || 0}</div>
+              <div className="text-right text-xl text-black font-medium pe-4">
+                {calculationValue?.monthly || 0}
+              </div>
             ) : selectedComponent?.calculationType === 'Flat Amount' ? (
               renderCalculationInput()
             ) : (
-              <div className="text-center font-medium">${calculationValue?.monthly || 0}</div>
+              <div className="text-right text-xl text-black font-medium pe-4">
+                {calculationValue?.monthly || 0}
+              </div>
             )}
           </td>
-          <td className="px-6 py-2 text-center font-medium">${calculationValue?.annual || 0}</td>
+          <td className="text-right text-xl text-black font-medium pe-10">
+            {calculationValue?.annual || 0}
+          </td>
         </tr>
       )}
     </>

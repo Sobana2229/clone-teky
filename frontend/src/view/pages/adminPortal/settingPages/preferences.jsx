@@ -16,7 +16,7 @@ function Preferences() {
 
     return (
         <div className="w-full h-full flex items-start justify-start">
-            <div className="w-[20%] h-full overflow-y-scroll flex items-center justify-center border-r">
+            <div className="w-[20%] h-full overflow-y-auto flex items-center justify-center border-r">
                 <div className="w-full h-full flex flex-col items-start justify-start py-5 px-3 space-y-2">
                     <h1 className="w-full text-left px-3 text-2xl">Preferences</h1>
                     <div className="w-full flex flex-col pb-10 space-y-1">

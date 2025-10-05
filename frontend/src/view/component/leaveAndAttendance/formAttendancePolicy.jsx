@@ -74,7 +74,7 @@ function FormAttendancePolicy() {
   };
 
   return (
-    <div className="w-full h-screen overflow-y-scroll flex items-start justify-normal pb-32">
+    <div className="w-full h-screen overflow-y-auto flex items-start justify-normal pb-32">
       <div className="w-1/2 p-6 bg-white">
         <h2 className="text-xl font-semibold mb-4">Working hours</h2>
         <p className="text-gray-600 mb-6">Define how you want working hours to be calculated in your organization</p>

@@ -9,10 +9,9 @@ import SimpleModalMessage from "../../../component/simpleModalMessage";
 import { modalConfirmDeleteWorkLocation } from "../../../../../data/dummy";
 import { CustomToast } from "../../../component/customToast";
 
-function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, setFormData, tempUuid}) {
+function WorkLocations({setIsUpdate, setTempUuid, handleShowFormWorkLocations, setFormData, tempUuid, setShowUploadFile, showUploadFile}) {
     const {pathname} = useLocation();
     const { fetchOrganizationSetting, workLocationList, loading, deleteOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
-    const [showUploadFile, setShowUploadFile] = useState(false);
     const [showModalConfirm, setShowModalConfirm] = useState(false);
 
     useEffect(() => {

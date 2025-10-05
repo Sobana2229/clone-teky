@@ -10,6 +10,8 @@ const loanStoreManagements = create((set, get) => ({
     loanNameData: null,
     loanNameOptions: [],
     loanPauseData: null,
+    loanCard: null,
+    loanPaymentHistory: null,
 
     createLoans: async (formData, access_token, type) => {
         set({ loading: true, error: null });
@@ -21,7 +23,24 @@ const loanStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateLoans: async (formData, access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/loan/${type}/${uuid}`
+            const {data: response} = await axios.put(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -37,7 +56,7 @@ const loanStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -54,17 +73,36 @@ const loanStoreManagements = create((set, get) => ({
             });
             if(type === "name"){
                 set({ loanNameData: response?.data ?? null });
+            }else if(type === "card-loan"){
+                set({ loanCard: response?.data ?? null });
             }else if(type === "option"){
                 const LoanNameData = [
                     ...response?.data,
-                    // { value: 'create-new-data', label: 'New Work Location' }
+                    { value: 'create-new-data', label: 'New Loan' }
                 ];
                 set({ loanNameOptions: LoanNameData || [] });
             }else{
                 set({ loanData: response?.data ?? null });
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    deleteLoans: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/loan/${type}/${uuid}`
+            const {data: response} = await axios.delete(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -80,7 +118,7 @@ const loanStoreManagements = create((set, get) => ({
             });
             set({ loanPauseData: response?.data || [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -91,7 +129,11 @@ const loanStoreManagements = create((set, get) => ({
         try {
             let url;
             if(uuid){
-                url = `/td-payroll/loan/find/${uuid}`
+                if(type === "loan-payment"){
+                    url = `/td-payroll/loan/${type}/${uuid}`
+                }else{
+                    url = `/td-payroll/loan/find/${uuid}`
+                }
             }else if(type === "employeePortalLoan"){
                 url = `/td-payroll/employee-portal/loan/${type}`
             }
@@ -100,9 +142,16 @@ const loanStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ loanDataByUuid: response?.data || null });
+            switch (type) {
+                case "loan-payment":
+                    set({ loanPaymentHistory: response?.data || null });
+                    break;
+                default:
+                    set({ loanDataByUuid: response?.data || null });
+                    break;
+            }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

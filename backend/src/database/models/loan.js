@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       Loan.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       Loan.belongsTo(models.LoanName, { foreignKey: 'loanNameUuid' });
       Loan.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
+      Loan.hasMany(models.LoanPayment, { foreignKey: 'loanUuid' });
     }
   }
   Loan.init({
@@ -44,6 +45,10 @@ module.exports = (sequelize, DataTypes) => {
         notNull: { msg: "employeeUuid is required" },
         isUUID: 4
       }
+    },
+    isSalaryAdvance: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
     },
     loanNumber: DataTypes.STRING,
     loanAmount: DataTypes.DECIMAL,

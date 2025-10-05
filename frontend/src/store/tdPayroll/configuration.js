@@ -16,7 +16,7 @@ const configurationStoreManagements = create((set, get) => ({
             const {data: response} = await axios.get(baseUrl + "/td-payroll/countries");
             set({ phoneNumberData: response?.data?.list  ?? [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -29,7 +29,7 @@ const configurationStoreManagements = create((set, get) => ({
             set({ stateData: response?.data  ?? [] });
             return response?.data  ?? [];
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -41,7 +41,7 @@ const configurationStoreManagements = create((set, get) => ({
             const {data: response} = await axios.get(baseUrl + "/td-payroll/city/by-state/" + stateId);
             set({ city: response?.data  ?? [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -53,7 +53,7 @@ const configurationStoreManagements = create((set, get) => ({
             const {data: response} = await axios.get(baseUrl + "/td-payroll/industry");
             set({ industry: response?.data?.list  ?? [] });
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

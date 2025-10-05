@@ -19,7 +19,7 @@ const authStoreManagements = create((set, get) => ({
                 return "success login";
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -31,7 +31,7 @@ const authStoreManagements = create((set, get) => ({
             const {data: response} = await axios.post(baseUrl + `/td-payroll/auths/forgot-password/${type}`, formData);
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -51,7 +51,7 @@ const authStoreManagements = create((set, get) => ({
             }
             return "logout failed";
         } catch (error) {
-            set({ error: error?.response?.data?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -71,7 +71,7 @@ const authStoreManagements = create((set, get) => ({
                 return "success send otp";
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -86,7 +86,7 @@ const authStoreManagements = create((set, get) => ({
                 return "success register";
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -100,7 +100,7 @@ const authStoreManagements = create((set, get) => ({
                 return "success resend OTP";
             }
         } catch (error) {
-            set({ error: error?.response?.data?.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }
@@ -117,7 +117,7 @@ const authStoreManagements = create((set, get) => ({
             set({ user: response?.data ?? null });
             return response?.data;
         } catch (error) {
-            set({ error: error?.response?.data?.message || error.message });
+            set({ error: error?.response?.data });
         } finally {
             set({ loading: false });
         }

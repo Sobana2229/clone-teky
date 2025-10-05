@@ -2,26 +2,52 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, StatutoryComponentSpk } = require('../database/models')
+const { sequelize, StatutoryComponentSpk, EmployeePersonalDetail } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationStatutoryComponent = require('../validations/statutoryComponent');
 
 class ServiceStatutoryComponent {
-  static async get(organizationsUuid, type) {
+  static async get(organizationsUuid, type, uuid = null) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type == "spk"){
-        data = await StatutoryComponentSpk.findOne({
-          where: { organizationUuid: organizationsUuid },
-          transaction,
-        });
-  
-        if (!data) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage('SPK not found for this organization')
-            .build();
+        if (uuid) {
+          const checkEmployee = await EmployeePersonalDetail.findOne({
+            where: {
+              employeeUuid: uuid,
+              organizationUuid: organizationsUuid,
+            },
+            transaction,
+          });
+
+          if (!checkEmployee || checkEmployee?.citizenshipCategory == "Foreign") {
+            data = null;
+          } else {
+            data = await StatutoryComponentSpk.findOne({
+              where: { organizationUuid: organizationsUuid },
+              transaction,
+            });
+
+            if (!data) {
+              throw new Throw()
+                .customCode(404)
+                .customMessage("SPK not found for this organization")
+                .build();
+            }
+          }
+        } else {
+          data = await StatutoryComponentSpk.findOne({
+            where: { organizationUuid: organizationsUuid },
+            transaction,
+          });
+
+          if (!data) {
+            throw new Throw()
+              .customCode(404)
+              .customMessage("SPK not found for this organization")
+              .build();
+          }
         }
       }
 

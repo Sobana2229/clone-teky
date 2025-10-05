@@ -15,7 +15,7 @@ const ProfileEmployeePortal = ({}) => {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        fetchEmployeePersonalDetail(access_token, null, "employeePortal");
+        fetchEmployeePersonalDetail(access_token, null, "employee-portal");
     }, []);
 
     const formatDate = (dateString) => {

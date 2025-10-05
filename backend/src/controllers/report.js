@@ -1,0 +1,38 @@
+const { Request } = require("../../helper/request");
+const { Response } = require("../../helper/response");
+const ServiceReport = require("../service/report");
+
+class ControllerReport {
+  static async getReport(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type } = req.params;
+      let response;
+      if(type === "attandance"){
+        response = await ServiceReport.getReport(req.body,organizationsUuid, type);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+  static async getEmployeeReport(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { type, uuid } = req.params;
+      let response;
+      if(type === "attandance-employe"){
+        response = await ServiceReport.getEmployeeAttendanceCalendar(req.body,organizationsUuid, uuid);
+      }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+module.exports = ControllerReport

@@ -89,7 +89,7 @@ function SalaryCertificate() {
                         <button className="h-10 w-10 rounded-full flex font-bold items-center justify-center bg-gray-500 text-gray-300" onClick={() => setShowModal(false)}>X</button>
                     </div>
                     <div className="w-full h-full pt-14">
-                        <div className="w-full h-full flex items-start justify-center overflow-y-scroll p-4">
+                        <div className="w-full h-full flex items-start justify-center overflow-y-auto p-4">
                             {currentTamplates === "Standard Template" && ( <SalaryCertificateTamplates imgUrl={baseUrl + imgTamplateSetting} availableDetailTamplate={availableDetailTamplate} logoScale={logoScale} />)}
                         </div>
                     </div>

@@ -22,6 +22,8 @@ module.exports = (sequelize, DataTypes) => {
       Employee.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
       Employee.hasOne(models.EmployeePersonalDetail, { foreignKey: 'employeeUuid' });
       Employee.hasOne(models.SalaryDetail, { foreignKey: 'employeeUuid' });
+      Employee.hasMany(models.AttendanceEmployee, { foreignKey: 'employeeUuid' });
+      Employee.hasOne(models.AttendanceAndUser, { foreignKey: 'employeeUuid' });
     }
 
     comparePassword(password) {
@@ -233,7 +235,20 @@ module.exports = (sequelize, DataTypes) => {
           msg: "Please enter your Step Complated"
         }
       },
-    }
+    },
+    citizenCategory: {
+      type: DataTypes.STRING,
+    },
+    icType: {
+      type: DataTypes.STRING,
+    },
+    spkAccountNumber: {
+      type: DataTypes.STRING,
+    },
+    isStatutoryComponents: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    },
   }, {
     sequelize,
     modelName: 'Employee',

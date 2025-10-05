@@ -4,7 +4,8 @@ const BenefitRows = ({
   statutoryComponentSpk, 
   benefits, 
   setBenefits,
-  basicAmount 
+  basicAmount,
+  dataEmployeePersonalDetail
 }) => {
   const calculateEPFBenefits = (basicMonthly) => {
     if (!statutoryComponentSpk || !basicMonthly) {
@@ -12,7 +13,7 @@ const BenefitRows = ({
     }
     const component = statutoryComponentSpk;
     const benefitItems = [];
-    if (!component.isEnable) {
+    if (!dataEmployeePersonalDetail?.Employee?.isStatutoryComponents) {
       return benefitItems;
     }
 
@@ -131,7 +132,7 @@ const BenefitRows = ({
     <>
       {/* Benefits Header */}
       <tr className="">
-        <td className="py-5 text-lg font-medium text-black">Benefits</td>
+        <td className="py-5 text-xl font-medium text-blue-td-500 flex items-center justify-start space-x-2 px-6">Benefits</td>
         <td></td>
         <td></td>
         <td></td>
@@ -155,24 +156,26 @@ const BenefitRows = ({
             <tr key={item.uuid} className="">
               <td className="px-6 py-2">
                 <div className="flex flex-col">
-                  <span className="text-base font-medium text-blue-700">{item.name}</span>
+                  <span className="text-lg font-normal text-black">{item.name}</span>
                   {item.description && (
-                    <span className="text-xs text-gray-500 mt-1">
+                    <p className="text-sm text-gray-td-500 mt-1 border-l-2 border-l-gray-td-300 ps-2">
                       {item.description}
-                    </span>
+                    </p>
                   )}
                 </div>
               </td>
               <td className="px-6 py-2">
-                <span className="text-sm text-gray-600">{item.calculationType}</span>
+                <span className="text-lg text-black underline">{item.calculationType}</span>
               </td>
               <td className="px-6 py-2 text-center">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  ${item.monthly}
-                </span>
+                <div className="text-right text-xl text-black font-medium pe-4">
+                  {item.monthly}
+                </div>
               </td>
-              <td className="px-6 py-2 text-center font-medium text-blue-600">
-                ${item.annual}
+              <td className="px-6 py-2 text-center">
+                <div className="text-right text-xl text-black font-medium pe-4">
+                  {item.annual}
+                </div>
               </td>
             </tr>
           ))}
@@ -182,24 +185,26 @@ const BenefitRows = ({
             <tr key={item.uuid} className="">
               <td className="px-6 py-2">
                 <div className="flex flex-col">
-                  <span className="text-base font-medium text-blue-700">{item.name}</span>
+                  <span className="text-lg font-normal text-black">{item.name}</span>
                   {item.description && (
-                    <span className="text-xs text-gray-500 mt-1">
+                    <p className="text-sm text-gray-td-500 mt-1 border-l-2 border-l-gray-td-300 ps-2">
                       {item.description}
-                    </span>
+                    </p>
                   )}
                 </div>
               </td>
               <td className="px-6 py-2">
-                <span className="text-sm text-gray-600">{item.calculationType}</span>
+                <span className="text-lg text-black underline">{item.calculationType}</span>
               </td>
               <td className="px-6 py-2 text-center">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  ${item.monthly}
-                </span>
+                <div className="text-right text-xl text-black font-medium pe-4">
+                  {item.monthly}
+                </div>
               </td>
-              <td className="px-6 py-2 text-center font-medium text-blue-600">
-                ${item.annual}
+              <td className="px-6 py-2 text-center">
+                <div className="text-right text-xl text-black font-medium pe-4">
+                  {item.annual}
+                </div>
               </td>
             </tr>
           ))}
