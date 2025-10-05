@@ -33,15 +33,31 @@ module.exports = {
     });
   },
 
-  async down (queryInterface, Sequelize) {
-    // Remove columns di TaxIndividual
-    await queryInterface.removeColumn('TaxIndividuals', 'deductorDesignation');
-    await queryInterface.removeColumn('TaxIndividuals', 'isEmployee');
-    await queryInterface.removeColumn('TaxIndividuals', 'deductorType');
+  async down(queryInterface, Sequelize) {
+    // Rollback TaxIndividuals
+    const taxIndividuals = await queryInterface.describeTable('TaxIndividuals');
 
-    // Remove columns di TaxCompany
-    await queryInterface.removeColumn('TaxCompanies', 'deductorDesignation');
-    await queryInterface.removeColumn('TaxCompanies', 'isEmployee');
-    await queryInterface.removeColumn('TaxCompanies', 'deductorType');
+    if (taxIndividuals.deductorDesignation) {
+      await queryInterface.removeColumn('TaxIndividuals', 'deductorDesignation');
+    }
+    if (taxIndividuals.isEmployee) {
+      await queryInterface.removeColumn('TaxIndividuals', 'isEmployee');
+    }
+    if (taxIndividuals.deductorType) {
+      await queryInterface.removeColumn('TaxIndividuals', 'deductorType');
+    }
+
+    // Rollback TaxCompanies
+    const taxCompanies = await queryInterface.describeTable('TaxCompanies');
+
+    if (taxCompanies.deductorDesignation) {
+      await queryInterface.removeColumn('TaxCompanies', 'deductorDesignation');
+    }
+    if (taxCompanies.isEmployee) {
+      await queryInterface.removeColumn('TaxCompanies', 'isEmployee');
+    }
+    if (taxCompanies.deductorType) {
+      await queryInterface.removeColumn('TaxCompanies', 'deductorType');
+    }
   }
 };

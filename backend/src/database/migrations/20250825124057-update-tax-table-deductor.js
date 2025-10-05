@@ -16,11 +16,17 @@ module.exports = {
     });
   },
 
-  async down (queryInterface, Sequelize) {
+  async down(queryInterface, Sequelize) {
     // Rollback untuk TaxIndividuals
-    await queryInterface.removeColumn('TaxIndividuals', 'deductorIdNumber');
+    const taxIndividuals = await queryInterface.describeTable('TaxIndividuals');
+    if (taxIndividuals.deductorIdNumber) {
+      await queryInterface.removeColumn('TaxIndividuals', 'deductorIdNumber');
+    }
 
     // Rollback untuk TaxCompanies
-    await queryInterface.removeColumn('TaxCompanies', 'deductorIdNumber');
+    const taxCompanies = await queryInterface.describeTable('TaxCompanies');
+    if (taxCompanies.deductorIdNumber) {
+      await queryInterface.removeColumn('TaxCompanies', 'deductorIdNumber');
+    }
   }
 };
