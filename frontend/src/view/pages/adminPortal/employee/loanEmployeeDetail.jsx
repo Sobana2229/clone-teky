@@ -1,8 +1,8 @@
-function LoanEmployeeDetail() {
+import LoanEmployeePortal from "../../employee-portal/loanEmployeePortal";
+
+function LoanEmployeeDetail({dataEmployeePersonalDetail}) {
   return (
-    <div className={`w-full h-screen flex flex-col items-center justify-center pt-12`}>
-      <p>LoanEmployeeDetail</p>
-    </div>
+    <LoanEmployeePortal employeeUuid={dataEmployeePersonalDetail?.Employee?.uuid} />
   );
 }
 

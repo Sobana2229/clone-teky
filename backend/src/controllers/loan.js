@@ -21,7 +21,7 @@ class ControllerLoan {
         response = await Serviceloan.get(organizationsUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid)
       }else if(type == "card-loan"){
         response = await Serviceloan.getCardLoan(organizationsUuid)
-      }else if(type == "employeePortalLoan"){
+      }else if(type == "employee-portal-loan"){
         response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin)
       }else{
         response = await Serviceloan.getLoanName(organizationsUuid, type, loanType)
@@ -42,6 +42,8 @@ class ControllerLoan {
       if(uuid){
         if(type == "loan-payment"){
           response = await Serviceloan.getDetailLoan(organizationsUuid, uuid)
+        }else if(type == "employee-portal-loan"){
+          response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid)
         }
       }
       new Response(response)

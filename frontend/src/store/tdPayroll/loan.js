@@ -129,12 +129,12 @@ const loanStoreManagements = create((set, get) => ({
         try {
             let url;
             if(uuid){
-                if(type === "loan-payment"){
+                if(type){
                     url = `/td-payroll/loan/${type}/${uuid}`
                 }else{
                     url = `/td-payroll/loan/find/${uuid}`
                 }
-            }else if(type === "employeePortalLoan"){
+            }else if(type === "employee-portal-loan"){
                 url = `/td-payroll/employee-portal/loan/${type}`
             }
             const {data: response} = await axios.get(baseUrl + url, {

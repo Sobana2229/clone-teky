@@ -2,15 +2,13 @@ import { useEffect } from "react";
 import HeaderReusable from "../../component/setting/headerReusable";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
 
-function LoanEmployeePortal() {
+function LoanEmployeePortal({employeeUuid=null}) {
     const { loanDataByUuid, getLoanByUuid } = loanStoreManagements();
     
     useEffect(() => {
-        if(!loanDataByUuid){
-          const access_token = localStorage.getItem("accessToken");
-          getLoanByUuid(access_token, null, "employeePortalLoan");
-        }
-    }, []);
+        const access_token = localStorage.getItem("accessToken");
+        getLoanByUuid(access_token, employeeUuid, "employee-portal-loan");
+    }, [employeeUuid]);
 
     // Process loan data from API or use dummy data
     const processLoanData = (apiData) => {

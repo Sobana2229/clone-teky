@@ -66,7 +66,7 @@ function DetailEmployeePages() {
           {activeTab === "Investments" && <InvestmentEmployeeDetail />}
           {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
           {activeTab === "Attendance" && <AttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
-          {activeTab === "Loans" && <LoanEmployeeDetail />}
+          {activeTab === "Loans" && <LoanEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
           {activeTab === "Shift" && <ShiftEmployeeDetail />}
         </>
       )}
