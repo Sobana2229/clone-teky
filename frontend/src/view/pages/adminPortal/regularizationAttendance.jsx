@@ -2,7 +2,7 @@ import RegulationEmployee from "../../component/employee/regulationEmployee";
 
 function RegularizationAttendance() {
     return (
-      <RegulationEmployee />
+      <RegulationEmployee fetchType={"all"} />
     );
 }
 

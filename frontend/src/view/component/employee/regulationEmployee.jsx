@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 
-const RegulationEmployee = ({employeeUuid}) => {
+const RegulationEmployee = ({employeeUuid, fetchType}) => {
     const { createRegulation, getRegulation, dataEmployeeRegulationList, updateRegulation } = employeePortalStoreManagements();
     const { user } = authStoreManagements();
     const [showForm, setShowForm] = useState(false);
@@ -23,14 +23,15 @@ const RegulationEmployee = ({employeeUuid}) => {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        if(!dataEmployeeRegulationList){
-            const params = {
-                limit: 10, 
-                page: currentPage,
-            };
-            getRegulation(access_token, params, "employee-portal")
-        }
-    }, [employeeUuid]);
+        const params = {
+            limit: 10, 
+            page: currentPage,
+        };
+        const tagetData = fetchType ? fetchType : 
+                            employeeUuid ? "admin-portal" : 
+                            "employee-portal";
+        getRegulation(access_token, params, tagetData, employeeUuid)
+    }, [employeeUuid, fetchType]);
 
     const handleInputChange = (field, value) => {
         setFormData(prev => ({
@@ -69,13 +70,16 @@ const RegulationEmployee = ({employeeUuid}) => {
                 };
             })
         };
-        const response =  await createRegulation(access_token, regulationData, "employee-portal");
+        const tagetData = fetchType ? fetchType : 
+                    employeeUuid ? "admin-portal" : 
+                    "employee-portal";
+        const response =  await createRegulation(access_token, regulationData, tagetData, employeeUuid);
         if(response){
             const params = {
                 limit: 10, 
                 page: currentPage,
             };
-            await getRegulation(access_token, params, "employee-portal")
+            await getRegulation(access_token, params, tagetData, employeeUuid)
             toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -126,14 +130,17 @@ const RegulationEmployee = ({employeeUuid}) => {
         const payload = {
             status: type
         }
+        const tagetData = fetchType ? fetchType : 
+                    employeeUuid ? "admin-portal" : 
+                    "employee-portal";
         const access_token = localStorage.getItem("accessToken");
-        const response =  await updateRegulation(access_token, payload, "employee-portal", uuid);
+        const response =  await updateRegulation(access_token, payload, tagetData, uuid);
         if(response){
             const params = {
                 limit: 10, 
                 page: currentPage,
             };
-            await getRegulation(access_token, params, "employee-portal")
+            await getRegulation(access_token, params, tagetData, employeeUuid)
             toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -158,7 +165,7 @@ const RegulationEmployee = ({employeeUuid}) => {
             <div className="bg-white rounded-lg shadow-lg w-full">
                 <div className="flex items-center justify-between p-6 border-b">
                     <h1 className="text-xl font-semibold">Employee Regulation</h1>
-                    {!user?.role?.name?.includes("ADMIN") && (
+                    {!fetchType && (
                         <button 
                             onClick={() => {
                                 setShowForm(!showForm)

@@ -2,7 +2,7 @@ import { useState } from "react";
 import AttendanceCalender from "../../component/employee/attendanceCalender";
 import RegulationEmployee from "../../component/employee/regulationEmployee";
 
-function LeaveAttendanceEmployeePortal() {
+function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
   const [activeTab, setActiveTab] = useState("Attendance Summary");
   const [activeSubTab, setActiveSubTab] = useState("Tracking"); // default
 
@@ -16,24 +16,26 @@ function LeaveAttendanceEmployeePortal() {
       <div className="w-full h-full overflow-y-auto">
         <div className="bg-white shadow-sm">
           {/* Tab Navigation */}
-          <div className="border-b border-gray-200">
-            <nav className="flex space-x-8 px-6" aria-label="Tabs">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.label)}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap
-                    ${
-                      activeTab === tab.label
-                        ? "border-blue-500 text-blue-600"
-                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                    }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
-          </div>
+          {!employeeUuid && (
+            <div className="border-b border-gray-200">
+              <nav className="flex space-x-8 px-6" aria-label="Tabs">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.label)}
+                    className={`py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap
+                      ${
+                        activeTab === tab.label
+                          ? "border-blue-500 text-blue-600"
+                          : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                      }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          ) }
 
           {/* Tab Content */}
           <div className="bg-white h-full p-6">
@@ -67,9 +69,9 @@ function LeaveAttendanceEmployeePortal() {
 
                 {/* Subtab Content */}
                 {activeSubTab === "Tracking" && (
-                  <AttendanceCalender isEmployeePortal={true} />
+                  <AttendanceCalender isEmployeePortal={employeeUuid ? false : true} employeeUuid={employeeUuid} />
                 )}
-                {activeSubTab === "Regularization" && <RegulationEmployee />}
+                {activeSubTab === "Regularization" && <RegulationEmployee employeeUuid={employeeUuid} type={type} />}
               </>
             )}
 

@@ -1,12 +1,11 @@
 import AttendanceCalender from "../../../component/employee/attendanceCalender";
+import LeaveAttendanceEmployeePortal from "../../employee-portal/leaveAttendanceEmployeePortal";
 
 function AttendanceEmployeeDetail({dataEmployeePersonalDetail}) {
   return (
-    <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
-      <AttendanceCalender 
-        employeeUuid={dataEmployeePersonalDetail?.Employee?.uuid} 
-      />
-    </div>
+    <>
+      <LeaveAttendanceEmployeePortal employeeUuid={dataEmployeePersonalDetail?.Employee?.uuid} />
+    </>
   );
 }
 

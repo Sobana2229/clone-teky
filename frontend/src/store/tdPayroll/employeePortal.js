@@ -303,10 +303,10 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    createRegulation: async (access_token, formData, type) => {
+    createRegulation: async (access_token, formData, type, uuid) => {
         set({ loading: true, error: null });
         try {
-            const url = `/td-payroll/regulation/${type}`
+            const url = uuid ? `/td-payroll/regulation/${type}/${uuid}` : `/td-payroll/regulation/${type}`
             const {data: response} = await axios.post(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
@@ -337,10 +337,10 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getRegulation: async (access_token, params, type) => {
+    getRegulation: async (access_token, params, type, uuid) => {
         set({ loading: true, error: null });
         try {
-            const url = `/td-payroll/regulation/${type}`
+            const url = uuid ? `/td-payroll/regulation/${type}/${uuid}` : `/td-payroll/regulation/${type}`
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`

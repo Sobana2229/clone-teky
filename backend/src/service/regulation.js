@@ -13,7 +13,7 @@ class ServiceRegulation {
     try {
       const { dateFrom, dateTo, reason, details } = input;
       const employee = await Employee.findOne({
-        where: { uuid: employeeUuid, organizationUuid },
+        where: { uuid: uuid ? uuid : employeeUuid, organizationUuid },
         transaction
       });
 
@@ -25,7 +25,7 @@ class ServiceRegulation {
       await EmployeeRegilastion.create({
         uuid: regulationUuid,
         organizationUuid,
-        employeeUuid,
+        employeeUuid: uuid ? uuid : employeeUuid,
         dateFrom: dayjs(dateFrom).toDate(),
         dateTo: dayjs(dateTo).toDate(),
         reason,
@@ -58,20 +58,27 @@ class ServiceRegulation {
     }
   }
 
-  static async get(organizationUuid, pagination, type) {
+  static async get(organizationUuid, pagination, type, employeeUuid = null) {
     try {
       const { page, limit, offset } = pagination
-      const totalData = await EmployeeRegilastion.count()
+      const whereClause = {
+        organizationUuid
+      }
+      if (type != "all" && employeeUuid) {
+        whereClause.employeeUuid = employeeUuid
+      }
+      const totalData = await EmployeeRegilastion.count({
+        where: whereClause
+      })
       const totalPage = Math.ceil(limit ? totalData / limit : 1)
       const data = await EmployeeRegilastion.findAll({
-        where: {
-          organizationUuid
-        },
+        where: whereClause,
         include: [
           {
-            model: EmployeeRegilastionDetail
-          }
+            model: EmployeeRegilastionDetail,
+          },
         ],
+        order: [['createdAt', 'DESC']],
         offset,
         limit
       })
@@ -116,7 +123,7 @@ class ServiceRegulation {
     }
   }
 
-  static async update(input, organizationUuid, type, uuid, employeeUuid) {
+  static async update(input, organizationUuid, uuid) {
     const transaction = await EmployeeRegilastion.sequelize.transaction();
     try {
       const { status } = input;

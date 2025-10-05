@@ -1515,7 +1515,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     <thead>
                         <tr>
                             {dataHeaders?.map((el, idx) =>
-                                idx !== dataHeaders?.length - 1 && (
+                                // idx !== dataHeaders?.length - 1 && (
                                     <th
                                         key={idx}
                                         scope="col"
@@ -1523,7 +1523,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     >
                                         {el}
                                     </th>
-                                )
+                                // )
                             )}
                         </tr>
                     </thead>
