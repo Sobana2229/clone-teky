@@ -785,17 +785,17 @@ export const calculateReimbursements = (salaryComponent, reimbursements) => {
 export const calculateStatutoryComponents = (statutoryComponentSpk, basicMonthly, dataEmployeePersonalDetail) => {
     let totalEmployerBenefitsAnnual = 0;
     let totalEmployeeDeductionsAnnual = 0;
-    if (!dataEmployeePersonalDetail?.Employee?.isStatutoryComponents || basicMonthly <= 0) {
+    if (!dataEmployeePersonalDetail?.employeeData?.isStatutoryComponents || basicMonthly <= 0) {
         return { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual };
     }
 
     const pfWagesMonthly = basicMonthly;
-    if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
+    if (statutoryComponentSpk?.tapNumber && statutoryComponentSpk?.scpNumber) {
         const employeeContributionMonthly = Math.round(pfWagesMonthly * 0.085);
         totalEmployeeDeductionsAnnual = employeeContributionMonthly * 12;
     }
     
-    if (statutoryComponentSpk.tapNumber && statutoryComponentSpk.scpNumber) {
+    if (statutoryComponentSpk?.tapNumber && statutoryComponentSpk?.scpNumber) {
         let employerContributionMonthly = 0;
         if (pfWagesMonthly <= 500) {
             employerContributionMonthly = 57.50;
@@ -809,12 +809,12 @@ export const calculateStatutoryComponents = (statutoryComponentSpk, basicMonthly
         totalEmployerBenefitsAnnual += employerContributionMonthly * 12;
     }
     
-    if (statutoryComponentSpk.isAdminCharges && statutoryComponentSpk.adminFee) {
-        const adminFee = parseFloat(statutoryComponentSpk.adminFee) || 0;
+    if (statutoryComponentSpk?.isAdminCharges && statutoryComponentSpk?.adminFee) {
+        const adminFee = parseFloat(statutoryComponentSpk?.adminFee) || 0;
         let adminAnnual = 0;
-        if (statutoryComponentSpk.deductionCycle === 'Monthly') {
+        if (statutoryComponentSpk?.deductionCycle === 'Monthly') {
             adminAnnual = adminFee * 12;
-        } else if (statutoryComponentSpk.deductionCycle === 'Annually') {
+        } else if (statutoryComponentSpk?.deductionCycle === 'Annually') {
             adminAnnual = adminFee;
         }
         totalEmployerBenefitsAnnual += adminAnnual;

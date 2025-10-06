@@ -770,17 +770,17 @@ class ServicePayrun {
         await transaction.rollback();
         return null;
       }
-
-      const checkEmployee = await EmployeePersonalDetail.findOne({
+      const checkEmployee = await Employee.findOne({
         where: {
-          employeeUuid: uuid,
+          uuid: uuid,
           organizationUuid: organizationUuid,
         },
         transaction,
       });
 
       let dataSpk = null;
-      if (!checkEmployee || checkEmployee?.citizenshipCategory == "Foreign") {
+      const foreignOrNull = new Set(["Foreigner", null, undefined]);
+      if (!checkEmployee || foreignOrNull.has(checkEmployee?.citizenCategory)) {
         dataSpk = null;
       } else {
         dataSpk = await StatutoryComponentSpk.findOne({
