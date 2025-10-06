@@ -204,19 +204,27 @@ function SalaryDetails({cancel, uuid, isRevise}) {
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
 
     useEffect(() => {
-        const access_token = localStorage.getItem("accessToken");
-        fetchAllSalaryComponent(access_token);
-    }, [uuid]);
-
-    useEffect(() => {
-        const access_token = localStorage.getItem("accessToken");
-        fetchStatutoryComponent(access_token, "spk", uuid);
-    }, [uuid]);
-
-    useEffect(() => {
-        const access_token = localStorage.getItem("accessToken");
-        getSalaryDetailEmployee(access_token, uuid, isRevise);
-    }, [uuid]);
+        const fetchAllData = async () => {
+            if (!uuid) return;
+            const access_token = localStorage.getItem("accessToken");
+            if (!access_token) return;
+            try {
+                await getSalaryDetailEmployee(access_token, uuid, isRevise);
+                await new Promise(resolve => setTimeout(resolve, 300));
+                if (!salaryComponent?.earning || salaryComponent.earning.length === 0) {
+                    await fetchAllSalaryComponent(access_token);
+                }
+                await new Promise(resolve => setTimeout(resolve, 300));
+                if (!statutoryComponentSpk?.earning || statutoryComponentSpk.earning.length === 0) {
+                    await fetchStatutoryComponent(access_token, "spk", uuid);
+                }
+            } catch (error) {
+                console.error('❌ Data fetch error:', error);
+            }
+        };
+        const timeoutId = setTimeout(fetchAllData, 500);
+        return () => clearTimeout(timeoutId);
+    }, [uuid, isRevise]);
 
     useEffect(() => {
         if (dataEmployeeSalaryDetail) {
@@ -256,564 +264,450 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                 revisedSalaryEffectiveFrom: dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom || '',
             }));
         }
-    }, [dataEmployeeSalaryDetail, uuid]);
+    }, [dataEmployeeSalaryDetail]);
 
     useEffect(() => {
-        if (dataHouseRentAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                hraAmount: dataHouseRentAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHouseRentAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedHouseRentAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataHouseRentAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataDearnessAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                dearnessAllowanceAmount: dataDearnessAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "dearnessAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataDearnessAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedDearnessAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataDearnessAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataConveyanceAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                conveyanceAllowanceAmount: dataConveyanceAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "conveyanceAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataConveyanceAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedConveyanceAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataConveyanceAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataChildrenEducationAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                childrenEducationAllowanceAmount: dataChildrenEducationAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "childrenEducationAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataChildrenEducationAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedChildrenEducationAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataChildrenEducationAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataHostelExpenditureAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                hostelExpenditureAllowanceAmount: dataHostelExpenditureAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "hostelExpenditureAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHostelExpenditureAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedHostelExpenditureAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataHostelExpenditureAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataTransportAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                transportAllowanceAmount: dataTransportAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "transportAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTransportAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedTransportAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataTransportAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataHelperAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                helperAllowanceAmount: dataHelperAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "helperAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHelperAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedHelperAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataHelperAllowanceComponent, salaryComponent, uuid]);
-    
-    useEffect(() => {
-        if (dataTravellingAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                travellingAllowanceAmount: dataTravellingAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "travellingAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTravellingAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedTravellingAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataTravellingAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataUniformAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                uniformAllowanceAmount: dataUniformAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "uniformAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataUniformAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedUniformAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataUniformAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataDailyAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                dailyAllowanceAmount: dataDailyAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "dailyAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataDailyAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedDailyAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataDailyAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataCityCompensatoryAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                cityCompensatoryAllowanceAmount: dataCityCompensatoryAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "cityCompensatoryAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataCityCompensatoryAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedCityCompensatoryAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataCityCompensatoryAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataOvertimeAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                overtimeAllowanceAmount: dataOvertimeAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "overtimeAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataOvertimeAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedOvertimeAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataOvertimeAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataTelephoneAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                telephoneAllowanceAmount: dataTelephoneAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTelephoneAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedTelephoneAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataTelephoneAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataFixedMedicalAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                fixedMedicalAllowanceAmount: dataFixedMedicalAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "fixedMedicalAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFixedMedicalAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedFixedMedicalAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataFixedMedicalAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataProjectAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                projectAllowanceAmount: dataProjectAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "projectAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataProjectAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedProjectAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataProjectAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataFoodAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                foodAllowanceAmount: dataFoodAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFoodAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedFoodAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataFoodAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataHolidayAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                holidayAllowanceAmount: dataHolidayAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "holidayAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHolidayAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedHolidayAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataHolidayAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataEntertainmentAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                entertainmentAllowanceAmount: dataEntertainmentAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "entertainmentAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataEntertainmentAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedEntertainmentAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataEntertainmentAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataFoodCouponComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                foodCouponAmount: dataFoodCouponComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodCoupon");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFoodCouponComponent.salaryComponentEarningUuid
-                );  
-                setSelectedFoodCouponComponent(matchingComponent || null);
-            }
-        }
-    }, [dataFoodCouponComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataResearchAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                researchAllowanceAmount: dataResearchAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "researchAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataResearchAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedResearchAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataResearchAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataBooksAndPeriodicalsAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                booksAndPeriodicalsAllowanceAmount: dataBooksAndPeriodicalsAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "booksAndPeriodicalsAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataBooksAndPeriodicalsAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedBooksAndPeriodicalsAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataBooksAndPeriodicalsAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataFuelAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                fuelAllowanceAmount: dataFuelAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "fuelAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFuelAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedFuelAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataFuelAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataDriverAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                driverAllowanceAmount: dataDriverAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "driverAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataDriverAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedDriverAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataDriverAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataLeaveTravelAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                leaveTravelAllowanceAmount: dataLeaveTravelAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "leaveTravelAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataLeaveTravelAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedLeaveTravelAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataLeaveTravelAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataVehicleMaintenanceAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                vehicleMaintenanceAllowanceAmount: dataVehicleMaintenanceAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "vehicleMaintenanceAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataVehicleMaintenanceAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedVehicleMaintenanceAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataVehicleMaintenanceAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataTelephoneAndInternetAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                telephoneAndInternetAllowanceAmount: dataTelephoneAndInternetAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAndInternetAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTelephoneAndInternetAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedTelephoneAndInternetAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataTelephoneAndInternetAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataShiftAllowanceComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                shiftAllowanceAmount: dataShiftAllowanceComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "shiftAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataShiftAllowanceComponent.salaryComponentEarningUuid
-                );  
-                setSelectedShiftAllowanceComponent(matchingComponent || null);
-            }
-        }
-    }, [dataShiftAllowanceComponent, salaryComponent, uuid]);
-
-    useEffect(() => {
-        if (dataBasicSalaryComponent) {
-            setFormData(prevFormData => ({
-                ...prevFormData,
-                basicAmount: dataBasicSalaryComponent.amount?.toString() || '',
-            }));
-            if (salaryComponent?.earning) {
+        if (!salaryComponent?.earning) return;
+        const processAllowanceComponents = () => {
+            if (dataBasicSalaryComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    basicAmount: dataBasicSalaryComponent.amount?.toString() || '',
+                }));
                 const components = getComponentsByKeySalaryDetail(salaryComponent, "basic");
                 const matchingComponent = components.find(
                     component => component.uuid === dataBasicSalaryComponent.salaryComponentEarningUuid
                 );
                 setSelectedBasicComponent(matchingComponent || null);
             }
-        }
-    }, [dataBasicSalaryComponent, salaryComponent, uuid]);
+
+            if (dataHouseRentAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    hraAmount: dataHouseRentAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataHouseRentAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedHouseRentAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataDearnessAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    dearnessAllowanceAmount: dataDearnessAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "dearnessAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataDearnessAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedDearnessAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataConveyanceAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    conveyanceAllowanceAmount: dataConveyanceAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "conveyanceAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataConveyanceAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedConveyanceAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataChildrenEducationAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    childrenEducationAllowanceAmount: dataChildrenEducationAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "childrenEducationAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataChildrenEducationAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedChildrenEducationAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataHostelExpenditureAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    hostelExpenditureAllowanceAmount: dataHostelExpenditureAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "hostelExpenditureAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataHostelExpenditureAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedHostelExpenditureAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataTransportAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    transportAllowanceAmount: dataTransportAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "transportAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataTransportAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedTransportAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataHelperAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    helperAllowanceAmount: dataHelperAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "helperAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataHelperAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedHelperAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataTravellingAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    travellingAllowanceAmount: dataTravellingAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "travellingAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataTravellingAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedTravellingAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataUniformAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    uniformAllowanceAmount: dataUniformAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "uniformAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataUniformAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedUniformAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataDailyAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    dailyAllowanceAmount: dataDailyAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "dailyAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataDailyAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedDailyAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataCityCompensatoryAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    cityCompensatoryAllowanceAmount: dataCityCompensatoryAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "cityCompensatoryAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataCityCompensatoryAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedCityCompensatoryAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataOvertimeAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    overtimeAllowanceAmount: dataOvertimeAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "overtimeAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataOvertimeAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedOvertimeAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataTelephoneAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    telephoneAllowanceAmount: dataTelephoneAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataTelephoneAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedTelephoneAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataFixedMedicalAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    fixedMedicalAllowanceAmount: dataFixedMedicalAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "fixedMedicalAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFixedMedicalAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedFixedMedicalAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataProjectAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    projectAllowanceAmount: dataProjectAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "projectAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataProjectAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedProjectAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataFoodAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    foodAllowanceAmount: dataFoodAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFoodAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedFoodAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataHolidayAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    holidayAllowanceAmount: dataHolidayAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "holidayAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataHolidayAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedHolidayAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataEntertainmentAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    entertainmentAllowanceAmount: dataEntertainmentAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "entertainmentAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataEntertainmentAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedEntertainmentAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataFoodCouponComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    foodCouponAmount: dataFoodCouponComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodCoupon");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFoodCouponComponent.salaryComponentEarningUuid
+                );
+                setSelectedFoodCouponComponent(matchingComponent || null);
+            }
+
+            if (dataResearchAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    researchAllowanceAmount: dataResearchAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "researchAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataResearchAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedResearchAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataBooksAndPeriodicalsAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    booksAndPeriodicalsAllowanceAmount: dataBooksAndPeriodicalsAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "booksAndPeriodicalsAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataBooksAndPeriodicalsAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedBooksAndPeriodicalsAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataFuelAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    fuelAllowanceAmount: dataFuelAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "fuelAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataFuelAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedFuelAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataDriverAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    driverAllowanceAmount: dataDriverAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "driverAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataDriverAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedDriverAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataLeaveTravelAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    leaveTravelAllowanceAmount: dataLeaveTravelAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "leaveTravelAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataLeaveTravelAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedLeaveTravelAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataVehicleMaintenanceAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    vehicleMaintenanceAllowanceAmount: dataVehicleMaintenanceAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "vehicleMaintenanceAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataVehicleMaintenanceAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedVehicleMaintenanceAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataTelephoneAndInternetAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    telephoneAndInternetAllowanceAmount: dataTelephoneAndInternetAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAndInternetAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataTelephoneAndInternetAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedTelephoneAndInternetAllowanceComponent(matchingComponent || null);
+            }
+
+            if (dataShiftAllowanceComponent) {
+                setFormData(prev => ({
+                    ...prev,
+                    shiftAllowanceAmount: dataShiftAllowanceComponent.amount?.toString() || '',
+                }));
+                const components = getComponentsByKeySalaryDetail(salaryComponent, "shiftAllowance");
+                const matchingComponent = components.find(
+                    component => component.uuid === dataShiftAllowanceComponent.salaryComponentEarningUuid
+                );
+                setSelectedShiftAllowanceComponent(matchingComponent || null);
+            }
+        };
+
+        processAllowanceComponents();
+    }, [salaryComponent, dataBasicSalaryComponent, dataHouseRentAllowanceComponent, dataDearnessAllowanceComponent,
+        dataConveyanceAllowanceComponent, dataChildrenEducationAllowanceComponent, dataHostelExpenditureAllowanceComponent,
+        dataTransportAllowanceComponent, dataHelperAllowanceComponent, dataTravellingAllowanceComponent,
+        dataUniformAllowanceComponent, dataDailyAllowanceComponent, dataCityCompensatoryAllowanceComponent,
+        dataOvertimeAllowanceComponent, dataTelephoneAllowanceComponent, dataFixedMedicalAllowanceComponent,
+        dataProjectAllowanceComponent, dataFoodAllowanceComponent, dataHolidayAllowanceComponent,
+        dataEntertainmentAllowanceComponent, dataFoodCouponComponent, dataResearchAllowanceComponent,
+        dataBooksAndPeriodicalsAllowanceComponent, dataFuelAllowanceComponent, dataDriverAllowanceComponent,
+        dataLeaveTravelAllowanceComponent, dataVehicleMaintenanceAllowanceComponent, dataTelephoneAndInternetAllowanceComponent,
+        dataShiftAllowanceComponent]);
 
     useEffect(() => {
-        if (salaryComponent?.earning) {
-            const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
-            const updatedCustomAllowances = {};
-            
-            activeCustomAllowances.forEach(component => {
-                const existingData = dataCustomAllowanceSalaryComponent?.find(
-                    item => item.salaryComponentEarningUuid === component.uuid
-                );
-                
-                updatedCustomAllowances[component.uuid] = existingData?.amount || component.amount || '';
-            });
-            setCustomAllowances(updatedCustomAllowances);
-        }
-    }, [salaryComponent, dataCustomAllowanceSalaryComponent, uuid]);
+        if (!salaryComponent?.earning) return;
 
-    useEffect(() => {
-        if (salaryComponent?.earning) {
-            const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
-            const updatedBonuses = {};
-            activeBonuses.forEach(component => {
-                const existingBonusData = dataBonusComponent?.find(
-                    item => item.salaryComponentEarningUuid === component.uuid
-                );
-                
-                if (existingBonusData) {
-                    updatedBonuses[component.uuid] = {
-                        amount: existingBonusData.amount || '',
-                        payoutDate: existingBonusData.payoutDate 
-                            ? new Date(existingBonusData.payoutDate).toISOString().split('T')[0]
-                            : ''
-                    };
-                } else {
-                    updatedBonuses[component.uuid] = {
-                        amount: component.amount || '',
-                        payoutDate: ''
-                    };
-                }
-            });
-            
-            setBonuses(updatedBonuses);
+        const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
+        const updatedCustomAllowances = {};
+        activeCustomAllowances.forEach(component => {
+            const existingData = dataCustomAllowanceSalaryComponent?.find(
+                item => item.salaryComponentEarningUuid === component.uuid
+            );
+            updatedCustomAllowances[component.uuid] = existingData?.amount || component.amount || '';
+        });
+        setCustomAllowances(updatedCustomAllowances);
+
+        const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
+        const updatedBonuses = {};
+        activeBonuses.forEach(component => {
+            const existingBonusData = dataBonusComponent?.find(
+                item => item.salaryComponentEarningUuid === component.uuid
+            );
+            if (existingBonusData) {
+                updatedBonuses[component.uuid] = {
+                    amount: existingBonusData.amount || '',
+                    payoutDate: existingBonusData.payoutDate 
+                        ? new Date(existingBonusData.payoutDate).toISOString().split('T')[0]
+                        : ''
+                };
+            } else {
+                updatedBonuses[component.uuid] = {
+                    amount: component.amount || '',
+                    payoutDate: ''
+                };
+            }
+        });
+        setBonuses(updatedBonuses);
+        if (activeBonuses.length > 0) {
             setIncludeOneTimeEarnings(true);
         }
-    }, [salaryComponent, dataBonusComponent, uuid]);
-    
-    useEffect(() => {
-        if (salaryComponent?.earning) {
-            const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission");
-            const updatedCommissions = {};
-            activeCommissions.forEach(component => {
-                const existingCommissionData = dataCommissionComponent?.find(
-                    item => item.salaryComponentEarningUuid === component.uuid
-                );
-                
-                if (existingCommissionData) {
-                    updatedCommissions[component.uuid] = {
-                        amount: existingCommissionData.amount || '',
-                        payoutDate: existingCommissionData.payoutDate 
-                            ? new Date(existingCommissionData.payoutDate).toISOString().split('T')[0]
-                            : ''
-                    };
-                } else {
-                    updatedCommissions[component.uuid] = {
-                        amount: component.amount || '',
-                        payoutDate: ''
-                    };
-                }
-            });
-            
-            setCommissions(updatedCommissions);
-        }
-    }, [salaryComponent, dataCommissionComponent, uuid]);
 
-    useEffect(() => {
-        if (salaryComponent?.earning) {
-            const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
-            const updatedGiftCoupons = {};
-            activeGiftCoupons.forEach(component => {
-                const existingGiftCouponData = dataGiftCouponsComponent?.find(
-                    item => item.salaryComponentEarningUuid === component.uuid
-                );
-                
-                if (existingGiftCouponData) {
-                    updatedGiftCoupons[component.uuid] = {
-                        amount: existingGiftCouponData.amount || '',
-                        payoutDate: existingGiftCouponData.payoutDate 
-                            ? new Date(existingGiftCouponData.payoutDate).toISOString().split('T')[0]
-                            : ''
-                    };
-                } else {
-                    updatedGiftCoupons[component.uuid] = {
-                        amount: component.amount || '',
-                        payoutDate: ''
-                    };
-                }
-            });
+        const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission");
+        const updatedCommissions = {};
+        activeCommissions.forEach(component => {
+            const existingCommissionData = dataCommissionComponent?.find(
+                item => item.salaryComponentEarningUuid === component.uuid
+            );
+            if (existingCommissionData) {
+                updatedCommissions[component.uuid] = {
+                    amount: existingCommissionData.amount || '',
+                    payoutDate: existingCommissionData.payoutDate 
+                        ? new Date(existingCommissionData.payoutDate).toISOString().split('T')[0]
+                        : ''
+                };
+            } else {
+                updatedCommissions[component.uuid] = {
+                    amount: component.amount || '',
+                    payoutDate: ''
+                };
+            }
+        });
+        setCommissions(updatedCommissions);
 
-            setGiftCoupons(updatedGiftCoupons);
-        }
-    }, [salaryComponent, dataGiftCouponsComponent, uuid]);    
+        const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
+        const updatedGiftCoupons = {};
+        activeGiftCoupons.forEach(component => {
+            const existingGiftCouponData = dataGiftCouponsComponent?.find(
+                item => item.salaryComponentEarningUuid === component.uuid
+            );
+            if (existingGiftCouponData) {
+                updatedGiftCoupons[component.uuid] = {
+                    amount: existingGiftCouponData.amount || '',
+                    payoutDate: existingGiftCouponData.payoutDate 
+                        ? new Date(existingGiftCouponData.payoutDate).toISOString().split('T')[0]
+                        : ''
+                };
+            } else {
+                updatedGiftCoupons[component.uuid] = {
+                    amount: component.amount || '',
+                    payoutDate: ''
+                };
+            }
+        });
+        setGiftCoupons(updatedGiftCoupons);
 
-    // Update useEffect yang handle reimbursements
+    }, [salaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, 
+        dataCommissionComponent, dataGiftCouponsComponent]);
+
     useEffect(() => {
         let activeReimbursements = [];
         let activeFbpReimbursements = [];
         
         if (salaryComponent?.reimbursement) {
-            // Split regular vs FBP reimbursements - FIXED: Use includeFlexibleBenefit
             activeReimbursements = salaryComponent.reimbursement.filter(
                 item => item.markAsActive === true && !item.includeFlexibleBenefit
             );
@@ -822,7 +716,6 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             );
         }
 
-        // Handle regular reimbursements
         if (activeReimbursements.length > 0) {
             const updatedReimbursements = {};
             activeReimbursements.forEach(component => {
@@ -834,7 +727,6 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             setReimbursements(prev => ({...prev, ...updatedReimbursements}));
         }
 
-        // Handle FBP selections initialization
         if (activeFbpReimbursements.length > 0) {
             const initialFbpSelections = {};
             activeFbpReimbursements.forEach(component => {
@@ -842,7 +734,6 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                     item => item.salaryComponentReimbursementUuid === component.uuid
                 );
                 
-                // ✅ FIXED: Only true if explicitly true
                 initialFbpSelections[component.uuid] = existingData && existingData.isChecked === true;
                 
                 if (existingData) {
@@ -854,7 +745,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             });
             setFbpSelections(initialFbpSelections);
         }
-    }, [salaryComponent, dataReimbursementComponent, uuid]);
+    }, [salaryComponent, dataReimbursementComponent]);
 
     useEffect(() => {
         const dataLoaded = dataEmployeeSalaryDetail && 
@@ -863,17 +754,10 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         if (dataLoaded && !isDataLoaded) {
             setIsDataLoaded(true);
         }
-    }, [dataEmployeeSalaryDetail, salaryComponent, formData.annualCTC, isDataLoaded, uuid]);
+    }, [dataEmployeeSalaryDetail, salaryComponent, formData.annualCTC, isDataLoaded]);
 
     const handleSubmit = async () => {
         if (hasCalculationError) {
-            // toast.error('Please fix calculation errors before saving.', {
-            //     autoClose: 3000,
-            //     closeButton: false,
-            //     hideProgressBar: true,
-            //     position: "top-center",
-            //     theme: "colored"
-            // });
             return;
         }
 
@@ -1028,13 +912,13 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             commissions: commissions,
             giftCoupons: giftCoupons,
             reimbursements: reimbursements,
-            fbpSelections: fbpSelections, // ✅ ADD: FBP selections
+            fbpSelections: fbpSelections,
             fbpReimbursements: Object.keys(fbpSelections)
                 .filter(uuid => fbpSelections[uuid])
                 .reduce((acc, uuid) => {
                     acc[uuid] = reimbursements[uuid] || '';
                     return acc;
-                }, {}), // ✅ ADD: Only selected FBP amounts
+                }, {}),
             revisionType: formData?.revisionType,
             revisePercetage: formData?.revisePercetage,
             revisedSalaryEffectiveFrom: formData?.revisedSalaryEffectiveFrom,
@@ -1091,6 +975,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             annualCTC: type === 'amount' ? formData.annualCTC : formData.annualCTC
         });
     };
+
     return (
         <>
         <div className="w-full h-fit flex flex-col items-center justify-center pt-10">
@@ -1626,7 +1511,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 setReimbursements={setReimbursements}
                                 fbpSelections={fbpSelections}
                                 setFbpSelections={setFbpSelections}
-                                dataReimbursementComponent={dataReimbursementComponent} // ✅ ADD
+                                dataReimbursementComponent={dataReimbursementComponent}
                             />
 
                             <BenefitRows 
