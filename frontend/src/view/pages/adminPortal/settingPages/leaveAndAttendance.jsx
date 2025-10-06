@@ -38,10 +38,7 @@ function LeaveAndAttendance() {
             }
             return !attendanceData?.list || attendanceData.list.length === 0;
         }
-        if(sectionActive === "leaveTypes") {
-            if(sideMenuActive === "Holiday") {
-                return !leaveTypesDataHoliday?.list || leaveTypesDataHoliday.list.length === 0;
-            }
+        if(sectionActive === "leave-types") {
             return !leaveTypesData?.list || leaveTypesData.list.length === 0;
         }
         
@@ -60,7 +57,7 @@ function LeaveAndAttendance() {
         
         const getFetchType = () => {
             if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendanceBreak";
-            if(sectionActive === "leaveTypes" && sideMenuActive === "Holiday") return "leaveTypeHoliday";
+            if(sectionActive === "holiday") return "leaveTypeHoliday";
             return sectionActive;
         };
         
@@ -77,7 +74,7 @@ function LeaveAndAttendance() {
     useEffect(() => {
         if(sectionActive === "attendance"){
             setSideMenuActive("Specific Policies");
-        }else if(sectionActive === "leaveTypes"){
+        }else if(sectionActive === "leave-types"){
             setSideMenuActive("Leave and Policy");
         }else{
             setSideMenuActive("");
@@ -109,7 +106,7 @@ function LeaveAndAttendance() {
         
         if(sectionActive === "attendance" && sideMenuActive === "Break") {
             setFormSection("Break");
-        } else if(sectionActive === "leaveTypes" && sideMenuActive === "Holiday") {
+        } else if(sectionActive === "holiday") {
             setFormSection("Holiday");
         } else {
             setFormSection(section);
@@ -120,7 +117,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const getQueryType = () => {
             if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendanceBreak";
-            if(sectionActive === "leaveTypes" && sideMenuActive === "Holiday") return "leaveTypeHoliday";
+            if(sectionActive === "holiday") return "leaveTypeHoliday";
             return sectionActive;
         };
         const queryType = getQueryType();
@@ -237,7 +234,7 @@ function LeaveAndAttendance() {
             setTempData(formData);
             setIsUpdate(true);
             setFormSection("Break");
-        } else if(sectionActive === "leaveTypes" && sideMenuActive === "Holiday") {
+        } else if(sectionActive === "holiday") {
             const formData = {
                 name: response?.name || "",
                 date: response?.date ? dayjs(response.date).format('YYYY-MM-DD') : "",
@@ -255,7 +252,7 @@ function LeaveAndAttendance() {
             setTempData(formData);
             setIsUpdate(true);
             setFormSection("Holiday");
-        } else if(sectionActive == "leaveTypes" && sideMenuActive !== "Holiday"){
+        } else if(sectionActive == "leave-types"){
             const formData = {
                 leaveName: response?.leaveName || "",
                 code: response?.code || "",
@@ -330,7 +327,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const getDeleteType = () => {
             if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendanceBreak";
-            if(sectionActive === "leaveTypes" && sideMenuActive === "Holiday") return "leaveTypeHoliday";
+            if(sectionActive === "holiday") return "leaveTypeHoliday";
             return sectionActive;
         };
         
@@ -368,23 +365,10 @@ function LeaveAndAttendance() {
                         </div>
                     ) : !formSection ? (
                         <div className='w-full h-full flex items-start justify-start'>
-                            {(sectionActive === "attendance" || sectionActive === "leaveTypes") && (
+                            {(sectionActive === "attendance" && sectionActive !== "leave-types") && (
                                 <div className="h-full w-[20%] flex flex-col items-start justify-start border-r">
                                     {sectionActive === "attendance" &&
                                         attendanceLeaveAndAttandanceSidebar?.map((el, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => setSideMenuActive(el)}
-                                            className={`w-full p-3 text-base font-medium border-b duration-300 ease-in-out transition-all ${
-                                                sideMenuActive === el ? "bg-gray-300" : ""
-                                            } hover:bg-gray-300`}
-                                        >
-                                            {el}
-                                        </button>
-                                    ))}
-
-                                    {sectionActive === "leaveTypes" &&
-                                        leaveTypesLeaveAndAttandanceSidebar?.map((el, i) => (
                                         <button
                                             key={i}
                                             onClick={() => setSideMenuActive(el)}
@@ -415,11 +399,11 @@ function LeaveAndAttendance() {
                                         } currentPage={currentPage} setCurrentPage={setCurrentPage} />
                                     </div>
                                 </div>
-                            ) : sectionActive === "leaveTypes" && sideMenuActive === "Holiday" ? (
+                            ) : sectionActive == "holiday"  ? (
                                 <div className="w-full h-full relative">
                                     <TableReusable 
                                         dataHeaders={leaveTypeHolidayLeaveAndAttandanceHeaders}
-                                        dataTable={leaveTypesDataHoliday ?.list || []}
+                                        dataTable={leaveTypesDataHoliday?.list || []}
                                         tableFor="leaveTypeHoliday"
                                         handleEdit={handleEdit} 
                                         handleDelete={handleDelete} 
@@ -437,24 +421,21 @@ function LeaveAndAttendance() {
                             ) : (
                                 <div className="w-full h-full relative">
                                     <TableReusable dataHeaders={
-                                        sectionActive == "holiday" ? holidayLeaveAndAttandanceHeaders :
                                         sectionActive == "shift" ? shiftLeaveAndAttandanceHeaders :
                                         sectionActive == "attendance" ? attendanceLeaveAndAttandanceHeaders :
-                                        sectionActive == "leaveTypes" ? leaveTypeLeaveAndAttandanceHeaders :
+                                        sectionActive == "leave-types" ? leaveTypeLeaveAndAttandanceHeaders :
                                         []
                                     } dataTable={
-                                        sectionActive == "holiday" ? holidayData?.list :
                                         sectionActive == "shift" ? shiftData?.list :
                                         sectionActive == "attendance" ? attendanceData?.list :
-                                        sectionActive == "leaveTypes" ? leaveTypesData?.list :
+                                        sectionActive == "leave-types" ? leaveTypesData?.list :
                                         []
                                     } tableFor={sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} handleChangeActiveStatus={handleChangeActiveStatus} />
                                     <div className="w-full absolute bottom-5 flex items-center justify-end">
                                         <PaginationPages totalPages={
-                                            sectionActive == "holiday" ? holidayData?.totalPage :
                                             sectionActive == "shift" ? shiftData?.totalPage :
                                             sectionActive == "attendance" ? attendanceData?.totalPage :
-                                            sectionActive == "leaveTypes" ? leaveTypesData?.totalPage :
+                                            sectionActive == "leave-types" ? leaveTypesData?.totalPage :
                                             1
                                         } currentPage={currentPage} setCurrentPage={setCurrentPage} />
                                     </div>
@@ -464,10 +445,9 @@ function LeaveAndAttendance() {
                     ) : null}
                     
                     <div className="w-full flex items-start justify-start">
-                    {formSection === "holiday" && <FormHoliday handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     {formSection === "shift" && <FormShift handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     {(formSection === "attendance" || formSection === "Specific Policies") && <FormAttendance handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
-                    {formSection === "leaveTypes" && <FormLeaveType handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
+                    {formSection === "leave-types" && <FormLeaveType handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     {formSection === "Break" && <FormAttendanceBreak handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                     {formSection === "Holiday" && <FormLeaveTypeHoliday handleShowForm={handleShowForm} section={sectionActive} data={tempData} tempUuid={tempUuid} isUpdate={isUpdate} />}
                 </div>

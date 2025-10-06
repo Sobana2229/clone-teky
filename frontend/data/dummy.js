@@ -272,7 +272,7 @@ export const moduleLeaveAndAttendance = [
     //     ]
     // },
     {
-        id: 'leaveTypes',
+        id: 'leave-types',
         title: 'Leave Types',
         description: 'Configure Leave Type schedules and manage public Leave Types for your organization.',
         status: 'pending',
@@ -441,7 +441,7 @@ export const payslipEmployeePortalHeaders = ["Month", "Gross Pay", "Reimbursemen
 
 export const fieldOptionsEligibilityCriteria = ['Locations', 'Departments'];
 
-export const fieldOptionsCriteriaBasedEmployees = ['Locations', 'Departments', 'Designations', 'Gender'];
+export const fieldOptionsCriteriaBasedEmployees = ['Shift'];
 
 export const applicableToOptions = ["Shift"];
 

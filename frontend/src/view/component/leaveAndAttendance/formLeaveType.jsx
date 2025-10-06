@@ -32,7 +32,7 @@ function FormLeaveType({handleShowForm, section, data = {}, tempUuid, isUpdate=f
     futureDaysLimit: data.futureDaysLimit || null,
     applicableTo: data.applicableTo || "all-employees",
     criteriaBasedEmployees: data.criteriaBasedEmployees || [
-      { field: 'Locations', value: [] }
+      { field: 'Shift', value: [] }
     ],
     postponeLeaveCredits: data.postponeLeaveCredits || false,
     postponeDays: data.postponeDays || null,

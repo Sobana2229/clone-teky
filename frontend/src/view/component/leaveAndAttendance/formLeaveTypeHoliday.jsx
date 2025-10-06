@@ -15,7 +15,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
   const [formData, setFormData] = useState({
     name: data.name || "",
     date: data.date || "",
-    applicableFor: data.applicableFor || [{ field: 'Locations', value: [] }],
+    applicableFor: data.applicableFor || [{ field: 'Shift', value: [] }],
     classification: data.classification || "Holiday",
     description: data.description || "",
     reminderDays: data.reminderDays || "",
@@ -24,7 +24,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
   });
   const [showDropdown, setShowDropdown] = useState({});
   const dropdownRefs = useRef({});
-  const fieldOptionsApplicableFor = ['Locations', 'Shift'];
+  const fieldOptionsApplicableFor = ['Shift'];
   const classificationOptions = ['Holiday', 'Restricted holiday'];
   const reminderOptions = Array.from({ length: 30 }, (_, i) => i + 1);
 
@@ -89,8 +89,8 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     switch(fieldType) {
       case 'Shift':
         return shiftOptions || [];
-      case 'Locations':
-        return cityOptions || [];
+      // case 'Locations':
+      //   return cityOptions || [];
       default:
         return [];
     }
