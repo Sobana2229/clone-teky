@@ -34,7 +34,7 @@ class ServiceLeaveAndAttendance {
           { model: AttendanceAndShift },
         ];
       }
-      if (type === "leaveTypes") {
+      if (type === "leave-types") {
         options.include = [
           { 
             model: CriteriaBasedEmployees,
@@ -106,7 +106,7 @@ class ServiceLeaveAndAttendance {
       if (type === "attendance-policy") {
         return data = await AttendancePolicy.findOne({ ...options, offset, limit });
       }
-      if (type === "leaveTypes") {
+      if (type === "leave-types") {
         totalData = await LeaveTypes.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await LeaveTypes.findAll({
@@ -208,7 +208,7 @@ class ServiceLeaveAndAttendance {
           ],
           transaction
         });
-      }else if(type == "leaveTypes"){
+      }else if(type == "leave-types"){
         data = await LeaveTypes.findOne({
           where: {
             uuid: uuid,
@@ -774,7 +774,20 @@ class ServiceLeaveAndAttendance {
 
       if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
         for (const criteria of input.criteriaBasedEmployees) {
-          if (criteria.field === "Locations") {
+          if (criteria.field === "Shift") {
+            for (const shfit of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: newestLeaveType.uuid,
+                field: criteria.field,
+                shiftUuid: shfit.value,
+                cityId: null,
+                departmentUuid: null,
+                designationUuid: null,
+                genderValue: null
+              }, { transaction });
+            }
+          }else if (criteria.field === "Locations") {
             for (const location of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
@@ -1233,7 +1246,7 @@ class ServiceLeaveAndAttendance {
   static async hendleStatus(organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      if(type === "leaveTypes"){
+      if(type === "leave-types"){
         const existingLeaveType = await LeaveTypes.findOne({
           where: {
             uuid,

@@ -31,6 +31,10 @@ module.exports = (sequelize, DataTypes) => {
       CriteriaBasedEmployees.belongsTo(models.Designation, {
         foreignKey: 'designationUuid',
       });
+
+      CriteriaBasedEmployees.belongsTo(models.Shift, {
+        foreignKey: 'shiftUuid',
+      });
     }
   }
   CriteriaBasedEmployees.init({
@@ -57,6 +61,9 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.INTEGER,
     },
     departmentUuid: {
+      type: DataTypes.UUID,
+    },
+    shiftUuid: {
       type: DataTypes.UUID,
     },
     designationUuid: {

@@ -862,7 +862,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
-            ) : tableFor === "leaveTypes" ? (
+            ) : tableFor === "leave-types" ? (
                 <table className="w-full table-auto">
                     <thead>
                         <tr>
@@ -927,7 +927,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                 Edit
                                             </button>
                                             <button
-                                                onClick={() => handleChangeActiveStatus(el?.uuid, "LeaveTypes", "leaveTypes")}
+                                                onClick={() => handleChangeActiveStatus(el?.uuid, "leave-types", "leave-types")}
                                                 className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                             >
                                                 Mark as {el?.isActive ? "Inactive" : "Active"}

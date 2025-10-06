@@ -4,7 +4,7 @@ import { moduleLeaveAndAttendance } from '../../../../data/dummy';
 
 function GuideLeaveAndAttendance({handleConfiguration}) {
     const [expandedSections, setExpandedSections] = useState({
-        leaveTypes: true,
+        ["leave-types"]: true,
         attendance: true,
         preferences: true,
         balance: true,

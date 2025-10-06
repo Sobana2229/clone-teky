@@ -8,10 +8,18 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
         departementOptions, 
         fetchOrganizationSetting, 
         cityOptions,
-        designationOptions
+        designationOptions,
+        shiftOptions
     } = organizationStoreManagements();
     const dropdownRefs = useRef({});
 
+    useEffect(() => {
+        if(shiftOptions?.length === 0) {
+        const access_token = localStorage.getItem("accessToken");
+        fetchOrganizationSetting("shift", access_token, false, null, true);
+        }
+    }, []);
+    
     useEffect(() => {
         if(designationOptions?.length === 0) {
             const access_token = localStorage.getItem("accessToken");
@@ -61,14 +69,16 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
 
     const getOptionsForField = (fieldType) => {
         switch(fieldType) {
-            case 'Departments':
-                return departementOptions || [];
-            case 'Locations':
-                return cityOptions || [];
-            case 'Designations':
-                return designationOptions || [];
-            case 'Gender':
-                return employeeGenderOptions;
+            // case 'Departments':
+            //     return departementOptions || [];
+            // case 'Locations':
+            //     return cityOptions || [];
+            // case 'Designations':
+            //     return designationOptions || [];
+            // case 'Gender':
+            //     return employeeGenderOptions;
+            case 'Shift':
+                return shiftOptions || [];
             default:
                 return [];
         }
@@ -278,7 +288,7 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
                 })}
             </div>
             {/* Add Criteria Button */}
-            {formData.criteriaBasedEmployees?.length !== 4 && (
+            {/* {formData.criteriaBasedEmployees?.length !== 4 && (
                 <button
                     type="button"
                     onClick={addCriteria}
@@ -287,7 +297,7 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
                     <Plus size={16} />
                     <span>Add Criteria</span>
                 </button>
-            )}
+            )} */}
         </div>
     );
 }
