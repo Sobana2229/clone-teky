@@ -1477,8 +1477,7 @@ class ServiceEmployee {
                   await SalaryDetailComponent.create(bodyData, { transaction });
                 }
               } else if (isFBP && !isSelected) {
-                // Remove SalaryDetailComponent for unselected FBP
-                await SalaryDetailComponent.destroy({
+                const existingComponent = await SalaryDetailComponent.findOne({
                   where: {
                     organizationUuid: organizationsUuid,
                     salaryDetailUuid: salaryDetailUuid,
@@ -1487,12 +1486,31 @@ class ServiceEmployee {
                   },
                   transaction
                 });
+
+                if (existingComponent) {
+                  const [results] = await sequelize.query(
+                    `SELECT COUNT(*) as count FROM "ReimbursementEmployeePortalBills" 
+                     WHERE "salaryDetailComponentUuid" = :componentUuid`,
+                    {
+                      replacements: { componentUuid: existingComponent.uuid },
+                      type: sequelize.QueryTypes.SELECT,
+                      transaction
+                    }
+                  );
+
+                  if (results.count > 0) {
+                    await existingComponent.update({ 
+                      isChecked: false,
+                      amount: '0' 
+                    }, { transaction });
+                  } else {
+                    await existingComponent.destroy({ transaction });
+                  }
+                }
               }
             }
           }
         }
-
-        // Handle FBP components that are unchecked but exist in fbpSelections
         if (input?.fbpSelections && Object.keys(input.fbpSelections).length > 0) {
           for (const [componentUuid, isSelected] of Object.entries(input.fbpSelections)) {
             // Only handle unchecked components that are not in reimbursements
@@ -1507,8 +1525,7 @@ class ServiceEmployee {
               });
 
               if (salaryComponentReimbursement) {
-                // Remove any existing SalaryDetailComponent
-                await SalaryDetailComponent.destroy({
+                const existingComponent = await SalaryDetailComponent.findOne({
                   where: {
                     organizationUuid: organizationsUuid,
                     salaryDetailUuid: salaryDetailUuid,
@@ -1517,6 +1534,27 @@ class ServiceEmployee {
                   },
                   transaction
                 });
+
+                if (existingComponent) {
+                  const [results] = await sequelize.query(
+                    `SELECT COUNT(*) as count FROM "ReimbursementEmployeePortalBills" 
+                     WHERE "salaryDetailComponentUuid" = :componentUuid`,
+                    {
+                      replacements: { componentUuid: existingComponent.uuid },
+                      type: sequelize.QueryTypes.SELECT,
+                      transaction
+                    }
+                  );
+
+                  if (results.count > 0) {
+                    await existingComponent.update({ 
+                      isChecked: false,
+                      amount: '0' 
+                    }, { transaction });
+                  } else {
+                    await existingComponent.destroy({ transaction });
+                  }
+                }
               }
             }
           }
