@@ -63,6 +63,21 @@ function BasicDetails({cancel, setStep, step, setTempUuid}) {
     }
   }, []);
 
+  useEffect(() => {
+    if (formData.citizenCategory && formData.citizenCategory !== "Foreigner") {
+      setFormData(prev => ({
+        ...prev,
+        isStatutoryComponents: true
+      }));
+    } else if (formData.citizenCategory === "Foreigner") {     
+      setFormData(prev => ({
+        ...prev,
+        isStatutoryComponents: false,
+        spkAccountNumber: ""
+      }));
+    }
+  }, [formData.citizenCategory]);
+
   const getIcTypeByCitizenCategory = (category) => {
     const icTypeMapping = {
       "Brunei Citizen": "Yellow",
@@ -448,7 +463,7 @@ function BasicDetails({cancel, setStep, step, setTempUuid}) {
             />
           </div>
 
-          {(formData.citizenCategory && formData.citizenCategory !== "foreigner") && (
+          {(formData.citizenCategory && formData.citizenCategory !== "Foreigner") && (
             <div className="w-full bg-blue-td-50 rounded-lg p-4 space-y-10">
               <div className="flex items-center justify-between">
                 <div className="flex-1">
