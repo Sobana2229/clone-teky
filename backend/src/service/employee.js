@@ -1934,7 +1934,7 @@ class ServiceEmployee {
   static async getPersonalDetail(organizationsUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      const data = await EmployeePersonalDetail.findOne({ 
+      let data = await EmployeePersonalDetail.findOne({ 
         where: { 
           employeeUuid: uuid, 
           organizationUuid: organizationsUuid 
@@ -1979,6 +1979,16 @@ class ServiceEmployee {
           }]
         }],
         transaction 
+      });
+      if (!data) {
+        data = {};
+      }
+      data.employeeData = await Employee.findByPk(uuid, {
+        attributes: {
+          exclude: ["password", "createdAt", "updatedAt"],
+          include: ["isEnablePortalAccess", "uuid"],
+        },
+        transaction,
       });
       await transaction.commit();
       return data

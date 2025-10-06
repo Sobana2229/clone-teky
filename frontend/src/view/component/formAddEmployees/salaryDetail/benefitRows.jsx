@@ -13,7 +13,7 @@ const BenefitRows = ({
     }
     const component = statutoryComponentSpk;
     const benefitItems = [];
-    if (!dataEmployeePersonalDetail?.Employee?.isStatutoryComponents) {
+    if (!dataEmployeePersonalDetail?.employeeData?.isStatutoryComponents) {
       return benefitItems;
     }
 

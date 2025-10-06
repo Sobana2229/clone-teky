@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, StatutoryComponentSpk, EmployeePersonalDetail } = require('../database/models')
+const { sequelize, StatutoryComponentSpk, EmployeePersonalDetail, Employee } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationStatutoryComponent = require('../validations/statutoryComponent');
 
@@ -13,15 +13,15 @@ class ServiceStatutoryComponent {
       let data;
       if(type == "spk"){
         if (uuid) {
-          const checkEmployee = await EmployeePersonalDetail.findOne({
+          const checkEmployee = await Employee.findOne({
             where: {
-              employeeUuid: uuid,
+              uuid: uuid,
               organizationUuid: organizationsUuid,
             },
             transaction,
           });
 
-          if (!checkEmployee || checkEmployee?.citizenshipCategory == "Foreign") {
+          if (!checkEmployee || checkEmployee?.citizenCategory == "Foreigner") {
             data = null;
           } else {
             data = await StatutoryComponentSpk.findOne({
