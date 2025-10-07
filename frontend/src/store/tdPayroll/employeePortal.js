@@ -355,6 +355,24 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
+    getOneRegulation: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/regulation/get-one/${uuid}`
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+
     modifyReimbursementEmployee: async (access_token, type, uuid, formData={}) => {
         set({ loading: true, error: null });
         try {
