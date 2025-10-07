@@ -4,10 +4,12 @@ import { useState } from "react";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import { toast } from "react-toastify";
 import { useEffect } from "react";
+import dayjs from "dayjs";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
     const { createDetailEmployeePayrun } = payrunStoreManagements();
-    const monthlyFields =  data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
+    const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
+    const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
 
     useEffect(() => {
         if (data) {
@@ -84,14 +86,23 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
             <div className="w-full flex justify-between items-center relative p-6 pe-10 bg-blue-50">
                 {/* Employee Info */}
                 <div className="flex flex-col items-start justify-start space-y-1">
-                    <h3 className="text-lg font-medium text-blue-600">{data?.Employee?.firstName} {data?.Employee?.middleName} {data?.Employee?.lastName}</h3>
-                    <p className="text-sm text-gray-600">Emp. ID: {data?.Employee?.uuid}</p>
+                    <h3 className="text-lg font-medium text-blue-600">
+                        {data?.Employee?.firstName} {data?.Employee?.middleName} {data?.Employee?.lastName}
+                    </h3>
+                    <p className="text-sm text-gray-600">Emp. ID: {data?.Employee?.employeeId}</p>
                 </div>
                 <div className="flex flex-col items-end justify-center space-y-1">
                     <span className="text-sm text-gray-600">Net Pay</span>
-                    <span className="text-2xl font-normal">${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}</span>
+                    <span className="text-2xl font-normal">
+                        ${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}
+                    </span>
                 </div>
-                <button onClick={handleView} className="absolute top-3 right-3 font-bold text-gray-400 hover:text-gray-600">X</button>
+                <button 
+                    onClick={handleView} 
+                    className="absolute top-3 right-3 font-bold text-gray-400 hover:text-gray-600"
+                >
+                    X
+                </button>
             </div>
 
             {/* Scrollable Content */}
@@ -103,6 +114,65 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             <span className="text-sm text-gray-600">Payable Days</span>
                             <span className="font-medium">{data?.payrollCalculation?.paidDays}</span>
                         </div>
+                        
+                        {/* NEW: Attendance Summary Section */}
+                        {data?.attendanceDetails && (
+                            <div className="bg-blue-50 p-4 rounded-lg space-y-3">
+                                <h5 className="font-medium text-blue-800 text-sm">Attendance Summary</h5>
+                                
+                                <div className="grid grid-cols-2 gap-3 text-xs">
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Total Days:</span>
+                                        <span className="font-medium">{data.attendanceDetails.totalDaysInMonth}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Daily Rate:</span>
+                                        <span className="font-medium">${data.attendanceDetails.dailyRate?.toFixed(2)}</span>
+                                    </div>
+                                </div>
+                                
+                                {data.attendanceDetails.attendanceMetrics && (
+                                    <div className="grid grid-cols-2 gap-2 text-xs border-t pt-2">
+                                        <div className="flex justify-between">
+                                            <span className="text-green-600">Present:</span>
+                                            <span className="font-medium">{data.attendanceDetails.attendanceMetrics.presentDays} days</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-blue-600">Weekend:</span>
+                                            <span className="font-medium">{data.attendanceDetails.attendanceMetrics.weekendDays} days</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-yellow-600">Half-day:</span>
+                                            <span className="font-medium">{data.attendanceDetails.attendanceMetrics.halfDays} days</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-red-600">Absent:</span>
+                                            <span className="font-medium">{data.attendanceDetails.attendanceMetrics.absentDays} days</span>
+                                        </div>
+                                    </div>
+                                )}
+                                
+                                <div className="border-t pt-2">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-700">Paid Days Equivalent:</span>
+                                        <span className="font-bold text-blue-700">
+                                            {data.attendanceDetails.attendanceMetrics?.paidDaysEquivalent?.toFixed(1)} days
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* View Details Button */}
+                                {data?.attendanceDetails?.attendanceData && (
+                                    <button 
+                                        onClick={() => setShowAttendanceDetails(true)}
+                                        className="text-blue-500 text-xs underline hover:text-blue-700"
+                                    >
+                                        View Daily Attendance Details
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                        
                         {/* Add LOP Button */}
                         {status === "draft" && (
                             <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
@@ -121,9 +191,35 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     </div>
                     
                     <div className="space-y-3">
-                        {/* map disini */}
+                        {/* NEW: Show attendance-adjusted basic salary first */}
+                        {data?.payrollCalculation?.attendanceAdjustedBasicSalary !== undefined && (
+                            <div className="bg-yellow-50 p-3 rounded-lg space-y-2">
+                                <div className="flex justify-between items-center">
+                                    <div className="flex flex-col">
+                                        <span className="text-sm font-medium">Basic Salary (Attendance Adjusted)</span>
+                                        <span className="text-xs text-gray-600">
+                                            Original: ${data.payrollCalculation.originalBasicSalary?.toLocaleString("en-US")}
+                                        </span>
+                                    </div>
+                                    <span className="font-bold text-green-600">
+                                        ${data.payrollCalculation.attendanceAdjustedBasicSalary?.toLocaleString("en-US")}
+                                    </span>
+                                </div>
+                                
+                                {data.payrollCalculation.attendanceDeduction > 0 && (
+                                    <div className="flex justify-between text-xs">
+                                        <span className="text-red-600">Attendance Deduction:</span>
+                                        <span className="text-red-600 font-medium">
+                                            -${data.payrollCalculation.attendanceDeduction?.toLocaleString("en-US")}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        
+                        {/* Regular salary components (excluding basicMonthly as it's now attendance-adjusted) */}
                         {monthlyFields?.map((el, idx) => {
-                            if (!salaryComponentMonthlyMap[el]) return null;
+                            if (!salaryComponentMonthlyMap[el] || el === 'basicMonthly') return null;
                             return (
                                 <div key={idx} className="flex justify-between">
                                     <span className="text-sm">{salaryComponentMonthlyMap[el]}</span>
@@ -135,7 +231,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         })}
                     </div>
 
-                    {/* baris input dinamis */}
+                    {/* Dynamic earnings input rows */}
                    {earnings.map((row, idx) => (
                         <div key={idx} className="flex items-center justify-between gap-2">
                             <select
@@ -376,6 +472,55 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     Cancel
                 </button>
             </div>
+
+            {/* Attendance Details Modal */}
+            {showAttendanceDetails && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-96 overflow-y-auto">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-lg font-medium">Daily Attendance Details</h3>
+                            <button 
+                                onClick={() => setShowAttendanceDetails(false)}
+                                className="text-gray-400 hover:text-gray-600 text-2xl"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        
+                        <div className="grid grid-cols-7 gap-2 text-xs">
+                            {Object.entries(data.attendanceDetails.attendanceData || {}).map(([date, status]) => (
+                                <div 
+                                    key={date} 
+                                    className={`p-2 rounded text-center ${
+                                        status.status === 'present' ? 'bg-green-100 text-green-800' :
+                                        status.status === 'weekend' ? 'bg-blue-100 text-blue-800' :
+                                        status.status === 'half-day' ? 'bg-yellow-100 text-yellow-800' :
+                                        'bg-red-100 text-red-800'
+                                    }`}
+                                >
+                                    <div className="font-medium">{dayjs(date).format('DD')}</div>
+                                    <div className="text-xs mt-1">
+                                        {status.status === 'present' ? 'P' :
+                                         status.status === 'weekend' ? 'W' :
+                                         status.status === 'half-day' ? 'H' : 'A'}
+                                    </div>
+                                    <div className="text-xs text-gray-600 mt-1">
+                                        {status.isRegulated ? 'R' : ''}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        
+                        <div className="mt-4 text-xs text-gray-600">
+                            <span className="mr-4">P = Present</span>
+                            <span className="mr-4">W = Weekend</span>
+                            <span className="mr-4">H = Half Day</span>
+                            <span className="mr-4">A = Absent</span>
+                            <span>R = Regulated</span>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

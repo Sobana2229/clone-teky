@@ -133,7 +133,7 @@ function LeaveAndAttendance() {
                 reprocessLeaveApplications: response?.reprocessLeaveApplications || false,
                 applicableFor: response?.applicableFor && response.applicableFor.length > 0 
                     ? transformApplicableForFromDatabase(response.applicableFor)
-                    : [{ field: 'Locations', value: [] }]
+                    : [{ field: 'Shift', value: [] }]
             };
             
             setTempUuid(uuid);

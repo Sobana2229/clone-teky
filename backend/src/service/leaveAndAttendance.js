@@ -775,12 +775,12 @@ class ServiceLeaveAndAttendance {
       if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
         for (const criteria of input.criteriaBasedEmployees) {
           if (criteria.field === "Shift") {
-            for (const shfit of criteria.value) {
+            for (const shift of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: newestLeaveType.uuid,
                 field: criteria.field,
-                shiftUuid: shfit.value,
+                shiftUuid: shift.value,
                 cityId: null,
                 departmentUuid: null,
                 designationUuid: null,

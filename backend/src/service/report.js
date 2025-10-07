@@ -21,7 +21,9 @@ const {
   AttendanceAndShift,
   PaySchedule,
   EmployeeRegilastion,
-  EmployeeRegilastionDetail
+  EmployeeRegilastionDetail,
+  LeaveTypeHoliday, 
+  LeaveTypeHolidayApplicableFor
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -533,7 +535,7 @@ class ServiceReport {
                 uuid,
                 ...(search && { firstName: search }),
             },
-            attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'createdAt', 'email', 'employeeId'],
+            attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'createdAt', 'email', 'employeeId', 'departementUuid'],
             include: [
                 {
                     model: Departement,
@@ -547,6 +549,38 @@ class ServiceReport {
             return {};
         }
 
+        // Get all eligible shifts for employee's department
+        const getEligibleShiftsForEmployee = async (employee, transaction) => {
+            if (!employee?.Departement?.uuid) {
+                return [];
+            }
+            
+            try {
+                const eligibleShifts = await EligibilityCriteriaShift.findAll({
+                    where: {
+                        departmentUuid: employee.Departement.uuid
+                    },
+                    include: [
+                        {
+                            model: Shift,
+                            attributes: ['uuid', 'shiftName']
+                        }
+                    ],
+                    transaction
+                });
+                
+                return eligibleShifts.map(ec => ({
+                    uuid: ec.shiftUuid,
+                    name: ec.Shift?.shiftName,
+                    eligibilityCriteriaUuid: ec.uuid
+                }));
+            } catch (error) {
+                return [];
+            }
+        };
+
+        const eligibleShifts = await getEligibleShiftsForEmployee(employee, transaction);
+
         const attendanceShiftData = await AttendanceAndShift.findOne({
             include: [
                 {
@@ -557,6 +591,7 @@ class ServiceReport {
                             where: {
                                 departmentUuid: employee?.Departement?.uuid,
                             },
+                            required: false,
                         },
                     ],
                 },
@@ -581,7 +616,7 @@ class ServiceReport {
             transaction,
         });
 
-        // NEW: Fetch approved regulations for this employee in the date range
+        // Fetch approved regulations
         const approvedRegulations = await EmployeeRegilastion.findAll({
             where: {
                 employeeUuid: uuid,
@@ -615,7 +650,84 @@ class ServiceReport {
             transaction,
         });
 
-        // NEW: Create map of dates covered by approved regulations
+        // Fetch holidays
+        const dataHoliday = await LeaveTypeHoliday.findAll({
+            where: {
+                organizationUuid,
+                date: {
+                    [Op.between]: [parsedStartDate, parsedEndDate],
+                },
+                isActive: true
+            },
+            include: [
+                {
+                    model: LeaveTypeHolidayApplicableFor,
+                    as: 'applicableFor',
+                    required: false
+                }
+            ],
+            transaction,
+        });
+
+        // **FIXED: Holiday eligibility validation with proper null/empty check**
+        const isEmployeeEligibleForHoliday = (holiday, employee, eligibleShifts) => {
+            // **FIX 1: Check if holiday has any applicableFor criteria**
+            if (!holiday.applicableFor || holiday.applicableFor.length === 0) {
+                // ❌ No criteria defined = Holiday is NOT applicable to anyone
+                return false;
+            }
+            
+            // **FIX 2: Check if any criteria has actual values (not null/empty)**
+            const hasValidCriteria = holiday.applicableFor.some(criteria => {
+                // Check if criteria has meaningful values
+                return (criteria.shiftUuid && criteria.shiftUuid.trim() !== '') ||
+                      (criteria.cityId && criteria.cityId !== null) ||
+                      (criteria.departmentUuid && criteria.departmentUuid.trim() !== '');
+            });
+            
+            if (!hasValidCriteria) {
+                // ❌ All criteria are empty/null = Holiday is NOT applicable
+                return false;
+            }
+            
+            // **FIX 3: Only check eligibility if holiday has valid criteria**
+            return holiday.applicableFor.some(criteria => {
+                switch (criteria.field) {
+                    case 'Shift':
+                        // Only check if shiftUuid is not null/empty
+                        if (!criteria.shiftUuid || criteria.shiftUuid.trim() === '') {
+                            return false;
+                        }
+                        return eligibleShifts.some(shift => shift.uuid === criteria.shiftUuid);
+                        
+                    case 'Department':
+                    case 'Departments':
+                        // Only check if departmentUuid is not null/empty
+                        if (!criteria.departmentUuid || criteria.departmentUuid.trim() === '') {
+                            return false;
+                        }
+                        return criteria.departmentUuid === employee?.Departement?.uuid;
+                        
+                    case 'City':
+                    case 'Cities':
+                        // Only check if cityId is not null/empty
+                        if (!criteria.cityId || criteria.cityId === null) {
+                            return false;
+                        }
+                        // Add city validation logic here when implemented
+                        return true;
+                        
+                    default:
+                        return false;
+                }
+            });
+        };
+
+        const applicableHolidays = dataHoliday.filter(holiday => 
+            isEmployeeEligibleForHoliday(holiday, employee, eligibleShifts)
+        );
+
+        // Create regulation dates map
         const regulationDates = new Set();
         approvedRegulations.forEach(regulation => {
             let currentRegDate = dayjs(regulation.dateFrom);
@@ -625,6 +737,31 @@ class ServiceReport {
                 regulationDates.add(currentRegDate.format('YYYY-MM-DD'));
                 currentRegDate = currentRegDate.add(1, 'day');
             }
+        });
+
+        // Create holiday dates map
+        const holidayDates = new Map();
+        applicableHolidays.forEach(holiday => {
+            const holidayDateStr = dayjs(holiday.date).format('YYYY-MM-DD');
+            holidayDates.set(holidayDateStr, {
+                uuid: holiday.uuid,
+                name: holiday.name,
+                classification: holiday.classification,
+                description: holiday.description,
+                date: holiday.date,
+                isEligible: true,
+                applicableFor: holiday.applicableFor || [],
+                eligibilityDetails: {
+                    shiftBased: holiday.applicableFor?.some(criteria => 
+                        criteria.field === 'Shift' && criteria.shiftUuid && criteria.shiftUuid.trim() !== ''
+                    ) || false,
+                    departmentBased: holiday.applicableFor?.some(criteria => 
+                        (criteria.field === 'Department' || criteria.field === 'Departments') &&
+                        criteria.departmentUuid && criteria.departmentUuid.trim() !== ''
+                    ) || false,
+                    universalHoliday: false // ✅ No more universal holidays
+                }
+            });
         });
 
         const calculateTotalHours = (attendanceRecords) => {
@@ -646,41 +783,55 @@ class ServiceReport {
         const timeStringToHours = (timeString) => {
             if (!timeString) return 0;
             const [hours, minutes, seconds] = timeString.split(':').map(Number);
-            return hours + (minutes / 60) + (seconds / 3600);
+            return hours + (minutes / 60) + ((seconds || 0) / 3600);
         };
 
         const getAttendanceThresholds = (attendanceShiftData) => {
             const attendance = attendanceShiftData?.Attendance;
             const shift = attendanceShiftData?.Shift;
             
+            let thresholds = { fullDayHours: 8, halfDayHours: 4 };
+            
             if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
-                const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
-                const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
-                const fullDayMinutes = endTime.diff(startTime, 'minute');
-                const fullDayHours = fullDayMinutes / 60;
-                const halfDayHours = fullDayHours / 2;
-                
-                return {
-                    fullDayHours,
-                    halfDayHours
-                };
+                try {
+                    const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
+                    const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
+                    const fullDayMinutes = endTime.diff(startTime, 'minute');
+                    const fullDayHours = fullDayMinutes / 60;
+                    const halfDayHours = fullDayHours / 2;
+                    
+                    thresholds = { fullDayHours, halfDayHours };
+                } catch (error) {
+                    // Keep default values
+                }
             } else if (attendance?.fullDayHours && attendance?.halfDayHours) {
-                return {
-                    fullDayHours: timeStringToHours(attendance.fullDayHours),
-                    halfDayHours: timeStringToHours(attendance.halfDayHours)
-                };
+                try {
+                    const fullDayHours = timeStringToHours(attendance.fullDayHours);
+                    const halfDayHours = timeStringToHours(attendance.halfDayHours);
+                    
+                    thresholds = { fullDayHours, halfDayHours };
+                } catch (error) {
+                    // Keep default values
+                }
             }
             
-            return {
-                fullDayHours: 8,
-                halfDayHours: 4
-            };
+            // Safety check: Ensure thresholds are valid numbers
+            if (!Number.isFinite(thresholds.fullDayHours) || !Number.isFinite(thresholds.halfDayHours)) {
+                thresholds = { fullDayHours: 8, halfDayHours: 4 };
+            }
+            
+            return thresholds;
         };
 
         const determineAttendanceStatus = (workedHours, thresholds) => {
-            if (workedHours >= thresholds.fullDayHours) {
+            const safeThresholds = {
+                fullDayHours: Number.isFinite(thresholds?.fullDayHours) ? thresholds.fullDayHours : 8,
+                halfDayHours: Number.isFinite(thresholds?.halfDayHours) ? thresholds.halfDayHours : 4
+            };
+            
+            if (workedHours >= safeThresholds.fullDayHours) {
                 return { status: 'present', type: 'Present' };
-            } else if (workedHours >= thresholds.halfDayHours && workedHours < thresholds.fullDayHours) {
+            } else if (workedHours >= safeThresholds.halfDayHours && workedHours < safeThresholds.fullDayHours) {
                 return { status: 'half-day', type: '0.5 day Present, 0.5 day Absent' };
             } else {
                 return { status: 'absent', type: 'Absent' };
@@ -714,6 +865,7 @@ class ServiceReport {
 
         const attendanceByDate = groupAttendanceByDate(attendanceRecords);
         const thresholds = getAttendanceThresholds(attendanceShiftData);
+        
         const start = dayjs(startDate, 'DD-MMM-YYYY');
         const end = dayjs(endDate, 'DD-MMM-YYYY');
         const attendanceData = {};
@@ -722,13 +874,26 @@ class ServiceReport {
         while (current.isBefore(end) || current.isSame(end, 'day')) {
             const dateStr = current.format('YYYY-MM-DD');
             
-            // NEW: Priority logic - check for approved regulation first
             if (regulationDates.has(dateStr)) {
-                // If there's an approved regulation for this date, mark as present
                 attendanceData[dateStr] = { 
                     status: 'present', 
                     type: 'Present (Regulated)',
                     isRegulated: true 
+                };
+            } else if (holidayDates.has(dateStr)) {
+                const holidayInfo = holidayDates.get(dateStr);
+                attendanceData[dateStr] = { 
+                    status: 'holiday', 
+                    type: `Holiday - ${holidayInfo.name}`,
+                    isHoliday: true,
+                    holidayDetails: {
+                        uuid: holidayInfo.uuid,
+                        name: holidayInfo.name,
+                        classification: holidayInfo.classification,
+                        description: holidayInfo.description,
+                        date: holidayInfo.date,
+                        eligibilityDetails: holidayInfo.eligibilityDetails
+                    }
                 };
             } else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
                 attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
