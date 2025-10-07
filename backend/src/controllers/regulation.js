@@ -54,7 +54,7 @@ class ControllerRegulation {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceRegulation.getOne(req.body, organizationsUuid, type, uuid, userLogin);
+      const response = await ServiceRegulation.getOne(req.body, organizationsUuid, uuid, userLogin);
       new Response(response)
         .customCode(200)
         .build(res)

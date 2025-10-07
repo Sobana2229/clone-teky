@@ -9,11 +9,13 @@ import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 
 const RegulationEmployee = ({employeeUuid, fetchType}) => {
-    const { createRegulation, getRegulation, dataEmployeeRegulationList, updateRegulation } = employeePortalStoreManagements();
+    const { createRegulation, getRegulation, dataEmployeeRegulationList, updateRegulation, getOneRegulation } = employeePortalStoreManagements();
     const { user } = authStoreManagements();
     const [showForm, setShowForm] = useState(false);
     const [attendanceData, setAttendanceData] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
+    const [isEditMode, setIsEditMode] = useState(false);
+    const [editingUuid, setEditingUuid] = useState(null);
     const [formData, setFormData] = useState({
         dateFrom: '',
         dateTo: '',
@@ -31,7 +33,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                             employeeUuid ? "admin-portal" : 
                             "employee-portal";
         getRegulation(access_token, params, targetData, employeeUuid)
-    }, [employeeUuid, fetchType]);
+    }, [employeeUuid, fetchType, currentPage]);
 
     const handleInputChange = (field, value) => {
         setFormData(prev => ({
@@ -53,6 +55,22 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         }));
     };
 
+    const convertTo12Hour = (time24h) => {
+        if (!time24h) return { time: '12:00', ampm: 'AM' };
+        const [hours, minutes] = time24h.split(':');
+        let hour12 = parseInt(hours);
+        const ampm = hour12 >= 12 ? 'PM' : 'AM';
+        if (hour12 === 0) {
+            hour12 = 12;
+        } else if (hour12 > 12) {
+            hour12 -= 12;
+        }
+        return {
+            time: `${hour12.toString().padStart(2, '0')}:${minutes}`,
+            ampm: ampm
+        };
+    };
+
     const convertTo24Hour = (time12h, ampm) => {
         const [hours, minutes] = time12h.split(':');
         let hours24 = parseInt(hours);
@@ -66,8 +84,134 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         return `${hours24.toString().padStart(2, '0')}:${minutes}`;
     };
 
+    const populateFormFromResponse = (response) => {
+        const dateFrom = dayjs(response.dateFrom).format('YYYY-MM-DD');
+        const dateTo = dayjs(response.dateTo).format('YYYY-MM-DD');
+        const actualHours = {};
+        response.EmployeeRegilastionDetails?.forEach(detail => {
+            const date = dayjs(detail.date).format('YYYY-MM-DD');
+            const checkInConverted = convertTo12Hour(detail.actualCheckIn);
+            const checkOutConverted = convertTo12Hour(detail.actualCheckOut);
+            actualHours[date] = {
+                checkInTime: checkInConverted.time,
+                checkInAmPm: checkInConverted.ampm,
+                checkOutTime: checkOutConverted.time,
+                checkOutAmPm: checkOutConverted.ampm
+            };
+        });
+        
+        setFormData({
+            dateFrom: dateFrom,
+            dateTo: dateTo,
+            reason: response.reason || '',
+            actualHours: actualHours
+        });
+    };
+
+    const handleEdit = async (uuid, type) => {
+        const access_token = localStorage.getItem("accessToken");
+        if(type === "edit"){
+            try {
+                const response = await getOneRegulation(access_token, uuid);
+                if(response){
+                    populateFormFromResponse(response);
+                    setIsEditMode(true);
+                    setEditingUuid(uuid);
+                    setShowForm(true);
+                } else {
+                    toast(<CustomToast message="Failed to fetch regulation data" status="error" />, {
+                        autoClose: 3000,
+                        closeButton: false,
+                        hideProgressBar: true,
+                        position: "top-center",
+                        style: {
+                            background: "transparent",
+                            boxShadow: "none",
+                            padding: 0,
+                        },
+                    });
+                }
+            } catch (error) {
+                toast(<CustomToast message="Error fetching regulation data" status="error" />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: "transparent",
+                        boxShadow: "none",
+                        padding: 0,
+                    },
+                });
+            }
+        } else {
+            const payload = {
+                status: type
+            }
+            const targetData = fetchType ? fetchType : 
+                        employeeUuid ? "admin-portal" : 
+                        "employee-portal";
+            const response = await updateRegulation(access_token, payload, targetData, uuid);
+            
+            if(response){
+                const params = {
+                    limit: 10, 
+                    page: currentPage,
+                };
+                await getRegulation(access_token, params, targetData, employeeUuid)
+                toast(<CustomToast message={response} status="success" />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: "transparent",
+                        boxShadow: "none",
+                        padding: 0,
+                    },
+                });
+            }
+        }
+    };
+
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
+        if (!formData.dateFrom || !formData.dateTo || !formData.reason.trim()) {
+            toast(<CustomToast message="Please fill in all required fields" status="error" />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: "transparent",
+                    boxShadow: "none",
+                    padding: 0,
+                },
+            });
+            return;
+        }
+
+        const dateRange = getDateRange();
+        const missingHours = dateRange.filter(date => {
+            const hours = formData.actualHours[date];
+            return !hours || !hours.checkInTime || !hours.checkOutTime;
+        });
+
+        if (missingHours.length > 0) {
+            toast(<CustomToast message="Please fill in check-in and check-out times for all dates" status="error" />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: "transparent",
+                    boxShadow: "none",
+                    padding: 0,
+                },
+            });
+            return;
+        }
+        
         const regulationData = {
             dateFrom: formData.dateFrom,
             dateTo: formData.dateTo,
@@ -90,15 +234,37 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         const targetData = fetchType ? fetchType : 
                     employeeUuid ? "admin-portal" : 
                     "employee-portal";
-        const response = await createRegulation(access_token, regulationData, targetData, employeeUuid);
         
-        if(response){
-            const params = {
-                limit: 10, 
-                page: currentPage,
-            };
-            await getRegulation(access_token, params, targetData, employeeUuid)
-            toast(<CustomToast message={response} status="success" />, {
+        try {
+            let response;
+            if (isEditMode && editingUuid) {
+                response = await updateRegulation(access_token, regulationData, targetData, editingUuid);
+            } else {
+                response = await createRegulation(access_token, regulationData, targetData, employeeUuid);
+            }
+            
+            if(response){
+                const params = {
+                    limit: 10, 
+                    page: currentPage,
+                };
+                await getRegulation(access_token, params, targetData, employeeUuid)
+                const successMessage = isEditMode ? 'Regulation updated successfully' : 'Regulation created successfully';
+                toast(<CustomToast message={response || successMessage} status="success" />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: "transparent",
+                        boxShadow: "none",
+                        padding: 0,
+                    },
+                });
+                resetForm();
+            }
+        } catch (error) {
+            toast(<CustomToast message="Error submitting regulation" status="error" />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -109,14 +275,21 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     padding: 0,
                 },
             });
-            setFormData({
-                dateFrom: '',
-                dateTo: '',
-                reason: '',
-                actualHours: {}
-            })
-            setShowForm(false);
         }
+    };
+
+    // **NEW: Reset form and modes**
+    const resetForm = () => {
+        setFormData({
+            dateFrom: '',
+            dateTo: '',
+            reason: '',
+            actualHours: {}
+        });
+        setShowForm(false);
+        setIsEditMode(false);
+        setEditingUuid(null);
+        setAttendanceData({});
     };
 
     const formatDate = (dateString) => {
@@ -144,57 +317,24 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         return dates;
     };
 
-    const handleEdit = async (uuid, type) => {
-        const payload = {
-            status: type
-        }
-        const targetData = fetchType ? fetchType : 
-                    employeeUuid ? "admin-portal" : 
-                    "employee-portal";
-        const access_token = localStorage.getItem("accessToken");
-        const response = await updateRegulation(access_token, payload, targetData, uuid);
-        
-        if(response){
-            const params = {
-                limit: 10, 
-                page: currentPage,
-            };
-            await getRegulation(access_token, params, targetData, employeeUuid)
-            toast(<CustomToast message={response} status="success" />, {
-                autoClose: 3000,
-                closeButton: false,
-                hideProgressBar: true,
-                position: "top-center",
-                style: {
-                    background: "transparent",
-                    boxShadow: "none",
-                    padding: 0,
-                },
-            });
-            setFormData({
-                dateFrom: '',
-                dateTo: '',
-                reason: '',
-                actualHours: {}
-            })
-        }
-    };
-
     return (
-        <div className="w-full min-h-screen flex items-start justify-start p-4 relative">
+        <div className="w-full h-full flex items-start justify-start p-4 relative overflow-x-hidden">
             <div className="bg-white rounded-lg shadow-lg w-full">
                 <div className="flex items-center justify-between p-6 border-b">
-                    <h1 className="text-xl font-semibold">Employee Regulation</h1>
+                    <h1 className="text-xl font-semibold">
+                        Employee Regulation
+                        {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
+                    </h1>
                     {!fetchType && (
                         <button 
                             onClick={() => {
-                                setShowForm(!showForm)
-                                setFormData({
-                                    dateFrom: '',
-                                    dateTo: '',
-                                    reason: '',
-                                    actualHours: {}
-                                })
+                                if (showForm) {
+                                    resetForm();
+                                } else {
+                                    setShowForm(true);
+                                    setIsEditMode(false);
+                                    setEditingUuid(null);
+                                }
                             }}
                             className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
                         >
@@ -203,7 +343,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     )}
                 </div>
 
-                <div className="p-6">
+                <div className={`${isEditMode ? "h-fit" : "h-[800px]"} w-full overflow-y-auto relative`}>
                     {!showForm && (
                         <>
                             <TableReusable 
@@ -224,7 +364,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     )}
                     
                     {showForm && (
-                        <div className="max-w-full">
+                        <div className="max-w-full p-6">
                             <div className="space-y-6">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -390,15 +530,16 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                     />
                                 </div>
 
-                                <div className="flex justify-start space-x-4 pt-4">
+                                <div className="flex justify-start space-x-4 pt-4 border-t border-gray-200">
                                     <button
                                         onClick={handleSubmit}
-                                        className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+                                        disabled={!formData.dateFrom || !formData.dateTo || !formData.reason.trim()}
+                                        className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
                                     >
-                                        Submit
+                                        {isEditMode ? 'Update Regulation' : 'Submit Regulation'}
                                     </button>
                                     <button
-                                        onClick={() => setShowForm(false)}
+                                        onClick={resetForm}
                                         className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
                                     >
                                         Cancel

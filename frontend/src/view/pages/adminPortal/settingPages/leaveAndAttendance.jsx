@@ -122,19 +122,39 @@ function LeaveAndAttendance() {
         };
         const queryType = getQueryType();
         const response = await fetchOneLeaveAndAttendance(access_token, queryType, uuid);
-        if(sectionActive == "holiday"){
+        if(sectionActive === "holiday") {
             const formData = {
-                holidayName: response?.holidayName,
-                startDate: dayjs(response?.startDate).format('YYYY-MM-DD'),
-                endDate: dayjs(response?.endDate).format('YYYY-MM-DD'),
-                description: response?.description,
-                workLocation: response?.workLocation,
-            }
+                name: response?.name || "",
+                date: response?.date ? dayjs(response.date).format('YYYY-MM-DD') : "",
+                lassification: response?.classification || "Holiday",
+                description: response?.description || "",
+                reminderDays: response?.reminderDays || "",
+                notifyEmployees: response?.notifyEmployees || true,
+                reprocessLeaveApplications: response?.reprocessLeaveApplications || false,
+                applicableFor: response?.applicableFor && response.applicableFor.length > 0 
+                    ? transformApplicableForFromDatabase(response.applicableFor)
+                    : [{ field: 'Shift', value: [] }]
+            };
+            
             setTempUuid(uuid);
             setTempData(formData);
             setIsUpdate(true);
-            setFormSection(sectionActive);
-        }else if(sectionActive == "shift"){                        
+            setFormSection("Holiday");
+        }
+        // else if(sectionActive == "holiday"){
+        //     const formData = {
+        //         holidayName: response?.holidayName,
+        //         startDate: dayjs(response?.startDate).format('YYYY-MM-DD'),
+        //         endDate: dayjs(response?.endDate).format('YYYY-MM-DD'),
+        //         description: response?.description,
+        //         workLocation: response?.workLocation,
+        //     }
+        //     setTempUuid(uuid);
+        //     setTempData(formData);
+        //     setIsUpdate(true);
+        //     setFormSection("Holiday");
+        // }
+        else if(sectionActive == "shift"){                        
             const formData = {
                 shiftName: response?.shiftName || '',
                 color: response?.color || '#3B82F6',
@@ -234,24 +254,6 @@ function LeaveAndAttendance() {
             setTempData(formData);
             setIsUpdate(true);
             setFormSection("Break");
-        } else if(sectionActive === "holiday") {
-            const formData = {
-                name: response?.name || "",
-                date: response?.date ? dayjs(response.date).format('YYYY-MM-DD') : "",
-                lassification: response?.classification || "Holiday",
-                description: response?.description || "",
-                reminderDays: response?.reminderDays || "",
-                notifyEmployees: response?.notifyEmployees || true,
-                reprocessLeaveApplications: response?.reprocessLeaveApplications || false,
-                applicableFor: response?.applicableFor && response.applicableFor.length > 0 
-                    ? transformApplicableForFromDatabase(response.applicableFor)
-                    : [{ field: 'Locations', value: [] }]
-            };
-            
-            setTempUuid(uuid);
-            setTempData(formData);
-            setIsUpdate(true);
-            setFormSection("Holiday");
         } else if(sectionActive == "leave-types"){
             const formData = {
                 leaveName: response?.leaveName || "",

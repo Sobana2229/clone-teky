@@ -139,6 +139,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     employeeId: {
       type: DataTypes.STRING,
+      unique: true,
       allowNull: false,
       validate: {
         notNull: {
@@ -243,6 +244,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
     },
     spkAccountNumber: {
+      unique: true,
       type: DataTypes.STRING,
     },
     isStatutoryComponents: {
@@ -320,6 +322,26 @@ module.exports = (sequelize, DataTypes) => {
         }
       ]);
     }
+
+    if (employee.spkAccountNumber) {
+      const existsSpkAccount = await Employee.findOne({
+        where: {
+          organizationUuid: employee.organizationUuid,
+          spkAccountNumber: employee.spkAccountNumber
+        }
+      });
+
+      if (existsSpkAccount) {
+        throw new ValidationError(`SPK Account Number '${employee.spkAccountNumber}' already exists in this organization`, [
+          {
+            message: `SPK Account Number '${employee.spkAccountNumber}' already exists in this organization`,
+            type: 'unique violation',
+            path: 'spkAccountNumber',
+            value: employee.spkAccountNumber
+          }
+        ]);
+      }
+    }
   });
 
   Employee.addHook('beforeUpdate', async (employee) => {
@@ -382,6 +404,27 @@ module.exports = (sequelize, DataTypes) => {
             type: 'unique violation',
             path: 'phoneNumber',
             value: employee.phoneNumber
+          }
+        ]);
+      }
+    }
+
+    if (employee.changed('spkAccountNumber') && employee.spkAccountNumber) {
+      const existsSpkAccount = await Employee.findOne({
+        where: {
+          organizationUuid: employee.organizationUuid,
+          spkAccountNumber: employee.spkAccountNumber,
+          uuid: { [sequelize.Sequelize.Op.ne]: employee.uuid }
+        }
+      });
+
+      if (existsSpkAccount) {
+        throw new ValidationError(`SPK Account Number '${employee.spkAccountNumber}' already exists in this organization`, [
+          {
+            message: `SPK Account Number '${employee.spkAccountNumber}' already exists in this organization`,
+            type: 'unique violation',
+            path: 'spkAccountNumber',
+            value: employee.spkAccountNumber
           }
         ]);
       }

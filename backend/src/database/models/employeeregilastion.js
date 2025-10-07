@@ -41,7 +41,7 @@ module.exports = (sequelize, DataTypes) => {
     dateTo: DataTypes.DATE,
     reason: DataTypes.STRING,
     status: {
-      type: DataTypes.ENUM('draft', 'pending', 'approved', 'rejected'),
+      type: DataTypes.ENUM('draft', 'pending', 'approved', 'rejected', 'canceled'),
     },
   }, {
     sequelize,

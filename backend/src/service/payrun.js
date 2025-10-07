@@ -8,6 +8,7 @@ const dayjs = require('dayjs');
 const XLSX = require('xlsx');
 const { getEmployerContributionRate } = require('../../helper/globalHalper');
 const {PayrollHelper, monthlyAttributesSalaryComponent} = require('../../helper/payrunHelper');
+const ServiceReport = require('./report');
 
 class ServicePayrun {
   static async getCurrentMonth(organizationUuid, pagination, employeeUuid, year = null) {
@@ -551,7 +552,7 @@ class ServicePayrun {
 
       const dataPayrunEmployeeSummary = await PayrunEmployeeSummary.findOne({
         where: { employeeUuid: uuid, organizationUuid },
-        include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'] }],
+        include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "employeeId"] }],
         order: [['createdAt', 'DESC']],
         transaction
       });
@@ -711,10 +712,173 @@ class ServicePayrun {
       
       const reimbursementDetails = calculateReimbursementDetails(dataReimbursement);
 
+      // **NEW: Fetch PaySchedule data**
+      const dataPaySchedule = await PaySchedule.findOne({
+        where: {
+          organizationUuid,
+        },
+        transaction
+      });
+
       if (dataPayrunEmployeeSummary) {
         const plainData = dataPayrunEmployeeSummary.toJSON();
+        
+        // **NEW: Enhanced attendance-based salary adjustment calculation with PaySchedule and Holiday support**
+        const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule) => {
+          try {
+            // Determine date range and calculation basis based on salaryCalculation
+            let startDate, endDate, totalBaseDays, weekendTreatment;
+            
+            if (paySchedule?.salaryCalculation === "organization") {
+              // Organization-based calculation - pure working days excluding weekends
+              const monthStart = dayjs().startOf("month");
+              
+              // Find the end date that gives us exactly orgWorkingDays working days
+              let currentDate = monthStart;
+              let workingDaysCount = 0;
+              
+              // Count working days until we reach orgWorkingDays
+              while (workingDaysCount < paySchedule.orgWorkingDays) {
+                // Check if current date is a working day (Mon-Fri)
+                const dayOfWeek = currentDate.day();
+                
+                // Skip weekends (0 = Sunday, 6 = Saturday)
+                if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+                  workingDaysCount++;
+                }
+                
+                // If we haven't reached the target, move to next day
+                if (workingDaysCount < paySchedule.orgWorkingDays) {
+                  currentDate = currentDate.add(1, 'day');
+                }
+              }
+              
+              startDate = monthStart.format('DD-MMM-YYYY');
+              endDate = currentDate.format('DD-MMM-YYYY');
+              totalBaseDays = paySchedule.orgWorkingDays; // Pure working days
+              weekendTreatment = 'unpaid'; // Weekends are unpaid in organization mode
+              
+            } else {
+              // Calendar-based calculation (default)
+              startDate = dayjs().startOf("month").format('DD-MMM-YYYY');
+              endDate = dayjs().endOf("month").format('DD-MMM-YYYY');
+              totalBaseDays = dayjs().daysInMonth();
+              weekendTreatment = 'paid'; // Weekends are paid in calendar mode
+            }
+            
+            // Fetch attendance data for determined date range
+            const attendanceData = await ServiceReport.getEmployeeAttendanceCalendar(
+              {
+                startDate: startDate,
+                endDate: endDate
+              },
+              organizationUuid,
+              employeeUuid
+            );
+            
+            // **UPDATED: Calculate attendance metrics with holiday support**
+            const attendanceMetrics = {
+              totalDays: 0,
+              presentDays: 0,
+              weekendDays: 0,
+              halfDays: 0,
+              absentDays: 0,
+              holidayDays: 0, // **NEW: Add holiday counter**
+              paidDaysEquivalent: 0,
+              salaryCalculationMode: paySchedule?.salaryCalculation || 'calendar',
+              baseDays: totalBaseDays,
+              weekendTreatment: weekendTreatment
+            };
+            
+            // **UPDATED: Count each attendance status with holiday support**
+            Object.entries(attendanceData).forEach(([date, status]) => {
+              attendanceMetrics.totalDays++;
+              
+              switch (status.status) {
+                case 'present':
+                  attendanceMetrics.presentDays++;
+                  attendanceMetrics.paidDaysEquivalent += 1.0;
+                  break;
+                case 'weekend':
+                  attendanceMetrics.weekendDays++;
+                  // Weekend treatment depends on salaryCalculation mode
+                  if (weekendTreatment === 'paid') {
+                    attendanceMetrics.paidDaysEquivalent += 1.0;
+                  } else {
+                    attendanceMetrics.paidDaysEquivalent += 0.0; // Unpaid in organization mode
+                  }
+                  break;
+                // **NEW: Add holiday case - holidays are always paid**
+                case 'holiday':
+                  attendanceMetrics.holidayDays++;
+                  attendanceMetrics.paidDaysEquivalent += 1.0; // Holidays are always paid
+                  break;
+                case 'half-day':
+                  attendanceMetrics.halfDays++;
+                  attendanceMetrics.paidDaysEquivalent += 0.5;
+                  break;
+                case 'absent':
+                  attendanceMetrics.absentDays++;
+                  attendanceMetrics.paidDaysEquivalent += 0.0;
+                  break;
+              }
+            });
+            
+            // Calculate daily rate based on determined base days
+            const dailyRate = parseFloat(basicMonthly) / totalBaseDays;
+            
+            // Calculate attendance-adjusted basic salary
+            const attendanceAdjustedSalary = dailyRate * attendanceMetrics.paidDaysEquivalent;
+            const salaryDeduction = parseFloat(basicMonthly) - attendanceAdjustedSalary;
+            
+            return {
+              originalBasicSalary: parseFloat(basicMonthly),
+              dailyRate: dailyRate,
+              totalDaysInMonth: totalBaseDays,
+              attendanceMetrics: attendanceMetrics,
+              attendanceAdjustedSalary: attendanceAdjustedSalary,
+              salaryDeduction: salaryDeduction,
+              attendanceData: attendanceData,
+              payScheduleInfo: {
+                salaryCalculation: paySchedule?.salaryCalculation || 'calendar',
+                orgWorkingDays: paySchedule?.orgWorkingDays || null,
+                dateRange: `${startDate} to ${endDate}`,
+                baseDays: totalBaseDays,
+                weekendTreatment: weekendTreatment
+              }
+            };
+            
+          } catch (error) {
+            return {
+              originalBasicSalary: parseFloat(basicMonthly),
+              dailyRate: parseFloat(basicMonthly) / dayjs().daysInMonth(),
+              totalDaysInMonth: dayjs().daysInMonth(),
+              attendanceMetrics: null,
+              attendanceAdjustedSalary: parseFloat(basicMonthly),
+              salaryDeduction: 0,
+              attendanceData: null,
+              payScheduleInfo: null
+            };
+          }
+        };
+
+        // Calculate attendance adjustment - PASS dataPaySchedule as parameter
+        const attendanceAdjustment = await calculateAttendanceAdjustment(
+          plainData.employeeUuid, 
+          organizationUuid, 
+          plainData.basicMonthly,
+          dataPaySchedule  // Add PaySchedule data
+        );
+
         const grossPay = monthlyAttributesSalaryComponent.reduce((sum, field) => {
-          return sum + (parseFloat(plainData[field]) || 0);
+          let fieldValue = parseFloat(plainData[field]) || 0;
+          
+          // Apply attendance adjustment to basicMonthly only
+          if (field === 'basicMonthly') {
+            fieldValue = attendanceAdjustment.attendanceAdjustedSalary;
+          }
+          
+          return sum + fieldValue;
         }, 0);
 
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
@@ -722,7 +886,7 @@ class ServicePayrun {
                                   (parseFloat(plainData.leaveEncashment) || 0);
 
         const totalGrossPay = grossPay + additionalEarnings;
-        
+
         const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
@@ -736,13 +900,18 @@ class ServicePayrun {
           payrollCalculation: {
             employeeUuid: plainData.employeeUuid,
             employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
-            paidDays: plainData.paidDay || 30,
+            paidDays: attendanceAdjustment.attendanceMetrics?.paidDaysEquivalent || plainData.paidDay || 30,
             grossPay: totalGrossPay,
             deductions: totalDeductions,
             taxes: 0,
             benefits: benefits,
             reimbursements: reimbursementDetails.totalAmount,
-            netPay: netPay
+            netPay: netPay,
+            // NEW: Attendance-related fields
+            originalBasicSalary: attendanceAdjustment.originalBasicSalary,
+            attendanceAdjustedBasicSalary: attendanceAdjustment.attendanceAdjustedSalary,
+            attendanceDeduction: attendanceAdjustment.salaryDeduction,
+            dailyRate: attendanceAdjustment.dailyRate
           },
           benefitDetails: {
             admin: plainData.admin,
@@ -752,10 +921,19 @@ class ServicePayrun {
           loanDetails: loanDeductions,
           reimbursementDetails: reimbursementDetails.details,
           totalLoanDeduction: totalLoanDeduction,
-          totalReimbursementAmount: reimbursementDetails.totalAmount
+          totalReimbursementAmount: reimbursementDetails.totalAmount,
+          // NEW: Enhanced attendance details with PaySchedule info and Holiday support
+          attendanceDetails: {
+            totalDaysInMonth: attendanceAdjustment.totalDaysInMonth,
+            attendanceMetrics: attendanceAdjustment.attendanceMetrics,
+            dailyRate: attendanceAdjustment.dailyRate,
+            attendanceData: attendanceAdjustment.attendanceData,
+            payScheduleInfo: attendanceAdjustment.payScheduleInfo
+          }
         };
       }
 
+      // Continue with existing salary detail logic if no payrun summary found...
       const dataSalaryDetailEmployee = await SalaryDetail.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         attributes: ['uuid', 'organizationUuid', 'employeeUuid', 'annualCTC', 'totalAnnual', ...monthlyAttributesSalaryComponent],
@@ -770,6 +948,7 @@ class ServicePayrun {
         await transaction.rollback();
         return null;
       }
+      
       const checkEmployee = await Employee.findOne({
         where: {
           uuid: uuid,

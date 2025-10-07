@@ -155,6 +155,8 @@ class ServiceEmployee {
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
       const formData = {
         ...input,
+        employeeId: input?.employeeId.toLowerCase(),
+        spkAccountNumber: input?.spkAccountNumber.toLowerCase(),
         status: "active",
         password: code,
         isEnablePortalAccess: input?.isEnablePortalAccess || false,
