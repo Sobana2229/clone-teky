@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AttendanceCalender from "../../component/employee/attendanceCalender";
 import RegulationEmployee from "../../component/employee/regulationEmployee";
+import LeaveEmployee from "../../component/employee/leaveEmployee";
 
 function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
   const [activeTab, setActiveTab] = useState("Attendance Summary");
@@ -75,7 +76,7 @@ function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
               </>
             )}
 
-            {activeTab === "Leave Summary" && <p>Leave</p>}
+            {activeTab === "Leave Summary" && <LeaveEmployee employeeUuid={employeeUuid} type={type} />}
           </div>
         </div>
       </div>

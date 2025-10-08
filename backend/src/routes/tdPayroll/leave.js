@@ -1,0 +1,10 @@
+const route = require("express").Router();
+const ControllerLeave = require("../../controllers/leave");
+
+route.post('/:type', ControllerLeave.create);
+route.get('/:type', ControllerLeave.get);
+route.put('/:uuid', ControllerLeave.update);
+route.get('/get-limit/:uuid', ControllerLeave.getOne);
+route.get('/list/:type', ControllerLeave.get);
+route.post('/:type/:uuid', ControllerLeave.create);
+module.exports = route;

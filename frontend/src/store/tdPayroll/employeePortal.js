@@ -45,6 +45,8 @@ const employeePortalStoreManagements = create((set, get) => ({
     dataPayslipEmployee: null,
     dataEmployeeAnnualEarning: null,
     dataEmployeeRegulationList: null,
+    dataEmployeeLeave: null,
+    dataEmployeeLeaveList: null,
     
     getSalaryStructureEmployee: async (access_token, year=null) => {
         set({ loading: true, error: null });
@@ -359,6 +361,92 @@ const employeePortalStoreManagements = create((set, get) => ({
         set({ loading: true, error: null });
         try {
             const url = `/td-payroll/regulation/get-one/${uuid}`
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createLeave: async (access_token, formData, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = uuid ? `/td-payroll/leave-employee/${type}/${uuid}` : `/td-payroll/leave-employee/${type}`
+            const {data: response} = await axios.post(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    updateLeave: async (access_token, formData, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/leave-employee/${uuid}`
+            const {data: response} = await axios.put(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getLeave: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = uuid ? `/td-payroll/leave-employee/${type}/${uuid}` : `/td-payroll/leave-employee/${type}`
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ dataEmployeeLeave: response?.data || null });
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getLeaveList: async (access_token, params, type) => {
+        set({ loading: true, error: null });
+        try {
+            const url = type ? `/td-payroll/leave-employee/list/${type}` : `/td-payroll/leave-employee/list`
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params
+            });
+            set({ dataEmployeeLeaveList: response?.data || null });
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getLeaveLimit: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/leave-employee/get-limit/${uuid}`
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
