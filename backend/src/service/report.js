@@ -23,7 +23,9 @@ const {
   EmployeeRegilastion,
   EmployeeRegilastionDetail,
   LeaveTypeHoliday, 
-  LeaveTypeHolidayApplicableFor
+  LeaveTypeHolidayApplicableFor,
+  LeaveEmployee,
+  LeaveTypes
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -521,399 +523,487 @@ class ServiceReport {
   static async getEmployeeAttendanceCalendar(input, organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
-        const { startDate, endDate, search } = input;
-        
-        const dataPaySchedule = await PaySchedule.findOne({
-            where: {
-                organizationUuid,
-            },
-            transaction,
-        });
+      const { startDate, endDate, search } = input;
+      
+      const dataPaySchedule = await PaySchedule.findOne({
+          where: {
+              organizationUuid,
+          },
+          transaction,
+      });
 
-        const employee = await Employee.findOne({
-            where: {
-                uuid,
-                ...(search && { firstName: search }),
-            },
-            attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'createdAt', 'email', 'employeeId', 'departementUuid'],
-            include: [
-                {
-                    model: Departement,
-                },
-            ],
-            transaction,
-        });
+      const employee = await Employee.findOne({
+          where: {
+              uuid,
+              ...(search && { firstName: search }),
+          },
+          attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'createdAt', 'email', 'employeeId', 'departementUuid'],
+          include: [
+              {
+                  model: Departement,
+              },
+          ],
+          transaction,
+      });
 
-        if (!employee) {
-            await transaction.commit();
-            return {};
-        }
+      if (!employee) {
+          await transaction.commit();
+          return {};
+      }
 
-        // Get all eligible shifts for employee's department
-        const getEligibleShiftsForEmployee = async (employee, transaction) => {
-            if (!employee?.Departement?.uuid) {
-                return [];
-            }
-            
-            try {
-                const eligibleShifts = await EligibilityCriteriaShift.findAll({
-                    where: {
-                        departmentUuid: employee.Departement.uuid
-                    },
-                    include: [
-                        {
-                            model: Shift,
-                            attributes: ['uuid', 'shiftName']
-                        }
-                    ],
-                    transaction
-                });
-                
-                return eligibleShifts.map(ec => ({
-                    uuid: ec.shiftUuid,
-                    name: ec.Shift?.shiftName,
-                    eligibilityCriteriaUuid: ec.uuid
-                }));
-            } catch (error) {
-                return [];
-            }
-        };
+      // Get all eligible shifts for employee's department
+      const getEligibleShiftsForEmployee = async (employee, transaction) => {
+          if (!employee?.Departement?.uuid) {
+              return [];
+          }
+          
+          try {
+              const eligibleShifts = await EligibilityCriteriaShift.findAll({
+                  where: {
+                      departmentUuid: employee.Departement.uuid
+                  },
+                  include: [
+                      {
+                          model: Shift,
+                          attributes: ['uuid', 'shiftName']
+                      }
+                  ],
+                  transaction
+              });
+              
+              return eligibleShifts.map(ec => ({
+                  uuid: ec.shiftUuid,
+                  name: ec.Shift?.shiftName,
+                  eligibilityCriteriaUuid: ec.uuid
+              }));
+          } catch (error) {
+              return [];
+          }
+      };
 
-        const eligibleShifts = await getEligibleShiftsForEmployee(employee, transaction);
+      const eligibleShifts = await getEligibleShiftsForEmployee(employee, transaction);
 
-        const attendanceShiftData = await AttendanceAndShift.findOne({
-            include: [
-                {
-                    model: Shift,
-                    include: [
-                        {
-                            model: EligibilityCriteriaShift,
-                            where: {
-                                departmentUuid: employee?.Departement?.uuid,
-                            },
-                            required: false,
-                        },
-                    ],
-                },
-                {
-                    model: Attendance,
-                },
-            ],
-            transaction,
-        });
+      const attendanceShiftData = await AttendanceAndShift.findOne({
+          include: [
+              {
+                  model: Shift,
+                  include: [
+                      {
+                          model: EligibilityCriteriaShift,
+                          where: {
+                              departmentUuid: employee?.Departement?.uuid,
+                          },
+                          required: false,
+                      },
+                  ],
+              },
+              {
+                  model: Attendance,
+              },
+          ],
+          transaction,
+      });
 
-        const parsedStartDate = dayjs(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
-        const parsedEndDate = dayjs(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
+      const parsedStartDate = dayjs(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
+      const parsedEndDate = dayjs(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
 
-        const attendanceRecords = await AttendanceEmployee.findAll({
-            where: {
-                employeeUuid: uuid,
-                createdAt: {
-                    [Op.between]: [parsedStartDate, parsedEndDate],
-                },
-            },
-            order: [['createdAt', 'ASC']],
-            transaction,
-        });
+      const attendanceRecords = await AttendanceEmployee.findAll({
+          where: {
+              employeeUuid: uuid,
+              createdAt: {
+                  [Op.between]: [parsedStartDate, parsedEndDate],
+              },
+          },
+          order: [['createdAt', 'ASC']],
+          transaction,
+      });
 
-        // Fetch approved regulations
-        const approvedRegulations = await EmployeeRegilastion.findAll({
-            where: {
-                employeeUuid: uuid,
-                organizationUuid,
-                status: 'approved',
-                [Op.or]: [
-                    {
-                        dateFrom: {
-                            [Op.between]: [parsedStartDate, parsedEndDate]
-                        }
-                    },
-                    {
-                        dateTo: {
-                            [Op.between]: [parsedStartDate, parsedEndDate]
-                        }
-                    },
-                    {
-                        [Op.and]: [
-                            { dateFrom: { [Op.lte]: parsedStartDate } },
-                            { dateTo: { [Op.gte]: parsedEndDate } }
-                        ]
-                    }
-                ]
-            },
-            include: [
-                {
-                    model: EmployeeRegilastionDetail,
-                    required: false
-                }
-            ],
-            transaction,
-        });
+      // Fetch approved regulations
+      const approvedRegulations = await EmployeeRegilastion.findAll({
+          where: {
+              employeeUuid: uuid,
+              organizationUuid,
+              status: 'approved',
+              [Op.or]: [
+                  {
+                      dateFrom: {
+                          [Op.between]: [parsedStartDate, parsedEndDate]
+                      }
+                  },
+                  {
+                      dateTo: {
+                          [Op.between]: [parsedStartDate, parsedEndDate]
+                      }
+                  },
+                  {
+                      [Op.and]: [
+                          { dateFrom: { [Op.lte]: parsedStartDate } },
+                          { dateTo: { [Op.gte]: parsedEndDate } }
+                      ]
+                  }
+              ]
+          },
+          include: [
+              {
+                  model: EmployeeRegilastionDetail,
+                  required: false
+              }
+          ],
+          transaction,
+      });
 
-        // Fetch holidays
-        const dataHoliday = await LeaveTypeHoliday.findAll({
-            where: {
-                organizationUuid,
-                date: {
-                    [Op.between]: [parsedStartDate, parsedEndDate],
-                },
-                isActive: true
-            },
-            include: [
-                {
-                    model: LeaveTypeHolidayApplicableFor,
-                    as: 'applicableFor',
-                    required: false
-                }
-            ],
-            transaction,
-        });
+      // **NEW: Fetch approved leaves**
+      const approvedLeaves = await LeaveEmployee.findAll({
+          where: {
+              employeeUuid: uuid,
+              organizationUuid,
+              status: 'approved',
+              [Op.or]: [
+                  {
+                      dateFrom: {
+                          [Op.between]: [parsedStartDate, parsedEndDate]
+                      }
+                  },
+                  {
+                      dateTo: {
+                          [Op.between]: [parsedStartDate, parsedEndDate]
+                      }
+                  },
+                  {
+                      [Op.and]: [
+                          { dateFrom: { [Op.lte]: parsedStartDate } },
+                          { dateTo: { [Op.gte]: parsedEndDate } }
+                      ]
+                  }
+              ]
+          },
+          include: [
+              {
+                  model: LeaveTypes,
+                  attributes: ['uuid', 'leaveName', 'selectType', 'code', 'description']
+              }
+          ],
+          transaction,
+      });
 
-        // **FIXED: Holiday eligibility validation with proper null/empty check**
-        const isEmployeeEligibleForHoliday = (holiday, employee, eligibleShifts) => {
-            // **FIX 1: Check if holiday has any applicableFor criteria**
-            if (!holiday.applicableFor || holiday.applicableFor.length === 0) {
-                // ❌ No criteria defined = Holiday is NOT applicable to anyone
-                return false;
-            }
-            
-            // **FIX 2: Check if any criteria has actual values (not null/empty)**
-            const hasValidCriteria = holiday.applicableFor.some(criteria => {
-                // Check if criteria has meaningful values
-                return (criteria.shiftUuid && criteria.shiftUuid.trim() !== '') ||
-                      (criteria.cityId && criteria.cityId !== null) ||
-                      (criteria.departmentUuid && criteria.departmentUuid.trim() !== '');
-            });
-            
-            if (!hasValidCriteria) {
-                // ❌ All criteria are empty/null = Holiday is NOT applicable
-                return false;
-            }
-            
-            // **FIX 3: Only check eligibility if holiday has valid criteria**
-            return holiday.applicableFor.some(criteria => {
-                switch (criteria.field) {
-                    case 'Shift':
-                        // Only check if shiftUuid is not null/empty
-                        if (!criteria.shiftUuid || criteria.shiftUuid.trim() === '') {
-                            return false;
-                        }
-                        return eligibleShifts.some(shift => shift.uuid === criteria.shiftUuid);
-                        
-                    case 'Department':
-                    case 'Departments':
-                        // Only check if departmentUuid is not null/empty
-                        if (!criteria.departmentUuid || criteria.departmentUuid.trim() === '') {
-                            return false;
-                        }
-                        return criteria.departmentUuid === employee?.Departement?.uuid;
-                        
-                    case 'City':
-                    case 'Cities':
-                        // Only check if cityId is not null/empty
-                        if (!criteria.cityId || criteria.cityId === null) {
-                            return false;
-                        }
-                        // Add city validation logic here when implemented
-                        return true;
-                        
-                    default:
-                        return false;
-                }
-            });
-        };
+      // Fetch holidays
+      const dataHoliday = await LeaveTypeHoliday.findAll({
+          where: {
+              organizationUuid,
+              date: {
+                  [Op.between]: [parsedStartDate, parsedEndDate],
+              },
+              isActive: true
+          },
+          include: [
+              {
+                  model: LeaveTypeHolidayApplicableFor,
+                  as: 'applicableFor',
+                  required: false
+              }
+          ],
+          transaction,
+      });
 
-        const applicableHolidays = dataHoliday.filter(holiday => 
-            isEmployeeEligibleForHoliday(holiday, employee, eligibleShifts)
-        );
+      // Holiday eligibility validation
+      const isEmployeeEligibleForHoliday = (holiday, employee, eligibleShifts) => {
+          if (!holiday.applicableFor || holiday.applicableFor.length === 0) {
+              return false;
+          }
+          
+          const hasValidCriteria = holiday.applicableFor.some(criteria => {
+              return (criteria.shiftUuid && criteria.shiftUuid.trim() !== '') ||
+                    (criteria.cityId && criteria.cityId !== null) ||
+                    (criteria.departmentUuid && criteria.departmentUuid.trim() !== '');
+          });
+          
+          if (!hasValidCriteria) {
+              return false;
+          }
+          
+          return holiday.applicableFor.some(criteria => {
+              switch (criteria.field) {
+                  case 'Shift':
+                      if (!criteria.shiftUuid || criteria.shiftUuid.trim() === '') {
+                          return false;
+                      }
+                      return eligibleShifts.some(shift => shift.uuid === criteria.shiftUuid);
+                      
+                  case 'Department':
+                  case 'Departments':
+                      if (!criteria.departmentUuid || criteria.departmentUuid.trim() === '') {
+                          return false;
+                      }
+                      return criteria.departmentUuid === employee?.Departement?.uuid;
+                      
+                  case 'City':
+                  case 'Cities':
+                      if (!criteria.cityId || criteria.cityId === null) {
+                          return false;
+                      }
+                      return true;
+                      
+                  default:
+                      return false;
+              }
+          });
+      };
 
-        // Create regulation dates map
-        const regulationDates = new Set();
-        approvedRegulations.forEach(regulation => {
-            let currentRegDate = dayjs(regulation.dateFrom);
-            const endRegDate = dayjs(regulation.dateTo);
-            
-            while (currentRegDate.isBefore(endRegDate) || currentRegDate.isSame(endRegDate, 'day')) {
-                regulationDates.add(currentRegDate.format('YYYY-MM-DD'));
-                currentRegDate = currentRegDate.add(1, 'day');
-            }
-        });
+      const applicableHolidays = dataHoliday.filter(holiday => 
+          isEmployeeEligibleForHoliday(holiday, employee, eligibleShifts)
+      );
 
-        // Create holiday dates map
-        const holidayDates = new Map();
-        applicableHolidays.forEach(holiday => {
-            const holidayDateStr = dayjs(holiday.date).format('YYYY-MM-DD');
-            holidayDates.set(holidayDateStr, {
-                uuid: holiday.uuid,
-                name: holiday.name,
-                classification: holiday.classification,
-                description: holiday.description,
-                date: holiday.date,
-                isEligible: true,
-                applicableFor: holiday.applicableFor || [],
-                eligibilityDetails: {
-                    shiftBased: holiday.applicableFor?.some(criteria => 
-                        criteria.field === 'Shift' && criteria.shiftUuid && criteria.shiftUuid.trim() !== ''
-                    ) || false,
-                    departmentBased: holiday.applicableFor?.some(criteria => 
-                        (criteria.field === 'Department' || criteria.field === 'Departments') &&
-                        criteria.departmentUuid && criteria.departmentUuid.trim() !== ''
-                    ) || false,
-                    universalHoliday: false // ✅ No more universal holidays
-                }
-            });
-        });
+      // **NEW: Create leave dates map with detailed structure like holidays**
+      const leaveDates = new Map();
+      approvedLeaves.forEach(leave => {
+          let currentLeaveDate = dayjs(leave.dateFrom);
+          const endLeaveDate = dayjs(leave.dateTo);
+          
+          while (currentLeaveDate.isBefore(endLeaveDate) || currentLeaveDate.isSame(endLeaveDate, 'day')) {
+              const leaveDateStr = currentLeaveDate.format('YYYY-MM-DD');
+              leaveDates.set(leaveDateStr, {
+                  uuid: leave.uuid,
+                  leaveTypeName: leave.LeaveTypes?.leaveName || 'Leave',
+                  selectType: leave.LeaveTypes?.selectType || 'paid',
+                  code: leave.LeaveTypes?.code || '',
+                  description: leave.LeaveTypes?.description || '',
+                  reason: leave.reason,
+                  dayCount: leave.dayCount,
+                  dateFrom: leave.dateFrom,
+                  dateTo: leave.dateTo,
+                  status: leave.status,
+                  leaveTypeUuid: leave.leaveUuid,
+                  createdAt: leave.createdAt,
+                  updatedAt: leave.updatedAt
+              });
+              currentLeaveDate = currentLeaveDate.add(1, 'day');
+          }
+      });
 
-        const calculateTotalHours = (attendanceRecords) => {
-            if (!attendanceRecords || attendanceRecords.length === 0) return 0;
-            
-            let totalMinutes = 0;
-            attendanceRecords.forEach(record => {
-                if (record.checkIn && record.checkOut) {
-                    const checkInTime = dayjs(record.checkIn);
-                    const checkOutTime = dayjs(record.checkOut);
-                    const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
-                    totalMinutes += minutesWorked;
-                }
-            });
-            
-            return totalMinutes / 60;
-        };
+      // Create regulation dates map
+      const regulationDates = new Set();
+      approvedRegulations.forEach(regulation => {
+          let currentRegDate = dayjs(regulation.dateFrom);
+          const endRegDate = dayjs(regulation.dateTo);
+          
+          while (currentRegDate.isBefore(endRegDate) || currentRegDate.isSame(endRegDate, 'day')) {
+              regulationDates.add(currentRegDate.format('YYYY-MM-DD'));
+              currentRegDate = currentRegDate.add(1, 'day');
+          }
+      });
 
-        const timeStringToHours = (timeString) => {
-            if (!timeString) return 0;
-            const [hours, minutes, seconds] = timeString.split(':').map(Number);
-            return hours + (minutes / 60) + ((seconds || 0) / 3600);
-        };
+      // Create holiday dates map
+      const holidayDates = new Map();
+      applicableHolidays.forEach(holiday => {
+          const holidayDateStr = dayjs(holiday.date).format('YYYY-MM-DD');
+          holidayDates.set(holidayDateStr, {
+              uuid: holiday.uuid,
+              name: holiday.name,
+              classification: holiday.classification,
+              description: holiday.description,
+              date: holiday.date,
+              isEligible: true,
+              applicableFor: holiday.applicableFor || [],
+              eligibilityDetails: {
+                  shiftBased: holiday.applicableFor?.some(criteria => 
+                      criteria.field === 'Shift' && criteria.shiftUuid && criteria.shiftUuid.trim() !== ''
+                  ) || false,
+                  departmentBased: holiday.applicableFor?.some(criteria => 
+                      (criteria.field === 'Department' || criteria.field === 'Departments') &&
+                      criteria.departmentUuid && criteria.departmentUuid.trim() !== ''
+                  ) || false,
+                  universalHoliday: false
+              }
+          });
+      });
 
-        const getAttendanceThresholds = (attendanceShiftData) => {
-            const attendance = attendanceShiftData?.Attendance;
-            const shift = attendanceShiftData?.Shift;
-            
-            let thresholds = { fullDayHours: 8, halfDayHours: 4 };
-            
-            if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
-                try {
-                    const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
-                    const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
-                    const fullDayMinutes = endTime.diff(startTime, 'minute');
-                    const fullDayHours = fullDayMinutes / 60;
-                    const halfDayHours = fullDayHours / 2;
-                    
-                    thresholds = { fullDayHours, halfDayHours };
-                } catch (error) {
-                    // Keep default values
-                }
-            } else if (attendance?.fullDayHours && attendance?.halfDayHours) {
-                try {
-                    const fullDayHours = timeStringToHours(attendance.fullDayHours);
-                    const halfDayHours = timeStringToHours(attendance.halfDayHours);
-                    
-                    thresholds = { fullDayHours, halfDayHours };
-                } catch (error) {
-                    // Keep default values
-                }
-            }
-            
-            // Safety check: Ensure thresholds are valid numbers
-            if (!Number.isFinite(thresholds.fullDayHours) || !Number.isFinite(thresholds.halfDayHours)) {
-                thresholds = { fullDayHours: 8, halfDayHours: 4 };
-            }
-            
-            return thresholds;
-        };
+      const calculateTotalHours = (attendanceRecords) => {
+          if (!attendanceRecords || attendanceRecords.length === 0) return 0;
+          
+          let totalMinutes = 0;
+          attendanceRecords.forEach(record => {
+              if (record.checkIn && record.checkOut) {
+                  const checkInTime = dayjs(record.checkIn);
+                  const checkOutTime = dayjs(record.checkOut);
+                  const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
+                  totalMinutes += minutesWorked;
+              }
+          });
+          
+          return totalMinutes / 60;
+      };
 
-        const determineAttendanceStatus = (workedHours, thresholds) => {
-            const safeThresholds = {
-                fullDayHours: Number.isFinite(thresholds?.fullDayHours) ? thresholds.fullDayHours : 8,
-                halfDayHours: Number.isFinite(thresholds?.halfDayHours) ? thresholds.halfDayHours : 4
-            };
-            
-            if (workedHours >= safeThresholds.fullDayHours) {
-                return { status: 'present', type: 'Present' };
-            } else if (workedHours >= safeThresholds.halfDayHours && workedHours < safeThresholds.fullDayHours) {
-                return { status: 'half-day', type: '0.5 day Present, 0.5 day Absent' };
-            } else {
-                return { status: 'absent', type: 'Absent' };
-            }
-        };
+      const timeStringToHours = (timeString) => {
+          if (!timeString) return 0;
+          const [hours, minutes, seconds] = timeString.split(':').map(Number);
+          return hours + (minutes / 60) + ((seconds || 0) / 3600);
+      };
 
-        const isNonWorkingDay = (date, paySchedule) => {
-            if (!paySchedule || !paySchedule.workDays || paySchedule.workDays.length === 0) {
-                const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
-                return dayOfWeek === 0 || dayOfWeek === 6;
-            }
+      const getAttendanceThresholds = (attendanceShiftData) => {
+          const attendance = attendanceShiftData?.Attendance;
+          const shift = attendanceShiftData?.Shift;
+          
+          let thresholds = { fullDayHours: 8, halfDayHours: 4 };
+          
+          if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
+              try {
+                  const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
+                  const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
+                  const fullDayMinutes = endTime.diff(startTime, 'minute');
+                  const fullDayHours = fullDayMinutes / 60;
+                  const halfDayHours = fullDayHours / 2;
+                  
+                  thresholds = { fullDayHours, halfDayHours };
+              } catch (error) {
+                  // Keep default values
+              }
+          } else if (attendance?.fullDayHours && attendance?.halfDayHours) {
+              try {
+                  const fullDayHours = timeStringToHours(attendance.fullDayHours);
+                  const halfDayHours = timeStringToHours(attendance.halfDayHours);
+                  
+                  thresholds = { fullDayHours, halfDayHours };
+              } catch (error) {
+                  // Keep default values
+              }
+          }
+          
+          if (!Number.isFinite(thresholds.fullDayHours) || !Number.isFinite(thresholds.halfDayHours)) {
+              thresholds = { fullDayHours: 8, halfDayHours: 4 };
+          }
+          
+          return thresholds;
+      };
 
-            const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-            const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
-            const dayName = dayNames[dayOfWeek];
-            
-            return !paySchedule.workDays.includes(dayName);
-        };
+      const determineAttendanceStatus = (workedHours, thresholds) => {
+          const safeThresholds = {
+              fullDayHours: Number.isFinite(thresholds?.fullDayHours) ? thresholds.fullDayHours : 8,
+              halfDayHours: Number.isFinite(thresholds?.halfDayHours) ? thresholds.halfDayHours : 4
+          };
+          
+          if (workedHours >= safeThresholds.fullDayHours) {
+              return { status: 'present', type: 'Present' };
+          } else if (workedHours >= safeThresholds.halfDayHours && workedHours < safeThresholds.fullDayHours) {
+              return { status: 'half-day', type: '0.5 day Present, 0.5 day Absent' };
+          } else {
+              return { status: 'absent', type: 'Absent' };
+          }
+      };
 
-        const groupAttendanceByDate = (attendanceRecords) => {
-            const grouped = {};
-            attendanceRecords.forEach(record => {
-                const date = dayjs(record.createdAt).format('YYYY-MM-DD');
-                if (!grouped[date]) {
-                    grouped[date] = [];
-                }
-                grouped[date].push(record);
-            });
-            return grouped;
-        };
+      const isNonWorkingDay = (date, paySchedule) => {
+          if (!paySchedule || !paySchedule.workDays || paySchedule.workDays.length === 0) {
+              const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
+              return dayOfWeek === 0 || dayOfWeek === 6;
+          }
 
-        const attendanceByDate = groupAttendanceByDate(attendanceRecords);
-        const thresholds = getAttendanceThresholds(attendanceShiftData);
-        
-        const start = dayjs(startDate, 'DD-MMM-YYYY');
-        const end = dayjs(endDate, 'DD-MMM-YYYY');
-        const attendanceData = {};
+          const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+          const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
+          const dayName = dayNames[dayOfWeek];
+          
+          return !paySchedule.workDays.includes(dayName);
+      };
 
-        let current = start;
-        while (current.isBefore(end) || current.isSame(end, 'day')) {
-            const dateStr = current.format('YYYY-MM-DD');
-            
-            if (regulationDates.has(dateStr)) {
-                attendanceData[dateStr] = { 
-                    status: 'present', 
-                    type: 'Present (Regulated)',
-                    isRegulated: true 
-                };
-            } else if (holidayDates.has(dateStr)) {
-                const holidayInfo = holidayDates.get(dateStr);
-                attendanceData[dateStr] = { 
-                    status: 'holiday', 
-                    type: `Holiday - ${holidayInfo.name}`,
-                    isHoliday: true,
-                    holidayDetails: {
-                        uuid: holidayInfo.uuid,
-                        name: holidayInfo.name,
-                        classification: holidayInfo.classification,
-                        description: holidayInfo.description,
-                        date: holidayInfo.date,
-                        eligibilityDetails: holidayInfo.eligibilityDetails
-                    }
-                };
-            } else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
-                attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
-            } else if (attendanceByDate[dateStr]) {
-                const dayAttendance = attendanceByDate[dateStr];
-                const workedHours = calculateTotalHours(dayAttendance);
-                const attendanceStatus = determineAttendanceStatus(workedHours, thresholds);
-                attendanceData[dateStr] = attendanceStatus;
-            } else {
-                attendanceData[dateStr] = { status: 'absent', type: 'Absent' };
-            }
-            
-            current = current.add(1, 'day');
-        }
+      const groupAttendanceByDate = (attendanceRecords) => {
+          const grouped = {};
+          attendanceRecords.forEach(record => {
+              const date = dayjs(record.createdAt).format('YYYY-MM-DD');
+              if (!grouped[date]) {
+                  grouped[date] = [];
+              }
+              grouped[date].push(record);
+          });
+          return grouped;
+      };
 
-        await transaction.commit();
-        return attendanceData;
+      const attendanceByDate = groupAttendanceByDate(attendanceRecords);
+      const thresholds = getAttendanceThresholds(attendanceShiftData);
+      
+      const start = dayjs(startDate, 'DD-MMM-YYYY');
+      const end = dayjs(endDate, 'DD-MMM-YYYY');
+      const attendanceData = {};
+
+      let current = start;
+      while (current.isBefore(end) || current.isSame(end, 'day')) {
+          const dateStr = current.format('YYYY-MM-DD');
+          
+          // **PRIORITY 1: Check for approved leaves (HIGHEST PRIORITY)**
+          if (leaveDates.has(dateStr)) {
+              const leaveInfo = leaveDates.get(dateStr);
+              const isPaidLeave = leaveInfo.selectType === 'paid';
+              const leaveStatus = isPaidLeave ? 'paid-leave' : 'unpaid-leave';
+              const leaveTypeDisplay = isPaidLeave ? 'Paid Leave' : 'Unpaid Leave';
+              
+              attendanceData[dateStr] = { 
+                  status: leaveStatus, 
+                  type: `${leaveTypeDisplay} - ${leaveInfo.leaveTypeName}`,
+                  isLeave: true,
+                  leaveDetails: {
+                      uuid: leaveInfo.uuid,
+                      leaveTypeName: leaveInfo.leaveTypeName,
+                      selectType: leaveInfo.selectType,
+                      code: leaveInfo.code,
+                      description: leaveInfo.description,
+                      reason: leaveInfo.reason,
+                      dayCount: leaveInfo.dayCount,
+                      dateFrom: leaveInfo.dateFrom,
+                      dateTo: leaveInfo.dateTo,
+                      status: leaveInfo.status,
+                      leaveTypeUuid: leaveInfo.leaveTypeUuid,
+                      isPaidLeave: isPaidLeave,
+                      createdAt: leaveInfo.createdAt,
+                      updatedAt: leaveInfo.updatedAt
+                  }
+              };
+          }
+          // **PRIORITY 2: Check for regulations**
+          else if (regulationDates.has(dateStr)) {
+              attendanceData[dateStr] = { 
+                  status: 'present', 
+                  type: 'Present (Regulated)',
+                  isRegulated: true 
+              };
+          } 
+          // **PRIORITY 3: Check for holidays**
+          else if (holidayDates.has(dateStr)) {
+              const holidayInfo = holidayDates.get(dateStr);
+              attendanceData[dateStr] = { 
+                  status: 'holiday', 
+                  type: `Holiday - ${holidayInfo.name}`,
+                  isHoliday: true,
+                  holidayDetails: {
+                      uuid: holidayInfo.uuid,
+                      name: holidayInfo.name,
+                      classification: holidayInfo.classification,
+                      description: holidayInfo.description,
+                      date: holidayInfo.date,
+                      eligibilityDetails: holidayInfo.eligibilityDetails
+                  }
+              };
+          } 
+          // **PRIORITY 4: Check for weekends**
+          else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
+              attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
+          } 
+          // **PRIORITY 5: Check for actual attendance**
+          else if (attendanceByDate[dateStr]) {
+              const dayAttendance = attendanceByDate[dateStr];
+              const workedHours = calculateTotalHours(dayAttendance);
+              const attendanceStatus = determineAttendanceStatus(workedHours, thresholds);
+              attendanceData[dateStr] = attendanceStatus;
+          } 
+          // **PRIORITY 6: Default to absent**
+          else {
+              attendanceData[dateStr] = { status: 'absent', type: 'Absent' };
+          }
+          
+          current = current.add(1, 'day');
+      }
+
+      await transaction.commit();
+      return attendanceData;
     } catch (error) {
-        await transaction.rollback();
-        throw error;
+      await transaction.rollback();
+      throw error;
     }
   }
 }
