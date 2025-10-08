@@ -1597,6 +1597,103 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
+            ) : tableFor === "employeePortalLeave" ? (
+                <table className="w-full table-auto">
+                    <thead>
+                        <tr>
+                            {dataHeaders?.map((el, idx) =>
+                                // idx !== dataHeaders?.length - 1 && (
+                                    <th
+                                        key={idx}
+                                        scope="col"
+                                        className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
+                                    >
+                                        {el}
+                                    </th>
+                                // )
+                            )}
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {dataTable?.map((el, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.LeaveType?.leaveName}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.dateFrom}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.dateTo}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.dayCount}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.reason}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">{el?.status}</p>
+                                </div>
+                            </td>
+
+                            {role?.includes("ADMIN") ? (
+                                <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
+                                    <>
+                                        {(el?.status === "pending" || el?.status === "draft") ? (
+                                            <>
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "approved")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <CheckFat  size={16} className="text-gray-600" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "rejected")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <X  size={16} className="text-gray-600" />
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                                                <button
+                                                    onClick={() => handleEdit(el.uuid, "edit")}
+                                                    className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                                >
+                                                    <PenIcon size={16} className="text-gray-600" />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </>
+                                </td>
+                            ) : (
+                                <td className="px-6 py-4 whitespace-nowrap text-left border-b-[1px]">
+                                    {(el?.status === "pending" || el?.status === "draft") && (
+                                        <button
+                                            onClick={() => handleEdit(el.uuid, "canceled")}
+                                            className="rounded-full border-[1px] px-3 py-1 flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                        >
+                                            Cancel
+                                        </button>
+                                    )}
+                                </td>
+                            )}
+                        </tr>
+                    ))}
+                    </tbody>
+                </table>
             ) : tableFor === "payslipEmployeePortal" ? (
                 <table className="w-full table-auto">
                     <thead>

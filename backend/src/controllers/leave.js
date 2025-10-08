@@ -1,0 +1,85 @@
+const { Request } = require("../../helper/request");
+const { Response } = require("../../helper/response");
+const ServiceLeave = require("../service/leave");
+
+class ControllerLeave {
+  static async create(req, res, next) {
+    try {
+      const { organizationsUuid, uuid:userLogin } = req.auth
+      const { type, uuid } = req.params;
+      let response = await ServiceLeave.create(req.body, organizationsUuid, type, uuid, userLogin);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async update(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceLeave.update(req.body, organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async get(req, res, next) {
+    try {
+      const { organizationsUuid, uuid:userLogin } = req.auth
+      const { type } = req.params;
+      const {limit, page} = req.query;
+      const pagination = new Request(req.query)
+        .generateLimitPageOffset({
+          limit,
+          page
+        })
+        .build()
+      let response;
+      if(type !== "all" && type !== "list"){
+        response = await ServiceLeave.get(organizationsUuid, type, userLogin);
+      }else{        
+        response = await ServiceLeave.getList(organizationsUuid, pagination, userLogin, type);
+      } 
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getOne(req, res, next) {
+    try {
+      const { organizationsUuid, uuid:userLogin } = req.auth
+      const { type, uuid } = req.params;
+      const response = await ServiceLeave.getOne(req.body, organizationsUuid, uuid, userLogin, 'get-one');
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getLimit(req, res, next) {
+    try {
+      const { organizationsUuid, uuid:userLogin } = req.auth
+      const { tempUuid } = req.query;
+      const { type, uuid } = req.params;
+      const response = await ServiceLeave.getOne(req.body, organizationsUuid, uuid, userLogin, 'get-limit', tempUuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+module.exports = ControllerLeave;
