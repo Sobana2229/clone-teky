@@ -776,21 +776,23 @@ class ServicePayrun {
               employeeUuid
             );
             
-            // **UPDATED: Calculate attendance metrics with holiday support**
+            // **UPDATED: Calculate attendance metrics with paid leave support**
             const attendanceMetrics = {
               totalDays: 0,
               presentDays: 0,
               weekendDays: 0,
               halfDays: 0,
               absentDays: 0,
-              holidayDays: 0, // **NEW: Add holiday counter**
+              holidayDays: 0,
+              paidLeaveDays: 0,     // **NEW: Count paid leave days**
+              unpaidLeaveDays: 0,   // **NEW: Count unpaid leave days**
               paidDaysEquivalent: 0,
               salaryCalculationMode: paySchedule?.salaryCalculation || 'calendar',
               baseDays: totalBaseDays,
               weekendTreatment: weekendTreatment
             };
-            
-            // **UPDATED: Count each attendance status with holiday support**
+
+            // **UPDATED: Count each attendance status with leave support**
             Object.entries(attendanceData).forEach(([date, status]) => {
               attendanceMetrics.totalDays++;
               
@@ -801,17 +803,25 @@ class ServicePayrun {
                   break;
                 case 'weekend':
                   attendanceMetrics.weekendDays++;
-                  // Weekend treatment depends on salaryCalculation mode
                   if (weekendTreatment === 'paid') {
                     attendanceMetrics.paidDaysEquivalent += 1.0;
                   } else {
-                    attendanceMetrics.paidDaysEquivalent += 0.0; // Unpaid in organization mode
+                    attendanceMetrics.paidDaysEquivalent += 0.0;
                   }
                   break;
-                // **NEW: Add holiday case - holidays are always paid**
                 case 'holiday':
                   attendanceMetrics.holidayDays++;
                   attendanceMetrics.paidDaysEquivalent += 1.0; // Holidays are always paid
+                  break;
+                // **NEW: Paid leave cases**
+                case 'paid-leave':
+                  attendanceMetrics.paidLeaveDays++;
+                  attendanceMetrics.paidDaysEquivalent += 1.0; // Paid leave = full day pay
+                  break;
+                // **NEW: Unpaid leave cases**  
+                case 'unpaid-leave':
+                  attendanceMetrics.unpaidLeaveDays++;
+                  attendanceMetrics.paidDaysEquivalent += 0.0; // Unpaid leave = no pay
                   break;
                 case 'half-day':
                   attendanceMetrics.halfDays++;
@@ -823,7 +833,7 @@ class ServicePayrun {
                   break;
               }
             });
-            
+
             // Calculate daily rate based on determined base days
             const dailyRate = parseFloat(basicMonthly) / totalBaseDays;
             
