@@ -58,7 +58,21 @@ class ControllerLeave {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceLeave.getOne(req.body, organizationsUuid, uuid, userLogin);
+      const response = await ServiceLeave.getOne(req.body, organizationsUuid, uuid, userLogin, 'get-one');
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getLimit(req, res, next) {
+    try {
+      const { organizationsUuid, uuid:userLogin } = req.auth
+      const { tempUuid } = req.query;
+      const { type, uuid } = req.params;
+      const response = await ServiceLeave.getOne(req.body, organizationsUuid, uuid, userLogin, 'get-limit', tempUuid);
       new Response(response)
         .customCode(200)
         .build(res)

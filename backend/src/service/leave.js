@@ -15,6 +15,40 @@ class ServiceLeave {
       const startDate = dayjs(dateFrom);
       const endDate = dayjs(dateTo);
       const dayCount = endDate.diff(startDate, 'day') + 1;
+      if (dayCount <= 0) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("End date must be after start date")
+          .build();
+      }
+      const leaveType = await LeaveTypes.findByPk(leaveUuid);
+      if (!leaveType) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Leave type not found")
+          .build();
+      }
+      const approvedLeaves = await LeaveEmployee.findAll({
+        where: { 
+          organizationUuid,
+          employeeUuid,
+          leaveUuid,
+          status: 'approved'
+        }
+      });
+      let usedDays = 0;
+      for (let leave of approvedLeaves) {
+        usedDays += leave.dayCount || 0;
+      }
+      const totalDays = leaveType.leaveDays || 0;
+      const available = totalDays - usedDays;
+      
+      if (dayCount > available) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available`)
+          .build();
+      }
       await LeaveEmployee.create({
         uuid: uuid,
         organizationUuid,
@@ -22,8 +56,8 @@ class ServiceLeave {
         leaveUuid,
         dayCount,
         status: 'pending',
-        dateFrom: startDate.format('YYYY-MM-DD'),
-        dateTo: endDate.format('YYYY-MM-DD'),
+        dateFrom: dateFrom,
+        dateTo: dateTo,
         reason
       }, { transaction });
       await transaction.commit();
@@ -82,13 +116,48 @@ class ServiceLeave {
     }
   }
 
-  static async getOne(input, organizationUuid, uuid, userLogin) {
+  static async getOne(input, organizationUuid, uuid, userLogin, type, tempUuid) {
     try {
-      console.log(uuid, ">>>");
-      console.log(userLogin, ">???");
-      // const countLeaveUser = await 
-       
-      
+      if(type == "get-one"){
+        const dataLeave = await LeaveEmployee.findByPk(uuid);
+        return dataLeave;
+      }else {
+        const dataLeave = await LeaveTypes.findByPk(uuid);
+        const dataLeaveEmployee = await LeaveEmployee.findAll({
+          where: { 
+            organizationUuid,
+            employeeUuid: tempUuid ? tempUuid : userLogin,
+            leaveUuid: uuid,
+            status: 'approved'
+          },
+        });
+        const totalUsedDays = dataLeaveEmployee.reduce((sum, leave) => {
+          return sum + (leave.dayCount || 0);
+        }, 0);
+        const allocatedDays = dataLeave.leaveDays || 0;
+        const remainingBalance = allocatedDays - totalUsedDays;
+        if (remainingBalance <= 0) {
+          throw new Throw(400, `Insufficient leave balance. You have exhausted all ${allocatedDays} allocated days for ${dataLeave.leaveName}.`);
+        }
+        return {
+          leaveType: {
+            uuid: dataLeave.uuid,
+            leaveName: dataLeave.leaveName,
+            code: dataLeave.code,
+            selectType: dataLeave.selectType,
+            description: dataLeave.description,
+            leaveAllocation: dataLeave.leaveAllocation,
+            allocatedDays: allocatedDays,
+            allowNegativeBalance: dataLeave.allowNegativeBalance
+          },
+          balance: {
+            allocatedDays: allocatedDays,
+            usedDays: totalUsedDays,
+            remainingDays: remainingBalance,
+            usagePercentage: Math.round((totalUsedDays / allocatedDays) * 100)
+          },
+        };
+      }
     } catch (error) {
       throw error;
     }
@@ -106,7 +175,10 @@ class ServiceLeave {
       });
 
       if (!leaveRecord) {
-        throw new Throw(404, "Leave request not found");
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Leave request not found")
+          .build();
       }
 
       // If only updating status (approval/rejection)
@@ -122,69 +194,82 @@ class ServiceLeave {
         const { dateFrom, dateTo, reason, leaveUuid } = input;
         
         if (!dateFrom || !dateTo || !reason) {
-          throw new Throw(400, "dateFrom, dateTo, and reason are required for leave update");
-        }
-
-        // Verify employee exists
-        const employee = await Employee.findOne({
-          where: { 
-            uuid: employeeUuid || leaveRecord.employeeUuid, 
-            organizationUuid 
-          },
-          transaction
-        });
-
-        if (!employee) {
-          throw new Throw(404, "Employee not found");
+          throw new Throw()
+            .customCode(400)
+            .customMessage("dateFrom, dateTo, and reason are required for leave update")
+            .build();
         }
 
         // Calculate new dayCount using dayjs
         const startDate = dayjs(dateFrom);
         const endDate = dayjs(dateTo);
-        const dayCount = endDate.diff(startDate, 'day') + 1; // +1 to include both dates
+        const dayCount = endDate.diff(startDate, 'day') + 1;
 
         // Validate dates
         if (dayCount <= 0) {
-          throw new Throw(400, "End date must be after start date");
+          throw new Throw()
+            .customCode(400)
+            .customMessage("End date must be after start date")
+            .build();
+        }
+
+        // Get leave type details
+        const targetLeaveUuid = leaveUuid || leaveRecord.leaveUuid;
+        const leaveType = await LeaveTypes.findByPk(targetLeaveUuid);
+        if (!leaveType) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Leave type not found")
+            .build();
+        }
+
+        // Simple balance validation - exclude current record
+        const existingLeaves = await LeaveEmployee.findAll({
+          where: { 
+            organizationUuid,
+            employeeUuid: employeeUuid || leaveRecord.employeeUuid,
+            leaveUuid: targetLeaveUuid,
+            status: 'approved', // Only approved leaves
+            uuid: { [Op.ne]: uuid } // Exclude current record
+          }
+        });
+
+        // Simple sum
+        let usedDays = 0;
+        for (let leave of existingLeaves) {
+          usedDays += leave.dayCount || 0;
+        }
+
+        // Simple balance check
+        const totalDays = leaveType.leaveDays || 0;
+        const available = totalDays - usedDays;
+        
+        if (dayCount > available) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available`)
+            .build();
         }
 
         // Update leave record
         await leaveRecord.update({
-          dateFrom: startDate.format('YYYY-MM-DD'),
-          dateTo: endDate.format('YYYY-MM-DD'),
+          dateFrom: dateFrom,
+          dateTo: dateTo,
           dayCount: dayCount,
           reason: reason,
-          leaveUuid: leaveUuid || leaveRecord.leaveUuid, // Keep existing if not provided
+          leaveUuid: targetLeaveUuid,
           status: 'pending' // Reset status to pending when updated
         }, { transaction });
 
         await transaction.commit();
-        return "Leave request updated successfully";
+        return 'Leave request updated successfully';
       }
       
     } catch (error) {
       await transaction.rollback();
-      
-      if (error instanceof Throw) {
-        throw error;
-      }
-      
-      if (error.name === 'SequelizeValidationError') {
-        throw new Throw(400, `Validation error: ${error.errors.map(e => e.message).join(', ')}`);
-      }
-      
-      if (error.name === 'SequelizeForeignKeyConstraintError') {
-        throw new Throw(400, "Invalid foreign key reference in leave data");
-      }
-      
-      if (error.name === 'SequelizeDatabaseError') {
-        throw new Throw(500, `Database error: ${error.message}`);
-      }
-      
-      throw new Throw(500, `Failed to update leave request: ${error.message}`);
+      throw error;
     }
   }
-
 }
 
 module.exports = ServiceLeave;

@@ -47,6 +47,7 @@ const employeePortalStoreManagements = create((set, get) => ({
     dataEmployeeRegulationList: null,
     dataEmployeeLeave: null,
     dataEmployeeLeaveList: null,
+    dataEmployeeLeaveLimit: null,
     
     getSalaryStructureEmployee: async (access_token, year=null) => {
         set({ loading: true, error: null });
@@ -408,10 +409,10 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getLeave: async (access_token, type, uuid) => {
+    getLeave: async (access_token, type) => {
         set({ loading: true, error: null });
         try {
-            const url = uuid ? `/td-payroll/leave-employee/${type}/${uuid}` : `/td-payroll/leave-employee/${type}`
+            const url = `/td-payroll/leave-employee/${type}`;
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
@@ -443,10 +444,28 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getLeaveLimit: async (access_token, uuid) => {
+    getLeaveLimit: async (access_token, uuid, params) => {
         set({ loading: true, error: null });
         try {
             const url = `/td-payroll/leave-employee/get-limit/${uuid}`
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params
+            });
+            set({ dataEmployeeLeaveLimit: response?.data || null });
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getOneLeave: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/leave-employee/get-one/${uuid}`
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
@@ -459,7 +478,6 @@ const employeePortalStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
-
 
     modifyReimbursementEmployee: async (access_token, type, uuid, formData={}) => {
         set({ loading: true, error: null });

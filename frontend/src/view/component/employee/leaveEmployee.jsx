@@ -10,13 +10,13 @@ import authStoreManagements from '../../../store/tdPayroll/auth';
 import ReuseableInput from '../reuseableInput';
 
 const LeaveEmployee = ({employeeUuid, fetchType}) => {
-    const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList } = employeePortalStoreManagements();
+    const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList, getOneLeave, dataEmployeeLeaveLimit } = employeePortalStoreManagements();
     const { user } = authStoreManagements();
     const [showForm, setShowForm] = useState(false);
-    const [leaveData, setLeaveData] = useState({});
     const [isEditMode, setIsEditMode] = useState(false);
     const [editingUuid, setEditingUuid] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [tempUuid, setTempUuid] = useState(null);
     const [formData, setFormData] = useState({
         dateFrom: '',
         dateTo: '',
@@ -27,10 +27,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
     useEffect(() => {
         if(!dataEmployeeLeave){
             const access_token = localStorage.getItem("accessToken");
-            const targetData = fetchType ? fetchType : 
-                                employeeUuid ? "admin-portal" : 
-                                "employee-portal";
-            getLeave(access_token, targetData, employeeUuid)
+            getLeave(access_token, "options")
         }
     }, [employeeUuid, fetchType]);
 
@@ -49,8 +46,10 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         const { name, value } = e.target;
         if(name === "leaveUuid"){
             const access_token = localStorage.getItem("accessToken");
-            const response = await getLeaveLimit(access_token, value)
-            console.log(response, ">>>");
+            const params = {
+                tempUuid
+            }
+            await getLeaveLimit(access_token, value, params)
         }
         setFormData(prev => ({
             ...prev,
@@ -67,9 +66,21 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
             }
             response = await updateLeave(access_token, body, uuid);
         } else {
- 
-        }
-        
+            setShowForm(true);
+            const leaveData = await getOneLeave(access_token, uuid)
+            if (leaveData) {
+                setFormData({
+                    dateFrom: dayjs(leaveData.dateFrom).format('YYYY-MM-DD'),
+                    dateTo: dayjs(leaveData.dateTo).format('YYYY-MM-DD'),
+                    reason: leaveData.reason || '',
+                    leaveUuid: leaveData.leaveUuid || null
+                });
+                setEditingUuid(uuid);
+                setIsEditMode(true);
+                setTempUuid(leaveData?.employeeUuid || null);
+            }
+            return;
+        }  
         if(response){
             const params = {
                 limit: 10, 
@@ -97,7 +108,12 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         const targetData = fetchType ? fetchType : 
                             employeeUuid ? "admin-portal" : 
                             "employee-portal";
-        const response = await createLeave(access_token, formData, targetData, employeeUuid);
+        let response;
+        if(isEditMode && editingUuid){
+            response = await updateLeave(access_token, formData, editingUuid);
+        }else{
+            response = await createLeave(access_token, formData, targetData, employeeUuid);
+        }
         if(response){
             const params = {
                 limit: 10, 
@@ -129,7 +145,6 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         setShowForm(false);
         setIsEditMode(false);
         setEditingUuid(null);
-        setLeaveData({});
     };
 
     return (
@@ -200,6 +215,13 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                         ))}
                                     </ReuseableInput>
                                 </div>
+                                {dataEmployeeLeaveLimit && (
+                                    <div className="w-full flex items-center justify-start space-x-5">
+                                        <h1>remaining Days: {dataEmployeeLeaveLimit?.balance?.remainingDays}</h1>
+                                        <h1>used Days: {dataEmployeeLeaveLimit?.balance?.usedDays}</h1>
+                                        <h1>total: {dataEmployeeLeaveLimit?.balance?.allocatedDays}</h1>
+                                    </div>
+                                )}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Date Range <span className="text-red-500">*</span>
