@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, SignIn, SignOut } from '@phosphor-icons/react';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
+import reportStoreManagements from '../../../store/tdPayroll/report';
+import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
 
-function CheckInCheckOut() {
+function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   const { createEmployeeAttendance, getEmployeeOverview, lastestEmployeeAttendance } = employeeStoreManagements();
+  const { fetchDataReport } = reportStoreManagements();
+  const { fetchDataReportEmployeePortal } = employeePortalStoreManagements();
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
@@ -59,6 +63,44 @@ function CheckInCheckOut() {
       minutes: time1.minutes + time2.minutes,
       seconds: time1.seconds + time2.seconds
     });
+  };
+
+  const refreshCalendarData = async () => {
+    try {
+      const access_token = localStorage.getItem("accessToken");
+      const today = new Date();
+      const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      const startDate = formatDateToDDMMMyyyy(startOfMonth);
+      const endDate = formatDateToDDMMMyyyy(endOfMonth);
+      if (isEmployeePortal) {
+        await fetchDataReportEmployeePortal(access_token, {
+          startDate: startDate,
+          endDate: endDate,
+        }, "attandance-employe", "");
+      } else {
+        await fetchDataReport(access_token, {
+          startDate: startDate,
+          endDate: endDate,
+        }, "attandance-employe", "", employeeUuid);
+      }
+      
+      window.dispatchEvent(new CustomEvent('attendanceUpdated', {
+        detail: { type: 'attendance-change', timestamp: new Date() }
+      }));
+      
+    } catch (error) {
+      console.error('❌ Error refreshing calendar data:', error);
+    }
+  };
+
+  const formatDateToDDMMMyyyy = (date) => {
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 
+                   'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = months[date.getMonth()];
+    const year = date.getFullYear();
+    return `${day}-${month}-${year}`;
   };
 
   useEffect(() => {
@@ -154,16 +196,20 @@ function CheckInCheckOut() {
     
     const access_token = localStorage.getItem("accessToken");
     const response = await createEmployeeAttendance(formData, access_token, "check-in");
-    if(response){
+    
+    if (response) {
       setIsCheckedIn(true);
       setCheckInTime(now);
       setStatus('Remote In');
       await getEmployeeOverview(access_token, "attendance");
+      await refreshCalendarData();
     }
   };
 
   const handleCheckOut = async () => {
-    if (!checkInTime) return;
+    if (!checkInTime) {
+      return;
+    }
     const now = new Date();
     const formData = {
       checkIn: checkInTime.toISOString(),
@@ -171,8 +217,8 @@ function CheckInCheckOut() {
     };
     
     const access_token = localStorage.getItem("accessToken");
-    const response =await createEmployeeAttendance(formData, access_token, "check-out");
-    if(response){
+    const response = await createEmployeeAttendance(formData, access_token, "check-out");
+    if (response) {
       const currentSessionTime = calculateTotalWorkedTime(checkInTime, now);
       const finalTime = addTimes(completedSessionsTime, currentSessionTime);
       setElapsedTime(finalTime);
@@ -180,7 +226,9 @@ function CheckInCheckOut() {
       setCheckInTime(null);
       setStatus('Remote Out');
       setCompletedSessionsTime(finalTime);
-    }
+      await getEmployeeOverview(access_token, "attendance");
+      await refreshCalendarData();
+    } 
   };
 
   return (

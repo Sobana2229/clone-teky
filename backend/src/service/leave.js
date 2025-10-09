@@ -3,68 +3,244 @@ if(!process.env.NODE_ENV) {
 }
 const { Op } = require("sequelize");
 const { Throw, List } = require('../../helper/response');
-const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypes, LeaveEmployee } = require('../database/models');
+const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypes, LeaveEmployee, LeaveTypeHoliday, PaySchedule  } = require('../database/models');
 const { v4: uuidv4 } = require('uuid');
 const dayjs = require('dayjs');
 
 class ServiceLeave {
   static async create(input, organizationUuid, type, uuid, employeeUuid) {
-    const transaction = await EmployeeRegilastion.sequelize.transaction();
+    const transaction = await LeaveEmployee.sequelize.transaction();
     try {
       const { dateFrom, dateTo, reason, leaveUuid } = input;
-      const startDate = dayjs(dateFrom);
-      const endDate = dayjs(dateTo);
-      const dayCount = endDate.diff(startDate, 'day') + 1;
-      if (dayCount <= 0) {
+      if (!dateFrom || !dateTo || !reason || !leaveUuid) {
         throw new Throw()
           .customCode(400)
-          .customMessage("End date must be after start date")
+          .customMessage("dateFrom, dateTo, reason, and leaveUuid are required")
           .build();
       }
-      const leaveType = await LeaveTypes.findByPk(leaveUuid);
+      
+      if (dateTo < dateFrom) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("End date must be after or equal to start date")
+          .build();
+      }
+      const startDateObj = new Date(dateFrom);
+      const endDateObj = new Date(dateTo);
+      const timeDifference = endDateObj.getTime() - startDateObj.getTime();
+      const dayCount = Math.floor(timeDifference / (1000 * 3600 * 24)) + 1;
+      const employee = await Employee.findOne({
+        where: { uuid: employeeUuid, organizationUuid },
+        transaction
+      });
+      if (!employee) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Employee not found")
+          .build();
+      }
+      const leaveType = await LeaveTypes.findOne({
+        where: { uuid: leaveUuid },
+        transaction
+      });
       if (!leaveType) {
         throw new Throw()
           .customCode(404)
           .customMessage("Leave type not found")
           .build();
       }
+
+      const paySchedule = await PaySchedule.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      if (!paySchedule || !paySchedule.workDays) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Organization working days not configured")
+          .build();
+      }
+
+      const allDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      const workingDays = paySchedule.workDays;
+      const weekendDays = allDays.filter(day => !workingDays.includes(day));
+      const dayMapping = {
+        "SUN": 0, "MON": 1, "TUE": 2, "WED": 3, 
+        "THU": 4, "FRI": 5, "SAT": 6
+      };
+      const weekendNumbers = weekendDays.map(day => dayMapping[day]);
+      const weekendConflicts = [];
+      let currentDate = new Date(startDateObj);
+      while (currentDate <= endDateObj) {
+        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
+        const dateString = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD
+        if (weekendNumbers.includes(dayOfWeek)) {
+          const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === dayOfWeek);
+          weekendConflicts.push({
+            date: dateString,
+            day: dayName
+          });
+        }
+        currentDate.setDate(currentDate.getDate() + 1);
+        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break; // 100 days
+      }
+
+      if (weekendConflicts?.length > 0) {
+        const conflictMessages = weekendConflicts.map(conflict => 
+          `${conflict.date} (${conflict.day})`
+        ).join(', ');
+        
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot request leave on weekends: ${conflictMessages}. Working days are: ${workingDays.join(', ')}`)
+          .build();
+      }
+      const { Op } = LeaveEmployee.sequelize.Sequelize;
+      const existingHoliday = await LeaveTypeHoliday.findOne({
+        where: {
+          organizationUuid,
+          isActive: true,
+          [Op.and]: [
+            LeaveTypeHoliday.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
+            LeaveTypeHoliday.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingHoliday) {
+        const holidayDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot request leave on holiday: ${existingHoliday.name} (${holidayDateString})`)
+          .build();
+      }
+
+      const existingRegulation = await EmployeeRegilastion.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid,
+          status: {
+            [Op.in]: ['pending', 'approved', 'draft']  // Active regulation statuses
+          },
+          [Op.and]: [
+            EmployeeRegilastion.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
+            EmployeeRegilastion.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingRegulation) {
+        const regFromString = new Date(existingRegulation.dateFrom).toISOString().split('T')[0];
+        const regToString = new Date(existingRegulation.dateTo).toISOString().split('T')[0];
+        
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Leave request conflicts with employee regulation from ${regFromString} to ${regToString}`)
+          .build();
+      }
+
+      const existingLeave = await LeaveEmployee.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid,
+          status: {
+            [Op.in]: ['pending', 'approved', 'draft']  // Active leave statuses
+          },
+          [Op.and]: [
+            LeaveEmployee.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
+            LeaveEmployee.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingLeave) {
+        const leaveFromString = new Date(existingLeave.dateFrom).toISOString().split('T')[0];
+        const leaveToString = new Date(existingLeave.dateTo).toISOString().split('T')[0];
+        
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Leave request conflicts with existing ${existingLeave.status} leave from ${leaveFromString} to ${leaveToString}`)
+          .build();
+      }
+
       const approvedLeaves = await LeaveEmployee.findAll({
         where: { 
           organizationUuid,
           employeeUuid,
           leaveUuid,
-          status: 'approved'
-        }
+          status: 'approved'  // Only approved leaves count against balance
+        },
+        transaction,
       });
+
+      // Calculate used days for this leave type
       let usedDays = 0;
       for (let leave of approvedLeaves) {
         usedDays += leave.dayCount || 0;
       }
+
+      // Check available balance
       const totalDays = leaveType.leaveDays || 0;
       const available = totalDays - usedDays;
       
       if (dayCount > available) {
         throw new Throw()
           .customCode(400)
-          .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available`)
+          .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available (Total: ${totalDays}, Used: ${usedDays})`)
           .build();
       }
-      await LeaveEmployee.create({
-        uuid: uuid,
+
+      const newLeaveRequest = await LeaveEmployee.create({
+        uuid: uuid || uuidv4(),
         organizationUuid,
         employeeUuid,
         leaveUuid,
         dayCount,
         status: 'pending',
-        dateFrom: dateFrom,
-        dateTo: dateTo,
+        dateFrom: dateFrom, // Direct string assignment
+        dateTo: dateTo,     // Direct string assignment
         reason
-      }, { transaction });
+      }, { 
+        transaction,
+      });
+
       await transaction.commit();
-      return "Success raise leave";
+      return "Leave request created successfully";
     } catch (error) {
       await transaction.rollback();
-      throw error;
+      if (error instanceof Throw) {
+        throw error;
+      }
+      
+      if (error.name === 'SequelizeValidationError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Validation error: ${error.errors.map(e => e.message).join(', ')}`)
+          .build();
+      }
+      
+      if (error.name === 'SequelizeForeignKeyConstraintError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Invalid foreign key reference in leave data")
+          .build();
+      }
+      
+      if (error.name === 'SequelizeDatabaseError') {
+        throw new Throw()
+          .customCode(500)
+          .customMessage(`Database error: ${error.message}`)
+          .build();
+      }
+      
+      throw new Throw()
+        .customCode(500)
+        .customMessage(`Failed to create leave request: ${error.message}`)
+        .build();
     }
   }
 
@@ -181,93 +357,289 @@ class ServiceLeave {
           .build();
       }
 
-      // If only updating status (approval/rejection)
-      if (input.status && !input.dateFrom && !input.dateTo && !input.reason) {   
+      if (input.status && !input.dateFrom && !input.dateTo && !input.reason && !input.leaveUuid) {   
         await leaveRecord.update({
           status: input.status,
-        }, { transaction });
+        }, { 
+          transaction,
+        });
 
         await transaction.commit();
         return "Leave request status updated successfully";
-      } else {
-        // Full update of leave request
-        const { dateFrom, dateTo, reason, leaveUuid } = input;
+      }
+
+      const { dateFrom, dateTo, reason, leaveUuid } = input;
+      
+      if (!dateFrom || !dateTo || !reason) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("dateFrom, dateTo, and reason are required for leave update")
+          .build();
+      }
+
+      // ===========================================
+      // DATE VALIDATION (NO DAYJS!)
+      // ===========================================
+
+      // Simple date comparison using strings (YYYY-MM-DD format)
+      if (dateTo < dateFrom) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("End date must be after or equal to start date")
+          .build();
+      }
+
+      // Calculate day count using native Date
+      const startDateObj = new Date(dateFrom);
+      const endDateObj = new Date(dateTo);
+      const timeDifference = endDateObj.getTime() - startDateObj.getTime();
+      const dayCount = Math.floor(timeDifference / (1000 * 3600 * 24)) + 1;
+
+      if (dayCount <= 0) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Invalid date range")
+          .build();
+      }
+      const targetEmployeeUuid = employeeUuid || leaveRecord.employeeUuid;
+      const employee = await Employee.findOne({
+        where: { 
+          uuid: targetEmployeeUuid, 
+          organizationUuid 
+        },
+        transaction
+      });
+
+      if (!employee) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Employee not found")
+          .build();
+      }
+
+      const targetLeaveUuid = leaveUuid || leaveRecord.leaveUuid;
+      const leaveType = await LeaveTypes.findOne({
+        where: { uuid: targetLeaveUuid },
+        transaction
+      });
+      
+      if (!leaveType) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Leave type not found")
+          .build();
+      }
+
+      const paySchedule = await PaySchedule.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      if (!paySchedule || !paySchedule.workDays) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Organization working days not configured")
+          .build();
+      }
+
+      const allDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+      const workingDays = paySchedule.workDays;
+      const weekendDays = allDays.filter(day => !workingDays.includes(day));
+      const dayMapping = {
+        "SUN": 0, "MON": 1, "TUE": 2, "WED": 3, 
+        "THU": 4, "FRI": 5, "SAT": 6
+      };
+      const weekendNumbers = weekendDays.map(day => dayMapping[day]);
+
+      // Check if any date in the range falls on weekend using native Date
+      const weekendConflicts = [];
+      let currentDate = new Date(startDateObj);
+
+      while (currentDate <= endDateObj) {
+        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
+        const dateString = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD
+        if (weekendNumbers.includes(dayOfWeek)) {
+          const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === dayOfWeek);
+          weekendConflicts.push({
+            date: dateString,
+            day: dayName
+          });
+        }
         
-        if (!dateFrom || !dateTo || !reason) {
-          throw new Throw()
-            .customCode(400)
-            .customMessage("dateFrom, dateTo, and reason are required for leave update")
-            .build();
-        }
-
-        // Calculate new dayCount using dayjs
-        const startDate = dayjs(dateFrom);
-        const endDate = dayjs(dateTo);
-        const dayCount = endDate.diff(startDate, 'day') + 1;
-
-        // Validate dates
-        if (dayCount <= 0) {
-          throw new Throw()
-            .customCode(400)
-            .customMessage("End date must be after start date")
-            .build();
-        }
-
-        // Get leave type details
-        const targetLeaveUuid = leaveUuid || leaveRecord.leaveUuid;
-        const leaveType = await LeaveTypes.findByPk(targetLeaveUuid);
-        if (!leaveType) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage("Leave type not found")
-            .build();
-        }
-
-        // Simple balance validation - exclude current record
-        const existingLeaves = await LeaveEmployee.findAll({
-          where: { 
-            organizationUuid,
-            employeeUuid: employeeUuid || leaveRecord.employeeUuid,
-            leaveUuid: targetLeaveUuid,
-            status: 'approved', // Only approved leaves
-            uuid: { [Op.ne]: uuid } // Exclude current record
-          }
-        });
-
-        // Simple sum
-        let usedDays = 0;
-        for (let leave of existingLeaves) {
-          usedDays += leave.dayCount || 0;
-        }
-
-        // Simple balance check
-        const totalDays = leaveType.leaveDays || 0;
-        const available = totalDays - usedDays;
+        // Move to next day
+        currentDate.setDate(currentDate.getDate() + 1);
         
-        if (dayCount > available) {
-          throw new Throw()
-            .customCode(400)
-            .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available`)
-            .build();
-        }
+        // Safety break to prevent infinite loop
+        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break; // 100 days
+      }
 
-        // Update leave record
-        await leaveRecord.update({
-          dateFrom: dateFrom,
-          dateTo: dateTo,
-          dayCount: dayCount,
-          reason: reason,
+      if (weekendConflicts?.length > 0) {
+        const conflictMessages = weekendConflicts.map(conflict => 
+          `${conflict.date} (${conflict.day})`
+        ).join(', ');
+        
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot update leave request on weekends: ${conflictMessages}. Working days are: ${workingDays.join(', ')}`)
+          .build();
+      }
+
+      const { Op } = LeaveEmployee.sequelize.Sequelize;
+      const existingHoliday = await LeaveTypeHoliday.findOne({
+        where: {
+          organizationUuid,
+          isActive: true,
+          [Op.and]: [
+            LeaveTypeHoliday.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
+            LeaveTypeHoliday.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingHoliday) {
+        const holidayDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot update leave request on holiday: ${existingHoliday.name} (${holidayDateString})`)
+          .build();
+      }
+
+      const existingRegulation = await EmployeeRegilastion.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid: targetEmployeeUuid,
+          status: {
+            [Op.in]: ['pending', 'approved', 'draft']  // Active regulation statuses
+          },
+          [Op.and]: [
+            EmployeeRegilastion.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
+            EmployeeRegilastion.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingRegulation) {
+        const regFromString = new Date(existingRegulation.dateFrom).toISOString().split('T')[0];
+        const regToString = new Date(existingRegulation.dateTo).toISOString().split('T')[0];
+        
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Leave request conflicts with employee regulation from ${regFromString} to ${regToString}`)
+          .build();
+      }
+
+      const existingLeave = await LeaveEmployee.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid: targetEmployeeUuid,
+          uuid: {
+            [Op.ne]: uuid  // Exclude current record being updated
+          },
+          status: {
+            [Op.in]: ['pending', 'approved', 'draft']  // Active leave statuses
+          },
+          [Op.and]: [
+            LeaveEmployee.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
+            LeaveEmployee.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingLeave) {
+        const leaveFromString = new Date(existingLeave.dateFrom).toISOString().split('T')[0];
+        const leaveToString = new Date(existingLeave.dateTo).toISOString().split('T')[0];
+        
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Leave request conflicts with existing ${existingLeave.status} leave from ${leaveFromString} to ${leaveToString}`)
+          .build();
+      }
+
+      const existingLeaves = await LeaveEmployee.findAll({
+        where: { 
+          organizationUuid,
+          employeeUuid: targetEmployeeUuid,
           leaveUuid: targetLeaveUuid,
-          status: 'pending' // Reset status to pending when updated
-        }, { transaction });
+          status: 'approved',  // Only approved leaves count against balance
+          uuid: { 
+            [Op.ne]: uuid // Exclude current record being updated
+          }
+        },
+        transaction,
+      });
 
-        await transaction.commit();
-        return 'Leave request updated successfully';
+      // Calculate used days excluding current record
+      let usedDays = 0;
+      for (let leave of existingLeaves) {
+        usedDays += leave.dayCount || 0;
+      }
+
+      // Check available balance
+      const totalDays = leaveType.leaveDays || 0;
+      const available = totalDays - usedDays;
+      
+      if (dayCount > available) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available (Total: ${totalDays}, Used: ${usedDays})`)
+          .build();
+      }
+
+      await leaveRecord.update({
+        dateFrom: dateFrom,        // Direct string assignment
+        dateTo: dateTo,            // Direct string assignment
+        dayCount: dayCount,
+        reason: reason,
+        leaveUuid: targetLeaveUuid,
+        status: 'pending'          // Reset status to pending when updated
+      }, { 
+        transaction,
+      });
+
+      await transaction.commit();
+      return "Leave request updated successfully";
+
+    } catch (error) {
+      await transaction.rollback();      
+      if (error instanceof Throw) {
+        throw error;
       }
       
-    } catch (error) {
-      await transaction.rollback();
-      throw error;
+      if (error.name === 'SequelizeValidationError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Validation error: ${error.errors.map(e => e.message).join(', ')}`)
+          .build();
+      }
+      
+      if (error.name === 'SequelizeForeignKeyConstraintError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Invalid foreign key reference in leave data")
+          .build();
+      }
+      
+      if (error.name === 'SequelizeDatabaseError') {
+        throw new Throw()
+          .customCode(500)
+          .customMessage(`Database error: ${error.message}`)
+          .build();
+      }
+      
+      if (error.name === 'SequelizeUniqueConstraintError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Duplicate entry: ${error.errors.map(e => e.message).join(', ')}`)
+          .build();
+      }
+      
+      throw new Throw()
+        .customCode(500)
+        .customMessage(`Failed to update leave request: ${error.message}`)
+        .build();
     }
   }
 }
