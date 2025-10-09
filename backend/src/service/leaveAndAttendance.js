@@ -1114,6 +1114,24 @@ class ServiceLeaveAndAttendance {
   static async createLeaveTypeHoliday(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      const inputDateString = input.date;
+      const existingHoliday = await LeaveTypeHoliday.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          [LeaveTypeHoliday.sequelize.Sequelize.Op.and]: [
+            LeaveTypeHoliday.sequelize.literal(`DATE("date") = '${inputDateString}'`)
+          ]
+        },
+        transaction,
+      });
+
+      if (existingHoliday) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Holiday already exists for date ${inputDateString}: "${existingHoliday.name}". Cannot create duplicate holiday on the same date.`)
+          .build();
+      }
+
       const newestHoliday = await LeaveTypeHoliday.create({
         organizationUuid: organizationsUuid,
         name: input.name,
@@ -1123,10 +1141,12 @@ class ServiceLeaveAndAttendance {
         reminderDays: input.reminderDays,
         notifyEmployees: input.notifyEmployees,
         reprocessLeaveApplications: input.reprocessLeaveApplications
-      }, { transaction });
+      }, { 
+        transaction,
+      });
 
       if (input.applicableFor && input.applicableFor.length > 0) {
-        for (const criteria of input.applicableFor) {
+        for (const [criteriaIndex, criteria] of input.applicableFor.entries()) {
           if (criteria.field === "Locations") {
             for (const location of criteria.value) {
               await LeaveTypeHolidayApplicableFor.create({
@@ -1147,6 +1167,17 @@ class ServiceLeaveAndAttendance {
                 cityId: null,
                 departmentUuid: null,
                 shiftUuid: shift.value
+              }, { transaction });
+            }
+          } else if (criteria.field === "Departments") {
+            for (const dept of criteria.value) {
+              await LeaveTypeHolidayApplicableFor.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeHolidayUuid: newestHoliday.uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: dept.value,
+                shiftUuid: null
               }, { transaction });
             }
           }
@@ -1166,28 +1197,56 @@ class ServiceLeaveAndAttendance {
     try {
       const existingHoliday = await LeaveTypeHoliday.findByPk(uuid, { transaction });
       if (!existingHoliday) {
-        throw new Error("Leave Type Holiday Not Found");
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Holiday not found")
+          .build();
       }
+      const inputDateString = input.date;
+      const currentDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+      const isDateChanging = inputDateString !== currentDateString;
+      if (isDateChanging) {
+        const duplicateHoliday = await LeaveTypeHoliday.findOne({
+          where: {
+            organizationUuid: organizationsUuid,
+            uuid: {
+              [LeaveTypeHoliday.sequelize.Sequelize.Op.ne]: uuid  // Exclude current holiday
+            },
+            [LeaveTypeHoliday.sequelize.Sequelize.Op.and]: [
+              LeaveTypeHoliday.sequelize.literal(`DATE("date") = '${inputDateString}'`)
+            ]
+          },
+          transaction,
+        });
 
+        if (duplicateHoliday) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Holiday already exists for date ${inputDateString}: "${duplicateHoliday.name}". Cannot update to duplicate date.`)
+            .build();
+        }
+      }
       await existingHoliday.update({
         name: input.name,
-        date: input.date,
+        date: input.date,  // Direct string assignment (consistent with create)
         classification: input.classification,
         description: input.description,
         reminderDays: input.reminderDays,
         notifyEmployees: input.notifyEmployees,
         reprocessLeaveApplications: input.reprocessLeaveApplications
-      }, { transaction });
+      }, { 
+        transaction,
+      });
 
       await LeaveTypeHolidayApplicableFor.destroy({
         where: { leaveTypeHolidayUuid: uuid },
-        transaction
+        transaction,
       });
 
       if (input.applicableFor && input.applicableFor.length > 0) {
-        for (const criteria of input.applicableFor) {
+        for (const [criteriaIndex, criteria] of input.applicableFor.entries()) {
           if (criteria.field === "Locations") {
-            for (const location of criteria.value) {
+            for (const [locationIndex, location] of criteria.value.entries()) {
               await LeaveTypeHolidayApplicableFor.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeHolidayUuid: uuid,
@@ -1195,10 +1254,12 @@ class ServiceLeaveAndAttendance {
                 cityId: location.value,
                 departmentUuid: null,
                 shiftUuid: null
-              }, { transaction });
+              }, { 
+                transaction,
+              });
             }
           } else if (criteria.field === "Shift") {
-            for (const shift of criteria.value) {
+            for (const [shiftIndex, shift] of criteria.value.entries()) {
               await LeaveTypeHolidayApplicableFor.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeHolidayUuid: uuid,
@@ -1206,7 +1267,22 @@ class ServiceLeaveAndAttendance {
                 cityId: null,
                 departmentUuid: null,
                 shiftUuid: shift.value
-              }, { transaction });
+              }, { 
+                transaction,
+              });
+            }
+          } else if (criteria.field === "Departments") {
+            for (const [deptIndex, dept] of criteria.value.entries()) {
+              await LeaveTypeHolidayApplicableFor.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeHolidayUuid: uuid,
+                field: criteria.field,
+                cityId: null,
+                departmentUuid: dept.value,
+                shiftUuid: null
+              }, { 
+                transaction,
+              });
             }
           }
         }
@@ -1216,7 +1292,14 @@ class ServiceLeaveAndAttendance {
       return `success update ${type}`;
     } catch (error) {
       await transaction.rollback();
-      throw error;
+      if (error instanceof Throw) {
+        throw error;
+      }
+      
+      throw new Throw()
+        .customCode(500)
+        .customMessage(`Failed to update holiday: ${error.message}`)
+        .build();
     }
   }
 
