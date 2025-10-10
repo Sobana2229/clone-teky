@@ -15,10 +15,6 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'attendanceBreakUuid',
         as: 'applicableShifts'
       });
-      AttendanceBreak.hasMany(models.AttendanceBreakTimeSlot, { 
-        foreignKey: 'attendanceBreakUuid',
-        as: 'timeSlots'
-      });
     }
   }
   AttendanceBreak.init({
@@ -39,16 +35,9 @@ module.exports = (sequelize, DataTypes) => {
     color: DataTypes.STRING,
     icon: DataTypes.STRING,
     type: DataTypes.STRING,
-    mode: DataTypes.STRING,
-    allocateBreakTime: DataTypes.STRING,
     fromTime: DataTypes.TIME,
     toTime: DataTypes.TIME,    
     isActive: DataTypes.BOOLEAN,
-    allowedDuration: DataTypes.TIME,
-    automaticallyMarkBreaks: {
-      type: DataTypes.BOOLEAN,
-      defaultValue: false
-    }
   }, {
     sequelize,
     modelName: 'AttendanceBreak',

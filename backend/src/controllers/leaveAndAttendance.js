@@ -51,7 +51,7 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.createLeaveTypes(req?.body, organizationsUuid, type);
       } else if(type === "attendance-policy"){
         response = await ServiceLeaveAndAttendance.createAttendancePolicy(req?.body, organizationsUuid, type);
-      } else if(type === "attendanceBreak"){
+      } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.createAttendanceBreak(req?.body, organizationsUuid, type);
       } else if(type === "leaveTypeHoliday"){
         response = await ServiceLeaveAndAttendance.createLeaveTypeHoliday(req?.body, organizationsUuid, type);
@@ -77,7 +77,7 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.updateAttendance(req?.body, organizationsUuid, type, uuid);
       } else if(type === "leave-types"){
         response = await ServiceLeaveAndAttendance.updateLeaveTypes(req?.body, organizationsUuid, type, uuid);
-      } else if(type === "attendanceBreak"){
+      } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.updateAttendanceBreak(req?.body, organizationsUuid, type, uuid);
       } else if(type === "leaveTypeHoliday"){
         response = await ServiceLeaveAndAttendance.updateLeaveTypeHoliday(req?.body, organizationsUuid, type, uuid);
@@ -103,7 +103,7 @@ class ControllerLeaveAndAttendance {
         response = await ServiceLeaveAndAttendance.deleteAttendance(organizationsUuid, type, uuid);
       } else if(type === "leave-types"){
         response = await ServiceLeaveAndAttendance.deleteLeaveTypes(organizationsUuid, type, uuid);
-      } else if(type === "attendanceBreak"){
+      } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.deleteAttendanceBreak(organizationsUuid, type, uuid);
       } else if(type === "leaveTypeHoliday"){
         response = await ServiceLeaveAndAttendance.deleteLeaveTypeHoliday(organizationsUuid, type, uuid);

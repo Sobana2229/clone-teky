@@ -56,7 +56,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         
         const getFetchType = () => {
-            if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendanceBreak";
+            if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendance-break";
             if(sectionActive === "holiday") return "leaveTypeHoliday";
             return sectionActive;
         };
@@ -116,7 +116,7 @@ function LeaveAndAttendance() {
     const handleEdit = async (uuid) => {        
         const access_token = localStorage.getItem("accessToken");
         const getQueryType = () => {
-            if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendanceBreak";
+            if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendance-break";
             if(sectionActive === "holiday") return "leaveTypeHoliday";
             return sectionActive;
         };
@@ -235,20 +235,10 @@ function LeaveAndAttendance() {
                 color: response?.color || "#3B82F6",
                 icon: response?.icon || "Coffee",
                 type: response?.type || "paid",
-                mode: response?.mode || "automatic",
-                allocateBreakTime: response?.allocateBreakTime || "fixed-time",
-                fromTime: response?.fromTime || "09:00",
-                toTime: response?.toTime || "06:00",
-                allowedDuration: response?.allowedDuration || "09:00",
-                automaticallyMarkBreaks: response?.automaticallyMarkBreaks || false,
-                applicableShifts: response?.applicableShifts?.map(shift => shift.name) || [],
-                timeSlots: response?.timeSlots && response.timeSlots.length > 0 
-                    ? response.timeSlots.map(slot => ({
-                        startTime: slot.startTime,
-                        endTime: slot.endTime
-                    }))
-                    : [{ startTime: "", endTime: "" }]
-            };
+                fromTime: response?.fromTime || "",
+                toTime: response?.toTime || "",
+                applicableShifts: response?.applicableShifts || []
+            }
             
             setTempUuid(uuid);
             setTempData(formData);
@@ -301,7 +291,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const response = await changeStatusLeaveAndAttendance(access_token, type, uuid);
         if(response){ 
-            await fetchLeaveAndAttendance(access_token, sectionActive === "attendance" && sideMenuActive === "Break" ? "attendanceBreak" : sectionActive, 1);
+            await fetchLeaveAndAttendance(access_token, sectionActive === "attendance" && sideMenuActive === "Break" ? "attendance-break" : sectionActive, 1);
             toast.success(response, {
                 autoClose: 3000,
                 closeButton: false,
@@ -328,7 +318,7 @@ function LeaveAndAttendance() {
     const handleDelete = async (uuid) => {
         const access_token = localStorage.getItem("accessToken");
         const getDeleteType = () => {
-            if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendanceBreak";
+            if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendance-break";
             if(sectionActive === "holiday") return "leaveTypeHoliday";
             return sectionActive;
         };
@@ -393,7 +383,7 @@ function LeaveAndAttendance() {
                                         sectionActive === "attendance" && sideMenuActive === "Break" ? attendanceBreakLeaveAndAttandanceHeaders : []
                                     } dataTable={
                                         sectionActive === "attendance" && sideMenuActive === "Break" ? attendanceBreakData?.list : []
-                                    } tableFor={sectionActive === "attendance" && sideMenuActive === "Break" ? "attendanceBreak" : sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} handleChangeActiveStatus={handleChangeActiveStatus} />
+                                    } tableFor={sectionActive === "attendance" && sideMenuActive === "Break" ? "attendance-break" : sectionActive} handleEdit={handleEdit} handleDelete={handleDelete} handleChangeActiveStatus={handleChangeActiveStatus} />
 
                                     <div className="w-full absolute bottom-5 flex items-center justify-end">
                                         <PaginationPages totalPages={
