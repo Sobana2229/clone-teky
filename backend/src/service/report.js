@@ -618,7 +618,7 @@ class ServiceReport {
           transaction,
       });
 
-      // Fetch approved regulations
+      // Fetch approved regulations WITH DETAILS
       const approvedRegulations = await EmployeeRegilastion.findAll({
           where: {
               employeeUuid: uuid,
@@ -652,7 +652,7 @@ class ServiceReport {
           transaction,
       });
 
-      // **NEW: Fetch approved leaves**
+      // Fetch approved leaves
       const approvedLeaves = await LeaveEmployee.findAll({
           where: {
               employeeUuid: uuid,
@@ -753,7 +753,53 @@ class ServiceReport {
           isEmployeeEligibleForHoliday(holiday, employee, eligibleShifts)
       );
 
-      // **NEW: Create leave dates map with detailed structure like holidays**
+      // **FIXED: Create regulation details dates map dengan jam kerja**
+      const regulationDetailsDates = new Map();
+      approvedRegulations.forEach((regulation, regIndex) => {
+          if (regulation.EmployeeRegilastionDetails && regulation.EmployeeRegilastionDetails.length > 0) {
+              regulation.EmployeeRegilastionDetails.forEach((detail, detailIndex) => {
+                  // **FIX 1: Check if actualCheckIn/actualCheckOut are time-only or full datetime**
+                  let detailDate;
+                  let fullCheckInDateTime;
+                  let fullCheckOutDateTime;
+                  
+                  if (detail.actualCheckIn && detail.actualCheckOut) {
+                      // If actualCheckIn is time-only (like "12:00:00"), combine with regulation date
+                      if (typeof detail.actualCheckIn === 'string' && detail.actualCheckIn.match(/^\d{2}:\d{2}:\d{2}$/)) {
+                          // Time-only format, combine with regulation date
+                          const regulationDate = dayjs(regulation.dateFrom).format('YYYY-MM-DD');
+                          fullCheckInDateTime = dayjs(`${regulationDate} ${detail.actualCheckIn}`);
+                          fullCheckOutDateTime = dayjs(`${regulationDate} ${detail.actualCheckOut}`);
+                          detailDate = regulationDate;
+                      } else {
+                          // Full datetime format
+                          fullCheckInDateTime = dayjs(detail.actualCheckIn);
+                          fullCheckOutDateTime = dayjs(detail.actualCheckOut);
+                          detailDate = fullCheckInDateTime.format('YYYY-MM-DD');
+                      }
+                      
+                      // Calculate regulation worked hours
+                      const regulationMinutes = fullCheckOutDateTime.diff(fullCheckInDateTime, 'minute');
+                      const regulationHours = regulationMinutes / 60;
+                      if (regulationMinutes > 0) { // Only add if positive hours
+                          if (!regulationDetailsDates.has(detailDate)) {
+                              regulationDetailsDates.set(detailDate, []);
+                          }
+                          
+                          regulationDetailsDates.get(detailDate).push({
+                              regulationUuid: regulation.uuid,
+                              detailUuid: detail.uuid,
+                              actualCheckIn: fullCheckInDateTime.toDate(),
+                              actualCheckOut: fullCheckOutDateTime.toDate(),
+                              hoursWorked: regulationHours,
+                              minutes: regulationMinutes
+                          });
+                      }
+                  } 
+              });
+          }
+      });
+      // Create leave dates map with detailed structure like holidays
       const leaveDates = new Map();
       approvedLeaves.forEach(leave => {
           let currentLeaveDate = dayjs(leave.dateFrom);
@@ -777,18 +823,6 @@ class ServiceReport {
                   updatedAt: leave.updatedAt
               });
               currentLeaveDate = currentLeaveDate.add(1, 'day');
-          }
-      });
-
-      // Create regulation dates map
-      const regulationDates = new Set();
-      approvedRegulations.forEach(regulation => {
-          let currentRegDate = dayjs(regulation.dateFrom);
-          const endRegDate = dayjs(regulation.dateTo);
-          
-          while (currentRegDate.isBefore(endRegDate) || currentRegDate.isSame(endRegDate, 'day')) {
-              regulationDates.add(currentRegDate.format('YYYY-MM-DD'));
-              currentRegDate = currentRegDate.add(1, 'day');
           }
       });
 
@@ -817,6 +851,7 @@ class ServiceReport {
           });
       });
 
+      // Original attendance hours calculation
       const calculateTotalHours = (attendanceRecords) => {
           if (!attendanceRecords || attendanceRecords.length === 0) return 0;
           
@@ -833,6 +868,34 @@ class ServiceReport {
           return totalMinutes / 60;
       };
 
+      // Enhanced combined hours calculation
+      const calculateCombinedHours = (attendanceRecords, regulationDetails = []) => {
+          let totalMinutes = 0;
+          // Calculate attendance hours
+          if (attendanceRecords && attendanceRecords.length > 0) {
+              attendanceRecords.forEach((record, index) => {
+                  if (record.checkIn && record.checkOut) {
+                      const checkInTime = dayjs(record.checkIn);
+                      const checkOutTime = dayjs(record.checkOut);
+                      const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
+                      totalMinutes += minutesWorked;
+                  }
+              });
+          }
+          
+          // Calculate regulation hours
+          if (regulationDetails && regulationDetails.length > 0) {
+              regulationDetails.forEach((detail, index) => {
+                  const checkInTime = dayjs(detail.actualCheckIn);
+                  const checkOutTime = dayjs(detail.actualCheckOut);
+                  totalMinutes += detail.minutes;
+              });
+          }
+          
+          const totalHours = totalMinutes / 60;
+          return totalHours;
+      };
+
       const timeStringToHours = (timeString) => {
           if (!timeString) return 0;
           const [hours, minutes, seconds] = timeString.split(':').map(Number);
@@ -846,26 +909,17 @@ class ServiceReport {
           let thresholds = { fullDayHours: 8, halfDayHours: 4 };
           
           if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
-              try {
-                  const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
-                  const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
-                  const fullDayMinutes = endTime.diff(startTime, 'minute');
-                  const fullDayHours = fullDayMinutes / 60;
-                  const halfDayHours = fullDayHours / 2;
-                  
-                  thresholds = { fullDayHours, halfDayHours };
-              } catch (error) {
-                  // Keep default values
-              }
+            const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
+            const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
+            const fullDayMinutes = endTime.diff(startTime, 'minute');
+            const fullDayHours = fullDayMinutes / 60;
+            const halfDayHours = fullDayHours / 2;
+            
+            thresholds = { fullDayHours, halfDayHours };
           } else if (attendance?.fullDayHours && attendance?.halfDayHours) {
-              try {
-                  const fullDayHours = timeStringToHours(attendance.fullDayHours);
-                  const halfDayHours = timeStringToHours(attendance.halfDayHours);
-                  
-                  thresholds = { fullDayHours, halfDayHours };
-              } catch (error) {
-                  // Keep default values
-              }
+            const fullDayHours = timeStringToHours(attendance.fullDayHours);
+            const halfDayHours = timeStringToHours(attendance.halfDayHours);
+            thresholds = { fullDayHours, halfDayHours };
           }
           
           if (!Number.isFinite(thresholds.fullDayHours) || !Number.isFinite(thresholds.halfDayHours)) {
@@ -875,19 +929,23 @@ class ServiceReport {
           return thresholds;
       };
 
-      const determineAttendanceStatus = (workedHours, thresholds) => {
+      const determineAttendanceStatus = (workedHours, thresholds, dateStr, hasRegulation = false) => {
           const safeThresholds = {
               fullDayHours: Number.isFinite(thresholds?.fullDayHours) ? thresholds.fullDayHours : 8,
               halfDayHours: Number.isFinite(thresholds?.halfDayHours) ? thresholds.halfDayHours : 4
           };
-          
+          let result;
           if (workedHours >= safeThresholds.fullDayHours) {
-              return { status: 'present', type: 'Present' };
+              const statusType = hasRegulation ? 'Present (with Regulation)' : 'Present';
+              result = { status: 'present', type: statusType };
           } else if (workedHours >= safeThresholds.halfDayHours && workedHours < safeThresholds.fullDayHours) {
-              return { status: 'half-day', type: '0.5 day Present, 0.5 day Absent' };
+              const statusType = hasRegulation ? '0.5 day Present, 0.5 day Absent (with Regulation)' : '0.5 day Present, 0.5 day Absent';
+              result = { status: 'half-day', type: statusType };
           } else {
-              return { status: 'absent', type: 'Absent' };
+              const statusType = hasRegulation ? 'Absent (with Regulation)' : 'Absent';
+              result = { status: 'absent', type: statusType };
           }
+          return result;
       };
 
       const isNonWorkingDay = (date, paySchedule) => {
@@ -917,7 +975,6 @@ class ServiceReport {
 
       const attendanceByDate = groupAttendanceByDate(attendanceRecords);
       const thresholds = getAttendanceThresholds(attendanceShiftData);
-      
       const start = dayjs(startDate, 'DD-MMM-YYYY');
       const end = dayjs(endDate, 'DD-MMM-YYYY');
       const attendanceData = {};
@@ -926,7 +983,7 @@ class ServiceReport {
       while (current.isBefore(end) || current.isSame(end, 'day')) {
           const dateStr = current.format('YYYY-MM-DD');
           
-          // **PRIORITY 1: Check for approved leaves (HIGHEST PRIORITY)**
+          // PRIORITY 1: Check for approved leaves (HIGHEST PRIORITY)
           if (leaveDates.has(dateStr)) {
               const leaveInfo = leaveDates.get(dateStr);
               const isPaidLeave = leaveInfo.selectType === 'paid';
@@ -955,15 +1012,11 @@ class ServiceReport {
                   }
               };
           }
-          // **PRIORITY 2: Check for regulations**
-          else if (regulationDates.has(dateStr)) {
-              attendanceData[dateStr] = { 
-                  status: 'present', 
-                  type: 'Present (Regulated)',
-                  isRegulated: true 
-              };
+          // PRIORITY 2: Check for weekends
+          else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
+              attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
           } 
-          // **PRIORITY 3: Check for holidays**
+          // PRIORITY 3: Check for holidays
           else if (holidayDates.has(dateStr)) {
               const holidayInfo = holidayDates.get(dateStr);
               attendanceData[dateStr] = { 
@@ -980,18 +1033,33 @@ class ServiceReport {
                   }
               };
           } 
-          // **PRIORITY 4: Check for weekends**
-          else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
-              attendanceData[dateStr] = { status: 'weekend', type: 'Weekend' };
-          } 
-          // **PRIORITY 5: Check for actual attendance**
-          else if (attendanceByDate[dateStr]) {
-              const dayAttendance = attendanceByDate[dateStr];
-              const workedHours = calculateTotalHours(dayAttendance);
-              const attendanceStatus = determineAttendanceStatus(workedHours, thresholds);
+          // PRIORITY 4: Check for actual attendance + regulations
+          else if (attendanceByDate[dateStr] || regulationDetailsDates.has(dateStr)) {
+              const dayAttendance = attendanceByDate[dateStr] || [];
+              const dayRegulationDetails = regulationDetailsDates.get(dateStr) || [];
+              
+              // COMBINED CALCULATION
+              const combinedWorkedHours = calculateCombinedHours(dayAttendance, dayRegulationDetails);
+              const hasRegulation = dayRegulationDetails.length > 0;
+              const attendanceStatus = determineAttendanceStatus(combinedWorkedHours, thresholds, dateStr, hasRegulation);
+              
+              // Add regulation details to result
+              if (hasRegulation) {
+                  attendanceStatus.regulationDetails = dayRegulationDetails.map(detail => ({
+                      regulationUuid: detail.regulationUuid,
+                      detailUuid: detail.detailUuid,
+                      actualCheckIn: detail.actualCheckIn,
+                      actualCheckOut: detail.actualCheckOut,
+                      hoursWorked: detail.hoursWorked
+                  }));
+              }
+              
+              attendanceStatus.combinedHours = combinedWorkedHours;
+              attendanceStatus.attendanceHours = calculateTotalHours(dayAttendance);
+              attendanceStatus.regulationHours = dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0);
               attendanceData[dateStr] = attendanceStatus;
           } 
-          // **PRIORITY 6: Default to absent**
+          // PRIORITY 5: Default to absent
           else {
               attendanceData[dateStr] = { status: 'absent', type: 'Absent' };
           }
