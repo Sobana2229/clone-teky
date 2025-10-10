@@ -19,6 +19,8 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'attendanceBreakUuid',
         as: 'attendanceBreak'
       });
+
+      AttendanceBreakApplicableShift.belongsTo(models.Shift, { foreignKey: 'shiftUuid' });
     }
   }
   AttendanceBreakApplicableShift.init({
@@ -43,7 +45,14 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
-    name: DataTypes.STRING,
+    shiftUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "shiftUuid is required" },
+        isUUID: 4
+      }
+    },
   }, {
     sequelize,
     modelName: 'AttendanceBreakApplicableShift',

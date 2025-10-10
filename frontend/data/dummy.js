@@ -344,7 +344,7 @@ export const shiftLeaveAndAttandanceHeaders = ["Shift name", "Shift time", ""]
 
 export const attendanceLeaveAndAttandanceHeaders = ["Settings name", "Settings type", "Total hours calculation", ""]
 
-export const attendanceBreakLeaveAndAttandanceHeaders = ["Break name", "Allowed duration", "Time range", "Type", "Mode", "Status", ""]
+export const attendanceBreakLeaveAndAttandanceHeaders = ["Break name", "Time range", "Type", "Status", ""]
 
 export const leaveTypeHolidayLeaveAndAttandanceHeaders = ["Name", "Date", "Location", "Shifts", "Classification", "Description", ""]
 

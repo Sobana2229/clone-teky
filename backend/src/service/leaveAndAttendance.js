@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, AttendanceBreakTimeSlot, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -41,16 +41,12 @@ class ServiceLeaveAndAttendance {
           }
         ];
       }
-      if (type === "attendanceBreak") {
+      if (type === "attendance-break") {
         options.include = [
           { 
             model: AttendanceBreakApplicableShift,
             as: 'applicableShifts'
           },
-          {
-            model: AttendanceBreakTimeSlot,
-            as: 'timeSlots'
-          }
         ];
       }
       if (type === "leaveTypeHoliday") {
@@ -116,7 +112,7 @@ class ServiceLeaveAndAttendance {
           limit
         });
       }
-      if (type === "attendanceBreak") {
+      if (type === "attendance-break") {
         totalData = await AttendanceBreak.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await AttendanceBreak.findAll({ ...options, offset, limit });
@@ -235,7 +231,7 @@ class ServiceLeaveAndAttendance {
           ],
           transaction
         });
-      } else if(type == "attendanceBreak"){
+      } else if(type == "attendance-break"){
         data = await AttendanceBreak.findOne({
           where: {
             uuid: uuid,
@@ -245,13 +241,14 @@ class ServiceLeaveAndAttendance {
             {
               model: AttendanceBreakApplicableShift,
               as: 'applicableShifts',
-              attributes: ['uuid', 'name']
+              attributes: ['uuid', 'shiftUuid'],
+              include: [
+                {
+                  model: Shift,
+                  attributes: ['uuid', 'shiftName']
+                },
+              ],
             },
-            {
-              model: AttendanceBreakTimeSlot,
-              as: 'timeSlots',
-              attributes: ['uuid', 'startTime', 'endTime']
-            }
           ],
           transaction
         });
@@ -981,34 +978,23 @@ class ServiceLeaveAndAttendance {
         color: input.color,
         icon: input.icon,
         type: input.type,
-        mode: input.mode,
-        allocateBreakTime: input.allocateBreakTime,
         fromTime: input.fromTime,
         toTime: input.toTime,
-        allowedDuration: input.allowedDuration,
-        automaticallyMarkBreaks: input.automaticallyMarkBreaks,
         isActive: true
       }, { transaction });
 
-      if (input.applicableShifts && input.applicableShifts.length > 0) {
-        for (const shiftName of input.applicableShifts) {
-          await AttendanceBreakApplicableShift.create({
-            organizationUuid: organizationsUuid,
-            attendanceBreakUuid: newestAttendanceBreak.uuid,
-            name: shiftName
-          }, { transaction });
-        }
-      }
-
-      if (input.mode === 'manual' && input.timeSlots && input.timeSlots.length > 0) {
-        for (const timeSlot of input.timeSlots) {
-          if (timeSlot.startTime && timeSlot.endTime) {
-            await AttendanceBreakTimeSlot.create({
-              organizationUuid: organizationsUuid,
-              attendanceBreakUuid: newestAttendanceBreak.uuid,
-              startTime: timeSlot.startTime,
-              endTime: timeSlot.endTime
-            }, { transaction });
+      // **UPDATED: Handle applicableFor structure instead of applicableShifts**
+      if (input.applicableFor && input.applicableFor.length > 0) {
+        for (const criteria of input.applicableFor) {
+          // Only process if field is 'Shift' and has values
+          if (criteria.field === 'Shift' && criteria.value && criteria.value.length > 0) {
+            for (const shiftItem of criteria.value) {
+              await AttendanceBreakApplicableShift.create({
+                organizationUuid: organizationsUuid,
+                attendanceBreakUuid: newestAttendanceBreak.uuid,
+                shiftUuid: shiftItem.value
+              }, { transaction });
+            }
           }
         }
       }
@@ -1029,48 +1015,34 @@ class ServiceLeaveAndAttendance {
         throw new Error("Attendance Break Not Found");
       }
 
+      // **UPDATED: Simplified fields to match new structure**
       await existingAttendanceBreak.update({
         name: input.name,
         color: input.color,
         icon: input.icon,
         type: input.type,
-        mode: input.mode,
-        allocateBreakTime: input.allocateBreakTime,
         fromTime: input.fromTime,
         toTime: input.toTime,
-        allowedDuration: input.allowedDuration,
-        automaticallyMarkBreaks: input.automaticallyMarkBreaks
       }, { transaction });
 
+      // **Delete existing applicable shifts**
       await AttendanceBreakApplicableShift.destroy({
         where: { attendanceBreakUuid: uuid },
         transaction
       });
 
-      await AttendanceBreakTimeSlot.destroy({
-        where: { attendanceBreakUuid: uuid },
-        transaction
-      });
-
-      if (input.applicableShifts && input.applicableShifts.length > 0) {
-        for (const shiftName of input.applicableShifts) {
-          await AttendanceBreakApplicableShift.create({
-            organizationUuid: organizationsUuid,
-            attendanceBreakUuid: uuid,
-            name: shiftName
-          }, { transaction });
-        }
-      }
-
-      if (input.mode === 'manual' && input.timeSlots && input.timeSlots.length > 0) {
-        for (const timeSlot of input.timeSlots) {
-          if (timeSlot.startTime && timeSlot.endTime) {
-            await AttendanceBreakTimeSlot.create({
-              organizationUuid: organizationsUuid,
-              attendanceBreakUuid: uuid,
-              startTime: timeSlot.startTime,
-              endTime: timeSlot.endTime
-            }, { transaction });
+      // **UPDATED: Handle applicableFor structure instead of applicableShifts**
+      if (input.applicableFor && input.applicableFor.length > 0) {
+        for (const criteria of input.applicableFor) {
+          // Only process if field is 'Shift' and has values
+          if (criteria.field === 'Shift' && criteria.value && criteria.value.length > 0) {
+            for (const shiftItem of criteria.value) {
+              await AttendanceBreakApplicableShift.create({
+                organizationUuid: organizationsUuid,
+                attendanceBreakUuid: uuid,
+                shiftUuid: shiftItem.value
+              }, { transaction });
+            }
           }
         }
       }
@@ -1090,19 +1062,11 @@ class ServiceLeaveAndAttendance {
       if (!existingAttendanceBreak) {
         throw new Error("Attendance Break Not Found");
       }
-
       await AttendanceBreakApplicableShift.destroy({
         where: { attendanceBreakUuid: uuid },
         transaction
       });
-
-      await AttendanceBreakTimeSlot.destroy({
-        where: { attendanceBreakUuid: uuid },
-        transaction
-      });
-
       await existingAttendanceBreak.destroy({ transaction });
-
       await transaction.commit();
       return `success delete ${type}`;
     } catch (error) {
@@ -1348,7 +1312,7 @@ class ServiceLeaveAndAttendance {
         );
         await transaction.commit();
       }
-      if(type === "attendanceBreak"){
+      if(type === "attendance-break"){
         const existingAttendanceBreak = await AttendanceBreak.findOne({
           where: {
             uuid,

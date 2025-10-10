@@ -699,7 +699,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
-            ) : tableFor === "attendanceBreak" ? (
+            ) : tableFor === "attendance-break" ? (
                 <table className="w-full table-auto">
                     <thead>
                         <tr>
@@ -729,13 +729,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
                                     <p className="text-black text-sm font-normal">
-                                        {dayjs(el?.allowedDuration, "HH:mm:ss").format("HH:mm")}
-                                    </p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">
                                         {dayjs(el?.fromTime, "HH:mm:ss").format("HH:mm")} - {dayjs(el?.toTime, "HH:mm:ss").format("HH:mm")}
                                     </p>
                                 </div>
@@ -743,11 +736,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
                                     <p className="text-black text-sm font-normal">{el?.type}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.mode}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
@@ -782,7 +770,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                                 Edit
                                             </button>
                                             <button
-                                                onClick={() => handleChangeActiveStatus(el?.uuid, "AttendanceBreak", "attendanceBreak")}
+                                                onClick={() => handleChangeActiveStatus(el?.uuid, "AttendanceBreak", "attendance-break")}
                                                 className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                                             >
                                                 Mark as {el?.isActive ? "Inactive" : "Active"}
