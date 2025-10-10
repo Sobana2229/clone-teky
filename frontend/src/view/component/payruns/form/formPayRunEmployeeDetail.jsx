@@ -1,15 +1,51 @@
 import { Pencil, TrashIcon } from "@phosphor-icons/react";
 import { payrunEarningOptions, salaryComponentMonthlyMap } from "../../../../../data/dummy";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import { toast } from "react-toastify";
-import { useEffect } from "react";
 import dayjs from "dayjs";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
     const { createDetailEmployeePayrun } = payrunStoreManagements();
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
+
+    // **DEBUG: Replace useMemo with useState to force updates**
+    const [netPayCalculation, setNetPayCalculation] = useState({
+        netPay: 0,
+        hasChanged: false
+    });
+
+    // **FORCE RECALCULATION on data or earnings change**
+    useEffect(() => {
+        if (!data?.payrollCalculation) {
+            setNetPayCalculation({ netPay: 0, hasChanged: false });
+            return;
+        }
+
+        // **STEP 1: Start with base net pay**
+        let baseNetPay = data.payrollCalculation.netPay;
+
+        // **STEP 2: Subtract original earnings that are already included**
+        const originalBonus = parseFloat(data.bonus || 0);
+        const originalCommission = parseFloat(data.commission || 0);
+        const originalLeaveEncashment = parseFloat(data.leaveEncashment || 0);
+        baseNetPay -= (originalBonus + originalCommission + originalLeaveEncashment);
+
+        // **STEP 3: Add current form earnings**
+        const formBonus = parseFloat(earnings.find(e => e.type === 'bonus')?.amount || 0);
+        const formCommission = parseFloat(earnings.find(e => e.type === 'commission')?.amount || 0);
+        const formLeaveEncashment = parseFloat(earnings.find(e => e.type === 'leaveEncashment')?.amount || 0);
+
+        const newNetPay = baseNetPay + formBonus + formCommission + formLeaveEncashment;
+        const hasChanged = Math.abs(newNetPay - data.payrollCalculation.netPay) > 0.01;
+        
+        setNetPayCalculation({
+            netPay: newNetPay,
+            hasChanged
+        });
+
+    }, [data, earnings]); // Dependencies: data and earnings
 
     useEffect(() => {
         if (data) {
@@ -80,6 +116,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
             handleView();
         }
     };
+
     return (
         <div className="h-full flex flex-col overflow-hidden">
             {/* Header with Close Button */}
@@ -91,12 +128,30 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     </h3>
                     <p className="text-sm text-gray-600">Emp. ID: {data?.Employee?.employeeId}</p>
                 </div>
+                
+                {/* **ENHANCED: Real-time Net Pay with change indicator** */}
                 <div className="flex flex-col items-end justify-center space-y-1">
                     <span className="text-sm text-gray-600">Net Pay</span>
-                    <span className="text-2xl font-normal">
-                        ${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}
-                    </span>
+                    <div className="flex items-center space-x-2">
+                        <span className={`text-2xl font-normal ${netPayCalculation.hasChanged ? 'text-blue-600' : ''}`}>
+                            ${netPayCalculation.netPay.toLocaleString("en-US")}
+                        </span>
+                        {netPayCalculation.hasChanged && (
+                            <div className="flex flex-col items-end text-xs">
+                                <span className="text-gray-500">Original:</span>
+                                <span className="text-gray-400 line-through">
+                                    ${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                    {netPayCalculation.hasChanged && (
+                        <span className="text-xs text-blue-600 animate-pulse">
+                            • Unsaved changes
+                        </span>
+                    )}
                 </div>
+                
                 <button 
                     onClick={handleView} 
                     className="absolute top-3 right-3 font-bold text-gray-400 hover:text-gray-600"
@@ -115,7 +170,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             <span className="font-medium">{data?.payrollCalculation?.paidDays}</span>
                         </div>
                         
-                        {/* NEW: Attendance Summary Section */}
+                        {/* Attendance Summary */}
                         {data?.attendanceDetails && (
                             <div className="bg-blue-50 p-4 rounded-lg space-y-3">
                                 <h5 className="font-medium text-blue-800 text-sm">Attendance Summary</h5>
@@ -161,7 +216,6 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     </div>
                                 </div>
 
-                                {/* View Details Button */}
                                 {data?.attendanceDetails?.attendanceData && (
                                     <button 
                                         onClick={() => setShowAttendanceDetails(true)}
@@ -173,7 +227,6 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             </div>
                         )}
                         
-                        {/* Add LOP Button */}
                         {status === "draft" && (
                             <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
                                 <span>+</span>
@@ -191,7 +244,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     </div>
                     
                     <div className="space-y-3">
-                        {/* NEW: Show attendance-adjusted basic salary first */}
+                        {/* Attendance-adjusted basic salary */}
                         {data?.payrollCalculation?.attendanceAdjustedBasicSalary !== undefined && (
                             <div className="bg-yellow-50 p-3 rounded-lg space-y-2">
                                 <div className="flex justify-between items-center">
@@ -217,7 +270,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             </div>
                         )}
                         
-                        {/* Regular salary components (excluding basicMonthly as it's now attendance-adjusted) */}
+                        {/* Regular monthly fields */}
                         {monthlyFields?.map((el, idx) => {
                             if (!salaryComponentMonthlyMap[el] || el === 'basicMonthly') return null;
                             return (
@@ -232,7 +285,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     </div>
 
                     {/* Dynamic earnings input rows */}
-                   {earnings.map((row, idx) => (
+                    {earnings.map((row, idx) => (
                         <div key={idx} className="flex items-center justify-between gap-2">
                             <select
                                 className="border px-2 py-1 rounded"
@@ -275,6 +328,20 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         </div>
                     ))}
 
+                    {/* Show dynamic earnings total */}
+                    {earnings.some(row => row.type && row.amount) && (
+                        <div className="bg-green-50 p-2 rounded-lg">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-green-700 font-medium">Additional Earnings Total:</span>
+                                <span className="text-green-800 font-bold">
+                                    +${earnings.reduce((sum, row) => {
+                                        return row.type && row.amount ? sum + (parseFloat(row.amount) || 0) : sum;
+                                    }, 0).toLocaleString("en-US")}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+
                     {status === "draft" && (
                         <button
                             onClick={handleAddRow}
@@ -287,7 +354,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         </button>
                     )}
 
-                    {/* Reimbursement - POSITIVE (GREEN) */}
+                    {/* Reimbursement section */}
                     <div className="w-full h-fit space-y-2 mt-4">
                         <div className="flex justify-between items-center border-y py-2">
                             <h4 className="text-green-600 font-medium">(+) REIMBURSEMENTS</h4>
@@ -313,7 +380,6 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                             </span>
                                         </div>
                                         
-                                        {/* Optional: Show bill details if needed */}
                                         {reimbursement.bills && reimbursement.bills.length > 0 && (
                                             <div className="ml-6 space-y-1 border-l-2 border-gray-200 pl-2">
                                                 {reimbursement.bills.map((bill, billIndex) => (
@@ -339,7 +405,6 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 <div className="text-sm text-gray-500">No approved reimbursements this month</div>
                             )}
                             
-                            {/* Total section */}
                             {data?.reimbursementDetails && data.reimbursementDetails.length > 1 && (
                                 <div className="border-t pt-2 mt-2">
                                     <div className="flex justify-between">
@@ -452,21 +517,39 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
 
                 {/* Net Pay Section */}
                 <div className="w-full h-fit space-y-2">
-                    <div className="bg-gray-100 px-6 py-3">
+                    <div className={`px-6 py-3 ${netPayCalculation.hasChanged ? 'bg-blue-50 border-l-4 border-blue-400' : 'bg-gray-100'}`}>
                         <div className="flex justify-between items-center">
                             <span className="font-bold text-lg">NET PAY</span>
-                            <span className="text-xl font-bold">${data?.payrollCalculation?.netPay?.toLocaleString("en-US")}</span>
+                            <div className="flex items-center space-x-2">
+                                <span className={`text-xl font-bold ${netPayCalculation.hasChanged ? 'text-blue-600' : ''}`}>
+                                    ${netPayCalculation.netPay.toLocaleString("en-US")}
+                                </span>
+                                {netPayCalculation.hasChanged && (
+                                    <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                                        Updated
+                                    </span>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Action Buttons - Fixed at bottom */}
+            {/* Action Buttons */}
             <div className="w-full flex space-x-5 p-5 border-t bg-white">
                 {status === "draft" && (
-                    <button onClick={handleSubmit} className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-md font-medium">
-                        Save
-                    </button>
+                    <>
+                        <button 
+                            onClick={handleSubmit} 
+                            className={`px-6 py-2 rounded-md font-medium ${
+                                netPayCalculation.hasChanged 
+                                    ? 'bg-blue-500 hover:bg-blue-600 text-white animate-pulse' 
+                                    : 'bg-blue-500 hover:bg-blue-600 text-white'
+                            }`}
+                        >
+                            {netPayCalculation.hasChanged ? 'Save Changes' : 'Save'}
+                        </button>
+                    </>
                 )}
                 <button onClick={handleView} className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-md font-medium">
                     Cancel
