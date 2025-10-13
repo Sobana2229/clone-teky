@@ -5,7 +5,7 @@ import reportStoreManagements from '../../../store/tdPayroll/report';
 import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
 
 function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
-  const { createEmployeeAttendance, getEmployeeOverview, lastestEmployeeAttendance } = employeeStoreManagements();
+  const { createEmployeeAttendance, getEmployeeOverview, lastestEmployeeAttendance, getEmployeeTodayData, employeeTodayShiftData } = employeeStoreManagements();
   const { fetchDataReport } = reportStoreManagements();
   const { fetchDataReportEmployeePortal } = employeePortalStoreManagements();
   const [isCheckedIn, setIsCheckedIn] = useState(false);
@@ -102,6 +102,13 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
     const year = date.getFullYear();
     return `${day}-${month}-${year}`;
   };
+
+  useEffect(() => {
+    if(employeeTodayShiftData){
+      const access_token = localStorage.getItem("accessToken");
+      getEmployeeTodayData(access_token, "shift");
+    }
+  }, []);
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
@@ -233,53 +240,57 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
 
   return (
     <div className="w-full flex flex-col items-center justify-center space-y-2">
-      {/* Status */}
-      <div className="text-green-400 text-sm font-medium">
-        {status}
-      </div>
+      {employeeTodayShiftData && (
+        <>
+          {/* Status */}
+          <div className="text-green-400 text-sm font-medium">
+            {status}
+          </div>
 
-      <div className="w-full flex flex-col items-center justify-center space-y-4">
-        {/* Timer Display */}
-        <div className="w-full flex items-center justify-center space-x-2">
-          <div className="p-2 rounded-md bg-gray-300">
-            {formatTime(elapsedTime.hours)}
-          </div>
-          <h1 className='text-gray-300 space-x-2 text-xl'>:</h1>
-          <div className="p-2 rounded-md bg-gray-300">
-            {formatTime(elapsedTime.minutes)}
-          </div>
-          <h1 className='text-gray-300 space-x-2 text-xl'>:</h1>
-          <div className="p-2 rounded-md bg-gray-300">
-            {formatTime(elapsedTime.seconds)}
-          </div>
-        </div>
+          <div className="w-full flex flex-col items-center justify-center space-y-4">
+            {/* Timer Display */}
+            <div className="w-full flex items-center justify-center space-x-2">
+              <div className="p-2 rounded-md bg-gray-300">
+                {formatTime(elapsedTime.hours)}
+              </div>
+              <h1 className='text-gray-300 space-x-2 text-xl'>:</h1>
+              <div className="p-2 rounded-md bg-gray-300">
+                {formatTime(elapsedTime.minutes)}
+              </div>
+              <h1 className='text-gray-300 space-x-2 text-xl'>:</h1>
+              <div className="p-2 rounded-md bg-gray-300">
+                {formatTime(elapsedTime.seconds)}
+              </div>
+            </div>
 
-        {/* Check-in/Check-out Buttons */}
-        <div className="flex items-center space-x-4">
-          {!isCheckedIn ? (
-            <button
-              onClick={handleCheckIn}
-              className="flex items-center space-x-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-md transition-colors duration-200"
-            >
-              <SignIn size={20} />
-              <span className="text-sm font-medium">Check-in</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleCheckOut}
-              className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md border-2 border-red-400 transition-colors duration-200"
-            >
-              <SignOut size={20} />
-              <span className="text-sm font-medium">Check-out</span>
-            </button>
-          )}
+            {/* Check-in/Check-out Buttons */}
+            <div className="flex items-center space-x-4">
+              {!isCheckedIn ? (
+                <button
+                  onClick={handleCheckIn}
+                  className="flex items-center space-x-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-md transition-colors duration-200"
+                >
+                  <SignIn size={20} />
+                  <span className="text-sm font-medium">Check-in</span>
+                </button>
+              ) : (
+                <button
+                  onClick={handleCheckOut}
+                  className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md border-2 border-red-400 transition-colors duration-200"
+                >
+                  <SignOut size={20} />
+                  <span className="text-sm font-medium">Check-out</span>
+                </button>
+              )}
 
-          {/* Clock Icon */}
-          <div className="bg-orange-200 p-2 rounded-lg">
-            <Clock size={20} className="text-orange-600" />
+              {/* Clock Icon */}
+              <div className="bg-orange-200 p-2 rounded-lg">
+                <Clock size={20} className="text-orange-600" />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }

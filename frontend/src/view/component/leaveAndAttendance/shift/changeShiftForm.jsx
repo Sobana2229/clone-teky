@@ -25,10 +25,10 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
   useEffect(() => {
     if (data) {
       setFormData({
-        shiftUuid: data.shiftUuid || 'FTP Testing Shift',
-        fromDate: data.date.format('YYYY-MM-DD'),
-        toDate: data.date.format('YYYY-MM-DD'),
-        reason: ''
+        shiftUuid: data?.shiftUuid || '',
+        fromDate: data?.date?.format('YYYY-MM-DD'),
+        toDate: data?.date?.format('YYYY-MM-DD'),
+        reason: data?.reason || ''
       });
     }
   }, [data]);
@@ -42,7 +42,12 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
 
   const handleSubmit = async () => {
     const access_token = localStorage.getItem("accessToken");
-    const response = await assignEmployeeShift(formData, access_token, "shift", id);
+    let response;
+    if(data){
+      response = await assignEmployeeShift(formData, access_token, "shift-update", data?.id);
+    }else{
+      response = await assignEmployeeShift(formData, access_token, "shift", id);
+    }
     if(response){
       await fetchEmployeeWorkShift(access_token, id);
       toast.success(response, {
@@ -76,7 +81,7 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white"
               required
             >
-              <option hidden value={''}>Select Shift</option>
+              <option value={''}>Select Shift</option>
               {employeeShiftData?.map((el, index) => (
                 <option key={el?.uuid} value={el?.uuid}>
                   {`${el?.shiftName} ● ${dayjs(el?.fromTime, "HH:mm:ss").format("hh:mm A")} - ${dayjs(el?.toTime, "HH:mm:ss").format("hh:mm A")}`}
@@ -153,10 +158,10 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
 
       {/* Current Shift Info */}
       {data && (
-        <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <div className="text-sm text-red-700 font-medium mb-1">Current Shift</div>
-          <div className="text-sm text-red-600">
-            {data.type} • {data.time}
+        <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="text-sm text-blue-700 font-medium mb-1">Current Shift</div>
+          <div className="text-sm text-blue-600">
+            {data.shiftName} • {data.time}
           </div>
         </div>
       )}

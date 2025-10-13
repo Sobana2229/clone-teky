@@ -47,6 +47,7 @@ const employeeStoreManagements = create((set, get) => ({
     employeeShiftData: [],
     employeeWorkShift: [],
     tempDataNewEmployee: null,
+    employeeTodayShiftData: null,
     
     fetchEmployeeList: async (access_token, params) => {
         set({ loading: true, error: null });
@@ -154,6 +155,35 @@ const employeeStoreManagements = create((set, get) => ({
                 case 'employeeOptions':
                     set({ dataEmployeesOptions: response?.data || null });
                     break;
+                default:
+                    return [];
+            }
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getEmployeeTodayData: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/employee/today-data/${type}`;
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+              switch(type) {
+                // case 'attendance':
+                //     set({ lastestEmployeeAttendance: response?.data || null });
+                //     break;
+                case 'shift':
+                    set({ employeeTodayShiftData: response?.data || [] });
+                    break;
+                // case 'employeeOptions':
+                //     set({ dataEmployeesOptions: response?.data || null });
+                //     break;
                 default:
                     return [];
             }
