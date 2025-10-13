@@ -23,6 +23,7 @@ function ShiftEmployeeDetail() {
   const [showModal, setShowModal] = useState(false);
   const [weekDays, setWeekDays] = useState(getWeekData(currentWeek));
   const [tempData, setTempData] = useState({});
+  const [isUpdate, setIsUpdate] = useState(false);
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
@@ -59,6 +60,10 @@ function ShiftEmployeeDetail() {
   const handleShiftClick = (shift) => {
     if(shift){
       setTempData(shift);
+      setIsUpdate(true);
+    }else{
+      setTempData({});
+      setIsUpdate(false);
     }
     setShowModal(true);
   };
@@ -215,6 +220,8 @@ function ShiftEmployeeDetail() {
           formFor={"shiftemployee"}
           titleForm={"Change Shift"}
           data={tempData}
+          isUpdate={isUpdate}
+          setIsUpdate={setIsUpdate}
         />
       </Modal>
     </div>
