@@ -1621,92 +1621,186 @@ class ServiceEmployee {
     }
   }
 
-  static async createShiftEmployee(input, organizationUuid, uuid, type) {
+  static async modifyShiftEmployee(input, organizationUuid, uuid, type, shiftEmployeeUuid = null) {
     const transaction = await sequelize.transaction();
     try {
       const { shiftUuid, fromDate, toDate, reason } = input;
-      const newFromDate = new Date(fromDate);
-      const newToDate = new Date(toDate);
-      const overlaps = await ShiftEmployee.findAll({
-        where: {
-          organizationUuid,
-          employeeUuid: uuid,
-          [Op.or]: [
-            { 
-              fromDate: { [Op.lte]: newFromDate },
-              toDate: { [Op.gte]: newFromDate }
-            },
-            { 
-              fromDate: { [Op.lte]: newToDate },
-              toDate: { [Op.gte]: newToDate }
-            },
-            {
-              fromDate: { [Op.gte]: newFromDate },
-              toDate: { [Op.lte]: newToDate }
-            },
-            {
-              fromDate: { [Op.lte]: newFromDate },
-              toDate: { [Op.gte]: newToDate }
-            }
-          ]
-        },
-        transaction,
-        order: [['fromDate', 'ASC']]
-      });
-
-      for (const existingShift of overlaps) {
-        const existingFromDate = new Date(existingShift.fromDate);
-        const existingToDate = new Date(existingShift.toDate);
-        if (existingFromDate < newFromDate && existingToDate >= newFromDate && existingToDate <= newToDate) {
-          const newEndDate = new Date(newFromDate);
-          newEndDate.setDate(newEndDate.getDate() - 1);
-          await existingShift.update({
-            toDate: newEndDate
-          }, { transaction });
-        }
-        else if (existingFromDate >= newFromDate && existingFromDate <= newToDate && existingToDate > newToDate) {
-          const newStartDate = new Date(newToDate);
-          newStartDate.setDate(newStartDate.getDate() + 1);
-          await existingShift.update({
-            fromDate: newStartDate
-          }, { transaction });
-        }
-        else if (existingFromDate < newFromDate && existingToDate > newToDate) {
-          const firstPartEndDate = new Date(newFromDate);
-          firstPartEndDate.setDate(firstPartEndDate.getDate() - 1);
-          await existingShift.update({
-            toDate: firstPartEndDate
-          }, { transaction });
-          const secondPartStartDate = new Date(newToDate);
-          secondPartStartDate.setDate(secondPartStartDate.getDate() + 1);
-          await ShiftEmployee.create({
-            shiftUuid: existingShift.shiftUuid,
-            fromDate: secondPartStartDate,
-            toDate: existingToDate,
-            reason: existingShift.reason,
+      if(type == "shift") {
+        const newFromDate = new Date(fromDate);
+        const newToDate = new Date(toDate);
+        const overlaps = await ShiftEmployee.findAll({
+          where: {
             organizationUuid,
-            employeeUuid: uuid
-          }, { transaction });
+            employeeUuid: uuid,
+            [Op.or]: [
+              { 
+                fromDate: { [Op.lte]: newFromDate },
+                toDate: { [Op.gte]: newFromDate }
+              },
+              { 
+                fromDate: { [Op.lte]: newToDate },
+                toDate: { [Op.gte]: newToDate }
+              },
+              {
+                fromDate: { [Op.gte]: newFromDate },
+                toDate: { [Op.lte]: newToDate }
+              },
+              {
+                fromDate: { [Op.lte]: newFromDate },
+                toDate: { [Op.gte]: newToDate }
+              }
+            ]
+          },
+          transaction,
+          order: [['fromDate', 'ASC']]
+        });
+
+        for (const existingShift of overlaps) {
+          const existingFromDate = new Date(existingShift.fromDate);
+          const existingToDate = new Date(existingShift.toDate);
+          if (existingFromDate < newFromDate && existingToDate >= newFromDate && existingToDate <= newToDate) {
+            const newEndDate = new Date(newFromDate);
+            newEndDate.setDate(newEndDate.getDate() - 1);
+            await existingShift.update({
+              toDate: newEndDate
+            }, { transaction });
+          }
+          else if (existingFromDate >= newFromDate && existingFromDate <= newToDate && existingToDate > newToDate) {
+            const newStartDate = new Date(newToDate);
+            newStartDate.setDate(newStartDate.getDate() + 1);
+            await existingShift.update({
+              fromDate: newStartDate
+            }, { transaction });
+          }
+          else if (existingFromDate < newFromDate && existingToDate > newToDate) {
+            const firstPartEndDate = new Date(newFromDate);
+            firstPartEndDate.setDate(firstPartEndDate.getDate() - 1);
+            await existingShift.update({
+              toDate: firstPartEndDate
+            }, { transaction });
+            const secondPartStartDate = new Date(newToDate);
+            secondPartStartDate.setDate(secondPartStartDate.getDate() + 1);
+            await ShiftEmployee.create({
+              shiftUuid: existingShift.shiftUuid,
+              fromDate: secondPartStartDate,
+              toDate: existingToDate,
+              reason: existingShift.reason,
+              organizationUuid,
+              employeeUuid: uuid
+            }, { transaction });
+          }
+          else if (existingFromDate >= newFromDate && existingToDate <= newToDate) {
+            await existingShift.destroy({ transaction });
+          }
+          else if (existingFromDate.getTime() === newFromDate.getTime() && existingToDate.getTime() === newToDate.getTime()) {
+            await existingShift.destroy({ transaction });
+          }
         }
-        else if (existingFromDate >= newFromDate && existingToDate <= newToDate) {
-          await existingShift.destroy({ transaction });
+
+        await ShiftEmployee.create({
+          shiftUuid,
+          fromDate: newFromDate,
+          toDate: newToDate,
+          reason,
+          organizationUuid,
+          employeeUuid: uuid
+        }, { transaction });
+
+        await transaction.commit();
+        return "Success Create Shift Employee";
+      } else {
+        const existingShiftEmployee = await ShiftEmployee.findByPk(uuid, { transaction });
+        if (!existingShiftEmployee) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Shift Employee not found")
+            .build()
         }
-        else if (existingFromDate.getTime() === newFromDate.getTime() && existingToDate.getTime() === newToDate.getTime()) {
-          await existingShift.destroy({ transaction });
+        const newFromDate = new Date(fromDate);
+        const newToDate = new Date(toDate);
+        const oldFromDate = new Date(existingShiftEmployee.fromDate);
+        const oldToDate = new Date(existingShiftEmployee.toDate);
+        const overlaps = await ShiftEmployee.findAll({
+          where: {
+            organizationUuid,
+            employeeUuid: uuid,
+            uuid: { [Op.ne]: shiftEmployeeUuid },
+            [Op.or]: [
+              { 
+                fromDate: { [Op.lte]: newFromDate },
+                toDate: { [Op.gte]: newFromDate }
+              },
+              { 
+                fromDate: { [Op.lte]: newToDate },
+                toDate: { [Op.gte]: newToDate }
+              },
+              {
+                fromDate: { [Op.gte]: newFromDate },
+                toDate: { [Op.lte]: newToDate }
+              },
+              {
+                fromDate: { [Op.lte]: newFromDate },
+                toDate: { [Op.gte]: newToDate }
+              }
+            ]
+          },
+          transaction,
+          order: [['fromDate', 'ASC']]
+        });
+        
+        for (const overlap of overlaps) {
+          const overlapFromDate = new Date(overlap.fromDate);
+          const overlapToDate = new Date(overlap.toDate);  
+          if (overlapFromDate < newFromDate && overlapToDate >= newFromDate && overlapToDate <= newToDate) {
+            const newEndDate = new Date(newFromDate);
+            newEndDate.setDate(newEndDate.getDate() - 1);
+            await overlap.update({
+              toDate: newEndDate
+            }, { transaction });
+          }
+          else if (overlapFromDate >= newFromDate && overlapFromDate <= newToDate && overlapToDate > newToDate) {
+            const newStartDate = new Date(newToDate);
+            newStartDate.setDate(newStartDate.getDate() + 1);
+            await overlap.update({
+              fromDate: newStartDate
+            }, { transaction });
+          }
+          else if (overlapFromDate < newFromDate && overlapToDate > newToDate) {
+            const firstPartEndDate = new Date(newFromDate);
+            firstPartEndDate.setDate(firstPartEndDate.getDate() - 1);
+            await overlap.update({
+              toDate: firstPartEndDate
+            }, { transaction });
+            
+            const secondPartStartDate = new Date(newToDate);
+            secondPartStartDate.setDate(secondPartStartDate.getDate() + 1);
+            await ShiftEmployee.create({
+              shiftUuid: overlap.shiftUuid,
+              fromDate: secondPartStartDate,
+              toDate: overlapToDate,
+              reason: overlap.reason,
+              organizationUuid,
+              employeeUuid: uuid
+            }, { transaction });
+          }
+          else if (overlapFromDate >= newFromDate && overlapToDate <= newToDate) {
+            await overlap.destroy({ transaction });
+          }
+          else if (overlapFromDate.getTime() === newFromDate.getTime() && overlapToDate.getTime() === newToDate.getTime()) {
+            await overlap.destroy({ transaction });
+          }
         }
+
+        await existingShiftEmployee.update({
+          shiftUuid,
+          fromDate: newFromDate,
+          toDate: newToDate,
+          reason
+        }, { transaction });
+
+        await transaction.commit();
+        return "Success Update Shift Employee";
       }
-
-      await ShiftEmployee.create({
-        shiftUuid,
-        fromDate: newFromDate,
-        toDate: newToDate,
-        reason,
-        organizationUuid,
-        employeeUuid: uuid
-      }, { transaction });
-
-      await transaction.commit();
-      return "Success Create Shift Employee";
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -1751,7 +1845,7 @@ class ServiceEmployee {
           {
             model: Organizations,
             as: "organizationDetail",
-            attributes: ["countryId"]
+            attributes: ["countryId", "cityId"]
           }
         ],
         transaction
@@ -1766,10 +1860,10 @@ class ServiceEmployee {
         where: {
           [Op.or]: [
             { departmentUuid: employee.departementUuid },
-            { countryId: employee?.organizationDetail?.countryId }
+            { cityId: employee?.organizationDetail?.cityId }
           ]
         },
-        attributes: ['uuid', 'shiftUuid', 'departmentUuid', 'countryId', 'field'],
+        attributes: ['uuid', 'shiftUuid', 'departmentUuid', 'cityId', 'field'],
         transaction
       });
 
@@ -1791,6 +1885,37 @@ class ServiceEmployee {
       employee.dataValues.availableShifts = shifts;
       await transaction.commit();
       return employee;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getTodayShift(organizationUuid, userLogin) {
+    const transaction = await sequelize.transaction();
+    try {
+      const today = new Date();
+      const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+      const data = await ShiftEmployee.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid: userLogin,
+          fromDate: {
+            [Op.between]: [startOfDay, endOfDay]
+          }
+        },
+        include: [
+          {
+            model: Shift,
+            attributes: ["uuid", "shiftName"]
+          }
+        ],
+        transaction,
+        order: [['fromDate', 'ASC']]
+      });
+      await transaction.commit();
+      return data;
     } catch (error) {
       await transaction.rollback();
       throw error;

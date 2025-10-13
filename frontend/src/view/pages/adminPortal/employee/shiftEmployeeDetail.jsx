@@ -22,6 +22,7 @@ function ShiftEmployeeDetail() {
   const { id } = useParams();
   const [showModal, setShowModal] = useState(false);
   const [weekDays, setWeekDays] = useState(getWeekData(currentWeek));
+  const [tempData, setTempData] = useState({});
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
@@ -55,7 +56,10 @@ function ShiftEmployeeDetail() {
     };
   };
 
-  const handleShiftClick = () => {
+  const handleShiftClick = (shift) => {
+    if(shift){
+      setTempData(shift);
+    }
     setShowModal(true);
   };
 
@@ -160,7 +164,7 @@ function ShiftEmployeeDetail() {
                     <div className="h-24 p-2 flex items-center justify-center">
                       {shift ? (
                         <div 
-                          onClick={() => handleShiftClick()}
+                          onClick={() => handleShiftClick(shift)}
                           style={{ backgroundColor: shift.color }}
                           className={`border rounded px-3 py-2 text-center w-full transition-all hover:shadow-md cursor-pointer space-y-2`}
                         >
@@ -210,6 +214,7 @@ function ShiftEmployeeDetail() {
           setShowModal={setShowModal} 
           formFor={"shiftemployee"}
           titleForm={"Change Shift"}
+          data={tempData}
         />
       </Modal>
     </div>

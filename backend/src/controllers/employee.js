@@ -54,8 +54,8 @@ class ControllerEmployee {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
       let response;
-      if(type === "shift"){
-      response = await ServiceEmployee.createShiftEmployee(req.body, organizationsUuid, uuid, type)
+      if(type === "shift" || type === "shift-update"){
+        response = await ServiceEmployee.modifyShiftEmployee(req.body, organizationsUuid, uuid, type)
       }else{
         response = await ServiceEmployee.create(req.body, organizationsUuid)
       }
@@ -111,6 +111,22 @@ class ControllerEmployee {
       const { organizationsUuid, uuid } = req.auth
       const { type } = req.params;
       const response = await ServiceEmployee.createAttendanceEmployee(req.body, organizationsUuid, uuid, type)
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getTodayData(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: userLogin } = req.auth
+      const { type } = req.params;
+      let response;
+      if(type === "shift"){
+        response = await ServiceEmployee.getTodayShift(organizationsUuid, userLogin)
+      }
       new Response(response)
         .customCode(200)
         .build(res)
