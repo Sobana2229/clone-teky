@@ -43,7 +43,7 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
   const handleSubmit = async () => {
     const access_token = localStorage.getItem("accessToken");
     let response;
-    if(data){
+    if(isUpdate){
       response = await assignEmployeeShift(formData, access_token, "shift-update", data?.id);
     }else{
       response = await assignEmployeeShift(formData, access_token, "shift", id);
@@ -157,7 +157,7 @@ function ChangeShiftForm({ setShowModal, data, setIsUpdate, isUpdate, tempUuid, 
       </div>
 
       {/* Current Shift Info */}
-      {data && (
+      {isUpdate && (
         <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
           <div className="text-sm text-blue-700 font-medium mb-1">Current Shift</div>
           <div className="text-sm text-blue-600">

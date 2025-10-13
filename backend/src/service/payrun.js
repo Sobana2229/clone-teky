@@ -831,6 +831,16 @@ class ServicePayrun {
                   attendanceMetrics.absentDays++;
                   attendanceMetrics.paidDaysEquivalent += 0.0;
                   break;
+                // **NEW: No shift assigned - should be unpaid**
+                case 'no-shift-assigned':
+                  attendanceMetrics.noShiftDays = (attendanceMetrics.noShiftDays || 0) + 1;
+                  attendanceMetrics.paidDaysEquivalent += 0.0; // No shift = no pay
+                  break;
+                // **NEW: Default case for any unknown status**
+                default:
+                  attendanceMetrics.unknownStatusDays = (attendanceMetrics.unknownStatusDays || 0) + 1;
+                  attendanceMetrics.paidDaysEquivalent += 0.0; // Unknown status = no pay (safe default)
+                  break;
               }
             });
 
