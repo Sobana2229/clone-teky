@@ -3,7 +3,7 @@ import { useRef, useEffect } from "react";
 import { fieldOptionsEligibilityCriteria } from "../../../../../data/dummy";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
 
-function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdown}) {
+function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdown, data}) {
     const { 
         departementOptions, 
         fetchOrganizationSetting, 
@@ -12,18 +12,30 @@ function EligibilityCriteria({formData, setFormData, toggleDropdown, showDropdow
     const dropdownRefs = useRef({});
 
     useEffect(() => {
-        if(departementOptions?.length === 0) {
-            const access_token = localStorage.getItem("accessToken");
-            fetchOrganizationSetting("departement", access_token, false, null, true);
+        const access_token = localStorage.getItem("accessToken");
+        const departmentUuids = data?.eligibilityCriteria
+            ?.filter(item => item.field === 'Departments')
+            ?.flatMap(item => item.value?.map(v => v.value) || []) || [];
+        const params = {
+            field: "Departments",
+            disabledDuplicate: true,
+            ...(data && { eligibilityCriteria: JSON.stringify(departmentUuids) })
         }
-    }, []);
+        fetchOrganizationSetting("departement", access_token, false, null, true, params);
+    }, [data]);
 
     useEffect(() => {
-        if(cityOptions?.length === 0) {
-            const access_token = localStorage.getItem("accessToken");
-            fetchOrganizationSetting("city", access_token, false, null, true);
+        const locationsaUuids = data?.eligibilityCriteria
+            ?.filter(item => item.field === 'Locations')
+            ?.flatMap(item => item.value?.map(v => v.value) || []) || [];
+        const params = {
+            field: "Locations",
+            disabledDuplicate: true,
+            ...(data && { eligibilityCriteria: JSON.stringify(locationsaUuids) })
         }
-    }, []);
+        const access_token = localStorage.getItem("accessToken");
+        fetchOrganizationSetting("city", access_token, false, null, true, params);
+    }, [data]);
     
     useEffect(() => {
         const handleClickOutside = (event) => {

@@ -270,7 +270,7 @@ function FormShift({handleShowForm, section, data = {}, tempUuid, isUpdate=false
             </div>
 
             {/* Eligibility Criteria */}
-            <EligibilityCriteria formData={formData} setFormData={setFormData} toggleDropdown={toggleDropdown} dropdownRef={dropdownRef} showDropdown={showDropdown} />
+            <EligibilityCriteria formData={formData} setFormData={setFormData} toggleDropdown={toggleDropdown} dropdownRef={dropdownRef} showDropdown={showDropdown} data={data} />
 
             {/* Warning Message */}
             {formData.weekendBasedOn === 'shift' && (

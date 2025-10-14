@@ -10,7 +10,7 @@ class ControllerOrganization {
       const { type } = req.params;
       let response;
       if(type){
-        response = await ServiceOrganization.get(organizationsUuid, {type});
+        response = await ServiceOrganization.get(organizationsUuid, {type}, req.query);
       }else{
         response = await ServiceOrganization.getDetail(organizationsUuid, uuid);  
       }

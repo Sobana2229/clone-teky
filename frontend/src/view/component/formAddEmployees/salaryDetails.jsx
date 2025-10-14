@@ -159,9 +159,54 @@ function SalaryDetails({cancel, uuid, isRevise}) {
     const [benefits, setBenefits] = useState({});
     const [includeOneTimeEarnings, setIncludeOneTimeEarnings] = useState(false);
     const [fbpSelections, setFbpSelections] = useState({});
+    const [calculationMode, setCalculationMode] = useState('annual');
+
+    // Calculate fixed CTC by subtracting one-time earnings
+    const totalOneTimeEarnings = 
+        Object.values(bonuses).reduce((sum, bonus) => sum + parseFloat(bonus.amount || 0), 0) +
+        Object.values(commissions).reduce((sum, comm) => sum + parseFloat(comm.amount || 0), 0) +
+        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0);
+
+    const formDataForCalculation = calculationMode === 'annual' ? {
+        ...formData,
+        fixedCTC: parseFloat(formData.annualCTC || 0) - totalOneTimeEarnings
+    } : {
+        ...formData,
+        // Convert annual amounts to monthly for existing data
+        basicMonthly: formData.basicMonthly || ((parseFloat(formData.basicAmount) || 0) / 12).toString(),
+        hraMonthly: formData.hraMonthly || ((parseFloat(formData.hraAmount) || 0) / 12).toString(),
+        dearnessAllowanceMonthly: formData.dearnessAllowanceMonthly || ((parseFloat(formData.dearnessAllowanceAmount) || 0) / 12).toString(),
+        conveyanceAllowanceMonthly: formData.conveyanceAllowanceMonthly || ((parseFloat(formData.conveyanceAllowanceAmount) || 0) / 12).toString(),
+        childrenEducationAllowanceMonthly: formData.childrenEducationAllowanceMonthly || ((parseFloat(formData.childrenEducationAllowanceAmount) || 0) / 12).toString(),
+        hostelExpenditureAllowanceMonthly: formData.hostelExpenditureAllowanceMonthly || ((parseFloat(formData.hostelExpenditureAllowanceAmount) || 0) / 12).toString(),
+        transportAllowanceMonthly: formData.transportAllowanceMonthly || ((parseFloat(formData.transportAllowanceAmount) || 0) / 12).toString(),
+        helperAllowanceMonthly: formData.helperAllowanceMonthly || ((parseFloat(formData.helperAllowanceAmount) || 0) / 12).toString(),
+        travellingAllowanceMonthly: formData.travellingAllowanceMonthly || ((parseFloat(formData.travellingAllowanceAmount) || 0) / 12).toString(),
+        uniformAllowanceMonthly: formData.uniformAllowanceMonthly || ((parseFloat(formData.uniformAllowanceAmount) || 0) / 12).toString(),
+        dailyAllowanceMonthly: formData.dailyAllowanceMonthly || ((parseFloat(formData.dailyAllowanceAmount) || 0) / 12).toString(),
+        cityCompensatoryAllowanceMonthly: formData.cityCompensatoryAllowanceMonthly || ((parseFloat(formData.cityCompensatoryAllowanceAmount) || 0) / 12).toString(),
+        overtimeAllowanceMonthly: formData.overtimeAllowanceMonthly || ((parseFloat(formData.overtimeAllowanceAmount) || 0) / 12).toString(),
+        telephoneAllowanceMonthly: formData.telephoneAllowanceMonthly || ((parseFloat(formData.telephoneAllowanceAmount) || 0) / 12).toString(),
+        fixedMedicalAllowanceMonthly: formData.fixedMedicalAllowanceMonthly || ((parseFloat(formData.fixedMedicalAllowanceAmount) || 0) / 12).toString(),
+        projectAllowanceMonthly: formData.projectAllowanceMonthly || ((parseFloat(formData.projectAllowanceAmount) || 0) / 12).toString(),
+        foodAllowanceMonthly: formData.foodAllowanceMonthly || ((parseFloat(formData.foodAllowanceAmount) || 0) / 12).toString(),
+        holidayAllowanceMonthly: formData.holidayAllowanceMonthly || ((parseFloat(formData.holidayAllowanceAmount) || 0) / 12).toString(),
+        entertainmentAllowanceMonthly: formData.entertainmentAllowanceMonthly || ((parseFloat(formData.entertainmentAllowanceAmount) || 0) / 12).toString(),
+        foodCouponMonthly: formData.foodCouponMonthly || ((parseFloat(formData.foodCouponAmount) || 0) / 12).toString(),
+        researchAllowanceMonthly: formData.researchAllowanceMonthly || ((parseFloat(formData.researchAllowanceAmount) || 0) / 12).toString(),
+        booksAndPeriodicalsAllowanceMonthly: formData.booksAndPeriodicalsAllowanceMonthly || ((parseFloat(formData.booksAndPeriodicalsAllowanceAmount) || 0) / 12).toString(),
+        fuelAllowanceMonthly: formData.fuelAllowanceMonthly || ((parseFloat(formData.fuelAllowanceAmount) || 0) / 12).toString(),
+        driverAllowanceMonthly: formData.driverAllowanceMonthly || ((parseFloat(formData.driverAllowanceAmount) || 0) / 12).toString(),
+        leaveTravelAllowanceMonthly: formData.leaveTravelAllowanceMonthly || ((parseFloat(formData.leaveTravelAllowanceAmount) || 0) / 12).toString(),
+        vehicleMaintenanceAllowanceMonthly: formData.vehicleMaintenanceAllowanceMonthly || ((parseFloat(formData.vehicleMaintenanceAllowanceAmount) || 0) / 12).toString(),
+        telephoneAndInternetAllowanceMonthly: formData.telephoneAndInternetAllowanceMonthly || ((parseFloat(formData.telephoneAndInternetAllowanceAmount) || 0) / 12).toString(),
+        shiftAllowanceMonthly: formData.shiftAllowanceMonthly || ((parseFloat(formData.shiftAllowanceAmount) || 0) / 12).toString(),
+        fixedCTC: 0
+    };
 
     const calculations = useSalaryCalculations({
-        formData,
+        formData: formDataForCalculation,
+        calculationMode, // Pass mode to hook
         selectedBasicComponent,
         selectedHouseRentAllowanceComponent,
         selectedDearnessAllowanceComponent,
@@ -201,6 +246,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         dataEmployeePersonalDetail
     });
 
+
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
 
     useEffect(() => {
@@ -228,41 +274,102 @@ function SalaryDetails({cancel, uuid, isRevise}) {
 
     useEffect(() => {
         if (dataEmployeeSalaryDetail) {
+            // ✅ SET calculationMode dari DB
+            if (dataEmployeeSalaryDetail.calculationMode) {
+                setCalculationMode(dataEmployeeSalaryDetail.calculationMode);
+            }
+            
             setFormData(prevFormData => ({
                 ...prevFormData,
                 annualCTC: dataEmployeeSalaryDetail.annualCTC?.toString() || '',
                 basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '50',
-                hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '50',
-                dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '50',
-                conveyanceAllowancePercentage: dataEmployeeSalaryDetail.conveyanceAllowancePercentage?.toString() || '50',
-                childrenEducationAllowancePercentage: dataEmployeeSalaryDetail.childrenEducationAllowancePercentage?.toString() || '50',
-                hostelExpenditureAllowancePercentage: dataEmployeeSalaryDetail.hostelExpenditureAllowancePercentage?.toString() || '50',
-                transportAllowancePercentage: dataEmployeeSalaryDetail.transportAllowancePercentage?.toString() || '50',
-                helperAllowancePercentage: dataEmployeeSalaryDetail.helperAllowancePercentage?.toString() || '50',
-                travellingAllowancePercentage: dataEmployeeSalaryDetail.travellingAllowancePercentage?.toString() || '50',
-                uniformAllowancePercentage: dataEmployeeSalaryDetail.uniformAllowancePercentage?.toString() || '50',
-                dailyAllowancePercentage: dataEmployeeSalaryDetail.dailyAllowancePercentage?.toString() || '50',
-                cityCompensatoryAllowancePercentage: dataEmployeeSalaryDetail.cityCompensatoryAllowancePercentage?.toString() || '50',
-                overtimeAllowancePercentage: dataEmployeeSalaryDetail.overtimeAllowancePercentage?.toString() || '50',
-                telephoneAllowancePercentage: dataEmployeeSalaryDetail.telephoneAllowancePercentage?.toString() || '50',
-                fixedMedicalAllowancePercentage: dataEmployeeSalaryDetail.fixedMedicalAllowancePercentage?.toString() || '50',
-                projectAllowancePercentage: dataEmployeeSalaryDetail.projectAllowancePercentage?.toString() || '50',
-                foodAllowancePercentage: dataEmployeeSalaryDetail.foodAllowancePercentage?.toString() || '50',
-                holidayAllowancePercentage: dataEmployeeSalaryDetail.holidayAllowancePercentage?.toString() || '50',
-                entertainmentAllowancePercentage: dataEmployeeSalaryDetail.entertainmentAllowancePercentage?.toString() || '50',
-                foodCouponPercentage: dataEmployeeSalaryDetail.foodCouponPercentage?.toString() || '50',
-                researchAllowancePercentage: dataEmployeeSalaryDetail.researchAllowancePercentage?.toString() || '50',
-                booksAndPeriodicalsAllowancePercentage: dataEmployeeSalaryDetail.booksAndPeriodicalsAllowancePercentage?.toString() || '50',
-                fuelAllowancePercentage: dataEmployeeSalaryDetail.fuelAllowancePercentage?.toString() || '50',
-                driverAllowancePercentage: dataEmployeeSalaryDetail.driverAllowancePercentage?.toString() || '50',
-                leaveTravelAllowancePercentage: dataEmployeeSalaryDetail.leaveTravelAllowancePercentage?.toString() || '50',
-                vehicleMaintenanceAllowancePercentage: dataEmployeeSalaryDetail.vehicleMaintenanceAllowancePercentage?.toString() || '50',
-                telephoneAndInternetAllowancePercentage: dataEmployeeSalaryDetail.telephoneAndInternetAllowancePercentage?.toString() || '50',
-                shiftAllowancePercentage: dataEmployeeSalaryDetail.shiftAllowancePercentage?.toString() || '50',
-                revisionType: dataEmployeeSalaryDetail.revisionType || 'amount',
-                revisePercetage: dataEmployeeSalaryDetail.revisePercetage || '',
-                revisedSalaryEffectiveFrom: dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom || '',
+                basicAmount: dataEmployeeSalaryDetail.basicAmount?.toString() || '',
+                hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '',
+                hraAmount: dataEmployeeSalaryDetail.hraAmount?.toString() || '',
+                dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '100',
+                dearnessAllowanceAmount: dataEmployeeSalaryDetail.dearnessAllowanceAmount?.toString() || '',
+                conveyanceAllowancePercentage: dataEmployeeSalaryDetail.conveyanceAllowancePercentage?.toString() || '',
+                conveyanceAllowanceAmount: dataEmployeeSalaryDetail.conveyanceAllowanceAmount?.toString() || '',
+                childrenEducationAllowancePercentage: dataEmployeeSalaryDetail.childrenEducationAllowancePercentage?.toString() || '',
+                childrenEducationAllowanceAmount: dataEmployeeSalaryDetail.childrenEducationAllowanceAmount?.toString() || '',
+                hostelExpenditureAllowancePercentage: dataEmployeeSalaryDetail.hostelExpenditureAllowancePercentage?.toString() || '',
+                hostelExpenditureAllowanceAmount: dataEmployeeSalaryDetail.hostelExpenditureAllowanceAmount?.toString() || '',
+                transportAllowancePercentage: dataEmployeeSalaryDetail.transportAllowancePercentage?.toString() || '',
+                transportAllowanceAmount: dataEmployeeSalaryDetail.transportAllowanceAmount?.toString() || '',
+                helperAllowancePercentage: dataEmployeeSalaryDetail.helperAllowancePercentage?.toString() || '',
+                helperAllowanceAmount: dataEmployeeSalaryDetail.helperAllowanceAmount?.toString() || '',
+                travellingAllowancePercentage: dataEmployeeSalaryDetail.travellingAllowancePercentage?.toString() || '',
+                travellingAllowanceAmount: dataEmployeeSalaryDetail.travellingAllowanceAmount?.toString() || '',
+                uniformAllowancePercentage: dataEmployeeSalaryDetail.uniformAllowancePercentage?.toString() || '',
+                uniformAllowanceAmount: dataEmployeeSalaryDetail.uniformAllowanceAmount?.toString() || '',
+                dailyAllowancePercentage: dataEmployeeSalaryDetail.dailyAllowancePercentage?.toString() || '',
+                dailyAllowanceAmount: dataEmployeeSalaryDetail.dailyAllowanceAmount?.toString() || '',
+                cityCompensatoryAllowancePercentage: dataEmployeeSalaryDetail.cityCompensatoryAllowancePercentage?.toString() || '',
+                cityCompensatoryAllowanceAmount: dataEmployeeSalaryDetail.cityCompensatoryAllowanceAmount?.toString() || '',
+                overtimeAllowancePercentage: dataEmployeeSalaryDetail.overtimeAllowancePercentage?.toString() || '',
+                overtimeAllowanceAmount: dataEmployeeSalaryDetail.overtimeAllowanceAmount?.toString() || '',
+                telephoneAllowancePercentage: dataEmployeeSalaryDetail.telephoneAllowancePercentage?.toString() || '',
+                telephoneAllowanceAmount: dataEmployeeSalaryDetail.telephoneAllowanceAmount?.toString() || '',
+                fixedMedicalAllowancePercentage: dataEmployeeSalaryDetail.fixedMedicalAllowancePercentage?.toString() || '',
+                fixedMedicalAllowanceAmount: dataEmployeeSalaryDetail.fixedMedicalAllowanceAmount?.toString() || '',
+                projectAllowancePercentage: dataEmployeeSalaryDetail.projectAllowancePercentage?.toString() || '',
+                projectAllowanceAmount: dataEmployeeSalaryDetail.projectAllowanceAmount?.toString() || '',
+                foodAllowancePercentage: dataEmployeeSalaryDetail.foodAllowancePercentage?.toString() || '',
+                foodAllowanceAmount: dataEmployeeSalaryDetail.foodAllowanceAmount?.toString() || '',
+                holidayAllowancePercentage: dataEmployeeSalaryDetail.holidayAllowancePercentage?.toString() || '',
+                holidayAllowanceAmount: dataEmployeeSalaryDetail.holidayAllowanceAmount?.toString() || '',
+                entertainmentAllowancePercentage: dataEmployeeSalaryDetail.entertainmentAllowancePercentage?.toString() || '',
+                entertainmentAllowanceAmount: dataEmployeeSalaryDetail.entertainmentAllowanceAmount?.toString() || '',
+                foodCouponPercentage: dataEmployeeSalaryDetail.foodCouponPercentage?.toString() || '',
+                foodCouponAmount: dataEmployeeSalaryDetail.foodCouponAmount?.toString() || '',
+                researchAllowancePercentage: dataEmployeeSalaryDetail.researchAllowancePercentage?.toString() || '',
+                researchAllowanceAmount: dataEmployeeSalaryDetail.researchAllowanceAmount?.toString() || '',
+                booksAndPeriodicalsAllowancePercentage: dataEmployeeSalaryDetail.booksAndPeriodicalsAllowancePercentage?.toString() || '',
+                booksAndPeriodicalsAllowanceAmount: dataEmployeeSalaryDetail.booksAndPeriodicalsAllowanceAmount?.toString() || '',
+                fuelAllowancePercentage: dataEmployeeSalaryDetail.fuelAllowancePercentage?.toString() || '',
+                fuelAllowanceAmount: dataEmployeeSalaryDetail.fuelAllowanceAmount?.toString() || '',
+                driverAllowancePercentage: dataEmployeeSalaryDetail.driverAllowancePercentage?.toString() || '',
+                driverAllowanceAmount: dataEmployeeSalaryDetail.driverAllowanceAmount?.toString() || '',
+                leaveTravelAllowancePercentage: dataEmployeeSalaryDetail.leaveTravelAllowancePercentage?.toString() || '',
+                leaveTravelAllowanceAmount: dataEmployeeSalaryDetail.leaveTravelAllowanceAmount?.toString() || '',
+                vehicleMaintenanceAllowancePercentage: dataEmployeeSalaryDetail.vehicleMaintenanceAllowancePercentage?.toString() || '',
+                vehicleMaintenanceAllowanceAmount: dataEmployeeSalaryDetail.vehicleMaintenanceAllowanceAmount?.toString() || '',
+                telephoneAndInternetAllowancePercentage: dataEmployeeSalaryDetail.telephoneAndInternetAllowancePercentage?.toString() || '',
+                telephoneAndInternetAllowanceAmount: dataEmployeeSalaryDetail.telephoneAndInternetAllowanceAmount?.toString() || '',
+                shiftAllowancePercentage: dataEmployeeSalaryDetail.shiftAllowancePercentage?.toString() || '',
+                shiftAllowanceAmount: dataEmployeeSalaryDetail.shiftAllowanceAmount?.toString() || '',
+                // ✅ ADD monthly fields
+                basicMonthly: dataEmployeeSalaryDetail.basicMonthly?.toString() || '',
+                hraMonthly: dataEmployeeSalaryDetail.hraMonthly?.toString() || '',
+                dearnessAllowanceMonthly: dataEmployeeSalaryDetail.dearnessAllowanceMonthly?.toString() || '',
+                conveyanceAllowanceMonthly: dataEmployeeSalaryDetail.conveyanceAllowanceMonthly?.toString() || '',
+                childrenEducationAllowanceMonthly: dataEmployeeSalaryDetail.childrenEducationAllowanceMonthly?.toString() || '',
+                hostelExpenditureAllowanceMonthly: dataEmployeeSalaryDetail.hostelExpenditureAllowanceMonthly?.toString() || '',
+                transportAllowanceMonthly: dataEmployeeSalaryDetail.transportAllowanceMonthly?.toString() || '',
+                helperAllowanceMonthly: dataEmployeeSalaryDetail.helperAllowanceMonthly?.toString() || '',
+                travellingAllowanceMonthly: dataEmployeeSalaryDetail.travellingAllowanceMonthly?.toString() || '',
+                uniformAllowanceMonthly: dataEmployeeSalaryDetail.uniformAllowanceMonthly?.toString() || '',
+                dailyAllowanceMonthly: dataEmployeeSalaryDetail.dailyAllowanceMonthly?.toString() || '',
+                cityCompensatoryAllowanceMonthly: dataEmployeeSalaryDetail.cityCompensatoryAllowanceMonthly?.toString() || '',
+                overtimeAllowanceMonthly: dataEmployeeSalaryDetail.overtimeAllowanceMonthly?.toString() || '',
+                telephoneAllowanceMonthly: dataEmployeeSalaryDetail.telephoneAllowanceMonthly?.toString() || '',
+                fixedMedicalAllowanceMonthly: dataEmployeeSalaryDetail.fixedMedicalAllowanceMonthly?.toString() || '',
+                projectAllowanceMonthly: dataEmployeeSalaryDetail.projectAllowanceMonthly?.toString() || '',
+                foodAllowanceMonthly: dataEmployeeSalaryDetail.foodAllowanceMonthly?.toString() || '',
+                holidayAllowanceMonthly: dataEmployeeSalaryDetail.holidayAllowanceMonthly?.toString() || '',
+                entertainmentAllowanceMonthly: dataEmployeeSalaryDetail.entertainmentAllowanceMonthly?.toString() || '',
+                foodCouponMonthly: dataEmployeeSalaryDetail.foodCouponMonthly?.toString() || '',
+                researchAllowanceMonthly: dataEmployeeSalaryDetail.researchAllowanceMonthly?.toString() || '',
+                booksAndPeriodicalsAllowanceMonthly: dataEmployeeSalaryDetail.booksAndPeriodicalsAllowanceMonthly?.toString() || '',
+                fuelAllowanceMonthly: dataEmployeeSalaryDetail.fuelAllowanceMonthly?.toString() || '',
+                driverAllowanceMonthly: dataEmployeeSalaryDetail.driverAllowanceMonthly?.toString() || '',
+                leaveTravelAllowanceMonthly: dataEmployeeSalaryDetail.leaveTravelAllowanceMonthly?.toString() || '',
+                vehicleMaintenanceAllowanceMonthly: dataEmployeeSalaryDetail.vehicleMaintenanceAllowanceMonthly?.toString() || '',
+                telephoneAndInternetAllowanceMonthly: dataEmployeeSalaryDetail.telephoneAndInternetAllowanceMonthly?.toString() || '',
+                shiftAllowanceMonthly: dataEmployeeSalaryDetail.shiftAllowanceMonthly?.toString() || '',
             }));
+            
+            setIsDataLoaded(true);
         }
     }, [dataEmployeeSalaryDetail]);
 
@@ -762,7 +869,10 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         }
 
         const payloadForBackend = {
-            annualCTC: parseFloat(formData.annualCTC),
+            calculationMode: calculationMode,
+            annualCTC: calculationMode === 'monthly' 
+                ? parseFloat(calculations?.total?.annual) || 0 
+                : parseFloat(formData.annualCTC) || 0,
             basicPercentage: parseFloat(formData.basicPercentage) || null,
             basicAmount: parseFloat(formData.basicAmount) || null,
             hraPercentage: parseFloat(formData.hraPercentage),
@@ -976,9 +1086,43 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         });
     };
 
+    const calculateAnnualCTCFromComponents = () => {
+        if (calculationMode === 'monthly') {
+            return calculations?.total?.annual || 0;
+        }
+        return parseFloat(formData.annualCTC || 0);
+    };
+
     return (
         <>
         <div className="w-full h-fit flex flex-col items-center justify-center pt-10">
+            <div className="w-full flex items-center justify-start mb-10">
+                <div className="flex items-center space-x-4 px-5">
+                    <span className="text-lg font-medium">Calculation Mode:</span>
+                    <label className="flex items-center">
+                    <input
+                        type="radio"
+                        name="calculationMode"
+                        value="annual"
+                        checked={calculationMode === 'annual'}
+                        onChange={(e) => setCalculationMode(e.target.value)}
+                        className="mr-2"
+                    />
+                    Annual CTC Based
+                    </label>
+                    <label className="flex items-center">
+                    <input
+                        type="radio"
+                        name="calculationMode"
+                        value="monthly"
+                        checked={calculationMode === 'monthly'}
+                        onChange={(e) => setCalculationMode(e.target.value)}
+                        className="mr-2"
+                    />
+                    Monthly Components Based
+                    </label>
+                </div>
+            </div>
             <div className="w-full flex flex-col justify-center items-center rounded-lg p-5">
                 {isRevise && (
                     <>
@@ -1059,25 +1203,25 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                 <div className="w-full flex items-center justify-start mb-10">
                     {formData.revisionType === 'percentage' ? (
                         <div className="w-full flex items-center px-5">
-                            <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
+                            <p className="mr-30 text-lg">
+                                Annual CTC<span className="text-red-td-400">*</span>
+                            </p>
                             <div className="flex items-center justify-center">
                                 <div className="flex items-center justify-center">
-                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
-                                        $
-                                    </div>
-                                    <input 
-                                        type="text" 
-                                        value={
-                                            (parseFloat(formData?.annualCTC || 0) * 
-                                            (1 + (parseFloat(formData?.revisePercetage || 0) / 100))
-                                            )
-                                        }
-                                        disabled
-                                        className="w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 bg-gray-100 text-gray-400 cursor-not-allowed"
+                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">$</div>
+                                    <input
+                                        type="text"
+                                        placeholder="0"
+                                        value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
+                                        onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                        disabled={calculationMode === 'monthly'}
+                                        className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                            calculationMode === 'monthly' 
+                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                                : 'bg-transparent'
+                                        }`}
                                     />
-                                    <div className="w-[50%] text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
-                                        <p>per year</p>
-                                    </div>
+                                    <div className="w-50 text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">per year</div>
                                 </div>
                             </div>
                         </div>
@@ -1092,11 +1236,11 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                     <input 
                                         type="text" 
                                         placeholder="0" 
-                                        value={formData.annualCTC}
-                                        onChange={(e) => setFormData({...formData, annualCTC: e.target.value})}
-                                        disabled={formData.revisionType === 'percentage'}
+                                        value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
+                                        onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                        disabled={calculationMode === 'monthly'}
                                         className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
-                                            formData.revisionType === 'percentage' 
+                                            calculationMode === 'monthly' 
                                                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
                                                 : 'bg-transparent'
                                         }`}
@@ -1109,7 +1253,6 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                         </div>
                     )}
                 </div>
-                
                 <div className="relative overflow-x-auto w-full">
                     <table className="w-full text-sm text-left rtl:text-right text-gray-500">
                         <thead className="text-base text-blue-td-500 font-light uppercase border-b-2">
@@ -1175,6 +1318,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="basic"
                                 formFieldPrefix="basic"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1186,6 +1330,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="houseRentAllowance"
                                 formFieldPrefix="hra"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1197,6 +1342,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="dearnessAllowance"
                                 formFieldPrefix="dearnessAllowance"
+                                calculationMode={calculationMode}
                             />
                             
                             
@@ -1209,6 +1355,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="conveyanceAllowance"
                                 formFieldPrefix="conveyanceAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1220,6 +1367,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="childrenEducationAllowance"
                                 formFieldPrefix="childrenEducationAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1231,6 +1379,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="hostelExpenditureAllowance"
                                 formFieldPrefix="hostelExpenditureAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1242,6 +1391,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="transportAllowance"
                                 formFieldPrefix="transportAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1253,6 +1403,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="helperAllowance"
                                 formFieldPrefix="helperAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1264,6 +1415,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="travellingAllowance"
                                 formFieldPrefix="travellingAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1275,6 +1427,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="uniformAllowance"
                                 formFieldPrefix="uniformAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1286,6 +1439,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="dailyAllowance"
                                 formFieldPrefix="dailyAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1297,6 +1451,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="cityCompensatoryAllowance"
                                 formFieldPrefix="cityCompensatoryAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1308,6 +1463,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="overtimeAllowance"
                                 formFieldPrefix="overtimeAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1319,6 +1475,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="telephoneAllowance"
                                 formFieldPrefix="telephoneAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1330,6 +1487,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="fixedMedicalAllowance"
                                 formFieldPrefix="fixedMedicalAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1341,6 +1499,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="projectAllowance"
                                 formFieldPrefix="projectAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1352,6 +1511,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="foodAllowance"
                                 formFieldPrefix="foodAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1363,6 +1523,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="holidayAllowance"
                                 formFieldPrefix="holidayAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1374,6 +1535,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="entertainmentAllowance"
                                 formFieldPrefix="entertainmentAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1385,6 +1547,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="foodCoupon"
                                 formFieldPrefix="foodCoupon"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1396,6 +1559,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="researchAllowance"
                                 formFieldPrefix="researchAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1407,6 +1571,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="booksAndPeriodicalsAllowance"
                                 formFieldPrefix="booksAndPeriodicalsAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1418,6 +1583,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="fuelAllowance"
                                 formFieldPrefix="fuelAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1429,6 +1595,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="driverAllowance"
                                 formFieldPrefix="driverAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1440,6 +1607,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="leaveTravelAllowance"
                                 formFieldPrefix="leaveTravelAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1451,6 +1619,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="vehicleMaintenanceAllowance"
                                 formFieldPrefix="vehicleMaintenanceAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1462,6 +1631,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="telephoneAndInternetAllowance"
                                 formFieldPrefix="telephoneAndInternetAllowance"
+                                calculationMode={calculationMode}
                             />
 
                             <EarningRow
@@ -1473,6 +1643,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 calculations={calculations}
                                 componentKey="shiftAllowance"
                                 formFieldPrefix="shiftAllowance"
+                                calculationMode={calculationMode}
                             />
                             
                             <CustomAllowanceRows 
@@ -1482,22 +1653,25 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 basicAmount={calculations.basic.monthly}
                             />
 
-                            <tr className="">
-                                <td className="px-6 py-2 flex flex-col">
+                            {/* Conditional Fixed Allowance row */}
+                            {calculationMode === 'annual' && (
+                                <tr className="">
+                                    <td className="px-6 py-2 flex flex-col">
                                     <div className="flex items-center justify-start space-x-2">
                                         <p className='text-right text-xl text-black font-normal'>Fixed Allowance</p>
                                         <Info size={20} />
                                     </div>
                                     <span className='text-xs text-light'>Monthly CTC - Sum of all other components</span>
-                                </td>
-                                <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
-                                <td className="text-right text-xl text-black font-medium pe-10">
+                                    </td>
+                                    <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
+                                    <td className="text-right text-xl text-black font-medium pe-10">
                                     {calculations.fixedAllowance.monthly}
-                                </td>
-                                <td className="text-right text-xl text-black font-medium pe-10">
+                                    </td>
+                                    <td className="text-right text-xl text-black font-medium pe-10">
                                     {calculations.fixedAllowance.annual}
-                                </td>
-                            </tr>
+                                    </td>
+                                </tr>
+                            )}
 
                             <ReimbursementRows 
                                 salaryComponent={salaryComponent}
@@ -1514,11 +1688,11 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 dataReimbursementComponent={dataReimbursementComponent}
                             />
 
-                            <BenefitRows 
+                            <BenefitRows
                                 statutoryComponentSpk={statutoryComponentSpk}
                                 benefits={benefits}
                                 setBenefits={setBenefits}
-                                basicAmount={formData.annualCTC}
+                                basicAmount={calculations?.basic?.monthly || 0}
                                 dataEmployeePersonalDetail={dataEmployeePersonalDetail}
                             />
 
@@ -1543,10 +1717,10 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                             </div>
                                             <div className="flex w-[22%] text-red-td-500 items-center justify-between pe-4">
                                                 <p className="text-center font-bold text-lg">
-                                                    -{deficit.monthly < 0 ? `-${formatCurrency(Math.abs(deficit.monthly))}` : formatCurrency(deficit.monthly)}
+                                                    {(calculations?.totalCostToCompany?.monthly || 0).toLocaleString()}
                                                 </p>
                                                 <p className="text-center font-bold text-lg">
-                                                    -{deficit.annual < 0 ? `-${formatCurrency(Math.abs(deficit.annual))}` : formatCurrency(deficit.annual)}
+                                                    {(calculations?.totalCostToCompany?.annual || 0).toLocaleString()}
                                                 </p>
                                             </div>
                                         </div>
@@ -1564,10 +1738,10 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                         </div>
                                         <div className="flex w-[21%] text-black items-center justify-between">
                                             <p className="text-center font-bold text-lg">
-                                                {Math.round((parseFloat(formData.annualCTC) || 0) / 12).toLocaleString()}
+                                                {(calculations?.totalCostToCompany?.monthly || 0).toLocaleString()}
                                             </p>
                                             <p className="text-center font-bold text-lg">
-                                                {(parseFloat(formData.annualCTC) || 0).toLocaleString()}
+                                                {(calculations?.totalCostToCompany?.annual || 0).toLocaleString()}
                                             </p>
                                         </div>
                                     </div>

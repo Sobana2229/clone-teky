@@ -9,7 +9,8 @@ const EarningRow = ({
   setFormData, 
   calculations,
   componentKey,
-  formFieldPrefix
+  formFieldPrefix,
+  calculationMode
 }) => {
   useEffect(() => {
     const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
@@ -43,6 +44,10 @@ const EarningRow = ({
   };
   
   const renderCalculationInput = () => {
+    if (calculationMode === 'monthly') {
+      return <span className="text-lg text-gray-500">{selectedComponent?.calculationType || 'Fixed Amount'}</span>;
+    }
+    
     if (!selectedComponent) {
       if (componentKey === 'dearnessAllowance') {
         return (
@@ -126,6 +131,8 @@ const EarningRow = ({
   const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
   const calculationValue = calculations[componentKey];
   
+  const monthlyFieldName = `${formFieldPrefix}Monthly`;
+  
   return (
     <>
       {components.length > 0 && (
@@ -155,26 +162,39 @@ const EarningRow = ({
               )}
             </div>
           </td>
-          {selectedComponent?.calculationType === 'Flat Amount' ? (
+          
+          {selectedComponent?.calculationType === 'Flat Amount' && calculationMode !== 'monthly' ? (
             <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
           ) : (
             <td className="px-6 py-2">
               {renderCalculationInput()}
             </td>
           )}
+          
           <td className="px-6 py-2">
-            {selectedComponent?.calculationType === 'Percentage of Basic' || selectedComponent?.calculationType === 'Percentage of CTC' ? (
-              <div className="text-right text-xl text-black font-medium pe-4">
-                {calculationValue?.monthly || 0}
-              </div>
-            ) : selectedComponent?.calculationType === 'Flat Amount' ? (
-              renderCalculationInput()
+            {calculationMode === 'monthly' ? (
+              <input 
+                type="text" 
+                placeholder="0" 
+                value={formData[monthlyFieldName] || ''}
+                onChange={(e) => setFormData({...formData, [monthlyFieldName]: e.target.value})}
+                className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-md border-2 text-right" 
+              />
             ) : (
-              <div className="text-right text-xl text-black font-medium pe-4">
-                {calculationValue?.monthly || 0}
-              </div>
+              selectedComponent?.calculationType === 'Percentage of Basic' || selectedComponent?.calculationType === 'Percentage of CTC' ? (
+                <div className="text-right text-xl text-black font-medium pe-4">
+                  {calculationValue?.monthly || 0}
+                </div>
+              ) : selectedComponent?.calculationType === 'Flat Amount' ? (
+                renderCalculationInput()
+              ) : (
+                <div className="text-right text-xl text-black font-medium pe-4">
+                  {calculationValue?.monthly || 0}
+                </div>
+              )
             )}
           </td>
+          
           <td className="text-right text-xl text-black font-medium pe-10">
             {calculationValue?.annual || 0}
           </td>
