@@ -160,8 +160,19 @@ function SalaryDetails({cancel, uuid, isRevise}) {
     const [includeOneTimeEarnings, setIncludeOneTimeEarnings] = useState(false);
     const [fbpSelections, setFbpSelections] = useState({});
 
+    // Calculate fixed CTC by subtracting one-time earnings
+    const totalOneTimeEarnings = 
+    Object.values(bonuses).reduce((sum, bonus) => sum + parseFloat(bonus.amount || 0), 0) +
+    Object.values(commissions).reduce((sum, comm) => sum + parseFloat(comm.amount || 0), 0) +
+    Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0);
+
+    const formDataWithFixedCTC = {
+    ...formData,
+    fixedCTC: parseFloat(formData.annualCTC || 0) - totalOneTimeEarnings
+    };
+
     const calculations = useSalaryCalculations({
-        formData,
+        formData: formDataWithFixedCTC,
         selectedBasicComponent,
         selectedHouseRentAllowanceComponent,
         selectedDearnessAllowanceComponent,
@@ -200,6 +211,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         salaryComponent,
         dataEmployeePersonalDetail
     });
+
 
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
 
@@ -1514,11 +1526,11 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                                 dataReimbursementComponent={dataReimbursementComponent}
                             />
 
-                            <BenefitRows 
+                            <BenefitRows
                                 statutoryComponentSpk={statutoryComponentSpk}
                                 benefits={benefits}
                                 setBenefits={setBenefits}
-                                basicAmount={formData.annualCTC}
+                                basicAmount={calculations?.basic?.monthly || 0}
                                 dataEmployeePersonalDetail={dataEmployeePersonalDetail}
                             />
 

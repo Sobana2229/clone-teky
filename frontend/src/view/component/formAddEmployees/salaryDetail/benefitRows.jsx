@@ -17,7 +17,7 @@ const BenefitRows = ({
       return benefitItems;
     }
 
-    const pfWagesMonthly = Math.round(basicMonthly / 12);
+    const pfWagesMonthly = Math.round(basicMonthly);
     const getEmployerContributionRate = (monthlySalary) => {
       if (monthlySalary <= 500) {
         return { rate: 0, fixedAmount: 57.50 };
