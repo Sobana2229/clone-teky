@@ -1,31 +1,32 @@
 import { useEffect, useState } from 'react';
 import { toast } from "react-toastify";
 
-export const useErrorHandling = (calculations, formData, isDataLoaded) => {
+export const useErrorHandling = (calculations, formData, isDataLoaded, calculationMode) => {
     const [hasCalculationError, setHasCalculationError] = useState(false);
     const [errorShown, setErrorShown] = useState(false);
+    
     useEffect(() => {
-        const ctc = parseFloat(formData.annualCTC) || 0;
-        const hasError = ctc > 0 && Math.abs(calculations.ctcCalculated - ctc) > 1;
+        let hasError = false;
+        
+        if (calculationMode === 'annual') {
+            // Annual mode: Check if calculated CTC matches input CTC
+            const ctc = parseFloat(formData.annualCTC) || 0;
+            hasError = ctc > 0 && Math.abs(calculations.ctcCalculated - ctc) > 1;
+        } else {
+            // Monthly mode: No error! Bottom-up calculation
+            hasError = false;
+        }
+        
         setHasCalculationError(hasError);
+        
         if (hasError && isDataLoaded && !errorShown) {
-            // toast.error(
-            //     `Total calculated CTC ($${Math.round(calculations.ctcCalculated)}) does not match Annual CTC ($${ctc}). Please adjust the salary components.`,
-            //     {
-            //         autoClose: 4000,
-            //         closeButton: false,
-            //         hideProgressBar: true,
-            //         position: "top-center",
-            //         theme: "colored"
-            //     }
-            // );
             setErrorShown(true);
         }
         
         if (!hasError && errorShown) {
             setErrorShown(false);
         }
-    }, [calculations.ctcCalculated, formData.annualCTC, isDataLoaded, errorShown]);
+    }, [calculations.ctcCalculated, formData.annualCTC, isDataLoaded, errorShown, calculationMode]);
 
     return { hasCalculationError, errorShown };
 };

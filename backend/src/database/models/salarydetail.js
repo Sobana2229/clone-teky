@@ -130,6 +130,9 @@ module.exports = (sequelize, DataTypes) => {
     fixedAllowanceAnnual: DataTypes.DECIMAL,
     totalMonthly: DataTypes.DECIMAL,
     totalAnnual: DataTypes.DECIMAL,
+    calculationMode: {
+      type: DataTypes.ENUM('annual', 'monthly'),
+    },
   }, {
     sequelize,
     modelName: 'SalaryDetail',
