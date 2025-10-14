@@ -70,7 +70,7 @@ const organizationStoreManagements = create((set, get) => ({
         }
     },
     
-    fetchOrganizationSetting: async (type, access_token, isSetting=false, uuid, isView=false) => {
+    fetchOrganizationSetting: async (type, access_token, isSetting=false, uuid, isView=false, params) => {
         set({ loading: true, error: null });
         try {
             const url = isSetting
@@ -78,8 +78,9 @@ const organizationStoreManagements = create((set, get) => ({
                 : `/td-payroll/organization/${type}${uuid ? `/${uuid}` : ""}`;
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
-                    Authorization: `Bearer ${access_token}`
+                    Authorization: `Bearer ${access_token}`,
                 },
+                params
             });
             if(uuid) return response?.data;
             switch(type) {

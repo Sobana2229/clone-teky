@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift, SenderEmailPreference } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift, SenderEmailPreference, EligibilityCriteriaShift } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -626,12 +626,12 @@ class ServiceOrganization {
     }
   }
 
-  static async get(organizationUuid, {type}) {
+  static async get(organizationUuid, {type}, params) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
-        data = this.getDepartement({organizationUuid});
+        data = this.getDepartement({organizationUuid, params});
       };
       if(type.toLowerCase() == "employee-type"){
         data = this.getEmployeeType({organizationUuid});
@@ -649,7 +649,7 @@ class ServiceOrganization {
         data = this.getWorkLocation({organizationUuid});
       };
       if(type.toLowerCase() == "city"){
-        data = this.getCity({organizationUuid});
+        data = this.getCity({organizationUuid, params});
       };
       if(type.toLowerCase() == "employee-portal"){
         data = this.getEmployeePortal({organizationUuid});
@@ -700,7 +700,7 @@ class ServiceOrganization {
     }
   }
 
-  static async getDepartement({organizationUuid, isSetting = false, pagination, uuid}) {
+  static async getDepartement({organizationUuid, isSetting = false, pagination, uuid, params}) {
     const transaction = await sequelize.transaction();
     try {
       if(uuid){
@@ -708,11 +708,82 @@ class ServiceOrganization {
         return departementData;
       }
       if (!isSetting) {
+        const {field, disabledDuplicate, eligibilityCriteria, currentShiftUuid} = params;
+        let parsedEligibilityCriteria = null;
+        
+        if(eligibilityCriteria) {
+          try {
+            parsedEligibilityCriteria = JSON.parse(eligibilityCriteria);
+          } catch (error) {
+            parsedEligibilityCriteria = null;
+          }
+        }
+        
+        if(field === 'Departments' && disabledDuplicate){ 
+          const whereCondition = { 
+            organizationUuid,
+            field: 'Departments',
+          };
+          
+          if(currentShiftUuid) {
+            whereCondition.shiftUuid = {
+              [Op.ne]: currentShiftUuid
+            };
+          }
+          
+          const existingData = await EligibilityCriteriaShift.findAll({
+            where: whereCondition,
+            attributes: ["departmentUuid"],
+            transaction
+          });
+
+          const existingDepartmentUuids = existingData.map(item => item.departmentUuid).filter(Boolean);
+          
+          let currentlySelectedDepartmentUuids = [];
+          if(parsedEligibilityCriteria) {
+            if(Array.isArray(parsedEligibilityCriteria)) {
+              if(parsedEligibilityCriteria[0] && typeof parsedEligibilityCriteria[0] === 'object') {
+                parsedEligibilityCriteria.forEach(criteria => {
+                  if(criteria.field === 'Departments' && criteria.value && Array.isArray(criteria.value)) {
+                    currentlySelectedDepartmentUuids.push(...criteria.value.map(v => v.value));
+                  }
+                });
+              } else {
+                currentlySelectedDepartmentUuids = parsedEligibilityCriteria;
+              }
+            }
+          }
+          
+          let whereQuery = { organizationUuid };
+          
+          if(currentlySelectedDepartmentUuids.length > 0) {
+            whereQuery[Op.or] = [
+              { uuid: { [Op.in]: currentlySelectedDepartmentUuids } },
+              { uuid: { [Op.notIn]: existingDepartmentUuids } }
+            ];
+          } else {
+            whereQuery.uuid = { [Op.notIn]: existingDepartmentUuids };
+          }
+          
+          const departementData = await Departement.findAll({
+            where: whereQuery,
+            order: [['createdAt', 'DESC']],
+            transaction
+          });
+          
+          await transaction.commit();
+          return departementData.map(c => ({
+            value: c.uuid,
+            label: c.name,
+          }));
+        }
+        
         const departementData = await Departement.findAll({
           where: { organizationUuid },
           order: [['createdAt', 'DESC']],
           transaction
         });
+        
         await transaction.commit();
         return departementData.map(c => ({
           value: c.uuid,
@@ -985,19 +1056,97 @@ class ServiceOrganization {
     }
   }
 
-  static async getCity({organizationUuid, isSetting = false, pagination, uuid}) {
+  static async getCity({organizationUuid, isSetting = false, pagination, uuid, params}) {
     const transaction = await sequelize.transaction();
     try {
+      if (!isSetting) {
+        const {field, disabledDuplicate, eligibilityCriteria, currentShiftUuid} = params;
+        let parsedEligibilityCriteria = null;
+        
+        if(eligibilityCriteria) {
+          try {
+            parsedEligibilityCriteria = JSON.parse(eligibilityCriteria);
+          } catch (error) {
+            parsedEligibilityCriteria = null;
+          }
+        }
+        
+        if(field === 'Locations' && disabledDuplicate){ 
+          const whereCondition = { 
+            organizationUuid,
+            field: 'Locations',
+          };
+          
+          if(currentShiftUuid) {
+            whereCondition.shiftUuid = {
+              [Op.ne]: currentShiftUuid
+            };
+          }
+          
+          const existingData = await EligibilityCriteriaShift.findAll({
+            where: whereCondition,
+            attributes: ["cityId"],
+            transaction
+          });
+
+          const existingCityIds = existingData.map(item => item.cityId).filter(Boolean);
+          
+          let currentlySelectedCityIds = [];
+          if(parsedEligibilityCriteria) {
+            if(Array.isArray(parsedEligibilityCriteria)) {
+              if(parsedEligibilityCriteria[0] && typeof parsedEligibilityCriteria[0] === 'object') {
+                parsedEligibilityCriteria.forEach(criteria => {
+                  if(criteria.field === 'Locations' && criteria.value && Array.isArray(criteria.value)) {
+                    currentlySelectedCityIds.push(...criteria.value.map(v => v.value));
+                  }
+                });
+              } else {
+                currentlySelectedCityIds = parsedEligibilityCriteria;
+              }
+            }
+          }
+          
+          let cityWhereQuery = {};
+          
+          if(currentlySelectedCityIds.length > 0) {
+            cityWhereQuery[Op.or] = [
+              { id: { [Op.in]: currentlySelectedCityIds } },
+              { id: { [Op.notIn]: existingCityIds } }
+            ];
+          } else {
+            cityWhereQuery.id = { [Op.notIn]: existingCityIds };
+          }
+          
+          const cityList = await WorkLocation.findAll({
+            where: { organizationUuid }, 
+            include: [{
+              model: City,
+              where: cityWhereQuery
+            }],
+            transaction
+          });
+          
+          await transaction.commit();
+          return cityList.map(c => ({
+            value: c?.City?.id,
+            label: c?.City?.name,
+          }));
+        }
+      }
+
       const cityList = await WorkLocation.findAll({
         where: {organizationUuid}, 
         include: [{model: City}],
         transaction
       });
+      
+      await transaction.commit();
       return cityList.map(c => ({
         value: c?.City?.id,
         label: c?.City?.name,
       }));
     } catch (error) {
+      await transaction.rollback();
       throw error;
     }
   }
