@@ -19,6 +19,7 @@ import senderEmailPreferenceStoreManagements from "../store/tdPayroll/setting/se
 import SimpleCalculator from "./component/simpleCalculator";
 import { CustomToast } from "./component/customToast";
 import employeePortalStoreManagements from "../store/tdPayroll/employeePortal";
+import documentStoreManagements from "../store/tdPayroll/document";
 
 function Layout() {
   const navigate = useNavigate();
@@ -34,6 +35,7 @@ function Layout() {
   const { error: loanError, clearError: clearLoanError } = loanStoreManagements();
   const { error: senderEmailPreferenceError, clearError: clearSenderEmailPreferenceError } = senderEmailPreferenceStoreManagements();
   const { error: employeePortal, clearError: clearErrorEmployeePortal } = employeePortalStoreManagements();
+  const { error: document, clearError: clearErrorDocument } = documentStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -238,6 +240,13 @@ function Layout() {
       clearErrorEmployeePortal();
     }
   }, [employeePortal]);
+
+  useEffect(() => {
+    if (document) {
+      errorHandlers(document, 'document');
+      clearErrorDocument();
+    }
+  }, [document]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

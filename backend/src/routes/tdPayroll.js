@@ -20,6 +20,7 @@ const RouteApproval = require('./tdPayroll/approval');
 const RouteReport = require('./tdPayroll/report');
 const RouteRegulation = require('./tdPayroll/regulation');
 const RouteLeave = require('./tdPayroll/leave');
+const RouteDocumnent = require('./tdPayroll/document');
 
 const MiddlewareAuth = require("../middlewares/auth");
 const ControllerEmployee = require("../controllers/employee");
@@ -47,6 +48,7 @@ route.use('/sender-email-preference', MiddlewareAuth.authentication, RouteSender
 route.use('/payrun', MiddlewareAuth.authentication, RoutePayrun)
 route.use('/report', MiddlewareAuth.authentication, RouteReport)
 route.use('/regulation', MiddlewareAuth.authentication, RouteRegulation)
+route.use('/document', MiddlewareAuth.authentication, RouteDocumnent)
 route.use('/leave-employee', MiddlewareAuth.authentication, RouteLeave)
 route.use('/setting-templates', RouteTdPayrollTamplates)
 

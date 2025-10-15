@@ -3,11 +3,22 @@ const path = require("path");
 const fs = require("fs");
 const { v4: uuidv4 } = require("uuid");
 
-function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilename = null, useEmployeeFolder = false, useRecordFolder = false) {
+function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilename = null, useEmployeeFolder = false, useRecordFolder = false, useFolderUuid = false) {
   const storage = multer.diskStorage({
     destination: function (req, file, cb) {
       let uploadPath;
-      if (useRecordFolder && req.auth?.uuid) {
+      
+      // Document folder berdasarkan UUID dari route params
+      if (useFolderUuid && req.params?.uuid) {
+        uploadPath = path.join(
+          __dirname,
+          "../public",
+          mainFolder,
+          "document",
+          req.params.uuid
+        );
+      } 
+      else if (useRecordFolder && req.auth?.uuid) {
         const tempFolderName = req.tempFolderName || Date.now().toString();
         req.tempFolderName = tempFolderName;
         
@@ -18,7 +29,8 @@ function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilena
           "temp",
           tempFolderName
         );
-      } else if (useEmployeeFolder && req.auth?.uuid) {
+      } 
+      else if (useEmployeeFolder && req.auth?.uuid) {
         uploadPath = path.join(
           __dirname,
           "../public",
@@ -26,7 +38,8 @@ function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilena
           subFolder,
           req.auth.uuid
         );
-      } else {
+      } 
+      else {
         const orgUuid = req.auth?.organizationsUuid || "global";
         uploadPath = path.join(
           __dirname,
@@ -41,7 +54,7 @@ function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilena
         fs.mkdirSync(uploadPath, { recursive: true });
       }
 
-      if (customFilename && !useEmployeeFolder && !useRecordFolder) {
+      if (customFilename && !useEmployeeFolder && !useRecordFolder && !useFolderUuid) {
         const orgUuid = req.auth?.organizationsUuid || "global";
         if (orgUuid !== "global") {
           try {
@@ -63,12 +76,13 @@ function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilena
     },
 
     filename: function (req, file, cb) {
-      if (customFilename && !useEmployeeFolder && !useRecordFolder) {
+      if (customFilename && !useEmployeeFolder && !useRecordFolder && !useFolderUuid) {
         const ext = path.extname(file.originalname);
         cb(null, customFilename + ext);
       } else {
         const ext = path.extname(file.originalname);
-        cb(null, uuidv4() + ext);
+        const filename = uuidv4() + ext;
+        cb(null, filename);
       }
     },
   });
@@ -81,7 +95,9 @@ function uploadHelper(subFolder = "common", mainFolder = "uploads", customFilena
     fileFilter: function (req, file, cb) {
       if (file.mimetype.startsWith('image/') || 
           file.mimetype === 'application/pdf' ||
-          file.mimetype.includes('document')) {
+          file.mimetype.includes('document') ||
+          file.mimetype.includes('spreadsheet') ||
+          file.mimetype.includes('text')) {
         cb(null, true);
       } else {
         cb(new Error('Only images, PDF, and document files are allowed!'));
