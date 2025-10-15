@@ -17,13 +17,13 @@ const BenefitRows = ({
       return benefitItems;
     }
 
-    const pfWagesMonthly = Math.round(basicMonthly);
+    const pfWagesMonthly = basicMonthly; // 25.500000000000004. make it 25.50
     const getEmployerContributionRate = (monthlySalary) => {
-      if (monthlySalary <= 500) {
+      if (monthlySalary < 500) {
         return { rate: 0, fixedAmount: 57.50 };
-      } else if (monthlySalary >= 500.01 && monthlySalary <= 1500) {
+      } else if (monthlySalary > 500 && monthlySalary < 1500) {
         return { rate: 10.5, fixedAmount: 0, minAmount: 57.50 };
-      } else if (monthlySalary >= 1500.01 && monthlySalary <= 2800) {
+      } else if (monthlySalary > 1500 && monthlySalary < 2800) {
         return { rate: 9.5, fixedAmount: 0 };
       } else {
         return { rate: 8.5, fixedAmount: 0 };
@@ -33,7 +33,7 @@ const BenefitRows = ({
     if (component.tapNumber && component.scpNumber) {
       const employeeRate = 8.5;
       const employerConfig = getEmployerContributionRate(pfWagesMonthly);
-      const employeeMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
+      const employeeMonthly = pfWagesMonthly * (employeeRate / 100);
       const employeeAnnual = employeeMonthly * 12;
       
       benefitItems.push({
@@ -52,7 +52,7 @@ const BenefitRows = ({
         employerMonthly = employerConfig.fixedAmount;
         calculationType = `Fixed $${employerConfig.fixedAmount}`;
       } else {
-        employerMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
+        employerMonthly = pfWagesMonthly * (employerConfig.rate / 100);
         if (employerConfig.minAmount && employerMonthly < employerConfig.minAmount) {
           employerMonthly = employerConfig.minAmount;
           calculationType = `${employerConfig.rate}% of Wages (min $${employerConfig.minAmount})`;
@@ -80,7 +80,7 @@ const BenefitRows = ({
       if (component.deductionCycle === 'Monthly') {
         adminMonthly = adminFee;
       } else if (component.deductionCycle === 'Annually') {
-        adminMonthly = Math.round(adminFee / 12);
+        adminMonthly = adminFee / 12;
       }
       
       benefitItems.push({
@@ -117,11 +117,11 @@ const BenefitRows = ({
     setBenefits({
       ...benefitBreakdown,
       totalEmployerCostsAnnual: totalEmployerCosts,
-      totalEmployerCostsMonthly: Math.round(totalEmployerCosts / 12),
+      totalEmployerCostsMonthly: totalEmployerCosts / 12,
       totalEmployeeDeductionsAnnual: totalEmployeeDeductions,
-      totalEmployeeDeductionsMonthly: Math.round(totalEmployeeDeductions / 12),
+      totalEmployeeDeductionsMonthly:totalEmployeeDeductions / 12,
       totalAnnual: totalEmployerCosts,
-      totalMonthly: Math.round(totalEmployerCosts / 12)
+      totalMonthly: totalEmployerCosts / 12
     });
   }, [basicAmount, statutoryComponentSpk, setBenefits]);
 
