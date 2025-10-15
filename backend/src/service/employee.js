@@ -768,19 +768,19 @@ class ServiceEmployee {
           await SalaryDetailComponent.create(bodyData, { transaction });
         }
 
-        // Handle Custom Allowances
+        // AFTER – strict check and always include '0'
         if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
+            // ✅ strict comparison allows '0'
             if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
-              const bodyData = {
+              await SalaryDetailComponent.create({
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryDetailReviseUuid: salaryDetailReviseUuid,
                 salaryComponentEarningUuid: componentUuid,
                 amount: amount.toString(),
-                type: "Custom Allowance"
-              };
-              await SalaryDetailComponent.create(bodyData, { transaction });
+                type: 'Custom Allowance'
+              }, { transaction });
             }
           }
         }
@@ -2394,20 +2394,14 @@ class ServiceEmployee {
             employeeUuid: uuid,
             organizationUuid: organizationsUuid
           },
-          include: [
-            {
-              model: SalaryDetailComponent,
-              where: {
-                salaryDetailReviseUuid: { 
-                  [Op.ne]: null 
-                }
-              },
-              required: false   // LEFT JOIN instead of INNER JOIN
-            }
-          ],
+          include: [{
+            model: SalaryDetailComponent,
+            as: 'SalaryDetailComponents',
+            where: { salaryDetailReviseUuid: { [Op.ne]: null } },
+            required: false
+          }],
           transaction
         });
-
         await transaction.commit();
         return data;
       } else {

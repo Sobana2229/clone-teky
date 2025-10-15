@@ -13,25 +13,6 @@ const ReimbursementRows = ({
     );
     return activeNonFbpOnes;
   };
-
-  useEffect(() => {
-    const reimbursementComponents = getReimbursementComponents();
-    if (reimbursementComponents.length > 0) {
-      const initialReimbursements = {};
-      reimbursementComponents.forEach(component => {
-        if (!reimbursements.hasOwnProperty(component.uuid)) {
-          initialReimbursements[component.uuid] = component.amount || '';
-        }
-      });
-      
-      if (Object.keys(initialReimbursements).length > 0) {
-        setReimbursements(prev => ({
-          ...prev,
-          ...initialReimbursements
-        }));
-      }
-    }
-  }, [salaryComponent, reimbursements, setReimbursements]);
   
   const calculateAmount = (component, inputValue) => {
     const value = parseFloat(inputValue) || 0;
@@ -57,7 +38,7 @@ const ReimbursementRows = ({
   const renderCalculationInput = (component) => {
     const currentValue = reimbursements.hasOwnProperty(component.uuid) 
       ? reimbursements[component.uuid] 
-      : (component.amount || '');
+      : '';  // ✅ FALLBACK KE EMPTY STRING, BUKAN MASTER DEFAULT
     
     return (
       <div className="flex items-center justify-center">
@@ -93,8 +74,8 @@ const ReimbursementRows = ({
       
       {reimbursementComponents.map((component) => {
         const valueToCalculate = reimbursements.hasOwnProperty(component.uuid) 
-          ? reimbursements[component.uuid] 
-          : component.amount;
+            ? reimbursements[component.uuid] 
+            : '0';  // ✅ FALLBACK KE '0', BUKAN MASTER DEFAULT
         const calculations = calculateAmount(component, valueToCalculate);
         
         return (
