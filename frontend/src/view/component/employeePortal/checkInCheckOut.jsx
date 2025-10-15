@@ -104,7 +104,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   };
 
   useEffect(() => {
-    if(employeeTodayShiftData){
+    if(!employeeTodayShiftData) {
       const access_token = localStorage.getItem("accessToken");
       getEmployeeTodayData(access_token, "shift");
     }

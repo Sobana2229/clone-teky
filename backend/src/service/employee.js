@@ -2288,7 +2288,10 @@ class ServiceEmployee {
           organizationUuid,
           employeeUuid: userLogin,
           fromDate: {
-            [Op.between]: [startOfDay, endOfDay]
+            [Op.lte]: endOfDay
+          },
+          toDate: {
+            [Op.gte]: startOfDay
           }
         },
         include: [
@@ -2300,6 +2303,7 @@ class ServiceEmployee {
         transaction,
         order: [['fromDate', 'ASC']]
       });
+      
       await transaction.commit();
       return data;
     } catch (error) {
