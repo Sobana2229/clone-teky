@@ -251,9 +251,25 @@ function SalaryDetails({cancel, uuid, isRevise}) {
 
     useEffect(() => {
         if (!includeOneTimeEarnings) {
-            setBonuses({});
-            setCommissions({});
-            setGiftCoupons({});
+            const resetBonuses = {};
+            const resetCommissions = {};
+            const resetGiftCoupons = {};
+            
+            Object.keys(bonuses).forEach(uuid => {
+            resetBonuses[uuid] = { amount: '', payoutDate: '' };
+            });
+            
+            Object.keys(commissions).forEach(uuid => {
+            resetCommissions[uuid] = { amount: '', payoutDate: '' };
+            });
+            
+            Object.keys(giftCoupons).forEach(uuid => {
+            resetGiftCoupons[uuid] = { amount: '', payoutDate: '' };
+            });
+            
+            setBonuses(resetBonuses);
+            setCommissions(resetCommissions);
+            setGiftCoupons(resetGiftCoupons);
         }
     }, [includeOneTimeEarnings]);
 
@@ -1191,7 +1207,13 @@ function SalaryDetails({cancel, uuid, isRevise}) {
             }
         });
         setBonuses(updatedBonuses);
-        if (activeBonuses.length > 0) {
+
+        const hasOneTimeEarningsData = 
+            dataBonusComponent?.some(item => item.amount && parseFloat(item.amount) > 0) ||
+            dataCommissionComponent?.some(item => item.amount && parseFloat(item.amount) > 0) ||
+            dataGiftCouponsComponent?.some(item => item.amount && parseFloat(item.amount) > 0);
+
+        if (hasOneTimeEarningsData) {
             setIncludeOneTimeEarnings(true);
         }
 

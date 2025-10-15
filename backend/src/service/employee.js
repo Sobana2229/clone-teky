@@ -440,56 +440,113 @@ class ServiceEmployee {
 
           // Handle Bonuses
           if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
-              for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
-                  if (bonus.amount && !isNaN(bonus.amount) && parseFloat(bonus.amount) > 0) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: bonus.amount.toString(),
-                          type: "Bonus",
-                          payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
+            for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
+              const existingBonus = await SalaryDetailComponent.findOne({
+                where: {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  type: "Bonus"
+                },
+                transaction
+              });
+
+              if (bonus.amount === '' || bonus.amount === undefined || bonus.amount === null || isNaN(bonus.amount)) {
+                if (existingBonus) {
+                  await existingBonus.destroy({ transaction });
+                }
+                continue;
               }
+
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: bonus.amount.toString(),
+                type: "Bonus",
+                payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
+              };
+
+              if (existingBonus) {
+                await existingBonus.update(bodyData, { transaction });
+              } else {
+                await SalaryDetailComponent.create(bodyData, { transaction });
+              }
+            }
           }
 
           // Handle Commissions
           if (input?.commissions && Object.keys(input.commissions).length > 0) {
-              for (const [componentUuid, commission] of Object.entries(input.commissions)) {
-                  if (commission.amount && !isNaN(commission.amount) && parseFloat(commission.amount) > 0) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: commission.amount.toString(),
-                          type: "Commission",
-                          payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
+            for (const [componentUuid, commission] of Object.entries(input.commissions)) {
+              const existingCommission = await SalaryDetailComponent.findOne({
+                where: {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  type: "Commission"
+                },
+                transaction
+              });
+
+              if (commission.amount === '' || commission.amount === undefined || commission.amount === null || isNaN(commission.amount)) {
+                if (existingCommission) {
+                  await existingCommission.destroy({ transaction });
+                }
+                continue;
               }
+
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: commission.amount.toString(),
+                type: "Commission",
+                payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
+              };
+
+              if (existingCommission) {
+                await existingCommission.update(bodyData, { transaction });
+              } else {
+                await SalaryDetailComponent.create(bodyData, { transaction });
+              }
+            }
           }
 
           // Handle Gift Coupons
           if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
-              for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
-                  if (giftCoupon.amount && !isNaN(giftCoupon.amount) && parseFloat(giftCoupon.amount) > 0) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: giftCoupon.amount.toString(),
-                          type: "Gift Coupon",
-                          payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
+            for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
+              const existingGiftCoupon = await SalaryDetailComponent.findOne({
+                where: {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  type: "Gift Coupon"
+                },
+                transaction
+              });
+
+              if (giftCoupon.amount === '' || giftCoupon.amount === undefined || giftCoupon.amount === null || isNaN(giftCoupon.amount)) {
+                if (existingGiftCoupon) {
+                  await existingGiftCoupon.destroy({ transaction });
+                }
+                continue;
               }
+
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: giftCoupon.amount.toString(),
+                type: "Gift Coupon",
+                payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
+              };
+
+              if (existingGiftCoupon) {
+                await existingGiftCoupon.update(bodyData, { transaction });
+              } else {
+                await SalaryDetailComponent.create(bodyData, { transaction });
+              }
+            }
           }
 
           // Handle Reimbursements
@@ -1347,31 +1404,36 @@ class ServiceEmployee {
         // Handle Bonuses
         if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
           for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
-            if (bonus.amount !== '' && bonus.amount !== undefined && bonus.amount !== null && !isNaN(bonus.amount)) {
-              const existingBonus = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Bonus"
-                },
-                transaction
-              });
-
-              const bodyData = {
+            const existingBonus = await SalaryDetailComponent.findOne({
+              where: {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: componentUuid,
-                amount: bonus.amount.toString(),
-                type: "Bonus",
-                payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
-              };
-
+                type: "Bonus"
+              },
+              transaction
+            });
+          
+            if (bonus.amount === '' || bonus.amount === undefined || bonus.amount === null || isNaN(bonus.amount)) {
               if (existingBonus) {
-                await existingBonus.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+                await existingBonus.destroy({ transaction });
               }
+              continue;
+            }
+          
+            const bodyData = {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: componentUuid,
+              amount: bonus.amount.toString(),
+              type: "Bonus",
+              payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
+            };
+
+            if (existingBonus) {
+              await existingBonus.update(bodyData, { transaction });
+            } else {
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
         }
@@ -1379,31 +1441,36 @@ class ServiceEmployee {
         // Handle Commissions
         if (input?.commissions && Object.keys(input.commissions).length > 0) {
           for (const [componentUuid, commission] of Object.entries(input.commissions)) {
-            if (commission.amount !== '' && commission.amount !== undefined && commission.amount !== null && !isNaN(commission.amount)) {
-              const existingCommission = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Commission"
-                },
-                transaction
-              });
-
-              const bodyData = {
+            const existingCommission = await SalaryDetailComponent.findOne({
+              where: {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: componentUuid,
-                amount: commission.amount.toString(),
-                type: "Commission",
-                payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
-              };
+                type: "Commission"
+              },
+              transaction
+            });
 
+            if (commission.amount === '' || commission.amount === undefined || commission.amount === null || isNaN(commission.amount)) {
               if (existingCommission) {
-                await existingCommission.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+                await existingCommission.destroy({ transaction });
               }
+              continue;
+            }
+
+            const bodyData = {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: componentUuid,
+              amount: commission.amount.toString(),
+              type: "Commission",
+              payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
+            };
+
+            if (existingCommission) {
+              await existingCommission.update(bodyData, { transaction });
+            } else {
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
         }
@@ -1411,31 +1478,36 @@ class ServiceEmployee {
         // Handle Gift Coupons
         if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
           for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
-            if (giftCoupon.amount !== '' && giftCoupon.amount !== undefined && giftCoupon.amount !== null && !isNaN(giftCoupon.amount)) {
-              const existingGiftCoupon = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Gift Coupon"
-                },
-                transaction
-              });
-
-              const bodyData = {
+            const existingGiftCoupon = await SalaryDetailComponent.findOne({
+              where: {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: componentUuid,
-                amount: giftCoupon.amount.toString(),
-                type: "Gift Coupon",
-                payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
-              };
+                type: "Gift Coupon"
+              },
+              transaction
+            });
 
+            if (giftCoupon.amount === '' || giftCoupon.amount === undefined || giftCoupon.amount === null || isNaN(giftCoupon.amount)) {
               if (existingGiftCoupon) {
-                await existingGiftCoupon.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+                await existingGiftCoupon.destroy({ transaction });
               }
+              continue;
+            }
+
+            const bodyData = {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: componentUuid,
+              amount: giftCoupon.amount.toString(),
+              type: "Gift Coupon",
+              payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
+            };
+
+            if (existingGiftCoupon) {
+              await existingGiftCoupon.update(bodyData, { transaction });
+            } else {
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
         }
