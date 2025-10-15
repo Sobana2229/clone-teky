@@ -2349,10 +2349,10 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                             </div>
                                             <div className="flex w-[22%] text-red-td-500 items-center justify-between pe-4">
                                                 <p className="text-center font-bold text-lg">
-                                                    {(calculations?.totalCostToCompany?.monthly || 0).toLocaleString()}
+                                                    {(calculations?.totalErrorHandling?.monthly || 0).toLocaleString()}
                                                 </p>
                                                 <p className="text-center font-bold text-lg">
-                                                    {(calculations?.totalCostToCompany?.annual || 0).toLocaleString()}
+                                                    {(calculations?.totalErrorHandling?.annual || 0).toLocaleString()}
                                                 </p>
                                             </div>
                                         </div>
