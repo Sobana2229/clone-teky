@@ -464,7 +464,9 @@ export const useSalaryCalculations = ({
                 basic.monthly,
                 dataEmployeePersonalDetail
             );
-            const grossBudgetAnnual = fixedCTC - totalEmployerBenefitsAnnual;
+            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
+            const totalSpkMonthly = spk.reduce((acc, item) => acc + item.monthly, 0);
+            const grossBudgetAnnual = fixedCTC - (totalSpkMonthly * 12);
             const fixedAllowanceAnnual = Math.max(0, 
                 grossBudgetAnnual - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - shiftAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
             );
@@ -475,11 +477,11 @@ export const useSalaryCalculations = ({
             const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
             const netSalaryMonthly = netSalaryAnnual / 12;
             
-            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
-            const totalSpkMonthly = spk.reduce((acc, item) => acc + item.monthly, 0);
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings + (totalSpkMonthly * 12);
-            const totalCostToCompanyAnnual = ctcCalculated;
+            const totalCostToCompanyAnnual = fixedCTC;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
+            const totalErrorHandlingAnnual = ctcCalculated;
+            const totalErrorHandlingMonthly = totalErrorHandlingAnnual / 12;
             
             return {
                 basic: { 
@@ -613,6 +615,10 @@ export const useSalaryCalculations = ({
                 totalCostToCompany: {
                     monthly: roundToTwo(totalCostToCompanyMonthly),
                     annual: roundToTwo(totalCostToCompanyAnnual)
+                },
+                totalErrorHandling: {
+                    monthly: roundToTwo(totalErrorHandlingMonthly),
+                    annual: roundToTwo(totalErrorHandlingAnnual)
                 },
                 totalOneTimeEarnings,
                 totalEmployerBenefitsAnnual,
