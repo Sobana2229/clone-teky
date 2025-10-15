@@ -10,7 +10,7 @@ import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import CustomOption from "../customOption";
 import ReuseableInput from "../reuseableInput";
 
-function BasicDetails({cancel, setStep, step, setTempUuid}) {
+function BasicDetails({cancel, setStep, step, setTempUuid, isAdding}) {
   const { 
     designationOptions, 
     departementOptions, 
@@ -189,7 +189,7 @@ function BasicDetails({cancel, setStep, step, setTempUuid}) {
   return (
     <>
       <div className="w-full h-fit px-20 py-10">
-        <div className="w-[70%] flex flex-col items-center justify-center space-y-10">
+        <div className={`${isAdding ? "w-full" : "w-[70%]"} flex flex-col items-center justify-center space-y-10`}>
           <div className="w-full space-y-3">
             <label className="font-medium" htmlFor="">Employee Name</label>
             <div className="w-full flex items-center justify-start space-x-8">

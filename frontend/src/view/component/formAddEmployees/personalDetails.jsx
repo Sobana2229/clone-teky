@@ -5,7 +5,7 @@ import ExtendedPersonalForm from "./personDetail/extendedPersonalForm";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import { toast } from "react-toastify";
 
-function PersonalDetails({cancel, uuid}) {
+function PersonalDetails({cancel, uuid, isAdding}) {
     const { updateEmployee, fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
     const [formData, setFormData] = useState({
         nickname: '',
@@ -216,7 +216,7 @@ function PersonalDetails({cancel, uuid}) {
     };
     return (
         <>
-            <EmploymentDetails setFormData={setFormData} formData={formData} />
+            <EmploymentDetails setFormData={setFormData} formData={formData} isAdding={isAdding} />
             {/* disabled for now */}
             {/* <ExtendedPersonalForm setFormData={setFormData} formData={formData} /> */}
             {/* Submit Buttons */}
