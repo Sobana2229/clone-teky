@@ -2394,12 +2394,17 @@ class ServiceEmployee {
             employeeUuid: uuid,
             organizationUuid: organizationsUuid
           },
-          include: [{
-            model: SalaryDetailComponent,
-            as: 'SalaryDetailComponents',
-            where: { salaryDetailReviseUuid: { [Op.ne]: null } },
-            required: false
-          }],
+          include: [
+            {
+              model: SalaryDetailComponent,
+              where: {
+                salaryDetailReviseUuid: { 
+                  [Op.ne]: null 
+                }
+              },
+              required: false   // LEFT JOIN instead of INNER JOIN
+            }
+          ],
           transaction
         });
         await transaction.commit();

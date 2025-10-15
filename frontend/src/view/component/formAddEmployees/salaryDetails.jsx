@@ -1738,7 +1738,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
             ...formData, 
             revisionType: type,
             revisePercetage: type === 'percentage' ? formData.revisePercetage : '',
-            annualCTC: type === 'amount' ? formData.annualCTC : formData.annualCTC
+            annualCTC: type === 'amount' ? formData.annualCTC : formData.annualCTC,
+            resultCalculateAnnualCTC: ''
         });
     };
 
@@ -1858,26 +1859,42 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
 
                 <div className="w-full flex items-center justify-start mb-10">
                     {formData.revisionType === 'percentage' ? (
-                        <div className="w-full flex items-center px-5">
+                        <div className="w-full flex items-center px-5 space-x-10">
                             <p className="mr-30 text-lg">
                                 Annual CTC<span className="text-red-td-400">*</span>
                             </p>
                             <div className="flex items-center justify-center">
-                                <div className="flex items-center justify-center">
-                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">$</div>
+                                <div className="flex w-72 items-center justify-center">
+                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                        $
+                                    </div>
                                     <input
                                         type="text"
                                         placeholder="0"
-                                        value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
-                                        onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
-                                        disabled={calculationMode === 'monthly'}
+                                        value={
+                                            formData.resultCalculateAnnualCTC
+                                                ? formData.resultCalculateAnnualCTC 
+                                                : (calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0)
+                                        }
+                                        onChange={(e) => {
+                                            if (calculationMode === 'annual') {
+                                                setFormData({
+                                                    ...formData, 
+                                                    annualCTC: e.target.value,
+                                                    resultCalculateAnnualCTC: '' 
+                                                });
+                                            }
+                                        }}
+                                        disabled={calculationMode === 'monthly' || formData.revisionType === 'percentage'}
                                         className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
-                                            calculationMode === 'monthly' 
+                                            calculationMode === 'monthly' || formData.revisionType === 'percentage'
                                                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
                                                 : 'bg-transparent'
                                         }`}
                                     />
-                                    <div className="w-50 text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">per year</div>
+                                    <div className="w-52 text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                        per year
+                                    </div>
                                 </div>
                             </div>
                         </div>
