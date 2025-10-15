@@ -253,6 +253,8 @@ export const useSalaryCalculations = ({
                 annual: 0 
             };
             
+            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
+            const totalSpkMonthly = spk.reduce((acc, item) => acc + item.monthly, 0);
             const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + 
                 conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + 
                 transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + 
@@ -262,14 +264,14 @@ export const useSalaryCalculations = ({
                 entertainmentAllowance.annual + researchAllowance.annual + foodCoupon.annual + 
                 booksAndPeriodicalsAllowance.annual + fuelAllowance.annual + driverAllowance.annual + 
                 leaveTravelAllowance.annual + vehicleMaintenanceAllowance.annual + telephoneAndInternetAllowance.annual + 
-                shiftAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual;
+                shiftAllowance.annual + customAllowancesTotal + totalReimbursementsAnnual + (totalSpkMonthly * 12);
             
             const grossSalaryMonthly = grossSalaryAnnual / 12;
             const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
             const netSalaryMonthly = netSalaryAnnual / 12;
             
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
-            const totalCostToCompanyAnnual = ctcCalculated;
+            const totalCostToCompanyAnnual = grossSalaryAnnual;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
             
             return {
