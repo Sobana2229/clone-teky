@@ -29,32 +29,18 @@ const ReimbursementFbpRows = ({
           item => item.salaryComponentReimbursementUuid === component.uuid
         );
 
-        if (!reimbursements.hasOwnProperty(component.uuid)) {
-          initialReimbursements[component.uuid] = existingData?.amount || '';
-        }
-
-        if (!fbpSelections.hasOwnProperty(component.uuid)) {
-          const willBeSelected = existingData && existingData.isChecked === true;
-          initialSelections[component.uuid] = willBeSelected;
-        }
+        // ALWAYS populate (tidak pakai check hasOwnProperty)
+        initialReimbursements[component.uuid] = existingData?.amount || '';
+        
+        const willBeSelected = existingData && existingData.isChecked === true;
+        initialSelections[component.uuid] = willBeSelected;
       });
       
-      if (Object.keys(initialReimbursements).length > 0) {
-        setReimbursements(prev => ({
-          ...prev,
-          ...initialReimbursements
-        }));
-      }
-      
-      if (Object.keys(initialSelections).length > 0) {
-        setFbpSelections(prev => ({
-          ...prev,
-          ...initialSelections
-        }));
-      }
+      // REPLACE state, bukan merge
+      setReimbursements(initialReimbursements);
+      setFbpSelections(initialSelections);
     }
   }, [salaryComponent, dataReimbursementComponent]);
-
 
   const handleComponentToggle = (componentUuid, isChecked) => {
     setFbpSelections(prev => ({

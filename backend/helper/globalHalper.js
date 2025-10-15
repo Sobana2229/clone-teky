@@ -118,9 +118,9 @@ const generateLoanNumber = () => {
 const getEmployerContributionRate = (monthlySalary) => {
   if (monthlySalary <= 500) {
     return { rate: 0, fixedAmount: 57.50 };
-  } else if (monthlySalary >= 500.01 && monthlySalary <= 1500) {
+  } else if (monthlySalary > 500 && monthlySalary <= 1500) {
     return { rate: 10.5, fixedAmount: 0, minAmount: 57.50 };
-  } else if (monthlySalary >= 1500.01 && monthlySalary <= 2800) {
+  } else if (monthlySalary > 1500 && monthlySalary <= 2800) {
     return { rate: 9.5, fixedAmount: 0 };
   } else {
     return { rate: 8.5, fixedAmount: 0 };

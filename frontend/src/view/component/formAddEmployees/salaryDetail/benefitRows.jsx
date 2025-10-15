@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { calculateEPFBenefits } from '../../../../../helper/globalHelper';
 
 const BenefitRows = ({ 
   statutoryComponentSpk, 
@@ -8,97 +9,7 @@ const BenefitRows = ({
   dataEmployeePersonalDetail
 }) => {
   const roundToTwo = (num) => Math.round(num * 100) / 100;
-  const calculateEPFBenefits = (basicMonthly) => {
-    if (!statutoryComponentSpk || !basicMonthly) {
-      return [];
-    }
-    const component = statutoryComponentSpk;
-    const benefitItems = [];
-    if (!dataEmployeePersonalDetail?.employeeData?.isStatutoryComponents) {
-      return benefitItems;
-    }
-
-    const pfWagesMonthly = roundToTwo(basicMonthly);
-    const getEmployerContributionRate = (monthlySalary) => {
-      if (monthlySalary <= 500) {
-        return { rate: 0, fixedAmount: 57.50 };
-      } else if (monthlySalary > 500 && monthlySalary <= 1500) {
-        return { rate: 10.5, fixedAmount: 0, minAmount: 57.50 };
-      } else if (monthlySalary > 1500 && monthlySalary <= 2800) {
-        return { rate: 9.5, fixedAmount: 0 };
-      } else {
-        return { rate: 8.5, fixedAmount: 0 };
-      }
-    };
-    
-    if (component.tapNumber && component.scpNumber) {
-      const employeeRate = 8.5;
-      const employerConfig = getEmployerContributionRate(pfWagesMonthly);
-      const employeeMonthly = roundToTwo(pfWagesMonthly * (employeeRate / 100));
-      const employeeAnnual = roundToTwo(employeeMonthly * 12);
-      
-      benefitItems.push({
-        uuid: 'spk-employee',
-        name: 'SPK - Employee Contribution',
-        calculationType: `${employeeRate}% of Wages`,
-        monthly: employeeMonthly,
-        annual: employeeAnnual,
-        description: 'Employee\'s contribution to Employee Provident Fund',
-        type: 'employee_cost'
-      });
-      
-      let employerMonthly = 0;
-      let calculationType = '';
-      if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
-        employerMonthly = employerConfig.fixedAmount;
-        calculationType = `Fixed $${employerConfig.fixedAmount}`;
-      } else {
-        employerMonthly = roundToTwo(pfWagesMonthly * (employerConfig.rate / 100));
-        if (employerConfig.minAmount && employerMonthly < employerConfig.minAmount) {
-          employerMonthly = employerConfig.minAmount;
-          calculationType = `${employerConfig.rate}% of Wages (min $${employerConfig.minAmount})`;
-        } else {
-          calculationType = `${employerConfig.rate}% of Wages`;
-        }
-      }
-      
-      const employerAnnual = roundToTwo(employerMonthly * 12);
-      benefitItems.push({
-        uuid: 'spk-employer',
-        name: 'SPK - Employer Contribution',
-        calculationType: calculationType,
-        monthly: employerMonthly,
-        annual: employerAnnual,
-        description: 'Employer\'s contribution to Employee Provident Fund',
-        type: 'employer_cost'
-      });
-    }
-    
-    if (component.isAdminCharges && component.adminFee) {
-      const adminFee = roundToTwo(parseFloat(component.adminFee) || 0);
-      let adminMonthly = 0;
-      
-      if (component.deductionCycle === 'Monthly') {
-        adminMonthly = adminFee;
-      } else if (component.deductionCycle === 'Annually') {
-        adminMonthly = roundToTwo(adminFee / 12);
-      }
-      
-      benefitItems.push({
-        uuid: 'spk-admin',
-        name: 'SPK Admin Charges',
-        calculationType: `${component.deductionCycle} - $${adminFee}`,
-        monthly: adminMonthly,
-        annual: roundToTwo(adminMonthly * 12),
-        description: 'Administrative charges for SPK management',
-        type: 'employer_cost'
-      });
-    }
-    
-    return benefitItems;
-  };  
-
-  const benefitItems = calculateEPFBenefits(basicAmount);
+  const benefitItems = calculateEPFBenefits(basicAmount, statutoryComponentSpk, dataEmployeePersonalDetail);
 
   useEffect(() => {
     const employerCosts = benefitItems.filter(item => item.type === 'employer_cost');
