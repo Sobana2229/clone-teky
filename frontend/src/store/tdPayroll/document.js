@@ -76,6 +76,83 @@ const documentStoreManagements = create((set, get) => ({
         }
     },
 
+    uploadDocument: async (formData, access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(
+                `${baseUrl}/td-payroll/document/${type}/${uuid}/upload`, 
+                formData, 
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`,
+                        'Content-Type': 'multipart/form-data'
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getDocumentList: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(
+                `${baseUrl}/td-payroll/document/${type}/${uuid}/files`, 
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    getAllDocuments: async (access_token, type) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(
+                `${baseUrl}/td-payroll/document/${type}/all-files`, 
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    deleteDocument: async (access_token, type, folderUuid, fileName) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.delete(
+                `${baseUrl}/td-payroll/document/${type}/${folderUuid}/files/${fileName}`, 
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
 
     clearError: () => {
         set({ loading: false, error: null });

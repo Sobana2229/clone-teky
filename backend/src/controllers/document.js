@@ -41,6 +41,62 @@ class ControllerDocument {
       next(error)
     }
   }
+
+  static async modifyDocument(req, res, next) {
+    try {
+      const { organizationsUuid, uuid:userLogin } = req.auth
+      const { type, uuid } = req.params;
+      let response = await ServiceDocument.modifyDocument(req.body, organizationsUuid, type, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getDocumentList(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { type, uuid } = req.params;
+      let response = await ServiceDocument.getDocumentList(organizationsUuid, type, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async deleteDocument(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { type, uuid, fileName } = req.params;
+      
+      let response = await ServiceDocument.deleteDocument(organizationsUuid, type, uuid, fileName);
+      
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getAllDocuments(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { type } = req.params;
+      
+      let response = await ServiceDocument.getAllDocuments(organizationsUuid, type);
+      
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ControllerDocument;

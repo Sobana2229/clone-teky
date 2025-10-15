@@ -1,43 +1,47 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Folder, File, Plus, Trash, DotsThree, FunnelSimple, Briefcase, User, PencilSimple } from '@phosphor-icons/react';
+import { Folder, File, Plus, Trash, DotsThree, FunnelSimple, PencilSimple, X, DownloadSimple } from '@phosphor-icons/react';
 import { toast } from 'react-toastify';
 import documentStoreManagements from '../../../store/tdPayroll/document';
 
 function DocumentPages() {
-    const { createFolder, getFolderList, deleteFolder, updateFolder, folderListOrg, loading, error, clearError } = documentStoreManagements();
+    const { 
+        createFolder, 
+        getFolderList, 
+        deleteFolder, 
+        updateFolder, 
+        uploadDocument,
+        getDocumentList,
+        getAllDocuments,
+        deleteDocument,
+        folderListOrg, 
+        loading, 
+        error, 
+        clearError 
+    } = documentStoreManagements();
+    
     const [selectedFolder, setSelectedFolder] = useState(null);
     const [showFolderModal, setShowFolderModal] = useState(false);
     const [showUploadModal, setShowUploadModal] = useState(false);
+    const [showPreviewModal, setShowPreviewModal] = useState(false);
+    const [previewFile, setPreviewFile] = useState(null);
     const [newFolderName, setNewFolderName] = useState('');
     const [editingFolder, setEditingFolder] = useState(null);
     const [showFolderMenu, setShowFolderMenu] = useState(null);
+    const [showDocumentMenu, setShowDocumentMenu] = useState(null);
+    const [uploadFile, setUploadFile] = useState(null);
     const menuRef = useRef(null);
-    
-    const [documents, setDocuments] = useState([
-        {
-            id: 1,
-            fileName: 'images (1).jpeg',
-            folderName: 'Teat',
-            name: 'All Employees',
-            uploadedOn: '08/10/2025 05:39 PM',
-            file: null
-        }
-    ]);
-    
-    // Upload form state
-    const [uploadForm, setUploadForm] = useState({
-        file: null,
-        folderName: '',
-        name: '',
-        employeeStatus: '',
-        employeeId: ''
-    });
+    const docMenuRef = useRef(null);
+    const [documents, setDocuments] = useState([]);
+    const baseUrl = import.meta.env.VITE_BASEURL;
 
     // Close menu when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (menuRef.current && !menuRef.current.contains(event.target)) {
                 setShowFolderMenu(null);
+            }
+            if (docMenuRef.current && !docMenuRef.current.contains(event.target)) {
+                setShowDocumentMenu(null);
             }
         };
 
@@ -53,16 +57,72 @@ function DocumentPages() {
         getFolderList(access_token, 'org');
     }, []);
 
+    // Fetch documents when folder selected or show all documents
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        if (selectedFolder) {
+            fetchDocuments(access_token, selectedFolder.uuid);
+        } else {
+            fetchAllDocuments(access_token);
+        }
+    }, [selectedFolder]);
+
+    // Fetch documents by folder
+    const fetchDocuments = async (access_token, folderUuid) => {
+        const response = await getDocumentList(access_token, 'org', folderUuid);
+        if (response) {
+            setDocuments(response.map((doc, index) => ({
+                id: index + 1,
+                fileName: doc.fileName,
+                folderName: selectedFolder.name,
+                name: doc.originalName,
+                uploadedOn: new Date(doc.uploadedOn).toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                }),
+                filePath: doc.filePath,
+                fileSize: doc.fileSize,
+                folderUuid: folderUuid
+            })));
+        }
+    };
+
+    // Fetch all documents from all folders
+    const fetchAllDocuments = async (access_token) => {
+        const response = await getAllDocuments(access_token, 'org');
+        if (response) {
+            setDocuments(response.map((doc, index) => ({
+                id: index + 1,
+                fileName: doc.fileName,
+                folderName: doc.folderName,
+                name: doc.originalName,
+                uploadedOn: new Date(doc.uploadedOn).toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                }),
+                filePath: doc.filePath,
+                fileSize: doc.fileSize,
+                folderUuid: doc.folderUuid
+            })));
+        }
+    };
+
     // Handle add/edit folder
     const handleSaveFolder = async () => {
         const access_token = localStorage.getItem("accessToken");
         let response;
         
         if (editingFolder) {
-            // Update folder
             response = await updateFolder({ name: newFolderName }, access_token, 'org', editingFolder.uuid);
         } else {
-            // Create folder
             response = await createFolder({ name: newFolderName }, access_token, 'org');
         }
         
@@ -95,53 +155,57 @@ function DocumentPages() {
     const handleFileChange = (e) => {
         const file = e.target.files[0];
         if (file) {
-            setUploadForm({
-                ...uploadForm,
-                file: file
-            });
+            setUploadFile(file);
         }
     };
 
     // Handle upload form submit
-    const handleUploadSubmit = () => {
-        const formData = new FormData();
-        formData.append('file', uploadForm.file);
-        formData.append('folderName', uploadForm.folderName);
-        formData.append('name', uploadForm.name);
-        formData.append('employeeStatus', uploadForm.employeeStatus);
-        formData.append('employeeId', uploadForm.employeeId);
-
-        console.log('=== FormData Contents ===');
-        for (let [key, value] of formData.entries()) {
-            console.log(`${key}:`, value);
+    const handleUploadSubmit = async () => {
+        if (!uploadFile) {
+            toast.error('Please select a file', {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            return;
         }
 
-        const newDocument = {
-            id: documents.length + 1,
-            fileName: uploadForm.file.name,
-            folderName: uploadForm.folderName,
-            name: uploadForm.name,
-            uploadedOn: new Date().toLocaleString('en-US', {
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            }),
-            file: uploadForm.file
-        };
+        if (!selectedFolder) {
+            toast.error('Please select a folder', {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            return;
+        }
+
+        const access_token = localStorage.getItem("accessToken");
+        const formData = new FormData();
+        formData.append('file', uploadFile);
+
+        console.log('=== Uploading to folder:', selectedFolder.uuid);
         
-        setDocuments([...documents, newDocument]);
+        const response = await uploadDocument(formData, access_token, 'org', selectedFolder.uuid);
         
-        setUploadForm({
-            file: null,
-            folderName: '',
-            name: '',
-            employeeStatus: '',
-            employeeId: ''
-        });
-        setShowUploadModal(false);
+        if (response) {
+            toast.success('Document uploaded successfully', {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+
+            // Refresh document list
+            await fetchDocuments(access_token, selectedFolder.uuid);
+            
+            setUploadFile(null);
+            setShowUploadModal(false);
+        }
     };
 
     // Handle delete folder
@@ -167,10 +231,48 @@ function DocumentPages() {
         setShowFolderMenu(null);
     };
 
-    // Filter documents by selected folder
-    const filteredDocuments = selectedFolder 
-        ? documents.filter(doc => doc.folderName === selectedFolder.name)
-        : documents;
+    // Handle delete document
+    const handleDeleteDocument = async (doc) => {
+        const access_token = localStorage.getItem("accessToken");
+        const folderUuid = selectedFolder ? selectedFolder.uuid : doc.folderUuid;
+        const response = await deleteDocument(access_token, 'org', folderUuid, doc.fileName);
+        
+        if (response) {
+            toast.success(response, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                theme: "colored"
+            });
+            
+            // Refresh document list
+            if (selectedFolder) {
+                await fetchDocuments(access_token, selectedFolder.uuid);
+            } else {
+                await fetchAllDocuments(access_token);
+            }
+        }
+        setShowDocumentMenu(null);
+    };
+
+    // Handle preview file
+    const handlePreviewFile = (doc) => {
+        setPreviewFile(doc);
+        setShowPreviewModal(true);
+    };
+
+    // Check if file is image
+    const isImageFile = (filename) => {
+        const ext = filename.split('.').pop().toLowerCase();
+        return ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(ext);
+    };
+
+    // Check if file is PDF
+    const isPdfFile = (filename) => {
+        const ext = filename.split('.').pop().toLowerCase();
+        return ext === 'pdf';
+    };
 
     return (
         <div className="w-full flex h-screen bg-gray-50">
@@ -272,34 +374,20 @@ function DocumentPages() {
                                 {selectedFolder ? selectedFolder.name : 'All Documents'}
                             </h1>
                             <p className="text-sm text-gray-500 mt-1">
-                                {filteredDocuments.length} document(s)
+                                {documents.length} document(s)
                             </p>
                         </div>
-                        <button
-                            onClick={() => setShowUploadModal(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                        >
-                            <Plus size={20} weight="bold" />
-                            Add Documents
-                        </button>
+                        {selectedFolder && (
+                            <button
+                                onClick={() => setShowUploadModal(true)}
+                                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                            >
+                                <Plus size={20} weight="bold" />
+                                Add Documents
+                            </button>
+                        )}
                     </div>
-
-                    {/* Filters */}
-                    <div className="flex items-center gap-4 p-4 border-b border-gray-200">
-                        <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <FunnelSimple size={16} />
-                            <span>FILTER BY :</span>
-                        </div>
-                        <select className="flex items-center gap-2 px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
-                            <option>Select Employee Status</option>
-                            <option>Active</option>
-                            <option>Inactive</option>
-                        </select>
-                        <select className="flex items-center gap-2 px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
-                            <option>Select an Employee</option>
-                        </select>
-                    </div>
-
+                    
                     {/* Table */}
                     <div className="flex-1 overflow-auto">
                         <table className="w-full">
@@ -324,27 +412,76 @@ function DocumentPages() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredDocuments?.map(doc => (
-                                    <tr key={doc.id} className="border-b border-gray-200 hover:bg-gray-50">
-                                        <td className="px-4 py-3">
-                                            <input type="checkbox" className="rounded" />
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex items-center gap-2 text-sm text-blue-600 hover:underline cursor-pointer">
-                                                <File size={18} />
-                                                {doc.fileName}
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">{doc.folderName}</td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">{doc.name}</td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">{doc.uploadedOn}</td>
-                                        <td className="px-4 py-3">
-                                            <button className="text-gray-400 hover:text-gray-600">
-                                                <DotsThree size={20} weight="bold" />
-                                            </button>
+                                {documents.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="6" className="px-4 py-8 text-center text-gray-500">
+                                            {selectedFolder ? 'No documents in this folder' : 'No documents available'}
                                         </td>
                                     </tr>
-                                ))}
+                                ) : (
+                                    documents?.map(doc => (
+                                        <tr key={doc.id} className="border-b border-gray-200 hover:bg-gray-50">
+                                            <td className="px-4 py-3">
+                                                <input type="checkbox" className="rounded" />
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div 
+                                                    onClick={() => handlePreviewFile(doc)}
+                                                    className="flex items-center gap-2 text-sm text-blue-600 hover:underline cursor-pointer"
+                                                >
+                                                    <File size={18} />
+                                                    {doc.fileName}
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3 text-sm text-gray-700">{doc.folderName}</td>
+                                            <td className="px-4 py-3 text-sm text-gray-700">{doc.name}</td>
+                                            <td className="px-4 py-3 text-sm text-gray-700">{doc.uploadedOn}</td>
+                                            <td className="px-4 py-3 relative">
+                                                <button 
+                                                    onClick={() => setShowDocumentMenu(showDocumentMenu === doc.id ? null : doc.id)}
+                                                    className="text-gray-400 hover:text-gray-600"
+                                                >
+                                                    <DotsThree size={20} weight="bold" />
+                                                </button>
+
+                                                {/* Document Menu Popup */}
+                                                {showDocumentMenu === doc.id && (
+                                                    <div 
+                                                        ref={docMenuRef}
+                                                        className="absolute right-8 top-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1 min-w-[140px]"
+                                                    >
+                                                        <button
+                                                            onClick={() => {
+                                                                handlePreviewFile(doc);
+                                                                setShowDocumentMenu(null);
+                                                            }}
+                                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                                        >
+                                                            <File size={16} />
+                                                            <span>Preview</span>
+                                                        </button>
+                                                        <a
+                                                            href={`${baseUrl}${doc.filePath}`}
+                                                            download={doc.fileName}
+                                                            onClick={() => setShowDocumentMenu(null)}
+                                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                                        >
+                                                            <DownloadSimple size={16} />
+                                                            <span>Download</span>
+                                                        </a>
+                                                        <button
+                                                            onClick={() => handleDeleteDocument(doc)}
+                                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                                        >
+                                                            <Trash size={16} />
+                                                            <span>Delete</span>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
                             </tbody>
                         </table>
                     </div>
@@ -402,97 +539,26 @@ function DocumentPages() {
                     <div className="bg-white rounded-lg p-6 w-96">
                         <h3 className="text-lg font-semibold mb-4">Upload Document</h3>
                         <div>
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        File *
-                                    </label>
-                                    <input
-                                        type="file"
-                                        onChange={handleFileChange}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                                    />
-                                    {uploadForm.file && (
-                                        <p className="text-xs text-gray-500 mt-1">
-                                            Selected: {uploadForm.file.name}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Folder Name *
-                                    </label>
-                                    <select
-                                        value={uploadForm.folderName}
-                                        onChange={(e) => setUploadForm({...uploadForm, folderName: e.target.value})}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                                    >
-                                        <option value="">Select folder</option>
-                                        {folderListOrg?.map(folder => (
-                                            <option key={folder.uuid} value={folder.name}>
-                                                {folder.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Document Name *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={uploadForm.name}
-                                        onChange={(e) => setUploadForm({...uploadForm, name: e.target.value})}
-                                        placeholder="e.g., All Employees"
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
-                                        <Briefcase size={16} />
-                                        Employee Status
-                                    </label>
-                                    <select
-                                        value={uploadForm.employeeStatus}
-                                        onChange={(e) => setUploadForm({...uploadForm, employeeStatus: e.target.value})}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                                    >
-                                        <option value="">Select status</option>
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
-                                        <User size={16} />
-                                        Employee ID
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={uploadForm.employeeId}
-                                        onChange={(e) => setUploadForm({...uploadForm, employeeId: e.target.value})}
-                                        placeholder="Employee ID"
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                                    />
-                                </div>
-                            </div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                File *
+                            </label>
+                            <input
+                                type="file"
+                                onChange={handleFileChange}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg mb-4"
+                            />
+                            {uploadFile && (
+                                <p className="text-xs text-gray-500 mt-1 mb-4">
+                                    Selected: {uploadFile.name}
+                                </p>
+                            )}
 
                             <div className="flex gap-2 justify-end mt-6">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setShowUploadModal(false);
-                                        setUploadForm({
-                                            file: null,
-                                            folderName: '',
-                                            name: '',
-                                            employeeStatus: '',
-                                            employeeId: ''
-                                        });
+                                        setUploadFile(null);
                                     }}
                                     className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg"
                                 >
@@ -501,9 +567,87 @@ function DocumentPages() {
                                 <button
                                     type="button"
                                     onClick={handleUploadSubmit}
-                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+                                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400"
+                                    disabled={loading || !uploadFile}
                                 >
-                                    Upload
+                                    {loading ? 'Uploading...' : 'Upload'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Preview Modal */}
+            {showPreviewModal && previewFile && (
+                <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-lg w-full max-w-4xl h-[90vh] flex flex-col">
+                        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+                            <div>
+                                <h3 className="text-lg font-semibold text-gray-800">{previewFile.fileName}</h3>
+                                <p className="text-sm text-gray-500">Uploaded on {previewFile.uploadedOn}</p>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    setShowPreviewModal(false);
+                                    setPreviewFile(null);
+                                }}
+                                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-auto p-4 bg-gray-50">
+                            {isImageFile(previewFile.fileName) ? (
+                                <div className="flex items-center justify-center h-full">
+                                    <img 
+                                        src={`${baseUrl}${previewFile.filePath}`}
+                                        alt={previewFile.fileName}
+                                        className="max-w-full max-h-full object-contain rounded-lg shadow-lg"
+                                    />
+                                </div>
+                            ) : isPdfFile(previewFile.fileName) ? (
+                                <iframe
+                                    src={`${baseUrl}${previewFile.filePath}`}
+                                    className="w-full h-full rounded-lg"
+                                    title={previewFile.fileName}
+                                />
+                            ) : (
+                                <div className="flex flex-col items-center justify-center h-full text-gray-500">
+                                    <File size={64} className="mb-4" />
+                                    <p className="text-lg mb-2">Preview not available for this file type</p>
+                                    <a
+                                        href={`${baseUrl}${previewFile.filePath}`}
+                                        download={previewFile.fileName}
+                                        className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                                    >
+                                        Download File
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-between p-4 border-t border-gray-200">
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <span>Size: {(previewFile.fileSize / 1024).toFixed(2)} KB</span>
+                            </div>
+                            <div className="flex gap-2">
+                                <a
+                                    href={`${baseUrl}${previewFile.filePath}`}
+                                    download={previewFile.fileName}
+                                    className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                                >
+                                    Download
+                                </a>
+                                <button
+                                    onClick={() => {
+                                        setShowPreviewModal(false);
+                                        setPreviewFile(null);
+                                    }}
+                                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                                >
+                                    Close
                                 </button>
                             </div>
                         </div>
