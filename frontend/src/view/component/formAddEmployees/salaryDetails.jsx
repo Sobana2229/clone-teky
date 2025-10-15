@@ -162,10 +162,11 @@ function SalaryDetails({cancel, uuid, isRevise}) {
     const [calculationMode, setCalculationMode] = useState('annual');
 
     // Calculate fixed CTC by subtracting one-time earnings
-    const totalOneTimeEarnings = 
+    const totalOneTimeEarnings = includeOneTimeEarnings ? (
         Object.values(bonuses).reduce((sum, bonus) => sum + parseFloat(bonus.amount || 0), 0) +
         Object.values(commissions).reduce((sum, comm) => sum + parseFloat(comm.amount || 0), 0) +
-        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0);
+        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0)
+    ) : 0;
 
     const formDataForCalculation = calculationMode === 'annual' ? {
         ...formData,
@@ -246,8 +247,15 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         dataEmployeePersonalDetail
     });
 
-
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
+
+    useEffect(() => {
+        if (!includeOneTimeEarnings) {
+            setBonuses({});
+            setCommissions({});
+            setGiftCoupons({});
+        }
+    }, [includeOneTimeEarnings]);
 
     useEffect(() => {
         const fetchAllData = async () => {
