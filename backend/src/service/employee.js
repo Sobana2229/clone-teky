@@ -329,245 +329,550 @@ class ServiceEmployee {
     const transaction = await sequelize.transaction();
     try {
       if(isRevise){
-          // flow revise
-          const checking = await Employee.findOne({
-              where: { uuid: uuid, organizationUuid: organizationsUuid },
-              transaction
-          });
-          
-          if (!checking) {
-              throw new Throw()
-                  .customCode(404)
-                  .customMessage("Employee not found")
-                  .build();
-          }
+        // flow revise
+        const checking = await Employee.findOne({
+          where: { uuid: uuid, organizationUuid: organizationsUuid },
+          transaction
+        });
+        
+        if (!checking) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Employee not found")
+            .build();
+        }
 
-          const body = {
-              ...input,
-              organizationUuid: organizationsUuid,
-              employeeUuid: uuid,
-              effectiveDate: input.revisedSalaryEffectiveFrom, // Map ke field database yang benar
-              revisePercetage: input.revisePercetage,
-              revisionType: input.revisionType,
+        const body = {
+          ...input,
+          organizationUuid: organizationsUuid,
+          employeeUuid: uuid,
+          effectiveDate: input.revisedSalaryEffectiveFrom,
+          revisePercetage: input.revisePercetage,
+          revisionType: input.revisionType,
+        };
+
+        let existingRevision = await SalaryDetailRevise.findOne({
+          where: {
+            organizationUuid: organizationsUuid,
+            employeeUuid: uuid,
+          },
+          transaction
+        });
+
+        let salaryDetailRevise;
+        let salaryDetailReviseUuid;
+
+        if (existingRevision) {
+          salaryDetailRevise = await existingRevision.update(body, { transaction });
+          salaryDetailReviseUuid = existingRevision.uuid;
+
+          // Delete existing SalaryDetailComponent for this revision
+          await SalaryDetailComponent.destroy({
+            where: {
+              salaryDetailReviseUuid: salaryDetailReviseUuid
+            },
+            transaction
+          });
+        } else {
+          salaryDetailRevise = await SalaryDetailRevise.create(body, { transaction });
+          salaryDetailReviseUuid = salaryDetailRevise.uuid;
+        }
+
+        // Get existing SalaryDetail for reference
+        const existingSalaryDetail = await SalaryDetail.findOne({
+          where: { employeeUuid: uuid, organizationUuid: organizationsUuid },
+          transaction
+        });
+
+        if (!existingSalaryDetail) {
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Existing salary detail not found")
+            .build();
+        }
+
+        const salaryDetailUuid = existingSalaryDetail.uuid;
+
+        // Helper function
+        const getAmountOrPercentage = (amount, percentage) => {
+          if (amount !== null && amount !== undefined && amount !== '') {
+            return amount.toString();
+          }
+          if (percentage !== null && percentage !== undefined && percentage !== '') {
+            return percentage.toString();
+          }
+          return '0';
+        };
+
+        // Handle Basic Component
+        if (input?.selectedBasicComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedBasicComponent,
+            amount: getAmountOrPercentage(input?.basicAmount, input?.basicPercentage),
+            type: "Basic"
           };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          let existingRevision = await SalaryDetailRevise.findOne({
-              where: {
-                  organizationUuid: organizationsUuid,
-                  employeeUuid: uuid,
-              },
-              transaction
-          });
+        // Handle House Rent Allowance Component
+        if (input?.selectedHouseRentAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
+            amount: getAmountOrPercentage(input?.hraAmount, input?.hraPercentage),
+            type: "House Rent Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          let salaryDetailRevise;
-          let salaryDetailReviseUuid;
+        // Handle Dearness Allowance Component
+        if (input?.selectedDearnessAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedDearnessAllowanceComponent,
+            amount: getAmountOrPercentage(input?.dearnessAllowanceAmount, input?.dearnessAllowancePercentage),
+            type: "Dearness Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          // Jika ada existing revision di bulan yang sama, update
-          if (existingRevision) {
-              salaryDetailRevise = await existingRevision.update(body, { transaction });
-              salaryDetailReviseUuid = existingRevision.uuid;
+        // Handle Conveyance Allowance Component
+        if (input?.selectedConveyanceAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedConveyanceAllowanceComponent,
+            amount: getAmountOrPercentage(input?.conveyanceAllowanceAmount, input?.conveyanceAllowancePercentage),
+            type: "Conveyance Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-              // Delete existing SalaryDetailComponent yang terkait dengan revisi ini
-              await SalaryDetailComponent.destroy({
-                  where: {
-                      salaryDetailReviseUuid: salaryDetailReviseUuid
-                  },
-                  transaction
-              });
-          } else {
-              // Jika belum ada, create new revision
-              salaryDetailRevise = await SalaryDetailRevise.create(body, { transaction });
-              salaryDetailReviseUuid = salaryDetailRevise.uuid;
-          }
+        // Handle Children Education Allowance Component
+        if (input?.selectedChildrenEducationAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedChildrenEducationAllowanceComponent,
+            amount: getAmountOrPercentage(input?.childrenEducationAllowanceAmount, input?.childrenEducationAllowancePercentage),
+            type: "Children Education Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          // Get existing SalaryDetail for reference
-          const existingSalaryDetail = await SalaryDetail.findOne({
-              where: { employeeUuid: uuid, organizationUuid: organizationsUuid },
-              transaction
-          });
+        // Handle Hostel Expenditure Allowance Component
+        if (input?.selectedHostelExpenditureAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedHostelExpenditureAllowanceComponent,
+            amount: getAmountOrPercentage(input?.hostelExpenditureAllowanceAmount, input?.hostelExpenditureAllowancePercentage),
+            type: "Hostel Expenditure Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          if (!existingSalaryDetail) {
-              throw new Throw()
-                  .customCode(404)
-                  .customMessage("Existing salary detail not found")
-                  .build();
-          }
+        // Handle Transport Allowance Component
+        if (input?.selectedTransportAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedTransportAllowanceComponent,
+            amount: getAmountOrPercentage(input?.transportAllowanceAmount, input?.transportAllowancePercentage),
+            type: "Transport Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          const salaryDetailUuid = existingSalaryDetail.uuid;
+        // Handle Helper Allowance Component
+        if (input?.selectedHelperAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedHelperAllowanceComponent,
+            amount: getAmountOrPercentage(input?.helperAllowanceAmount, input?.helperAllowancePercentage),
+            type: "Helper Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          // Handle Basic Component
-          if (input?.selectedBasicComponent) {
-              const bodySalaryDetailComponent = {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryDetailReviseUuid: salaryDetailReviseUuid,
-                  salaryComponentEarningUuid: input?.selectedBasicComponent,
-                  amount: input?.basicAmount?.toString() ?? input?.basicPercentage?.toString(),
-                  type: "Basic"
-              };
-              await SalaryDetailComponent.create(bodySalaryDetailComponent, { transaction });
-          }
+        // Handle Travelling Allowance Component
+        if (input?.selectedTravellingAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
+            amount: getAmountOrPercentage(input?.travellingAllowanceAmount, input?.travellingAllowancePercentage),
+            type: "Travelling Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          // Handle HRA Component
-          if (input?.selectedHouseRentAllowanceComponent) {
-              const bodySalaryDetailComponent = {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryDetailReviseUuid: salaryDetailReviseUuid,
-                  salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
-                  amount: input?.hraAmount?.toString() ?? input?.hraPercentage?.toString(),
-                  type: "House Rent Allowance"
-              };
-              await SalaryDetailComponent.create(bodySalaryDetailComponent, { transaction });
-          }
+        // Handle Uniform Allowance Component
+        if (input?.selectedUniformAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedUniformAllowanceComponent,
+            amount: getAmountOrPercentage(input?.uniformAllowanceAmount, input?.uniformAllowancePercentage),
+            type: "Uniform Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          // Handle Custom Allowances
-          if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
-              for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
-                  if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: amount.toString(),
-                          type: "Custom Allowance"
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
-              }
-          }
+        // Handle Daily Allowance Component
+        if (input?.selectedDailyAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedDailyAllowanceComponent,
+            amount: getAmountOrPercentage(input?.dailyAllowanceAmount, input?.dailyAllowancePercentage),
+            type: "Daily Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-          // Handle Bonuses
-          if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
-            for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
-              const existingBonus = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Bonus"
-                },
-                transaction
-              });
+        // Handle City Compensatory Allowance Component
+        if (input?.selectedCityCompensatoryAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedCityCompensatoryAllowanceComponent,
+            amount: getAmountOrPercentage(input?.cityCompensatoryAllowanceAmount, input?.cityCompensatoryAllowancePercentage),
+            type: "City Compensatory Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
-              if (bonus.amount === '' || bonus.amount === undefined || bonus.amount === null || isNaN(bonus.amount)) {
-                if (existingBonus) {
-                  await existingBonus.destroy({ transaction });
-                }
-                continue;
-              }
+        // Handle Overtime Allowance Component
+        if (input?.selectedOvertimeAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedOvertimeAllowanceComponent,
+            amount: getAmountOrPercentage(input?.overtimeAllowanceAmount, input?.overtimeAllowancePercentage),
+            type: "Overtime Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
 
+        // Handle Telephone Allowance Component
+        if (input?.selectedTelephoneAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedTelephoneAllowanceComponent,
+            amount: getAmountOrPercentage(input?.telephoneAllowanceAmount, input?.telephoneAllowancePercentage),
+            type: "Telephone Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Fixed Medical Allowance Component
+        if (input?.selectedFixedMedicalAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
+            amount: getAmountOrPercentage(input?.fixedMedicalAllowanceAmount, input?.fixedMedicalAllowancePercentage),
+            type: "Fixed Medical Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Project Allowance Component
+        if (input?.selectedProjectAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedProjectAllowanceComponent,
+            amount: getAmountOrPercentage(input?.projectAllowanceAmount, input?.projectAllowancePercentage),
+            type: "Project Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Food Allowance Component
+        if (input?.selectedFoodAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
+            amount: getAmountOrPercentage(input?.foodAllowanceAmount, input?.foodAllowancePercentage),
+            type: "Food Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Holiday Allowance Component
+        if (input?.selectedHolidayAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
+            amount: getAmountOrPercentage(input?.holidayAllowanceAmount, input?.holidayAllowancePercentage),
+            type: "Holiday Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Entertainment Allowance Component
+        if (input?.selectedEntertainmentAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedEntertainmentAllowanceComponent,
+            amount: getAmountOrPercentage(input?.entertainmentAllowanceAmount, input?.entertainmentAllowancePercentage),
+            type: "Entertainment Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Food Coupon Component
+        if (input?.selectedFoodCouponComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedFoodCouponComponent,
+            amount: getAmountOrPercentage(input?.foodCouponAmount, input?.foodCouponPercentage),
+            type: "Food Coupon"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Research Allowance Component
+        if (input?.selectedResearchAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedResearchAllowanceComponent,
+            amount: getAmountOrPercentage(input?.researchAllowanceAmount, input?.researchAllowancePercentage),
+            type: "Research Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Books And Periodicals Allowance Component
+        if (input?.selectedBooksAndPeriodicalsAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedBooksAndPeriodicalsAllowanceComponent,
+            amount: getAmountOrPercentage(input?.booksAndPeriodicalsAllowanceAmount, input?.booksAndPeriodicalsAllowancePercentage),
+            type: "Books And Periodicals Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Fuel Allowance Component
+        if (input?.selectedFuelAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedFuelAllowanceComponent,
+            amount: getAmountOrPercentage(input?.fuelAllowanceAmount, input?.fuelAllowancePercentage),
+            type: "Fuel Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Driver Allowance Component
+        if (input?.selectedDriverAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedDriverAllowanceComponent,
+            amount: getAmountOrPercentage(input?.driverAllowanceAmount, input?.driverAllowancePercentage),
+            type: "Driver Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Leave Travel Allowance Component
+        if (input?.selectedLeaveTravelAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedLeaveTravelAllowanceComponent,
+            amount: getAmountOrPercentage(input?.leaveTravelAllowanceAmount, input?.leaveTravelAllowancePercentage),
+            type: "Leave Travel Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Vehicle Maintenance Allowance Component
+        if (input?.selectedVehicleMaintenanceAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedVehicleMaintenanceAllowanceComponent,
+            amount: getAmountOrPercentage(input?.vehicleMaintenanceAllowanceAmount, input?.vehicleMaintenanceAllowancePercentage),
+            type: "Vehicle Maintenance Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Telephone And Internet Allowance Component
+        if (input?.selectedTelephoneAndInternetAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedTelephoneAndInternetAllowanceComponent,
+            amount: getAmountOrPercentage(input?.telephoneAndInternetAllowanceAmount, input?.telephoneAndInternetAllowancePercentage),
+            type: "Telephone And Internet Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Shift Allowance Component
+        if (input?.selectedShiftAllowanceComponent) {
+          const bodyData = {
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedShiftAllowanceComponent,
+            amount: getAmountOrPercentage(input?.shiftAllowanceAmount, input?.shiftAllowancePercentage),
+            type: "Shift Allowance"
+          };
+          await SalaryDetailComponent.create(bodyData, { transaction });
+        }
+
+        // Handle Custom Allowances
+        if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
+          for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
+            if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
               const bodyData = {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
+                salaryDetailReviseUuid: salaryDetailReviseUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: amount.toString(),
+                type: "Custom Allowance"
+              };
+              await SalaryDetailComponent.create(bodyData, { transaction });
+            }
+          }
+        }
+
+        // Handle Bonuses
+        if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
+          for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
+            if (bonus.amount !== '' && bonus.amount !== undefined && bonus.amount !== null && !isNaN(bonus.amount)) {
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryDetailReviseUuid: salaryDetailReviseUuid,
                 salaryComponentEarningUuid: componentUuid,
                 amount: bonus.amount.toString(),
                 type: "Bonus",
                 payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
               };
-
-              if (existingBonus) {
-                await existingBonus.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
-              }
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
+        }
 
-          // Handle Commissions
-          if (input?.commissions && Object.keys(input.commissions).length > 0) {
-            for (const [componentUuid, commission] of Object.entries(input.commissions)) {
-              const existingCommission = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Commission"
-                },
-                transaction
-              });
-
-              if (commission.amount === '' || commission.amount === undefined || commission.amount === null || isNaN(commission.amount)) {
-                if (existingCommission) {
-                  await existingCommission.destroy({ transaction });
-                }
-                continue;
-              }
-
+        // Handle Commissions
+        if (input?.commissions && Object.keys(input.commissions).length > 0) {
+          for (const [componentUuid, commission] of Object.entries(input.commissions)) {
+            if (commission.amount !== '' && commission.amount !== undefined && commission.amount !== null && !isNaN(commission.amount)) {
               const bodyData = {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
+                salaryDetailReviseUuid: salaryDetailReviseUuid,
                 salaryComponentEarningUuid: componentUuid,
                 amount: commission.amount.toString(),
                 type: "Commission",
                 payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
               };
-
-              if (existingCommission) {
-                await existingCommission.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
-              }
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
+        }
 
-          // Handle Gift Coupons
-          if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
-            for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
-              const existingGiftCoupon = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Gift Coupon"
-                },
-                transaction
-              });
-
-              if (giftCoupon.amount === '' || giftCoupon.amount === undefined || giftCoupon.amount === null || isNaN(giftCoupon.amount)) {
-                if (existingGiftCoupon) {
-                  await existingGiftCoupon.destroy({ transaction });
-                }
-                continue;
-              }
-
+        // Handle Gift Coupons
+        if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
+          for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
+            if (giftCoupon.amount !== '' && giftCoupon.amount !== undefined && giftCoupon.amount !== null && !isNaN(giftCoupon.amount)) {
               const bodyData = {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
+                salaryDetailReviseUuid: salaryDetailReviseUuid,
                 salaryComponentEarningUuid: componentUuid,
                 amount: giftCoupon.amount.toString(),
                 type: "Gift Coupon",
                 payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
               };
+              await SalaryDetailComponent.create(bodyData, { transaction });
+            }
+          }
+        }
 
-              if (existingGiftCoupon) {
-                await existingGiftCoupon.update(bodyData, { transaction });
-              } else {
+        // Handle Reimbursements with FBP support
+        if (input?.reimbursements && Object.keys(input.reimbursements).length > 0) {
+          for (const [componentUuid, amount] of Object.entries(input.reimbursements)) {
+            const salaryComponentReimbursement = await SalaryComponentReimbursement.findOne({
+              where: {
+                uuid: componentUuid,
+                organizationUuid: organizationsUuid
+              },
+              transaction
+            });
+
+            if (salaryComponentReimbursement) {
+              const isFBP = salaryComponentReimbursement.includeFlexibleBenefit === true;
+              const isSelected = input?.fbpSelections?.[componentUuid] === true;
+              const shouldProcess = isFBP ? isSelected : true;
+
+              if (shouldProcess && amount && !isNaN(amount) && parseFloat(amount) >= 0) {
+                const bodyData = {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryDetailReviseUuid: salaryDetailReviseUuid,
+                  salaryComponentReimbursementUuid: componentUuid,
+                  amount: amount.toString(),
+                  type: "Reimbursements",
+                  isChecked: isFBP ? isSelected : null
+                };
                 await SalaryDetailComponent.create(bodyData, { transaction });
               }
             }
           }
+        }
 
-          // Handle Reimbursements
-          if (input?.reimbursements && Object.keys(input.reimbursements).length > 0) {
-              for (const [componentUuid, amount] of Object.entries(input.reimbursements)) {
-                if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentReimbursementUuid: componentUuid,
-                          amount: amount.toString(),
-                          type: "Reimbursements"
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
-              }
-          }
-
-          await transaction.commit();
-          return existingRevision ? "Success Update Salary Revision" : "Success Create Salary Revision";
+        await transaction.commit();
+        return existingRevision ? "Success Update Salary Revision" : "Success Create Salary Revision";
       } else {
         const checking = await Employee.findOne({ 
             where: { 
@@ -2007,6 +2312,7 @@ class ServiceEmployee {
     const transaction = await sequelize.transaction();
     try {
       if (year) {
+        // GET data per bulan untuk 1 tahun (existing logic)
         const checking = await Employee.findOne({ 
           where: { 
             uuid: uuid, 
@@ -2065,37 +2371,37 @@ class ServiceEmployee {
       } else if (isRevise) {
         // GET SalaryDetailRevise data (similar to else but with SalaryDetailRevise)
         const checking = await Employee.findOne({ 
-            where: { 
-                uuid: uuid, 
-                organizationUuid: organizationsUuid 
-            }, 
-            transaction 
+          where: { 
+            uuid: uuid, 
+            organizationUuid: organizationsUuid 
+          }, 
+          transaction 
         });
         
         if (!checking) {
-            throw new Throw()
-                .customCode(404)
-                .customMessage("Employee not found")
-                .build();
+          throw new Throw()
+            .customCode(404)
+            .customMessage("Employee not found")
+            .build();
         }
         
         const data = await SalaryDetailRevise.findOne({
-            where: {
-                employeeUuid: uuid,
-                organizationUuid: organizationsUuid
-            },
-            include: [
-                {
-                    model: SalaryDetailComponent,
-                    where: {
-                        salaryDetailReviseUuid: { 
-                            [Op.ne]: null 
-                        }
-                    },
-                    required: false  // LEFT JOIN instead of INNER JOIN
+          where: {
+            employeeUuid: uuid,
+            organizationUuid: organizationsUuid
+          },
+          include: [
+            {
+              model: SalaryDetailComponent,
+              where: {
+                salaryDetailReviseUuid: { 
+                  [Op.ne]: null 
                 }
-            ],
-            transaction
+              },
+              required: false   // LEFT JOIN instead of INNER JOIN
+            }
+          ],
+          transaction
         });
 
         await transaction.commit();
