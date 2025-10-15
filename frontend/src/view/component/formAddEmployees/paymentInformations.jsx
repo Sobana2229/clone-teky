@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ButtonReusable from "../buttonReusable";
 
-function PaymentInformations({submit, cancel}) {
+function PaymentInformations({submit, cancel, isAdding}) {
     const [paymentMethod, setPaymentMethod] = useState("bank");
     const [bankDetails, setBankDetails] = useState({
       accountHolderName: "",
@@ -25,7 +25,7 @@ function PaymentInformations({submit, cancel}) {
     };
     return (
         <>
-        <div className="w-[60%] h-fit flex flex-col items-center justify-center pt-10 space-y-10">
+        <div className={`${isAdding ? "w-full px-20" : "w-[60%]"} h-fit flex flex-col items-center justify-center pt-10 space-y-10`}>
             <h1 className="font-semibold text-left w-full border-b pb-5">How would you like to pay this employee?<span className="text-blue-500">*</span></h1>
             {/* Payment Method Options */}
             <div className="w-full space-y-5">

@@ -5,7 +5,7 @@ import { employeeDifferentlyAbledType } from "../../../../../data/dummy";
 import configurationStoreManagements from "../../../../store/tdPayroll/configuration";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 
-function EmploymentDetails({setFormData, formData}) {
+function EmploymentDetails({setFormData, formData, isAdding}) {
   const { user } = authStoreManagements();
   const { 
     fetchOrganizationSetting, 
@@ -125,7 +125,7 @@ function EmploymentDetails({setFormData, formData}) {
         <div className="w-full flex flex-col items-center justify-center space-y-8">
           {/* Row 1 */}
           <div className="w-full">
-            <div className="w-[70%] grid grid-cols-2 gap-10">
+            <div className={`${isAdding ? "w-full" : "w-[70%]"} grid grid-cols-2 gap-10`}>
               <ReuseableInput
                 label="Employment Type"
                 id="employmentTypeUuid"
@@ -155,7 +155,7 @@ function EmploymentDetails({setFormData, formData}) {
 
           {/* Row 2 */}
           <div className="w-full">
-            <div className="w-[70%] grid grid-cols-2 gap-10">
+            <div className={`${isAdding ? "w-full" : "w-[70%]"} grid grid-cols-2 gap-10`}>
               <ReuseableInput
                 label={"Personal Email Address"}
                 id="personalEmail"
@@ -183,7 +183,7 @@ function EmploymentDetails({setFormData, formData}) {
 
           {/* Row 3 */}
           <div className="w-full">
-            <div className="w-[70%] grid grid-cols-2 gap-10">
+            <div className={`${isAdding ? "w-full" : "w-[70%]"} grid grid-cols-2 gap-10`}>
               <ReuseableInput
                 label={"Date of Birth"}
                 type="date"
@@ -212,7 +212,7 @@ function EmploymentDetails({setFormData, formData}) {
 
           {/* Row 4 */}
           <div className="w-full">
-            <div className="w-[70%] grid grid-cols-2 gap-10">
+            <div className={`${isAdding ? "w-full" : "w-[70%]"} grid grid-cols-2 gap-10`}>
               <ReuseableInput
                 label={"Father’s Name"}
                 id="FatherName"
@@ -245,7 +245,7 @@ function EmploymentDetails({setFormData, formData}) {
           {/* Row 5 */}
           <div className="w-full">
             <h3 className="text-lg font-semibold mb-4">Residential Address</h3>
-            <div className="w-[70%] space-y-4">
+            <div className={`${isAdding ? "w-full" : "w-[70%]"} space-y-4`}>
               <ReuseableInput
                 id="presentAddressLine1"
                 name="presentAddressLine1"
@@ -269,7 +269,7 @@ function EmploymentDetails({setFormData, formData}) {
 
           {/* Row 6 */}
           <div className="w-full">
-            <div className="w-[70%] grid grid-cols-3 gap-5">
+            <div className={`${isAdding ? "w-full" : "w-[70%]"} grid grid-cols-3 gap-5`}>
               <ReuseableInput
                 id="pinCode"
                 name="pinCode"

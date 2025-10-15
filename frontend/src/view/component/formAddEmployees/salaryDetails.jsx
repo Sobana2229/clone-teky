@@ -1753,34 +1753,34 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
     return (
         <>
         <div className="w-full h-fit flex flex-col items-center justify-center pt-10">
-            <div className="w-full flex items-center justify-start mb-10">
-                <div className="flex items-center space-x-4 px-5">
-                    <span className="text-lg font-medium">Calculation Mode:</span>
-                    <label className="flex items-center">
-                    <input
-                        type="radio"
-                        name="calculationMode"
-                        value="annual"
-                        checked={calculationMode === 'annual'}
-                        onChange={(e) => setCalculationMode(e.target.value)}
-                        className="mr-2"
-                    />
-                    Annual CTC Based
-                    </label>
-                    <label className="flex items-center">
-                    <input
-                        type="radio"
-                        name="calculationMode"
-                        value="monthly"
-                        checked={calculationMode === 'monthly'}
-                        onChange={(e) => setCalculationMode(e.target.value)}
-                        className="mr-2"
-                    />
-                    Monthly Components Based
-                    </label>
-                </div>
-            </div>
             <div className="w-full flex flex-col justify-center items-center rounded-lg p-5">
+                <div className="w-full flex items-center justify-start mb-10">
+                    <div className="flex items-center space-x-4 px-5">
+                        <span className="text-lg font-medium">Calculation Mode:</span>
+                        <label className="flex items-center">
+                        <input
+                            type="radio"
+                            name="calculationMode"
+                            value="annual"
+                            checked={calculationMode === 'annual'}
+                            onChange={(e) => setCalculationMode(e.target.value)}
+                            className="mr-2"
+                        />
+                        Annual CTC Based
+                        </label>
+                        <label className="flex items-center">
+                        <input
+                            type="radio"
+                            name="calculationMode"
+                            value="monthly"
+                            checked={calculationMode === 'monthly'}
+                            onChange={(e) => setCalculationMode(e.target.value)}
+                            className="mr-2"
+                        />
+                        Monthly Components Based
+                        </label>
+                    </div>
+                </div>
                 {isRevise && (
                     <>
                         <h1 className='text-xl font-medium text-start mb-10 w-full'>Select the Salary Revision type<span className="text-red-td-400">*</span></h1>
