@@ -39,7 +39,7 @@ const CustomAllowanceRows = ({
   };
   
   const renderCalculationInput = (component) => {
-    const currentValue = customAllowances[component.uuid] ?? component.amount ?? '';
+    const currentValue = customAllowances[component.uuid] ?? '0';
     
     if (component.calculationType === 'Flat Amount') {
       return (
@@ -84,7 +84,7 @@ const CustomAllowanceRows = ({
   return (
     <>
       {customComponents.map((component) => {
-         const valueToCalculate = customAllowances[component.uuid] ?? component.amount ?? 0;
+        const valueToCalculate = customAllowances[component.uuid] ?? '0';
         const calculations = calculateAmount(component, valueToCalculate);
         
         return (

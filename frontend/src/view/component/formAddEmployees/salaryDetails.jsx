@@ -423,11 +423,11 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
             setFormData(prevFormData => ({
                 ...prevFormData,
                 annualCTC: dataEmployeeSalaryDetail.annualCTC?.toString() || '',
-                basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '50',
+                basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '',
                 basicAmount: dataEmployeeSalaryDetail.basicAmount?.toString() || '',
                 hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '',
                 hraAmount: dataEmployeeSalaryDetail.hraAmount?.toString() || '',
-                dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '100',
+                dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '',
                 dearnessAllowanceAmount: dataEmployeeSalaryDetail.dearnessAllowanceAmount?.toString() || '',
                 conveyanceAllowancePercentage: dataEmployeeSalaryDetail.conveyanceAllowancePercentage?.toString() || '',
                 conveyanceAllowanceAmount: dataEmployeeSalaryDetail.conveyanceAllowanceAmount?.toString() || '',
@@ -512,6 +512,12 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                 // ✅ TAMBAHKAN INI - populate totalMonthly dan totalAnnual dari backend
                 totalMonthly: dataEmployeeSalaryDetail.totalMonthly?.toString() || '0',
                 totalAnnual: dataEmployeeSalaryDetail.totalAnnual?.toString() || '0',
+
+                revisionType: dataEmployeeSalaryDetail.revisionType || 'amount',
+                revisePercetage: dataEmployeeSalaryDetail.revisePercetage?.toString() || '',
+                revisedSalaryEffectiveFrom: dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom 
+                    ? new Date(dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom).toISOString().split('T')[0]
+                    : '',
             }));
             
             setIsDataLoaded(true);
@@ -1279,93 +1285,105 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
     useEffect(() => {
         if (!salaryComponent?.earning) return;
 
+        // ✅ Custom Allowances - FIXED
         const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
-        const updatedCustomAllowances = {};
-        activeCustomAllowances.forEach(component => {
+        if (activeCustomAllowances.length > 0) {
+            const updatedCustomAllowances = {};
+            activeCustomAllowances.forEach(component => {
             const existingData = dataCustomAllowanceSalaryComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
-            updatedCustomAllowances[component.uuid] = existingData?.amount || component.amount || '';
-        });
-        setCustomAllowances(updatedCustomAllowances);
+            // ✅ FIX: Tetap assign value bahkan jika existingData?.amount adalah '0'
+            updatedCustomAllowances[component.uuid] = existingData?.amount ?? '0';
+            });
+            setCustomAllowances(updatedCustomAllowances);
+        }
 
+        // ✅ Bonuses - FIXED
         const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
-        const updatedBonuses = {};
-        activeBonuses.forEach(component => {
+        if (activeBonuses.length > 0) {
+            const updatedBonuses = {};
+            activeBonuses.forEach(component => {
             const existingBonusData = dataBonusComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
             if (existingBonusData) {
-                updatedBonuses[component.uuid] = {
-                    amount: existingBonusData.amount || '',
-                    payoutDate: existingBonusData.payoutDate 
-                        ? new Date(existingBonusData.payoutDate).toISOString().split('T')[0]
-                        : ''
+                updatedBonuses[component.uuid] = { 
+                amount: existingBonusData.amount ?? '0',  // ✅ Use ?? instead of ||
+                payoutDate: existingBonusData.payoutDate 
+                    ? new Date(existingBonusData.payoutDate).toISOString().split('T')[0]
+                    : ''
                 };
             } else {
-                updatedBonuses[component.uuid] = {
-                    amount: component.amount || '',
-                    payoutDate: ''
+                updatedBonuses[component.uuid] = { 
+                amount: component.amount ?? '0', 
+                payoutDate: '' 
                 };
             }
-        });
-        setBonuses(updatedBonuses);
+            });
+            setBonuses(updatedBonuses);
+        }
 
+        // Check for one-time earnings data
         const hasOneTimeEarningsData = 
             dataBonusComponent?.some(item => item.amount && parseFloat(item.amount) > 0) ||
             dataCommissionComponent?.some(item => item.amount && parseFloat(item.amount) > 0) ||
             dataGiftCouponsComponent?.some(item => item.amount && parseFloat(item.amount) > 0);
-
+        
         if (hasOneTimeEarningsData) {
             setIncludeOneTimeEarnings(true);
         }
 
+        // ✅ Commissions - FIXED
         const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission");
-        const updatedCommissions = {};
-        activeCommissions.forEach(component => {
+        if (activeCommissions.length > 0) {
+            const updatedCommissions = {};
+            activeCommissions.forEach(component => {
             const existingCommissionData = dataCommissionComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
             if (existingCommissionData) {
-                updatedCommissions[component.uuid] = {
-                    amount: existingCommissionData.amount || '',
-                    payoutDate: existingCommissionData.payoutDate 
-                        ? new Date(existingCommissionData.payoutDate).toISOString().split('T')[0]
-                        : ''
+                updatedCommissions[component.uuid] = { 
+                amount: existingCommissionData.amount ?? '0',  // ✅ Use ?? instead of ||
+                payoutDate: existingCommissionData.payoutDate 
+                    ? new Date(existingCommissionData.payoutDate).toISOString().split('T')[0]
+                    : ''
                 };
             } else {
-                updatedCommissions[component.uuid] = {
-                    amount: component.amount || '',
-                    payoutDate: ''
+                updatedCommissions[component.uuid] = { 
+                amount: component.amount ?? '0', 
+                payoutDate: '' 
                 };
             }
-        });
-        setCommissions(updatedCommissions);
+            });
+            setCommissions(updatedCommissions);
+        }
 
+        // ✅ Gift Coupons - FIXED
         const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
-        const updatedGiftCoupons = {};
-        activeGiftCoupons.forEach(component => {
+        if (activeGiftCoupons.length > 0) {
+            const updatedGiftCoupons = {};
+            activeGiftCoupons.forEach(component => {
             const existingGiftCouponData = dataGiftCouponsComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
             if (existingGiftCouponData) {
-                updatedGiftCoupons[component.uuid] = {
-                    amount: existingGiftCouponData.amount || '',
-                    payoutDate: existingGiftCouponData.payoutDate 
-                        ? new Date(existingGiftCouponData.payoutDate).toISOString().split('T')[0]
-                        : ''
+                updatedGiftCoupons[component.uuid] = { 
+                amount: existingGiftCouponData.amount ?? '0',  // ✅ Use ?? instead of ||
+                payoutDate: existingGiftCouponData.payoutDate 
+                    ? new Date(existingGiftCouponData.payoutDate).toISOString().split('T')[0]
+                    : ''
                 };
             } else {
-                updatedGiftCoupons[component.uuid] = {
-                    amount: component.amount || '',
-                    payoutDate: ''
+                updatedGiftCoupons[component.uuid] = { 
+                amount: component.amount ?? '0', 
+                payoutDate: '' 
                 };
             }
-        });
-        setGiftCoupons(updatedGiftCoupons);
-
-    }, [salaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, 
-        dataCommissionComponent, dataGiftCouponsComponent]);
+            });
+            setGiftCoupons(updatedGiftCoupons);
+        }
+    }, [salaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataCommissionComponent, dataGiftCouponsComponent]);
 
     useEffect(() => {
         let activeReimbursements = [];
@@ -1380,15 +1398,21 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
             );
         }
 
+        // Handle Reimbursements - FIXED
         if (activeReimbursements.length > 0) {
             const updatedReimbursements = {};
             activeReimbursements.forEach(component => {
                 const existingData = dataReimbursementComponent?.find(
-                    item => item.salaryComponentReimbursementUuid === component.uuid
+                item => item.salaryComponentReimbursementUuid === component.uuid
                 );
-                updatedReimbursements[component.uuid] = existingData?.amount || component.amount || '';
+                // ✅ FIX: Use '0' untuk revision, bukan component.amount (master default)
+                updatedReimbursements[component.uuid] = existingData?.amount ?? '0';
             });
-            setReimbursements(prev => ({...prev, ...updatedReimbursements}));
+            
+            setReimbursements(prev => ({
+                ...prev,
+                ...updatedReimbursements
+            }));
         }
 
         if (activeFbpReimbursements.length > 0) {
@@ -1714,7 +1738,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
             ...formData, 
             revisionType: type,
             revisePercetage: type === 'percentage' ? formData.revisePercetage : '',
-            annualCTC: type === 'amount' ? formData.annualCTC : formData.annualCTC
+            annualCTC: type === 'amount' ? formData.annualCTC : formData.annualCTC,
+            resultCalculateAnnualCTC: ''
         });
     };
 
@@ -1834,26 +1859,42 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
 
                 <div className="w-full flex items-center justify-start mb-10">
                     {formData.revisionType === 'percentage' ? (
-                        <div className="w-full flex items-center px-5">
+                        <div className="w-full flex items-center px-5 space-x-10">
                             <p className="mr-30 text-lg">
                                 Annual CTC<span className="text-red-td-400">*</span>
                             </p>
                             <div className="flex items-center justify-center">
-                                <div className="flex items-center justify-center">
-                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">$</div>
+                                <div className="flex w-72 items-center justify-center">
+                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                        $
+                                    </div>
                                     <input
                                         type="text"
                                         placeholder="0"
-                                        value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
-                                        onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
-                                        disabled={calculationMode === 'monthly'}
+                                        value={
+                                            formData.resultCalculateAnnualCTC
+                                                ? formData.resultCalculateAnnualCTC 
+                                                : (calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0)
+                                        }
+                                        onChange={(e) => {
+                                            if (calculationMode === 'annual') {
+                                                setFormData({
+                                                    ...formData, 
+                                                    annualCTC: e.target.value,
+                                                    resultCalculateAnnualCTC: '' 
+                                                });
+                                            }
+                                        }}
+                                        disabled={calculationMode === 'monthly' || formData.revisionType === 'percentage'}
                                         className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
-                                            calculationMode === 'monthly' 
+                                            calculationMode === 'monthly' || formData.revisionType === 'percentage'
                                                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
                                                 : 'bg-transparent'
                                         }`}
                                     />
-                                    <div className="w-50 text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">per year</div>
+                                    <div className="w-52 text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                        per year
+                                    </div>
                                 </div>
                             </div>
                         </div>

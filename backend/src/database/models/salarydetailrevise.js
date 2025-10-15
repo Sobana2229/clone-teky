@@ -13,7 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       SalaryDetailRevise.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       SalaryDetailRevise.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
       SalaryDetailRevise.hasMany(models.SalaryDetailComponent, {
-        foreignKey: "salaryDetailUuid",
+        foreignKey: "salaryDetailReviseUuid",
         onDelete: 'CASCADE',
         hooks: true
       })
@@ -135,6 +135,9 @@ module.exports = (sequelize, DataTypes) => {
     revisedSalaryEffectiveFrom: DataTypes.DATE,
     revisePercetage: DataTypes.STRING,
     revisionType: DataTypes.DECIMAL,
+    calculationMode: {
+      type: DataTypes.ENUM('annual', 'monthly'),
+    },
   }, {
     sequelize,
     modelName: 'SalaryDetailRevise',

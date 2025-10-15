@@ -768,19 +768,19 @@ class ServiceEmployee {
           await SalaryDetailComponent.create(bodyData, { transaction });
         }
 
-        // Handle Custom Allowances
+        // AFTER – strict check and always include '0'
         if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
+            // ✅ strict comparison allows '0'
             if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
-              const bodyData = {
+              await SalaryDetailComponent.create({
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryDetailReviseUuid: salaryDetailReviseUuid,
                 salaryComponentEarningUuid: componentUuid,
                 amount: amount.toString(),
-                type: "Custom Allowance"
-              };
-              await SalaryDetailComponent.create(bodyData, { transaction });
+                type: 'Custom Allowance'
+              }, { transaction });
             }
           }
         }
@@ -2407,7 +2407,6 @@ class ServiceEmployee {
           ],
           transaction
         });
-
         await transaction.commit();
         return data;
       } else {
