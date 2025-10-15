@@ -33,7 +33,7 @@ import {
     calculateStatutoryComponents,
     calculateOneTimeEarnings
 } from './salaryCalculations';
-
+import { calculateEPFBenefits } from '../../helper/globalHelper';
 export const useSalaryCalculations = ({
     formData,
     calculationMode = 'annual',
@@ -464,9 +464,9 @@ export const useSalaryCalculations = ({
                 basic.monthly,
                 dataEmployeePersonalDetail
             );
-            
+            const grossBudgetAnnual = fixedCTC - totalEmployerBenefitsAnnual;
             const fixedAllowanceAnnual = Math.max(0, 
-                fixedCTC - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - shiftAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
+                grossBudgetAnnual - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - shiftAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual
             );
             const fixedAllowanceMonthly = fixedAllowanceAnnual / 12;
             
@@ -475,7 +475,9 @@ export const useSalaryCalculations = ({
             const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
             const netSalaryMonthly = netSalaryAnnual / 12;
             
-            const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
+            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
+            const totalSpkMonthly = spk.reduce((acc, item) => acc + item.monthly, 0);
+            const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings + (totalSpkMonthly * 12);
             const totalCostToCompanyAnnual = ctcCalculated;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
             

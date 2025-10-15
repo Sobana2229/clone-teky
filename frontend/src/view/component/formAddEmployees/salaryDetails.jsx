@@ -414,20 +414,6 @@ function SalaryDetails({cancel, uuid, isRevise}) {
                 
                 if (matchingComponent) {
                     setSelectedBasicComponent(matchingComponent);
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            basicPercentage: dataBasicSalaryComponent.amount?.toString() || '',
-                            basicAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            basicAmount: dataBasicSalaryComponent.amount?.toString() || '',
-                            basicPercentage: ''
-                        }));
-                    }
                 }
             }
 
