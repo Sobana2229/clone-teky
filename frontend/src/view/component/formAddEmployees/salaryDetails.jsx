@@ -17,7 +17,7 @@ import ReimbursementFbpRows from './salaryDetail/reimbursementFbpRows';
 import ReuseableInput from '../reuseableInput';
 import { CustomToast } from '../customToast';
 
-function SalaryDetails({cancel, uuid, isRevise}) {
+function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
     const { 
         updateSalaryDetailEmployee, 
         getSalaryDetailEmployee, 
@@ -55,7 +55,8 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         dataShiftAllowanceComponent,
         dataCommissionComponent, 
         dataGiftCouponsComponent,
-        dataEmployeePersonalDetail
+        dataEmployeePersonalDetail,
+        resetSalaryDetailData 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
@@ -274,8 +275,124 @@ function SalaryDetails({cancel, uuid, isRevise}) {
     }, [includeOneTimeEarnings]);
 
     useEffect(() => {
+        if (isAdding) {
+            resetSalaryDetailData();
+            
+            setCustomAllowances({});
+            setBonuses({});
+            setCommissions({});
+            setGiftCoupons({});
+            setReimbursements({});
+            setBenefits({});
+            setFbpSelections({});
+            setIncludeOneTimeEarnings(false);
+            setIsDataLoaded(false);
+            setCalculationMode('annual');
+            
+            setSelectedBasicComponent(null);
+            setSelectedHouseRentAllowanceComponent(null);
+            setSelectedDearnessAllowanceComponent(null);
+            setSelectedConveyanceAllowanceComponent(null);
+            setSelectedChildrenEducationAllowanceComponent(null);
+            setSelectedHostelExpenditureAllowanceComponent(null);
+            setSelectedTransportAllowanceComponent(null);
+            setSelectedHelperAllowanceComponent(null);
+            setSelectedTravellingAllowanceComponent(null);
+            setSelectedUniformAllowanceComponent(null);
+            setSelectedDailyAllowanceComponent(null);
+            setSelectedCityCompensatoryAllowanceComponent(null);
+            setSelectedOvertimeAllowanceComponent(null);
+            setSelectedTelephoneAllowanceComponent(null);
+            setSelectedFixedMedicalAllowanceComponent(null);
+            setSelectedProjectAllowanceComponent(null);
+            setSelectedFoodAllowanceComponent(null);
+            setSelectedHolidayAllowanceComponent(null);
+            setSelectedEntertainmentAllowanceComponent(null);
+            setSelectedFoodCouponComponent(null);
+            setSelectedResearchAllowanceComponent(null);
+            setSelectedBooksAndPeriodicalsAllowanceComponent(null);
+            setSelectedFuelAllowanceComponent(null);
+            setSelectedDriverAllowanceComponent(null);
+            setSelectedLeaveTravelAllowanceComponent(null);
+            setSelectedVehicleMaintenanceAllowanceComponent(null);
+            setSelectedTelephoneAndInternetAllowanceComponent(null);
+            setSelectedShiftAllowanceComponent(null);
+            
+            setFormData({
+                annualCTC: '',
+                basicPercentage: '',
+                basicAmount: '',
+                hraPercentage: '',
+                hraAmount: '',
+                dearnessAllowancePercentage: '',
+                dearnessAllowanceAmount: '',
+                conveyanceAllowancePercentage: '',
+                conveyanceAllowanceAmount: '',
+                childrenEducationAllowancePercentage: '',
+                childrenEducationAllowanceAmount: '',
+                hostelExpenditureAllowancePercentage: '',
+                hostelExpenditureAllowanceAmount: '',
+                transportAllowancePercentage: '',
+                transportAllowanceAmount: '',
+                helperAllowancePercentage: '',
+                helperAllowanceAmount: '',
+                travellingAllowancePercentage: '',
+                travellingAllowanceAmount: '',
+                uniformAllowancePercentage: '',
+                uniformAllowanceAmount: '',
+                dailyAllowancePercentage: '',
+                dailyAllowanceAmount: '',
+                cityCompensatoryAllowancePercentage: '',
+                cityCompensatoryAllowanceAmount: '',
+                overtimeAllowancePercentage: '',
+                overtimeAllowanceAmount: '',
+                telephoneAllowancePercentage: '',
+                telephoneAllowanceAmount: '',
+                fixedMedicalAllowancePercentage: '',
+                fixedMedicalAllowanceAmount: '',
+                projectAllowancePercentage: '',
+                projectAllowanceAmount: '',
+                foodAllowancePercentage: '',
+                foodAllowanceAmount: '',
+                holidayAllowancePercentage: '',
+                holidayAllowanceAmount: '',
+                entertainmentAllowancePercentage: '',
+                entertainmentAllowanceAmount: '',
+                foodCouponPercentage: '',
+                foodCouponAmount: '',
+                researchAllowancePercentage: '',
+                researchAllowanceAmount: '',
+                booksAndPeriodicalsAllowancePercentage: '',
+                booksAndPeriodicalsAllowanceAmount: '',
+                fuelAllowancePercentage: '',
+                fuelAllowanceAmount: '',
+                driverAllowancePercentage: '',
+                driverAllowanceAmount: '',
+                leaveTravelAllowancePercentage: '',
+                leaveTravelAllowanceAmount: '',
+                vehicleMaintenanceAllowancePercentage: '',
+                vehicleMaintenanceAllowanceAmount: '',
+                telephoneAndInternetAllowancePercentage: '',
+                telephoneAndInternetAllowanceAmount: '',
+                shiftAllowancePercentage: '',
+                shiftAllowanceAmount: '',
+                revisionType: 'amount',
+                revisePercetage: '',
+                revisedSalaryEffectiveFrom: "",
+                resultCalculateAnnualCTC: "",
+            });
+        }
+        
+        return () => {
+            if (isAdding) {
+                resetSalaryDetailData();
+            }
+        };
+    }, [isAdding, resetSalaryDetailData]);
+
+    useEffect(() => {
         const fetchAllData = async () => {
-            if (!uuid) return;
+            if (isAdding || !uuid) return;
             const access_token = localStorage.getItem("accessToken");
             if (!access_token) return;
             try {
@@ -294,7 +411,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         };
         const timeoutId = setTimeout(fetchAllData, 500);
         return () => clearTimeout(timeoutId);
-    }, [uuid, isRevise]);
+    }, [uuid, isRevise, isAdding]);
 
     useEffect(() => {
         if (dataEmployeeSalaryDetail) {
