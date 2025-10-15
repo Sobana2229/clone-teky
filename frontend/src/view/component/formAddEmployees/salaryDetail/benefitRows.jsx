@@ -7,6 +7,7 @@ const BenefitRows = ({
   basicAmount,
   dataEmployeePersonalDetail
 }) => {
+  const roundToTwo = (num) => Math.round(num * 100) / 100;
   const calculateEPFBenefits = (basicMonthly) => {
     if (!statutoryComponentSpk || !basicMonthly) {
       return [];
@@ -17,13 +18,13 @@ const BenefitRows = ({
       return benefitItems;
     }
 
-    const pfWagesMonthly = Math.round(basicMonthly);
+    const pfWagesMonthly = roundToTwo(basicMonthly);
     const getEmployerContributionRate = (monthlySalary) => {
       if (monthlySalary <= 500) {
         return { rate: 0, fixedAmount: 57.50 };
-      } else if (monthlySalary >= 500.01 && monthlySalary <= 1500) {
+      } else if (monthlySalary > 500 && monthlySalary <= 1500) {
         return { rate: 10.5, fixedAmount: 0, minAmount: 57.50 };
-      } else if (monthlySalary >= 1500.01 && monthlySalary <= 2800) {
+      } else if (monthlySalary > 1500 && monthlySalary <= 2800) {
         return { rate: 9.5, fixedAmount: 0 };
       } else {
         return { rate: 8.5, fixedAmount: 0 };
@@ -33,8 +34,8 @@ const BenefitRows = ({
     if (component.tapNumber && component.scpNumber) {
       const employeeRate = 8.5;
       const employerConfig = getEmployerContributionRate(pfWagesMonthly);
-      const employeeMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
-      const employeeAnnual = employeeMonthly * 12;
+      const employeeMonthly = roundToTwo(pfWagesMonthly * (employeeRate / 100));
+      const employeeAnnual = roundToTwo(employeeMonthly * 12);
       
       benefitItems.push({
         uuid: 'spk-employee',
@@ -52,7 +53,7 @@ const BenefitRows = ({
         employerMonthly = employerConfig.fixedAmount;
         calculationType = `Fixed $${employerConfig.fixedAmount}`;
       } else {
-        employerMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
+        employerMonthly = roundToTwo(pfWagesMonthly * (employerConfig.rate / 100));
         if (employerConfig.minAmount && employerMonthly < employerConfig.minAmount) {
           employerMonthly = employerConfig.minAmount;
           calculationType = `${employerConfig.rate}% of Wages (min $${employerConfig.minAmount})`;
@@ -61,7 +62,7 @@ const BenefitRows = ({
         }
       }
       
-      const employerAnnual = employerMonthly * 12;
+      const employerAnnual = roundToTwo(employerMonthly * 12);
       benefitItems.push({
         uuid: 'spk-employer',
         name: 'SPK - Employer Contribution',
@@ -74,13 +75,13 @@ const BenefitRows = ({
     }
     
     if (component.isAdminCharges && component.adminFee) {
-      const adminFee = parseFloat(component.adminFee) || 0;
+      const adminFee = roundToTwo(parseFloat(component.adminFee) || 0);
       let adminMonthly = 0;
       
       if (component.deductionCycle === 'Monthly') {
         adminMonthly = adminFee;
       } else if (component.deductionCycle === 'Annually') {
-        adminMonthly = Math.round(adminFee / 12);
+        adminMonthly = roundToTwo(adminFee / 12);
       }
       
       benefitItems.push({
@@ -88,7 +89,7 @@ const BenefitRows = ({
         name: 'SPK Admin Charges',
         calculationType: `${component.deductionCycle} - $${adminFee}`,
         monthly: adminMonthly,
-        annual: adminMonthly * 12,
+        annual: roundToTwo(adminMonthly * 12),
         description: 'Administrative charges for SPK management',
         type: 'employer_cost'
       });
@@ -102,14 +103,14 @@ const BenefitRows = ({
   useEffect(() => {
     const employerCosts = benefitItems.filter(item => item.type === 'employer_cost');
     const employeeDeductions = benefitItems.filter(item => item.type === 'employee_cost');
-    const totalEmployerCosts = employerCosts.reduce((sum, item) => sum + item.annual, 0);
-    const totalEmployeeDeductions = employeeDeductions.reduce((sum, item) => sum + item.annual, 0);
+    const totalEmployerCosts = roundToTwo(employerCosts.reduce((sum, item) => sum + item.annual, 0));
+    const totalEmployeeDeductions = roundToTwo(employeeDeductions.reduce((sum, item) => sum + item.annual, 0));
     const benefitBreakdown = {};
     
     benefitItems.forEach(item => {
       benefitBreakdown[item.uuid] = {
-        monthly: item.monthly,
-        annual: item.annual,
+        monthly: roundToTwo(item.monthly),
+        annual: roundToTwo(item.annual),
         type: item.type
       };
     });
@@ -117,11 +118,11 @@ const BenefitRows = ({
     setBenefits({
       ...benefitBreakdown,
       totalEmployerCostsAnnual: totalEmployerCosts,
-      totalEmployerCostsMonthly: Math.round(totalEmployerCosts / 12),
+      totalEmployerCostsMonthly: roundToTwo(totalEmployerCosts / 12),
       totalEmployeeDeductionsAnnual: totalEmployeeDeductions,
-      totalEmployeeDeductionsMonthly: Math.round(totalEmployeeDeductions / 12),
+      totalEmployeeDeductionsMonthly: roundToTwo(totalEmployeeDeductions / 12),
       totalAnnual: totalEmployerCosts,
-      totalMonthly: Math.round(totalEmployerCosts / 12)
+      totalMonthly: roundToTwo(totalEmployerCosts / 12)
     });
   }, [basicAmount, statutoryComponentSpk, setBenefits]);
 
@@ -169,12 +170,12 @@ const BenefitRows = ({
               </td>
               <td className="px-6 py-2 text-center">
                 <div className="text-right text-xl text-black font-medium pe-4">
-                  {item.monthly}
+                  {roundToTwo(item.monthly).toFixed(2)}
                 </div>
               </td>
               <td className="px-6 py-2 text-center">
                 <div className="text-right text-xl text-black font-medium pe-4">
-                  {item.annual}
+                  {roundToTwo(item.annual).toFixed(2)}
                 </div>
               </td>
             </tr>
@@ -198,12 +199,12 @@ const BenefitRows = ({
               </td>
               <td className="px-6 py-2 text-center">
                 <div className="text-right text-xl text-black font-medium pe-4">
-                  {item.monthly}
+                  {roundToTwo(item.monthly).toFixed(2)}
                 </div>
               </td>
               <td className="px-6 py-2 text-center">
                 <div className="text-right text-xl text-black font-medium pe-4">
-                  {item.annual}
+                  {roundToTwo(item.annual).toFixed(2)}
                 </div>
               </td>
             </tr>

@@ -424,7 +424,7 @@ class ServiceEmployee {
           // Handle Custom Allowances
           if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
               for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
-                  if (amount && !isNaN(amount) && parseFloat(amount) > 0) {
+                  if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
                       const bodyData = {
                           organizationUuid: organizationsUuid,
                           salaryDetailUuid: salaryDetailUuid,
@@ -440,62 +440,119 @@ class ServiceEmployee {
 
           // Handle Bonuses
           if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
-              for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
-                  if (bonus.amount && !isNaN(bonus.amount) && parseFloat(bonus.amount) > 0) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: bonus.amount.toString(),
-                          type: "Bonus",
-                          payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
+            for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
+              const existingBonus = await SalaryDetailComponent.findOne({
+                where: {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  type: "Bonus"
+                },
+                transaction
+              });
+
+              if (bonus.amount === '' || bonus.amount === undefined || bonus.amount === null || isNaN(bonus.amount)) {
+                if (existingBonus) {
+                  await existingBonus.destroy({ transaction });
+                }
+                continue;
               }
+
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: bonus.amount.toString(),
+                type: "Bonus",
+                payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
+              };
+
+              if (existingBonus) {
+                await existingBonus.update(bodyData, { transaction });
+              } else {
+                await SalaryDetailComponent.create(bodyData, { transaction });
+              }
+            }
           }
 
           // Handle Commissions
           if (input?.commissions && Object.keys(input.commissions).length > 0) {
-              for (const [componentUuid, commission] of Object.entries(input.commissions)) {
-                  if (commission.amount && !isNaN(commission.amount) && parseFloat(commission.amount) > 0) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: commission.amount.toString(),
-                          type: "Commission",
-                          payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
+            for (const [componentUuid, commission] of Object.entries(input.commissions)) {
+              const existingCommission = await SalaryDetailComponent.findOne({
+                where: {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  type: "Commission"
+                },
+                transaction
+              });
+
+              if (commission.amount === '' || commission.amount === undefined || commission.amount === null || isNaN(commission.amount)) {
+                if (existingCommission) {
+                  await existingCommission.destroy({ transaction });
+                }
+                continue;
               }
+
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: commission.amount.toString(),
+                type: "Commission",
+                payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
+              };
+
+              if (existingCommission) {
+                await existingCommission.update(bodyData, { transaction });
+              } else {
+                await SalaryDetailComponent.create(bodyData, { transaction });
+              }
+            }
           }
 
           // Handle Gift Coupons
           if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
-              for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
-                  if (giftCoupon.amount && !isNaN(giftCoupon.amount) && parseFloat(giftCoupon.amount) > 0) {
-                      const bodyData = {
-                          organizationUuid: organizationsUuid,
-                          salaryDetailUuid: salaryDetailUuid,
-                          salaryDetailReviseUuid: salaryDetailReviseUuid,
-                          salaryComponentEarningUuid: componentUuid,
-                          amount: giftCoupon.amount.toString(),
-                          type: "Gift Coupon",
-                          payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
-                      };
-                      await SalaryDetailComponent.create(bodyData, { transaction });
-                  }
+            for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
+              const existingGiftCoupon = await SalaryDetailComponent.findOne({
+                where: {
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  type: "Gift Coupon"
+                },
+                transaction
+              });
+
+              if (giftCoupon.amount === '' || giftCoupon.amount === undefined || giftCoupon.amount === null || isNaN(giftCoupon.amount)) {
+                if (existingGiftCoupon) {
+                  await existingGiftCoupon.destroy({ transaction });
+                }
+                continue;
               }
+
+              const bodyData = {
+                organizationUuid: organizationsUuid,
+                salaryDetailUuid: salaryDetailUuid,
+                salaryComponentEarningUuid: componentUuid,
+                amount: giftCoupon.amount.toString(),
+                type: "Gift Coupon",
+                payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
+              };
+
+              if (existingGiftCoupon) {
+                await existingGiftCoupon.update(bodyData, { transaction });
+              } else {
+                await SalaryDetailComponent.create(bodyData, { transaction });
+              }
+            }
           }
 
           // Handle Reimbursements
           if (input?.reimbursements && Object.keys(input.reimbursements).length > 0) {
               for (const [componentUuid, amount] of Object.entries(input.reimbursements)) {
-                  if (amount && !isNaN(amount) && parseFloat(amount) > 0) {
+                if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
                       const bodyData = {
                           organizationUuid: organizationsUuid,
                           salaryDetailUuid: salaryDetailUuid,
@@ -548,6 +605,15 @@ class ServiceEmployee {
         }
 
         const salaryDetailUuid = existingSalary.uuid;
+        const getAmountOrPercentage = (amount, percentage) => {
+          if (amount !== null && amount !== undefined && amount !== '') {
+            return amount.toString();
+          }
+          if (percentage !== null && percentage !== undefined && percentage !== '') {
+            return percentage.toString();
+          }
+          return '0';
+        };
 
         // Handle Basic Component
         if (input?.selectedBasicComponent) {
@@ -564,7 +630,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedBasicComponent,
-                amount: input?.basicAmount?.toString() ?? input?.basicPercentage?.toString(),
+                amount: getAmountOrPercentage(input?.basicAmount, input?.basicPercentage),
                 type: "Basic"
             }
             
@@ -591,7 +657,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
-                amount: input?.hraAmount?.toString() ?? input?.hraPercentage?.toString(),
+                amount: getAmountOrPercentage(input?.hraAmount, input?.hraPercentage),
                 type: "House Rent Allowance"
             }
 
@@ -618,7 +684,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedDearnessAllowanceComponent,
-                amount: input?.dearnessAllowanceAmount?.toString() ?? input?.dearnessAllowancePercentage?.toString(),
+                amount: getAmountOrPercentage(input?.dearnessAllowanceAmount, input?.dearnessAllowancePercentage),
                 type: "Dearness Allowance"
             }
 
@@ -645,7 +711,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedConveyanceAllowanceComponent,
-                amount: input?.conveyanceAllowanceAmount?.toString() ?? input?.conveyanceAllowancePercentage?.toString(),
+                amount: getAmountOrPercentage(input?.conveyanceAllowanceAmount, input?.conveyanceAllowancePercentage),
                 type: "Conveyance Allowance"
             }
 
@@ -672,7 +738,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedChildrenEducationAllowanceComponent,
-                amount: input?.childrenEducationAllowanceAmount?.toString() ?? input?.childrenEducationAllowancePercentage?.toString(),
+                amount: getAmountOrPercentage(input?.childrenEducationAllowanceAmount, input?.childrenEducationAllowancePercentage),
                 type: "Children Education Allowance"
             }
 
@@ -699,7 +765,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedHostelExpenditureAllowanceComponent,
-                amount: input?.hostelExpenditureAllowanceAmount?.toString() ?? input?.hostelExpenditureAllowancePercentage?.toString(),
+                amount: getAmountOrPercentage(input?.hostelExpenditureAllowanceAmount, input?.hostelExpenditureAllowancePercentage),
                 type: "Hostel Expenditure Allowance"
             }
 
@@ -726,7 +792,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedTransportAllowanceComponent,
-                amount: input?.transportAllowanceAmount?.toString() ?? input?.transportAllowancePercentage?.toString(),
+                amount: getAmountOrPercentage(input?.transportAllowanceAmount, input?.transportAllowancePercentage),
                 type: "Transport Allowance"
             }
 
@@ -753,7 +819,7 @@ class ServiceEmployee {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: input?.selectedHelperAllowanceComponent,
-                amount: input?.helperAllowanceAmount?.toString() ?? input?.helperAllowancePercentage?.toString(),
+                amount: getAmountOrPercentage(input?.helperAllowanceAmount, input?.helperAllowancePercentage),
                 type: "Helper Allowance"
             }
 
@@ -780,7 +846,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
-            amount: input?.travellingAllowanceAmount?.toString() ?? input?.travellingAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.travellingAllowanceAmount, input?.travellingAllowancePercentage),
             type: "Travelling Allowance"
           }
 
@@ -807,7 +873,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedUniformAllowanceComponent,
-            amount: input?.uniformAllowanceAmount?.toString() ?? input?.uniformAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.uniformAllowanceAmount, input?.uniformAllowancePercentage),
             type: "Uniform Allowance"
           }
 
@@ -834,7 +900,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedDailyAllowanceComponent,
-            amount: input?.dailyAllowanceAmount?.toString() ?? input?.dailyAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.dailyAllowanceAmount, input?.dailyAllowancePercentage),
             type: "Daily Allowance"
           }
 
@@ -861,7 +927,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedCityCompensatoryAllowanceComponent,
-            amount: input?.cityCompensatoryAllowanceAmount?.toString() ?? input?.cityCompensatoryAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.cityCompensatoryAllowanceAmount, input?.cityCompensatoryAllowancePercentage),
             type: "City Compensatory Allowance"
           }
 
@@ -888,7 +954,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedOvertimeAllowanceComponent,
-            amount: input?.overtimeAllowanceAmount?.toString() ?? input?.overtimeAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.overtimeAllowanceAmount, input?.overtimeAllowancePercentage),
             type: "Overtime Allowance"
           }
 
@@ -915,7 +981,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedTelephoneAllowanceComponent,
-            amount: input?.telephoneAllowanceAmount?.toString() ?? input?.telephoneAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.telephoneAllowanceAmount, input?.telephoneAllowancePercentage),
             type: "Telephone Allowance"
           }
 
@@ -942,7 +1008,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
-            amount: input?.fixedMedicalAllowanceAmount?.toString() ?? input?.fixedMedicalAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.fixedMedicalAllowanceAmount, input?.fixedMedicalAllowancePercentage),
             type: "Fixed Medical Allowance"
           }
 
@@ -969,7 +1035,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedProjectAllowanceComponent,
-            amount: input?.projectAllowanceAmount?.toString() ?? input?.projectAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.projectAllowanceAmount, input?.projectAllowancePercentage),
             type: "Project Allowance"
           }
 
@@ -996,7 +1062,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
-            amount: input?.foodAllowanceAmount?.toString() ?? input?.foodAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.foodAllowanceAmount, input?.foodAllowancePercentage),
             type: "Food Allowance"
           }
 
@@ -1023,7 +1089,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
-            amount: input?.holidayAllowanceAmount?.toString() ?? input?.holidayAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.holidayAllowanceAmount, input?.holidayAllowancePercentage),
             type: "Holiday Allowance"
           }
 
@@ -1050,7 +1116,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedEntertainmentAllowanceComponent,
-            amount: input?.entertainmentAllowanceAmount?.toString() ?? input?.entertainmentAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.entertainmentAllowanceAmount, input?.entertainmentAllowancePercentage),
             type: "Entertainment Allowance"
           }
 
@@ -1077,7 +1143,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedFoodCouponComponent,
-            amount: input?.foodCouponAmount?.toString() ?? input?.foodCouponPercentage?.toString(),
+            amount: getAmountOrPercentage(input?.foodCouponAmount, input?.foodCouponPercentage),
             type: "Food Coupon"
           }
 
@@ -1104,7 +1170,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedResearchAllowanceComponent,
-            amount: input?.researchAllowanceAmount?.toString() ?? input?.researchAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.researchAllowanceAmount, input?.researchAllowancePercentage),
             type: "Research Allowance"
           }
 
@@ -1131,7 +1197,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedBooksAndPeriodicalsAllowanceComponent,
-            amount: input?.booksAndPeriodicalsAllowanceAmount?.toString() ?? input?.booksAndPeriodicalsAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.booksAndPeriodicalsAllowanceAmount, input?.booksAndPeriodicalsAllowancePercentage),
             type: "Books And Periodicals Allowance"
           }
 
@@ -1158,7 +1224,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedFuelAllowanceComponent,
-            amount: input?.fuelAllowanceAmount?.toString() ?? input?.fuelAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.fuelAllowanceAmount, input?.fuelAllowancePercentage),
             type: "Fuel Allowance"
           }
 
@@ -1185,7 +1251,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedDriverAllowanceComponent,
-            amount: input?.driverAllowanceAmount?.toString() ?? input?.driverAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.driverAllowanceAmount, input?.driverAllowancePercentage),
             type: "Driver Allowance"
           }
 
@@ -1212,7 +1278,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedLeaveTravelAllowanceComponent,
-            amount: input?.leaveTravelAllowanceAmount?.toString() ?? input?.leaveTravelAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.leaveTravelAllowanceAmount, input?.leaveTravelAllowancePercentage),
             type: "Leave Travel Allowance"
           }
 
@@ -1239,7 +1305,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedVehicleMaintenanceAllowanceComponent,
-            amount: input?.vehicleMaintenanceAllowanceAmount?.toString() ?? input?.vehicleMaintenanceAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.vehicleMaintenanceAllowanceAmount, input?.vehicleMaintenanceAllowancePercentage),
             type: "Vehicle Maintenance Allowance"
           }
 
@@ -1266,7 +1332,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedTelephoneAndInternetAllowanceComponent,
-            amount: input?.telephoneAndInternetAllowanceAmount?.toString() ?? input?.telephoneAndInternetAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.telephoneAndInternetAllowanceAmount, input?.telephoneAndInternetAllowancePercentage),
             type: "Telephone And Internet Allowance"
           }
 
@@ -1293,7 +1359,7 @@ class ServiceEmployee {
             organizationUuid: organizationsUuid,
             salaryDetailUuid: salaryDetailUuid,
             salaryComponentEarningUuid: input?.selectedShiftAllowanceComponent,
-            amount: input?.shiftAllowanceAmount?.toString() ?? input?.shiftAllowancePercentage?.toString(),
+            amount: getAmountOrPercentage(input?.shiftAllowanceAmount, input?.shiftAllowancePercentage),
             type: "Shift Allowance"
           }
 
@@ -1307,7 +1373,7 @@ class ServiceEmployee {
         // Handle Custom Allowances
         if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
-            if (amount && !isNaN(amount) && parseFloat(amount) > 0) {
+            if (amount !== '' && amount !== undefined && amount !== null && !isNaN(amount)) {
               const existingCustom = await SalaryDetailComponent.findOne({
                 where: {
                   organizationUuid: organizationsUuid,
@@ -1338,31 +1404,36 @@ class ServiceEmployee {
         // Handle Bonuses
         if (input?.bonuses && Object.keys(input.bonuses).length > 0) {
           for (const [componentUuid, bonus] of Object.entries(input.bonuses)) {
-            if (bonus.amount && !isNaN(bonus.amount) && parseFloat(bonus.amount) >= 0) {
-              const existingBonus = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Bonus"
-                },
-                transaction
-              });
-
-              const bodyData = {
+            const existingBonus = await SalaryDetailComponent.findOne({
+              where: {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: componentUuid,
-                amount: bonus.amount.toString(),
-                type: "Bonus",
-                payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
-              };
-
+                type: "Bonus"
+              },
+              transaction
+            });
+          
+            if (bonus.amount === '' || bonus.amount === undefined || bonus.amount === null || isNaN(bonus.amount)) {
               if (existingBonus) {
-                await existingBonus.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+                await existingBonus.destroy({ transaction });
               }
+              continue;
+            }
+          
+            const bodyData = {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: componentUuid,
+              amount: bonus.amount.toString(),
+              type: "Bonus",
+              payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
+            };
+
+            if (existingBonus) {
+              await existingBonus.update(bodyData, { transaction });
+            } else {
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
         }
@@ -1370,31 +1441,36 @@ class ServiceEmployee {
         // Handle Commissions
         if (input?.commissions && Object.keys(input.commissions).length > 0) {
           for (const [componentUuid, commission] of Object.entries(input.commissions)) {
-            if (commission.amount && !isNaN(commission.amount) && parseFloat(commission.amount) >= 0) {
-              const existingCommission = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Commission"
-                },
-                transaction
-              });
-
-              const bodyData = {
+            const existingCommission = await SalaryDetailComponent.findOne({
+              where: {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: componentUuid,
-                amount: commission.amount.toString(),
-                type: "Commission",
-                payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
-              };
+                type: "Commission"
+              },
+              transaction
+            });
 
+            if (commission.amount === '' || commission.amount === undefined || commission.amount === null || isNaN(commission.amount)) {
               if (existingCommission) {
-                await existingCommission.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+                await existingCommission.destroy({ transaction });
               }
+              continue;
+            }
+
+            const bodyData = {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: componentUuid,
+              amount: commission.amount.toString(),
+              type: "Commission",
+              payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
+            };
+
+            if (existingCommission) {
+              await existingCommission.update(bodyData, { transaction });
+            } else {
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
         }
@@ -1402,31 +1478,36 @@ class ServiceEmployee {
         // Handle Gift Coupons
         if (input?.giftCoupons && Object.keys(input.giftCoupons).length > 0) {
           for (const [componentUuid, giftCoupon] of Object.entries(input.giftCoupons)) {
-            if (giftCoupon.amount && !isNaN(giftCoupon.amount) && parseFloat(giftCoupon.amount) >= 0) {
-              const existingGiftCoupon = await SalaryDetailComponent.findOne({
-                where: {
-                  organizationUuid: organizationsUuid,
-                  salaryDetailUuid: salaryDetailUuid,
-                  salaryComponentEarningUuid: componentUuid,
-                  type: "Gift Coupon"
-                },
-                transaction
-              });
-
-              const bodyData = {
+            const existingGiftCoupon = await SalaryDetailComponent.findOne({
+              where: {
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentEarningUuid: componentUuid,
-                amount: giftCoupon.amount.toString(),
-                type: "Gift Coupon",
-                payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
-              };
+                type: "Gift Coupon"
+              },
+              transaction
+            });
 
+            if (giftCoupon.amount === '' || giftCoupon.amount === undefined || giftCoupon.amount === null || isNaN(giftCoupon.amount)) {
               if (existingGiftCoupon) {
-                await existingGiftCoupon.update(bodyData, { transaction });
-              } else {
-                await SalaryDetailComponent.create(bodyData, { transaction });
+                await existingGiftCoupon.destroy({ transaction });
               }
+              continue;
+            }
+
+            const bodyData = {
+              organizationUuid: organizationsUuid,
+              salaryDetailUuid: salaryDetailUuid,
+              salaryComponentEarningUuid: componentUuid,
+              amount: giftCoupon.amount.toString(),
+              type: "Gift Coupon",
+              payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
+            };
+
+            if (existingGiftCoupon) {
+              await existingGiftCoupon.update(bodyData, { transaction });
+            } else {
+              await SalaryDetailComponent.create(bodyData, { transaction });
             }
           }
         }
@@ -1492,7 +1573,7 @@ class ServiceEmployee {
                 if (existingComponent) {
                   const [results] = await sequelize.query(
                     `SELECT COUNT(*) as count FROM "ReimbursementEmployeePortalBills" 
-                     WHERE "salaryDetailComponentUuid" = :componentUuid`,
+                    WHERE "salaryDetailComponentUuid" = :componentUuid`,
                     {
                       replacements: { componentUuid: existingComponent.uuid },
                       type: sequelize.QueryTypes.SELECT,
@@ -1540,7 +1621,7 @@ class ServiceEmployee {
                 if (existingComponent) {
                   const [results] = await sequelize.query(
                     `SELECT COUNT(*) as count FROM "ReimbursementEmployeePortalBills" 
-                     WHERE "salaryDetailComponentUuid" = :componentUuid`,
+                    WHERE "salaryDetailComponentUuid" = :componentUuid`,
                     {
                       replacements: { componentUuid: existingComponent.uuid },
                       type: sequelize.QueryTypes.SELECT,

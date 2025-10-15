@@ -6,14 +6,22 @@ export const useErrorHandling = (calculations, formData, isDataLoaded, calculati
     const [errorShown, setErrorShown] = useState(false);
     
     useEffect(() => {
+        if (!calculations) {
+            setHasCalculationError(false);
+            return;
+        }
+        
         let hasError = false;
         
         if (calculationMode === 'annual') {
-            // Annual mode: Check if calculated CTC matches input CTC
             const ctc = parseFloat(formData.annualCTC) || 0;
-            hasError = ctc > 0 && Math.abs(calculations.ctcCalculated - ctc) > 1;
-        } else {
-            // Monthly mode: No error! Bottom-up calculation
+            const fixedCTC = calculations.fixedCTC || 0;
+            const calculatedCTC = calculations.ctcCalculated || 0;
+            const fixedCTCNegative = fixedCTC < 0;
+            const invalidZeroCTC = ctc === 0 && calculatedCTC > 0;
+            const ctcMismatch = ctc > 0 && Math.abs(calculatedCTC - ctc) > 1;    
+            hasError = fixedCTCNegative || invalidZeroCTC || ctcMismatch;
+        }else {
             hasError = false;
         }
         
@@ -26,7 +34,7 @@ export const useErrorHandling = (calculations, formData, isDataLoaded, calculati
         if (!hasError && errorShown) {
             setErrorShown(false);
         }
-    }, [calculations.ctcCalculated, formData.annualCTC, isDataLoaded, errorShown, calculationMode]);
+    }, [calculations, formData.annualCTC, isDataLoaded, errorShown, calculationMode]);
 
     return { hasCalculationError, errorShown };
 };

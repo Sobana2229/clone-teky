@@ -76,6 +76,7 @@ export const useSalaryCalculations = ({
     dataEmployeePersonalDetail
 }) => {
     return useMemo(() => {
+        const roundToTwo = (num) => Math.round(num * 100) / 100;
         const totalOneTimeEarnings = calculateOneTimeEarnings(
             salaryComponent, 
             bonuses, 
@@ -273,136 +274,136 @@ export const useSalaryCalculations = ({
             
             return {
                 basic: { 
-                    monthly: Math.round(basic.monthly), 
-                    annual: Math.round(basic.annual) 
+                    monthly: roundToTwo(basic.monthly), 
+                    annual: roundToTwo(basic.annual) 
                 },
                 hra: { 
-                    monthly: Math.round(hra.monthly), 
-                    annual: Math.round(hra.annual) 
+                    monthly: roundToTwo(hra.monthly), 
+                    annual: roundToTwo(hra.annual) 
                 },
                 dearnessAllowance: { 
-                    monthly: Math.round(dearnessAllowance.monthly), 
-                    annual: Math.round(dearnessAllowance.annual) 
+                    monthly: roundToTwo(dearnessAllowance.monthly), 
+                    annual: roundToTwo(dearnessAllowance.annual) 
                 },
                 conveyanceAllowance: { 
-                    monthly: Math.round(conveyanceAllowance.monthly), 
-                    annual: Math.round(conveyanceAllowance.annual) 
+                    monthly: roundToTwo(conveyanceAllowance.monthly), 
+                    annual: roundToTwo(conveyanceAllowance.annual) 
                 },
                 childrenEducationAllowance: { 
-                    monthly: Math.round(childrenEducationAllowance.monthly), 
-                    annual: Math.round(childrenEducationAllowance.annual) 
+                    monthly: roundToTwo(childrenEducationAllowance.monthly), 
+                    annual: roundToTwo(childrenEducationAllowance.annual) 
                 },
                 hostelExpenditureAllowance: { 
-                    monthly: Math.round(hostelExpenditureAllowance.monthly), 
-                    annual: Math.round(hostelExpenditureAllowance.annual) 
+                    monthly: roundToTwo(hostelExpenditureAllowance.monthly), 
+                    annual: roundToTwo(hostelExpenditureAllowance.annual) 
                 },
                 transportAllowance: { 
-                    monthly: Math.round(transportAllowance.monthly), 
-                    annual: Math.round(transportAllowance.annual) 
+                    monthly: roundToTwo(transportAllowance.monthly), 
+                    annual: roundToTwo(transportAllowance.annual) 
                 },
                 helperAllowance: { 
-                    monthly: Math.round(helperAllowance.monthly), 
-                    annual: Math.round(helperAllowance.annual) 
+                    monthly: roundToTwo(helperAllowance.monthly), 
+                    annual: roundToTwo(helperAllowance.annual) 
                 },
                 travellingAllowance: { 
-                    monthly: Math.round(travellingAllowance.monthly), 
-                    annual: Math.round(travellingAllowance.annual) 
+                    monthly: roundToTwo(travellingAllowance.monthly), 
+                    annual: roundToTwo(travellingAllowance.annual) 
                 },
                 uniformAllowance: { 
-                    monthly: Math.round(uniformAllowance.monthly), 
-                    annual: Math.round(uniformAllowance.annual) 
+                    monthly: roundToTwo(uniformAllowance.monthly), 
+                    annual: roundToTwo(uniformAllowance.annual) 
                 },
                 dailyAllowance: { 
-                    monthly: Math.round(dailyAllowance.monthly), 
-                    annual: Math.round(dailyAllowance.annual) 
+                    monthly: roundToTwo(dailyAllowance.monthly), 
+                    annual: roundToTwo(dailyAllowance.annual) 
                 },
                 cityCompensatoryAllowance: { 
-                    monthly: Math.round(cityCompensatoryAllowance.monthly), 
-                    annual: Math.round(cityCompensatoryAllowance.annual) 
+                    monthly: roundToTwo(cityCompensatoryAllowance.monthly), 
+                    annual: roundToTwo(cityCompensatoryAllowance.annual) 
                 },
                 overtimeAllowance: { 
-                    monthly: Math.round(overtimeAllowance.monthly), 
-                    annual: Math.round(overtimeAllowance.annual) 
+                    monthly: roundToTwo(overtimeAllowance.monthly), 
+                    annual: roundToTwo(overtimeAllowance.annual) 
                 },
                 telephoneAllowance: { 
-                    monthly: Math.round(telephoneAllowance.monthly), 
-                    annual: Math.round(telephoneAllowance.annual) 
+                    monthly: roundToTwo(telephoneAllowance.monthly), 
+                    annual: roundToTwo(telephoneAllowance.annual) 
                 },
                 fixedMedicalAllowance: { 
-                    monthly: Math.round(fixedMedicalAllowance.monthly), 
-                    annual: Math.round(fixedMedicalAllowance.annual) 
+                    monthly: roundToTwo(fixedMedicalAllowance.monthly), 
+                    annual: roundToTwo(fixedMedicalAllowance.annual) 
                 },
                 projectAllowance: { 
-                    monthly: Math.round(projectAllowance.monthly), 
-                    annual: Math.round(projectAllowance.annual) 
+                    monthly: roundToTwo(projectAllowance.monthly), 
+                    annual: roundToTwo(projectAllowance.annual) 
                 },
                 foodAllowance: { 
-                    monthly: Math.round(foodAllowance.monthly), 
-                    annual: Math.round(foodAllowance.annual) 
+                    monthly: roundToTwo(foodAllowance.monthly), 
+                    annual: roundToTwo(foodAllowance.annual) 
                 },
                 holidayAllowance: { 
-                    monthly: Math.round(holidayAllowance.monthly), 
-                    annual: Math.round(holidayAllowance.annual) 
+                    monthly: roundToTwo(holidayAllowance.monthly), 
+                    annual: roundToTwo(holidayAllowance.annual) 
                 },
                 entertainmentAllowance: { 
-                    monthly: Math.round(entertainmentAllowance.monthly), 
-                    annual: Math.round(entertainmentAllowance.annual) 
+                    monthly: roundToTwo(entertainmentAllowance.monthly), 
+                    annual: roundToTwo(entertainmentAllowance.annual) 
                 },
                 foodCoupon: { 
-                    monthly: Math.round(foodCoupon.monthly), 
-                    annual: Math.round(foodCoupon.annual) 
+                    monthly: roundToTwo(foodCoupon.monthly), 
+                    annual: roundToTwo(foodCoupon.annual) 
                 },
                 researchAllowance: { 
-                    monthly: Math.round(researchAllowance.monthly), 
-                    annual: Math.round(researchAllowance.annual) 
+                    monthly: roundToTwo(researchAllowance.monthly), 
+                    annual: roundToTwo(researchAllowance.annual) 
                 },
                 booksAndPeriodicalsAllowance: { 
-                    monthly: Math.round(booksAndPeriodicalsAllowance.monthly), 
-                    annual: Math.round(booksAndPeriodicalsAllowance.annual) 
+                    monthly: roundToTwo(booksAndPeriodicalsAllowance.monthly), 
+                    annual: roundToTwo(booksAndPeriodicalsAllowance.annual) 
                 },
                 fuelAllowance: { 
-                    monthly: Math.round(fuelAllowance.monthly), 
-                    annual: Math.round(fuelAllowance.annual) 
+                    monthly: roundToTwo(fuelAllowance.monthly), 
+                    annual: roundToTwo(fuelAllowance.annual) 
                 },
                 driverAllowance: { 
-                    monthly: Math.round(driverAllowance.monthly), 
-                    annual: Math.round(driverAllowance.annual) 
+                    monthly: roundToTwo(driverAllowance.monthly), 
+                    annual: roundToTwo(driverAllowance.annual) 
                 },
                 leaveTravelAllowance: { 
-                    monthly: Math.round(leaveTravelAllowance.monthly), 
-                    annual: Math.round(leaveTravelAllowance.annual) 
+                    monthly: roundToTwo(leaveTravelAllowance.monthly), 
+                    annual: roundToTwo(leaveTravelAllowance.annual) 
                 },
                 vehicleMaintenanceAllowance: { 
-                    monthly: Math.round(vehicleMaintenanceAllowance.monthly), 
-                    annual: Math.round(vehicleMaintenanceAllowance.annual) 
+                    monthly: roundToTwo(vehicleMaintenanceAllowance.monthly), 
+                    annual: roundToTwo(vehicleMaintenanceAllowance.annual) 
                 },
                 telephoneAndInternetAllowance: { 
-                    monthly: Math.round(telephoneAndInternetAllowance.monthly), 
-                    annual: Math.round(telephoneAndInternetAllowance.annual) 
+                    monthly: roundToTwo(telephoneAndInternetAllowance.monthly), 
+                    annual: roundToTwo(telephoneAndInternetAllowance.annual) 
                 },
                 shiftAllowance: { 
-                    monthly: Math.round(shiftAllowance.monthly), 
-                    annual: Math.round(shiftAllowance.annual) 
+                    monthly: roundToTwo(shiftAllowance.monthly), 
+                    annual: roundToTwo(shiftAllowance.annual) 
                 },
                 fixedAllowance: { 
-                    monthly: Math.round(fixedAllowance.monthly), 
-                    annual: Math.round(fixedAllowance.annual) 
+                    monthly: roundToTwo(fixedAllowance.monthly), 
+                    annual: roundToTwo(fixedAllowance.annual) 
                 },
                 gross: { 
-                    monthly: Math.round(grossSalaryMonthly), 
-                    annual: Math.round(grossSalaryAnnual) 
+                    monthly: roundToTwo(grossSalaryMonthly), 
+                    annual: roundToTwo(grossSalaryAnnual) 
                 },
                 net: { 
-                    monthly: Math.round(netSalaryMonthly), 
-                    annual: Math.round(netSalaryAnnual) 
+                    monthly: roundToTwo(netSalaryMonthly), 
+                    annual: roundToTwo(netSalaryAnnual) 
                 },
                 total: { 
-                    monthly: Math.round(ctcCalculated / 12), 
-                    annual: Math.round(ctcCalculated) 
+                    monthly: roundToTwo(ctcCalculated / 12), 
+                    annual: roundToTwo(ctcCalculated) 
                 },
                 totalCostToCompany: {
-                    monthly: Math.round(totalCostToCompanyMonthly),
-                    annual: Math.round(totalCostToCompanyAnnual)
+                    monthly: roundToTwo(totalCostToCompanyMonthly),
+                    annual: roundToTwo(totalCostToCompanyAnnual)
                 },
                 totalOneTimeEarnings,
                 totalEmployerBenefitsAnnual,
@@ -480,136 +481,136 @@ export const useSalaryCalculations = ({
             
             return {
                 basic: { 
-                    monthly: Math.round(basic.monthly), 
-                    annual: Math.round(basic.annual) 
+                    monthly: roundToTwo(basic.monthly), 
+                    annual: roundToTwo(basic.annual) 
                 },
                 hra: { 
-                    monthly: Math.round(hra.monthly), 
-                    annual: Math.round(hra.annual) 
+                    monthly: roundToTwo(hra.monthly), 
+                    annual: roundToTwo(hra.annual) 
                 },
                 dearnessAllowance: { 
-                    monthly: Math.round(dearnessAllowance.monthly), 
-                    annual: Math.round(dearnessAllowance.annual) 
+                    monthly: roundToTwo(dearnessAllowance.monthly), 
+                    annual: roundToTwo(dearnessAllowance.annual) 
                 },
                 conveyanceAllowance: { 
-                    monthly: Math.round(conveyanceAllowance.monthly), 
-                    annual: Math.round(conveyanceAllowance.annual) 
+                    monthly: roundToTwo(conveyanceAllowance.monthly), 
+                    annual: roundToTwo(conveyanceAllowance.annual) 
                 },
                 childrenEducationAllowance: { 
-                    monthly: Math.round(childrenEducationAllowance.monthly), 
-                    annual: Math.round(childrenEducationAllowance.annual) 
+                    monthly: roundToTwo(childrenEducationAllowance.monthly), 
+                    annual: roundToTwo(childrenEducationAllowance.annual) 
                 },
                 hostelExpenditureAllowance: { 
-                    monthly: Math.round(hostelExpenditureAllowance.monthly), 
-                    annual: Math.round(hostelExpenditureAllowance.annual) 
+                    monthly: roundToTwo(hostelExpenditureAllowance.monthly), 
+                    annual: roundToTwo(hostelExpenditureAllowance.annual) 
                 },
                 transportAllowance: { 
-                    monthly: Math.round(transportAllowance.monthly), 
-                    annual: Math.round(transportAllowance.annual) 
+                    monthly: roundToTwo(transportAllowance.monthly), 
+                    annual: roundToTwo(transportAllowance.annual) 
                 },
                 helperAllowance: { 
-                    monthly: Math.round(helperAllowance.monthly), 
-                    annual: Math.round(helperAllowance.annual) 
+                    monthly: roundToTwo(helperAllowance.monthly), 
+                    annual: roundToTwo(helperAllowance.annual) 
                 },
                 travellingAllowance: { 
-                    monthly: Math.round(travellingAllowance.monthly), 
-                    annual: Math.round(travellingAllowance.annual) 
+                    monthly: roundToTwo(travellingAllowance.monthly), 
+                    annual: roundToTwo(travellingAllowance.annual) 
                 },
                 uniformAllowance: { 
-                    monthly: Math.round(uniformAllowance.monthly), 
-                    annual: Math.round(uniformAllowance.annual) 
+                    monthly: roundToTwo(uniformAllowance.monthly), 
+                    annual: roundToTwo(uniformAllowance.annual) 
                 },
                 dailyAllowance: { 
-                    monthly: Math.round(dailyAllowance.monthly), 
-                    annual: Math.round(dailyAllowance.annual) 
+                    monthly: roundToTwo(dailyAllowance.monthly), 
+                    annual: roundToTwo(dailyAllowance.annual) 
                 },
                 cityCompensatoryAllowance: { 
-                    monthly: Math.round(cityCompensatoryAllowance.monthly), 
-                    annual: Math.round(cityCompensatoryAllowance.annual) 
+                    monthly: roundToTwo(cityCompensatoryAllowance.monthly), 
+                    annual: roundToTwo(cityCompensatoryAllowance.annual) 
                 },
                 overtimeAllowance: { 
-                    monthly: Math.round(overtimeAllowance.monthly), 
-                    annual: Math.round(overtimeAllowance.annual) 
+                    monthly: roundToTwo(overtimeAllowance.monthly), 
+                    annual: roundToTwo(overtimeAllowance.annual) 
                 },
                 telephoneAllowance: { 
-                    monthly: Math.round(telephoneAllowance.monthly), 
-                    annual: Math.round(telephoneAllowance.annual) 
+                    monthly: roundToTwo(telephoneAllowance.monthly), 
+                    annual: roundToTwo(telephoneAllowance.annual) 
                 },
                 fixedMedicalAllowance: { 
-                    monthly: Math.round(fixedMedicalAllowance.monthly), 
-                    annual: Math.round(fixedMedicalAllowance.annual) 
+                    monthly: roundToTwo(fixedMedicalAllowance.monthly), 
+                    annual: roundToTwo(fixedMedicalAllowance.annual) 
                 },
                 projectAllowance: { 
-                    monthly: Math.round(projectAllowance.monthly), 
-                    annual: Math.round(projectAllowance.annual) 
+                    monthly: roundToTwo(projectAllowance.monthly), 
+                    annual: roundToTwo(projectAllowance.annual) 
                 },
                 foodAllowance: { 
-                    monthly: Math.round(foodAllowance.monthly), 
-                    annual: Math.round(foodAllowance.annual) 
+                    monthly: roundToTwo(foodAllowance.monthly), 
+                    annual: roundToTwo(foodAllowance.annual) 
                 },
                 holidayAllowance: { 
-                    monthly: Math.round(holidayAllowance.monthly), 
-                    annual: Math.round(holidayAllowance.annual) 
+                    monthly: roundToTwo(holidayAllowance.monthly), 
+                    annual: roundToTwo(holidayAllowance.annual) 
                 },
                 entertainmentAllowance: { 
-                    monthly: Math.round(entertainmentAllowance.monthly), 
-                    annual: Math.round(entertainmentAllowance.annual) 
+                    monthly: roundToTwo(entertainmentAllowance.monthly), 
+                    annual: roundToTwo(entertainmentAllowance.annual) 
                 },
                 foodCoupon: { 
-                    monthly: Math.round(foodCoupon.monthly), 
-                    annual: Math.round(foodCoupon.annual) 
+                    monthly: roundToTwo(foodCoupon.monthly), 
+                    annual: roundToTwo(foodCoupon.annual) 
                 },
                 researchAllowance: { 
-                    monthly: Math.round(researchAllowance.monthly), 
-                    annual: Math.round(researchAllowance.annual) 
+                    monthly: roundToTwo(researchAllowance.monthly), 
+                    annual: roundToTwo(researchAllowance.annual) 
                 },
                 booksAndPeriodicalsAllowance: { 
-                    monthly: Math.round(booksAndPeriodicalsAllowance.monthly), 
-                    annual: Math.round(booksAndPeriodicalsAllowance.annual) 
+                    monthly: roundToTwo(booksAndPeriodicalsAllowance.monthly), 
+                    annual: roundToTwo(booksAndPeriodicalsAllowance.annual) 
                 },
                 fuelAllowance: { 
-                    monthly: Math.round(fuelAllowance.monthly), 
-                    annual: Math.round(fuelAllowance.annual) 
+                    monthly: roundToTwo(fuelAllowance.monthly), 
+                    annual: roundToTwo(fuelAllowance.annual) 
                 },
                 driverAllowance: { 
-                    monthly: Math.round(driverAllowance.monthly), 
-                    annual: Math.round(driverAllowance.annual) 
+                    monthly: roundToTwo(driverAllowance.monthly), 
+                    annual: roundToTwo(driverAllowance.annual) 
                 },
                 leaveTravelAllowance: { 
-                    monthly: Math.round(leaveTravelAllowance.monthly), 
-                    annual: Math.round(leaveTravelAllowance.annual) 
+                    monthly: roundToTwo(leaveTravelAllowance.monthly), 
+                    annual: roundToTwo(leaveTravelAllowance.annual) 
                 },
                 vehicleMaintenanceAllowance: { 
-                    monthly: Math.round(vehicleMaintenanceAllowance.monthly), 
-                    annual: Math.round(vehicleMaintenanceAllowance.annual) 
+                    monthly: roundToTwo(vehicleMaintenanceAllowance.monthly), 
+                    annual: roundToTwo(vehicleMaintenanceAllowance.annual) 
                 },
                 telephoneAndInternetAllowance: { 
-                    monthly: Math.round(telephoneAndInternetAllowance.monthly), 
-                    annual: Math.round(telephoneAndInternetAllowance.annual) 
+                    monthly: roundToTwo(telephoneAndInternetAllowance.monthly), 
+                    annual: roundToTwo(telephoneAndInternetAllowance.annual) 
                 },
                 shiftAllowance: { 
-                    monthly: Math.round(shiftAllowance.monthly), 
-                    annual: Math.round(shiftAllowance.annual) 
+                    monthly: roundToTwo(shiftAllowance.monthly), 
+                    annual: roundToTwo(shiftAllowance.annual) 
                 },
                 fixedAllowance: { 
-                    monthly: Math.round(fixedAllowanceMonthly), 
-                    annual: Math.round(fixedAllowanceAnnual) 
+                    monthly: roundToTwo(fixedAllowanceMonthly), 
+                    annual: roundToTwo(fixedAllowanceAnnual) 
                 },
                 gross: { 
-                    monthly: Math.round(grossSalaryMonthly), 
-                    annual: Math.round(grossSalaryAnnual) 
+                    monthly: roundToTwo(grossSalaryMonthly), 
+                    annual: roundToTwo(grossSalaryAnnual) 
                 },
                 net: { 
-                    monthly: Math.round(netSalaryMonthly), 
-                    annual: Math.round(netSalaryAnnual) 
+                    monthly: roundToTwo(netSalaryMonthly), 
+                    annual: roundToTwo(netSalaryAnnual) 
                 },
                 total: { 
-                    monthly: Math.round(ctcCalculated / 12), 
-                    annual: Math.round(ctcCalculated) 
+                    monthly: roundToTwo(ctcCalculated / 12), 
+                    annual: roundToTwo(ctcCalculated) 
                 },
                 totalCostToCompany: {
-                    monthly: Math.round(totalCostToCompanyMonthly),
-                    annual: Math.round(totalCostToCompanyAnnual)
+                    monthly: roundToTwo(totalCostToCompanyMonthly),
+                    annual: roundToTwo(totalCostToCompanyAnnual)
                 },
                 totalOneTimeEarnings,
                 totalEmployerBenefitsAnnual,

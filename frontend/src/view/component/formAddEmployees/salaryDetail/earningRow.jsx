@@ -15,7 +15,7 @@ const EarningRow = ({
   useEffect(() => {
     const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
     if (components.length > 0 && !selectedComponent) {
-      handleComponentChange(components[0]);
+      setSelectedComponent(components[0]);
     }
   }, [salaryComponent]);
   
@@ -26,19 +26,19 @@ const EarningRow = ({
       setFormData(prev => ({
         ...prev,
         [`${formFieldPrefix}Amount`]: '',
-        [`${formFieldPrefix}Percentage`]: component.amount || '50'
+        [`${formFieldPrefix}Percentage`]: prev[`${formFieldPrefix}Percentage`] || '' // Keep existing value kalau ada
       }));
     } else if (component?.calculationType === 'Percentage of Basic') {
       setFormData(prev => ({
         ...prev,
         [`${formFieldPrefix}Amount`]: '',
-        [`${formFieldPrefix}Percentage`]: component.amount || '50'
+        [`${formFieldPrefix}Percentage`]: prev[`${formFieldPrefix}Percentage`] || ''
       }));
     } else if (component?.calculationType === 'Flat Amount') {
       setFormData(prev => ({
         ...prev,
         [`${formFieldPrefix}Percentage`]: '',
-        [`${formFieldPrefix}Amount`]: component.amount || ''
+        [`${formFieldPrefix}Amount`]: prev[`${formFieldPrefix}Amount`] || '' // ✅ Keep existing value, JANGAN pakai component.amount!
       }));
     }
   };
