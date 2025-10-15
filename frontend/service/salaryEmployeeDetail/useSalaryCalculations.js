@@ -269,7 +269,7 @@ export const useSalaryCalculations = ({
             const netSalaryMonthly = netSalaryAnnual / 12;
             
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
-            const totalCostToCompanyAnnual = ctcCalculated + totalEmployerBenefitsAnnual;
+            const totalCostToCompanyAnnual = ctcCalculated;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
             
             return {
@@ -476,7 +476,7 @@ export const useSalaryCalculations = ({
             const netSalaryMonthly = netSalaryAnnual / 12;
             
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
-            const totalCostToCompanyAnnual = ctcCalculated + totalEmployerBenefitsAnnual;
+            const totalCostToCompanyAnnual = ctcCalculated;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
             
             return {
