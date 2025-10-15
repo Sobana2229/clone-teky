@@ -247,7 +247,7 @@ function SalaryDetails({cancel, uuid, isRevise}) {
         dataEmployeePersonalDetail
     });
 
-    const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded);
+    const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded, calculationMode);
 
     useEffect(() => {
         if (!includeOneTimeEarnings) {
