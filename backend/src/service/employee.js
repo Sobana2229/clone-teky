@@ -28,7 +28,10 @@ const {
   Country,
   ShiftEmployee,
   SalaryDetailRevise,
-  SalaryComponentReimbursement
+  SalaryComponentReimbursement,
+  AttendanceBreak,
+  AttendanceBreakApplicableShift,
+  BreakEmployee
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -1997,6 +2000,35 @@ class ServiceEmployee {
           { checkOut: input?.checkOut },
           { transaction }
         );
+      } else if (type === "break-check-in") {
+        await BreakEmployee.create(
+          {
+            checkIn: input?.checkIn,
+            checkOut: null,
+            organizationUuid,
+            employeeUuid: uuid,
+          },
+          { transaction }
+        );
+      } else if (type === "break-check-out") {
+        const findAttendance = await BreakEmployee.findOne({
+          where: {
+            checkIn: input?.checkIn,
+            organizationUuid,
+            employeeUuid: uuid,
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!findAttendance) {
+          throw new Error("Attendance not found for check-out");
+        }
+
+        await findAttendance.update(
+          { checkOut: input?.checkOut },
+          { transaction }
+        );
       }
 
       await transaction.commit();
@@ -2193,25 +2225,45 @@ class ServiceEmployee {
     }
   }
 
-  static async getAttendanceEmployee(organizationUuid, uuid, type) {
+  static async getAttendanceBreakEmployee(organizationUuid, uuid, type) {
     const transaction = await sequelize.transaction();
     try {
-      const startOfDay = dayjs().startOf('day').toDate();
-      const endOfDay = dayjs().endOf('day').toDate();
-      const todayAttendances = await AttendanceEmployee.findAll({
-        where: {
-          organizationUuid,
-          employeeUuid: uuid,
-          createdAt: {
-            [Op.between]: [startOfDay, endOfDay]
-          }
-        },
-        order: [["createdAt", "ASC"]],
-        transaction,
-      });
+      if(type === "attendance"){
+        const startOfDay = dayjs().startOf('day').toDate();
+        const endOfDay = dayjs().endOf('day').toDate();
+        const todayAttendances = await AttendanceEmployee.findAll({
+          where: {
+            organizationUuid,
+            employeeUuid: uuid,
+            createdAt: {
+              [Op.between]: [startOfDay, endOfDay]
+            }
+          },
+          order: [["createdAt", "ASC"]],
+          transaction,
+        });
 
-      await transaction.commit();
-      return todayAttendances;
+        await transaction.commit();
+        return todayAttendances;
+      } else if(type === "break"){
+        const startOfDay = dayjs().startOf('day').toDate();
+        const endOfDay = dayjs().endOf('day').toDate();
+        
+        const todayBreaks = await BreakEmployee.findAll({
+          where: {
+            organizationUuid,
+            employeeUuid: uuid,
+            createdAt: {
+              [Op.between]: [startOfDay, endOfDay]
+            }
+          },
+          order: [["createdAt", "ASC"]],
+          transaction,
+        });
+
+        await transaction.commit();
+        return todayBreaks;
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -2277,35 +2329,86 @@ class ServiceEmployee {
     }
   }
 
-  static async getTodayShift(organizationUuid, userLogin) {
+  static async getTodayData(organizationUuid, userLogin, type) {
     const transaction = await sequelize.transaction();
     try {
-      const today = new Date();
-      const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
-      const data = await ShiftEmployee.findOne({
-        where: {
-          organizationUuid,
-          employeeUuid: userLogin,
-          fromDate: {
-            [Op.lte]: endOfDay
+      if(type === "shift"){
+        const today = new Date();
+        const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+        const data = await ShiftEmployee.findOne({
+          where: {
+            organizationUuid,
+            employeeUuid: userLogin,
+            fromDate: {
+              [Op.lte]: endOfDay
+            },
+            toDate: {
+              [Op.gte]: startOfDay
+            }
           },
-          toDate: {
-            [Op.gte]: startOfDay
-          }
-        },
-        include: [
-          {
-            model: Shift,
-            attributes: ["uuid", "shiftName"]
-          }
-        ],
-        transaction,
-        order: [['fromDate', 'ASC']]
-      });
-      
-      await transaction.commit();
-      return data;
+          include: [
+            {
+              model: Shift,
+              attributes: ["uuid", "shiftName"]
+            }
+          ],
+          transaction,
+          order: [['fromDate', 'ASC']]
+        });
+        
+        await transaction.commit();
+        return data;
+      } else if(type === "break"){
+        const today = new Date();
+        const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);     
+        const shiftToday = await ShiftEmployee.findOne({
+          where: {
+            organizationUuid,
+            employeeUuid: userLogin,
+            fromDate: {
+              [Op.lte]: endOfDay
+            },
+            toDate: {
+              [Op.gte]: startOfDay
+            }
+          },
+          include: [
+            {
+              model: Shift,
+              attributes: ["uuid", "shiftName"]
+            }
+          ],
+          transaction,
+          order: [['fromDate', 'ASC']]
+        });
+
+        if (!shiftToday || !shiftToday.Shift) {
+          await transaction.commit();
+          return null;
+        }
+        const data = await AttendanceBreak.findOne({
+          where: {
+            organizationUuid,
+            isActive: true
+          },
+          include: [
+            {
+              model: AttendanceBreakApplicableShift,
+              as: "applicableShifts",
+              where: {
+                shiftUuid: shiftToday.Shift.uuid
+              },
+              required: true
+            },
+          ],
+          transaction,
+        });
+
+        await transaction.commit();
+        return data;
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;

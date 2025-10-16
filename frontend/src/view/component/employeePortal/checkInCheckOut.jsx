@@ -1,18 +1,53 @@
-import React, { useState, useEffect } from 'react';
-import { Clock, SignIn, SignOut } from '@phosphor-icons/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Clock, SignIn, SignOut, Timer } from '@phosphor-icons/react';
+import { toast } from "react-toastify";
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
 import reportStoreManagements from '../../../store/tdPayroll/report';
 import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
+import { CustomToast } from '../customToast';
 
 function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
-  const { createEmployeeAttendance, getEmployeeOverview, lastestEmployeeAttendance, getEmployeeTodayData, employeeTodayShiftData } = employeeStoreManagements();
+  const { 
+    createEmployeeAttendance, 
+    getEmployeeOverview, 
+    lastestEmployeeAttendance,
+    getEmployeeTodayData, 
+    employeeTodayShiftData, 
+    employeeTodayBreakData,
+    lastestEmployeeTodayBreak
+  } = employeeStoreManagements();
   const { fetchDataReport } = reportStoreManagements();
   const { fetchDataReportEmployeePortal } = employeePortalStoreManagements();
+  
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [status, setStatus] = useState('Remote Out');
   const [completedSessionsTime, setCompletedSessionsTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  const [isBreakDropdownOpen, setIsBreakDropdownOpen] = useState(false);
+  
+  const [breakElapsedTime, setBreakElapsedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  const [breakCompletedTime, setBreakCompletedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  const [isBreakActive, setIsBreakActive] = useState(false);
+  const [breakCheckInTime, setBreakCheckInTime] = useState(null);
+  
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsBreakDropdownOpen(false);
+      }
+    };
+
+    if (isBreakDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isBreakDropdownOpen]);
 
   const isSameDay = (date1, date2) => {
     const d1 = new Date(date1);
@@ -65,6 +100,38 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
     });
   };
 
+  const timeToSeconds = (timeObj) => {
+    return (timeObj.hours * 3600) + (timeObj.minutes * 60) + timeObj.seconds;
+  };
+
+  const getAllowedMinutes = (breakItem) => {
+    const from = breakItem.fromTime.split(':');
+    const to = breakItem.toTime.split(':');
+    const fromMinutes = parseInt(from[0]) * 60 + parseInt(from[1]);
+    const toMinutes = parseInt(to[0]) * 60 + parseInt(to[1]);
+    return toMinutes - fromMinutes;
+  };
+
+  const getTotalUsedTime = () => {
+    return addTimes(breakCompletedTime, breakElapsedTime);
+  };
+
+  const getRemainingSeconds = (breakItem) => {
+    const allowedSeconds = getAllowedMinutes(breakItem) * 60;
+    const totalUsed = getTotalUsedTime();
+    const usedSeconds = timeToSeconds(totalUsed);
+    return Math.max(0, allowedSeconds - usedSeconds);
+  };
+
+  const getRemainingMinutes = (breakItem) => {
+    return Math.floor(getRemainingSeconds(breakItem) / 60);
+  };
+
+  const formatTimerDisplay = (timeObj) => {
+    const { hours, minutes, seconds } = timeObj;
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  };
+
   const refreshCalendarData = async () => {
     try {
       const access_token = localStorage.getItem("accessToken");
@@ -73,6 +140,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
       const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
       const startDate = formatDateToDDMMMyyyy(startOfMonth);
       const endDate = formatDateToDDMMMyyyy(endOfMonth);
+      
       if (isEmployeePortal) {
         await fetchDataReportEmployeePortal(access_token, {
           startDate: startDate,
@@ -88,9 +156,8 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
       window.dispatchEvent(new CustomEvent('attendanceUpdated', {
         detail: { type: 'attendance-change', timestamp: new Date() }
       }));
-      
     } catch (error) {
-      console.error('❌ Error refreshing calendar data:', error);
+      // Silent error
     }
   };
 
@@ -111,20 +178,126 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   }, []);
 
   useEffect(() => {
+    if(!employeeTodayBreakData) {
+      const access_token = localStorage.getItem("accessToken");
+      getEmployeeTodayData(access_token, "break");
+    }
+  }, []);
+
+  useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
     getEmployeeOverview(access_token, "attendance");
   }, []);
+
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    getEmployeeOverview(access_token, "break");
+  }, []);
+
+  useEffect(() => {
+    if (lastestEmployeeTodayBreak && Array.isArray(lastestEmployeeTodayBreak)) {
+      const now = new Date();
+      let totalCompletedTime = { hours: 0, minutes: 0, seconds: 0 };
+      let activeSession = null;
+      
+      lastestEmployeeTodayBreak.forEach(breakSession => {
+        const breakDate = new Date(breakSession.createdAt);
+        if (isSameDay(breakDate, now)) {
+          const checkIn = new Date(breakSession.checkIn);
+          const checkOut = breakSession.checkOut ? new Date(breakSession.checkOut) : null;
+          
+          if (checkOut) {
+            const sessionTime = calculateTotalWorkedTime(checkIn, checkOut);
+            totalCompletedTime = addTimes(totalCompletedTime, sessionTime);
+          } else {
+            activeSession = breakSession;
+          }
+        }
+      });
+      
+      setBreakCompletedTime(totalCompletedTime);
+      
+      if (activeSession) {
+        setIsBreakActive(true);
+        setBreakCheckInTime(new Date(activeSession.checkIn));
+        const currentSessionTime = calculateElapsedTime(activeSession.checkIn);
+        setBreakElapsedTime(currentSessionTime);
+      } else {
+        setBreakElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
+        setIsBreakActive(false);
+        setBreakCheckInTime(null);
+      }
+    } else if (lastestEmployeeTodayBreak && !Array.isArray(lastestEmployeeTodayBreak)) {
+      const now = new Date();
+      const breakDate = new Date(lastestEmployeeTodayBreak.updatedAt);
+      
+      if (isSameDay(breakDate, now)) {
+        const checkIn = new Date(lastestEmployeeTodayBreak.checkIn);
+        const checkOut = lastestEmployeeTodayBreak.checkOut 
+          ? new Date(lastestEmployeeTodayBreak.checkOut) 
+          : null;
+
+        if (checkOut) {
+          const totalTime = calculateTotalWorkedTime(checkIn, checkOut);
+          setBreakCompletedTime(totalTime);
+          setBreakElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
+          setIsBreakActive(false);
+          setBreakCheckInTime(null);
+        } else {
+          setIsBreakActive(true);
+          setBreakCheckInTime(checkIn);
+          const currentTime = calculateElapsedTime(checkIn);
+          setBreakElapsedTime(currentTime);
+        }
+      } else {
+        setBreakCompletedTime({ hours: 0, minutes: 0, seconds: 0 });
+        setBreakElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
+        setIsBreakActive(false);
+        setBreakCheckInTime(null);
+      }
+    }
+  }, [lastestEmployeeTodayBreak]);
+
+  useEffect(() => {
+    let interval;
+    if (isBreakActive && breakCheckInTime) {
+      interval = setInterval(() => {
+        const currentSessionTime = calculateElapsedTime(breakCheckInTime);
+        setBreakElapsedTime(currentSessionTime);
+        
+        if (employeeTodayBreakData) {
+          const breakItem = Array.isArray(employeeTodayBreakData) 
+            ? employeeTodayBreakData[0] 
+            : employeeTodayBreakData;
+          
+          const allowedSeconds = getAllowedMinutes(breakItem) * 60;
+          const totalUsed = addTimes(breakCompletedTime, currentSessionTime);
+          const usedSeconds = timeToSeconds(totalUsed);
+          
+          if (usedSeconds >= allowedSeconds) {
+            clearInterval(interval);
+            handleStopBreak();
+          }
+        }
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isBreakActive, breakCheckInTime, breakCompletedTime]);
 
   useEffect(() => {
     if (lastestEmployeeAttendance && Array.isArray(lastestEmployeeAttendance)) {
       const now = new Date();
       let totalCompletedTime = { hours: 0, minutes: 0, seconds: 0 };
       let activeSession = null;
+      
       lastestEmployeeAttendance.forEach(attendance => {
         const attendanceDate = new Date(attendance.createdAt);
         if (isSameDay(attendanceDate, now)) {
           const checkIn = new Date(attendance.checkIn);
           const checkOut = attendance.checkOut ? new Date(attendance.checkOut) : null;
+          
           if (checkOut) {
             const sessionTime = calculateTotalWorkedTime(checkIn, checkOut);
             totalCompletedTime = addTimes(totalCompletedTime, sessionTime);
@@ -133,12 +306,13 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
           }
         }
       });
+      
       setCompletedSessionsTime(totalCompletedTime);
+      
       if (activeSession) {
         setStatus('Remote In');
         setIsCheckedIn(true);
         setCheckInTime(new Date(activeSession.checkIn));
-
         const currentSessionTime = calculateElapsedTime(activeSession.checkIn);
         const combinedTime = addTimes(totalCompletedTime, currentSessionTime);
         setElapsedTime(combinedTime);
@@ -151,6 +325,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
     } else if (lastestEmployeeAttendance && !Array.isArray(lastestEmployeeAttendance)) {
       const now = new Date();
       const attendanceDate = new Date(lastestEmployeeAttendance.updatedAt);
+      
       if (isSameDay(attendanceDate, now)) {
         const checkIn = new Date(lastestEmployeeAttendance.checkIn);
         const checkOut = lastestEmployeeAttendance.checkOut 
@@ -194,7 +369,24 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   }, [isCheckedIn, checkInTime, completedSessionsTime]);
 
   const formatTime = (time) => String(time).padStart(2, '0');
+  
   const handleCheckIn = async () => {
+    // Stop break if active
+    if (isBreakActive) {
+      await handleStopBreak();
+      toast(<CustomToast message="Break stopped automatically" status="warning" />, {
+        autoClose: 2000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
+
     const now = new Date();
     const formData = {
       checkIn: now.toISOString(),
@@ -202,21 +394,34 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
     };
     
     const access_token = localStorage.getItem("accessToken");
-    const response = await createEmployeeAttendance(formData, access_token, "check-in");
-    
-    if (response) {
-      setIsCheckedIn(true);
-      setCheckInTime(now);
-      setStatus('Remote In');
-      await getEmployeeOverview(access_token, "attendance");
-      await refreshCalendarData();
+    try {
+      const response = await createEmployeeAttendance(formData, access_token, "check-in");
+      
+      if (response) {
+        setIsCheckedIn(true);
+        setCheckInTime(now);
+        setStatus('Remote In');
+        await getEmployeeOverview(access_token, "attendance");
+        await refreshCalendarData();
+      }
+    } catch (error) {
+      toast(<CustomToast message={error?.response?.data?.message || 'Failed to check in'} status="error" />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
     }
   };
 
   const handleCheckOut = async () => {
-    if (!checkInTime) {
-      return;
-    }
+    if (!checkInTime) return;
+    
     const now = new Date();
     const formData = {
       checkIn: checkInTime.toISOString(),
@@ -224,31 +429,153 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
     };
     
     const access_token = localStorage.getItem("accessToken");
-    const response = await createEmployeeAttendance(formData, access_token, "check-out");
-    if (response) {
-      const currentSessionTime = calculateTotalWorkedTime(checkInTime, now);
-      const finalTime = addTimes(completedSessionsTime, currentSessionTime);
-      setElapsedTime(finalTime);
-      setIsCheckedIn(false);
-      setCheckInTime(null);
-      setStatus('Remote Out');
-      setCompletedSessionsTime(finalTime);
-      await getEmployeeOverview(access_token, "attendance");
-      await refreshCalendarData();
-    } 
+    try {
+      const response = await createEmployeeAttendance(formData, access_token, "check-out");
+      if (response) {
+        const currentSessionTime = calculateTotalWorkedTime(checkInTime, now);
+        const finalTime = addTimes(completedSessionsTime, currentSessionTime);
+        setElapsedTime(finalTime);
+        setIsCheckedIn(false);
+        setCheckInTime(null);
+        setStatus('Remote Out');
+        setCompletedSessionsTime(finalTime);        
+        await getEmployeeOverview(access_token, "attendance");
+        await refreshCalendarData();
+      }
+    } catch (error) {
+      toast(<CustomToast message={error?.response?.data?.message || 'Failed to check out'} status="error" />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
+  };
+
+  const handleStartBreak = async () => {
+    // Stop attendance if active
+    if (isCheckedIn) {
+      await handleCheckOut();
+      toast(<CustomToast message="Attendance stopped automatically" status="warning" />, {
+        autoClose: 2000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
+
+    const now = new Date();
+    const formData = {
+      checkIn: now.toISOString(),
+      checkOut: ""
+    };
+    
+    const access_token = localStorage.getItem("accessToken");
+    try {
+      const response = await createEmployeeAttendance(formData, access_token, "break-check-in");
+      
+      if (response) {
+        setIsBreakActive(true);
+        setBreakCheckInTime(now);
+        setBreakElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
+        await getEmployeeOverview(access_token, "break");
+      }
+    } catch (error) {
+      toast(<CustomToast message={error?.response?.data?.message || 'Failed to start break'} status="error" />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
+  };
+
+  const handleStopBreak = async () => {
+    if (!breakCheckInTime) return;
+
+    const now = new Date();
+    const formData = {
+      checkIn: breakCheckInTime.toISOString(),
+      checkOut: now.toISOString()
+    };
+    
+    const access_token = localStorage.getItem("accessToken");
+    try {
+      const response = await createEmployeeAttendance(formData, access_token, "break-check-out");
+      
+      if (response) {
+        const sessionTime = calculateTotalWorkedTime(breakCheckInTime, now);
+        const newCompleted = addTimes(breakCompletedTime, sessionTime);
+        
+        setBreakCompletedTime(newCompleted);
+        setIsBreakActive(false);
+        setBreakElapsedTime({ hours: 0, minutes: 0, seconds: 0 });
+        setBreakCheckInTime(null);
+
+        if (employeeTodayBreakData) {
+          const breakItem = Array.isArray(employeeTodayBreakData) 
+            ? employeeTodayBreakData[0] 
+            : employeeTodayBreakData;
+          
+          const allowedSeconds = getAllowedMinutes(breakItem) * 60;
+          const totalUsedSeconds = timeToSeconds(newCompleted);
+          
+          if (totalUsedSeconds >= allowedSeconds) {
+            toast(<CustomToast message="Break time limit has been reached!" status="warning" />, {
+              autoClose: 3000,
+              closeButton: false,
+              hideProgressBar: true,
+              position: "top-center",
+              style: {
+                background: 'transparent',
+                boxShadow: 'none',
+                padding: 0
+              }
+            });
+          }
+        }
+        
+        await getEmployeeOverview(access_token, "break");
+      }
+    } catch (error) {
+      toast(<CustomToast message={error?.response?.data?.message || 'Failed to stop break'} status="error" />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
+    }
   };
 
   return (
     <div className="w-full flex flex-col items-center justify-center space-y-2">
       {employeeTodayShiftData && (
         <>
-          {/* Status */}
           <div className="text-green-400 text-sm font-medium">
             {status}
           </div>
 
           <div className="w-full flex flex-col items-center justify-center space-y-4">
-            {/* Timer Display */}
             <div className="w-full flex items-center justify-center space-x-2">
               <div className="p-2 rounded-md bg-gray-300">
                 {formatTime(elapsedTime.hours)}
@@ -263,7 +590,6 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               </div>
             </div>
 
-            {/* Check-in/Check-out Buttons */}
             <div className="flex items-center space-x-4">
               {!isCheckedIn ? (
                 <button
@@ -283,9 +609,103 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
                 </button>
               )}
 
-              {/* Clock Icon */}
-              <div className="bg-orange-200 p-2 rounded-lg">
-                <Clock size={20} className="text-orange-600" />
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  onClick={() => setIsBreakDropdownOpen(!isBreakDropdownOpen)}
+                  className="bg-orange-200 p-2 rounded-lg hover:bg-orange-300 transition-colors duration-200 cursor-pointer"
+                >
+                  <Clock size={20} className="text-orange-600" />
+                </button>
+
+                {isBreakDropdownOpen && (
+                  <div className="absolute top-full left-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 dark:bg-gray-700 dark:border-gray-600 z-50 max-h-96 overflow-y-auto">
+                    <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-600">
+                      <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                        Break Times
+                      </h3>
+                    </div>
+
+                    <div className="p-3 space-y-3">
+                      {employeeTodayBreakData ? (
+                        (() => {
+                          const breakItem = Array.isArray(employeeTodayBreakData) 
+                            ? employeeTodayBreakData[0] 
+                            : employeeTodayBreakData;
+                          
+                          const totalUsed = getTotalUsedTime();
+                          const remainingSeconds = getRemainingSeconds(breakItem);
+                          
+                          return (
+                            <div
+                              className="p-3 rounded-lg border border-gray-200 dark:border-gray-600 space-y-2"
+                              style={{ borderLeftWidth: '4px', borderLeftColor: breakItem.color }}
+                            >
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                  <Timer size={18} style={{ color: breakItem.color }} />
+                                  <span className="text-sm font-medium text-gray-900 dark:text-white capitalize">
+                                    {breakItem.name}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`text-xs font-medium px-2 py-0.5 rounded ${
+                                    breakItem.type === 'paid'
+                                      ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                                      : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
+                                  }`}
+                                >
+                                  {breakItem.type === 'paid' ? 'Paid' : 'Unpaid'}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center justify-center py-1">
+                                <div className="px-3 py-1.5 rounded-md bg-gray-100 dark:bg-gray-600 text-base font-bold text-gray-900 dark:text-white">
+                                  {formatTimerDisplay(totalUsed)}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between text-xs">
+                                <div>
+                                  <span className="text-gray-500 dark:text-gray-400">Allowed </span>
+                                  <span className="font-medium text-gray-900 dark:text-white">
+                                    {getAllowedMinutes(breakItem)} Min(s)
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-gray-500 dark:text-gray-400">Remaining </span>
+                                  <span className="font-medium text-gray-900 dark:text-white">
+                                    {getRemainingMinutes(breakItem)} Min(s)
+                                  </span>
+                                </div>
+                              </div>
+
+                              <button
+                                onClick={() => isBreakActive ? handleStopBreak() : handleStartBreak()}
+                                disabled={!isBreakActive && remainingSeconds === 0}
+                                className={`w-full flex items-center justify-center space-x-1.5 px-3 py-1.5 rounded-md text-white text-sm font-medium transition-colors duration-200 ${
+                                  isBreakActive
+                                    ? 'bg-red-500 hover:bg-red-600'
+                                    : remainingSeconds === 0
+                                      ? 'bg-gray-400 cursor-not-allowed'
+                                      : 'bg-green-500 hover:bg-green-600'
+                                }`}
+                              >
+                                <Clock size={14} />
+                                <span>
+                                  {isBreakActive ? 'Stop Break' : 'Start Break'}
+                                </span>
+                              </button>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <div className="text-center py-6 text-sm text-gray-500 dark:text-gray-400">
+                          No breaks available for your shift today
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
