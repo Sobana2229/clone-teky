@@ -34,8 +34,8 @@ class ControllerEmployee {
       const { organizationsUuid, uuid: authUuid } = req.auth
       const { type, uuid: employeeUuid } = req.params;
       let response;
-      if(type === "attendance"){
-        response = await ServiceEmployee.getAttendanceEmployee(organizationsUuid, authUuid, type)
+      if(type === "attendance" || type === "break"){
+        response = await ServiceEmployee.getAttendanceBreakEmployee(organizationsUuid, authUuid, type)
       }else if(type === "shift"){
         response = await ServiceEmployee.getShiftEmployee(organizationsUuid, employeeUuid, type)
       }else if(type === "employeeOptions"){
@@ -123,10 +123,7 @@ class ControllerEmployee {
     try {
       const { organizationsUuid, uuid: userLogin } = req.auth
       const { type } = req.params;
-      let response;
-      if(type === "shift"){
-        response = await ServiceEmployee.getTodayShift(organizationsUuid, userLogin)
-      }
+      const response = await ServiceEmployee.getTodayData(organizationsUuid, userLogin, type)
       new Response(response)
         .customCode(200)
         .build(res)

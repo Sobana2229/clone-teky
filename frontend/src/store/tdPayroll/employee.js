@@ -48,6 +48,8 @@ const employeeStoreManagements = create((set, get) => ({
     employeeWorkShift: [],
     tempDataNewEmployee: null,
     employeeTodayShiftData: null,
+    employeeTodayBreakData: null,
+    lastestEmployeeTodayBreak: null,
 
     resetSalaryDetailData: () => set({ 
         dataEmployeeSalaryDetail: null,
@@ -191,6 +193,9 @@ const employeeStoreManagements = create((set, get) => ({
                 case 'attendance':
                     set({ lastestEmployeeAttendance: response?.data || null });
                     break;
+                case 'break':
+                    set({ lastestEmployeeTodayBreak: response?.data || null });
+                    break;
                 case 'shift':
                     set({ employeeShiftData: response?.data?.availableShifts || [] });
                     break;
@@ -217,9 +222,9 @@ const employeeStoreManagements = create((set, get) => ({
                 },
             });
               switch(type) {
-                // case 'attendance':
-                //     set({ lastestEmployeeAttendance: response?.data || null });
-                //     break;
+                case 'break':
+                    set({ employeeTodayBreakData: response?.data || null });
+                    break;
                 case 'shift':
                     set({ employeeTodayShiftData: response?.data || [] });
                     break;
