@@ -11,7 +11,7 @@ const {PayrollHelper, monthlyAttributesSalaryComponent} = require('../../helper/
 const ServiceReport = require('./report');
 
 class ServicePayrun {
-  static async getCurrentMonth(organizationUuid, pagination, employeeUuid, year = null) {
+  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null) {
     const transaction = await sequelize.transaction();
     try {
       if (employeeUuid) {
@@ -242,19 +242,19 @@ class ServicePayrun {
       } else {
         const { page, limit, offset } = pagination;
         
-        // FIX: Check payrun for CURRENT MONTH only
-        const currentMonthStart = dayjs().startOf('month');
-        const currentMonthEnd = dayjs().endOf('month');
+        // ✅ FIX: Check payrun for NEXT MONTH (October salary → November payment)
+        const nextMonthStart = dayjs().add(1, 'month').startOf('month').toDate();
+        const nextMonthEnd = dayjs().add(1, 'month').endOf('month').toDate();
         
         const checkPayrun = await Payrun.findOne({
           where: {
             organizationUuid,
             paymentDate: {
-              [Op.gte]: currentMonthStart.toDate(),
-              [Op.lte]: currentMonthEnd.toDate()
+              [Op.between]: [nextMonthStart, nextMonthEnd]
             }
           },
           attributes: ['uuid', 'status', 'paymentDate'],
+          order: [['createdAt', 'DESC']],
           transaction
         });
 
@@ -269,9 +269,9 @@ class ServicePayrun {
         // Enhance pay schedule with current month context
         let enhancedPaySchedule = dataPaySchedule;
         if (dataPaySchedule) {
-          // Calculate current month pay date based on schedule
+          // Payment is in NEXT month
           const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
-          const currentMonthPayDate = dayjs().date(payDayOfMonth);
+          const currentMonthPayDate = dayjs().add(1, 'month').date(payDayOfMonth);
           
           enhancedPaySchedule = {
             ...dataPaySchedule.toJSON(),
@@ -280,6 +280,9 @@ class ServicePayrun {
             currentMonthName: dayjs().format('MMMM YYYY')
           };
         }
+
+        // Use current month end for employee filtering
+        const currentMonthEnd = dayjs().endOf('month').toDate();
 
         let rawSalaryDetailEmployee;
         if (checkPayrun) {
@@ -328,7 +331,7 @@ class ServicePayrun {
                 attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"],
                 where: {
                   joinDate: {
-                    [Op.lte]: currentMonthEnd.toDate()
+                    [Op.lte]: currentMonthEnd
                   }
                 }
               },
@@ -344,7 +347,7 @@ class ServicePayrun {
           });
         }
 
-        // **FIX: Deduplicate employees by employeeUuid**
+        // Deduplicate employees by employeeUuid
         const employeeMap = new Map();
         rawSalaryDetailEmployee.forEach(item => {
           if (!employeeMap.has(item.employeeUuid)) {
@@ -373,7 +376,7 @@ class ServicePayrun {
             let employeeDeductionsMonthly = 0;
             let employerBenefitsMonthly = 0;
             
-            if (item.Employee?.isStatutoryComponents && dataSpk.tapNumber && dataSpk.scpNumber) {
+            if (item.Employee?.isStatutoryComponents && dataSpk?.tapNumber && dataSpk?.scpNumber) {
               const pfWagesMonthly = grossMonthly;
               const employeeRate = 8.5;
               const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));

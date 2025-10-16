@@ -40,7 +40,7 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
-    paidDay: DataTypes.INTEGER,
+    paidDay: DataTypes.DECIMAL,
     
     // === Monthly salary components ===
     basicMonthly: DataTypes.DECIMAL,

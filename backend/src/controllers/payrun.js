@@ -18,7 +18,7 @@ class ControllerPayrun {
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
       } else{
-        response = await ServicePayrun.getCurrentMonth(organizationsUuid, pagination);
+        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination);
       }
       new Response(response)
         .customCode(200)
