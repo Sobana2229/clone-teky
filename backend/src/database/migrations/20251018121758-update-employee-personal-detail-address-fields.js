@@ -75,6 +75,10 @@ module.exports = {
       await queryInterface.addColumn('EmployeePersonalDetails', 'personalMobileFlagIso', {
         type: Sequelize.STRING,
       }, { transaction });
+
+      await queryInterface.addColumn('EmployeePersonalDetails', 'sameAsPresentAddress', {
+        type: Sequelize.BOOLEAN,
+      }, { transaction });
     });
   },
 
@@ -97,7 +101,7 @@ module.exports = {
       await queryInterface.removeColumn('EmployeePersonalDetails', 'presentCityUuid', { transaction });
       await queryInterface.removeColumn('EmployeePersonalDetails', 'presentStateUuid', { transaction });
       await queryInterface.removeColumn('EmployeePersonalDetails', 'presentCountryUuid', { transaction });
-
+      await queryInterface.removeColumn('EmployeePersonalDetails', 'sameAsPresentAddress', { transaction });
 
       // Add back old columns
       await queryInterface.addColumn('EmployeePersonalDetails', 'pinCode', {

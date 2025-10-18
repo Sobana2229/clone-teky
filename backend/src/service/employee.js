@@ -42,6 +42,7 @@ const { encode, generate8Chars } = require('../../helper/crypto')
 const { sign } = require('../../helper/jwt')
 const { Op } = require('sequelize');
 const { updateStepCompletion } = require('../../helper/globalHalper');
+const ValidationEmpoyee = require('../validations/employee');
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
@@ -221,6 +222,37 @@ class ServiceEmployee {
         }
       }
       
+      new ValidationEmpoyee(input)
+        .withDateOfBirth()
+        .withGender()
+        .withFirstName()
+        .withLastName()
+        .withEmailAddress()
+        .withDepartement()
+        .withWorkLocation()
+        .withDesignation()
+        .withDateOfJoining()
+        .withRole()
+        .withEmploymentType()
+        .withEmployeeStatus()
+        .withAboutMe()
+        .withIcNumber()
+        .withDrivingLicense()
+        .withPassportNumber()
+        .withPhoneNumber()
+        .withPersonalMobile()
+        .withPresentAddressLine1()
+        .withPresentCity()
+        .withPresentState()
+        .withPresentCountry()
+        .withPresentPostCode()
+        .withPermanentAddressLine1()
+        .withPermanentCity()
+        .withPermanentState()
+        .withPermanentCountry()
+        .withPermanentPostCode()
+        .build()
+
       const parseDate = (dateValue) => {
         if (!dateValue) return null;
         const parsedDate = new Date(dateValue);

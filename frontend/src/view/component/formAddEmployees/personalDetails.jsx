@@ -109,7 +109,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
             degreeDiploma: '',
             specialization: '',
             dateOfCompletion: '',
-            score: null  // TAMBAHAN INI
+            score: 0  // TAMBAHAN INI
         }],
 
         // Other fields - DI LUAR ARRAY
@@ -140,7 +140,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         passportNumber: '',
 
         // Contact Details - TAMBAHAN INI
-        workPhone1: '',
+        phoneNumber: '',
         workPhone1PhoneCode: '+673',
         workPhone1FlagIso: '',
         phoneNumber2: '',
@@ -180,14 +180,12 @@ function PersonalDetails({cancel, uuid, isAdding}) {
     }, [formData.presentCountryUuid, formData.permanentCountryUuid]); // UBAH dependency
 
     useEffect(() => {
-        if(phoneNumberData?.length === 0) {
-            const fetchCountry = async () => {
-                const data = await fetchPhoneNumberData();
-                setDataCountryPresent(data);
-                setDataCountryPermanent(data);
-            };
-            fetchCountry();           
-        }
+        const fetchCountry = async () => {
+            const data = await fetchPhoneNumberData();
+            setDataCountryPresent(data);
+            setDataCountryPermanent(data);
+        };
+        fetchCountry();           
     }, [phoneNumberData?.length, fetchPhoneNumberData]);
     
     useEffect(() => {
@@ -255,7 +253,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                 permanentCountryUuid: dataEmployeePersonalDetail?.permanentCountryUuid || null,
                 permanentCityUuid: dataEmployeePersonalDetail?.permanentCityUuid || null,
                 permanentStateUuid: dataEmployeePersonalDetail?.permanentStateUuid || null,
-                sameAsPresentAddress: false,
+                sameAsPresentAddress: dataEmployeePersonalDetail?.sameAsPresentAddress  || false,
 
                 // Other fields
                 differentlyAbledType: dataEmployeePersonalDetail?.differentlyAbledType || 'None',
@@ -290,13 +288,13 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                     dateOfCompletion: edu.dateOfCompletion
                         ? new Date(edu.dateOfCompletion).toISOString().split('T')[0] 
                         : '',
-                    score: edu.score || ''
+                    score: edu.score || 0
                 })) || [{
                     instituteName: '',
                     degreeDiploma: '',
                     specialization: '',
                     dateOfCompletion: '',
-                    score: null
+                    score: 0
                 }],
 
                 // Basic Information
@@ -318,7 +316,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                     : '',
 
                 // Contact Details
-                workPhone1: dataEmployeePersonalDetail?.Employee?.phoneNumber ||'',
+                phoneNumber: dataEmployeePersonalDetail?.Employee?.phoneNumber ||'',
                 workPhone1PhoneCode: dataEmployeePersonalDetail?.Employee?.workPhone1PhoneCode || '+673',
                 workPhone1FlagIso: dataEmployeePersonalDetail?.Employee?.workPhone1FlagIso || '',
                 phoneNumber2: dataEmployeePersonalDetail?.Employee?.phoneNumber2 || '',

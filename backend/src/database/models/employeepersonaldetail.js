@@ -223,6 +223,9 @@ module.exports = (sequelize, DataTypes) => {
     personalMobileFlagIso: {
       type: DataTypes.STRING,
     },
+    sameAsPresentAddress: {
+      type: DataTypes.BOOLEAN,
+    },
   }, {
     sequelize,
     modelName: 'EmployeePersonalDetail',

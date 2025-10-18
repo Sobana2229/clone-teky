@@ -490,7 +490,7 @@ function ExtendedPersonalForm({
               {/* Row 4 - Date of Joining & Date of Exit */}
               <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
                 <div className="w-full flex items-center justify-start space-x-5">
-                  <h1 className="w-1/4 text-base font-medium text-[#374151]">Date of Joining</h1>
+                  <h1 className="w-[24%] text-base font-medium text-[#374151]">Date of Joining</h1>
                   <ReuseableInput
                     id="dateOfJoining"
                     name="dateOfJoining"
@@ -517,6 +517,160 @@ function ExtendedPersonalForm({
                     isFocusRing={false}
                   />
                 </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ==================== PERSONAL DETAILS - KEEP AS IS FROM FILE ==================== */}
+          <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">Personal Details</h3>
+            </div>
+
+            <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+              {/* Row 1 - Date of Birth & Age */}
+              <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
+                <div className="w-full flex items-center justify-start space-x-5">
+                  <h1 className="w-1/5 text-base font-medium text-[#374151]">Date of Birth</h1>
+                  <ReuseableInput
+                    id="dateOfBirth"
+                    name="dateOfBirth"
+                    type="date"
+                    value={formData.dateOfBirth}
+                    onChange={handleInputChange}
+                    isFocusRing={false}
+                    isBorderLeft={true}
+                    borderColor={"red-td-500"}
+                  />
+                </div>
+                <div className="w-full flex items-center justify-start space-x-10">
+                  <div className="text-base h-full flex items-center justify-center font-medium text-[#374151]">
+                    Age
+                  </div>
+                  <ReuseableInput
+                    id="age"
+                    name="age"
+                    value={formData.age}
+                    onChange={handleInputChange}
+                    isFocusRing={false}
+                  />
+                </div>
+              </div>
+
+              {/* Row 2 - Gender & Marital Status */}
+              <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
+                <div className="w-full flex items-center justify-start space-x-5">
+                  <h1 className="w-1/5 text-base font-medium text-[#374151]">Gender</h1>
+                  <ReuseableInput
+                    id="gender"
+                    name="gender"
+                    as="select"
+                    value={formData.gender}
+                    onChange={handleInputChange}
+                    isFocusRing={false}
+                    isBorderLeft={true}
+                    borderColor={"red-td-500"}
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                  </ReuseableInput>
+                </div>
+                
+                <div className="w-full flex items-center justify-start space-x-10">
+                  <label className="text-base font-medium text-[#374151]">
+                    Marital Status
+                  </label>
+                  <div className="flex items-center space-x-10 py-2">
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input 
+                        type="radio" 
+                        name="maritalStatus"
+                        value="Single"
+                        checked={formData.maritalStatus === 'Single'}
+                        onChange={handleInputChange}
+                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                      />
+                      <span className="text-base text-[#111827]">Single</span>
+                    </label>
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input 
+                        type="radio" 
+                        name="maritalStatus"
+                        value="Married"
+                        checked={formData.maritalStatus === 'Married'}
+                        onChange={handleInputChange}
+                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                      />
+                      <span className="text-base text-[#111827]">Married</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 3 - About Me */}
+              <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+                <div className="w-full flex items-center justify-start space-x-5">
+                  <h1 className="w-1/5 text-base font-medium text-[#374151]">About Me</h1>
+                  <ReuseableInput
+                    as="textarea"
+                    id="aboutMe"
+                    name="aboutMe"
+                    value={formData.aboutMe}
+                    onChange={(e) => handleInputChange('aboutMe', e.target.value)}
+                    rows={2}
+                    isFocusRing={false}
+                    isBorderLeft={true}
+                    borderColor="red-td-500"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ==================== IDENTITY INFORMATION ==================== */}
+          <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+            <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">Identity Information</h3>
+            </div>
+
+            <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">IC Number</h1>
+                <ReuseableInput
+                  id="icNumber"
+                  name="icNumber"
+                  value={formData.icNumber}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor={"red-td-500"}
+                />
+              </div>
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Driving License</h1>
+                <ReuseableInput
+                  id="drivingLicense"
+                  name="drivingLicense"
+                  value={formData.drivingLicense}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor={"red-td-500"}
+                />
+              </div>
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Passport Number</h1>
+                <ReuseableInput
+                  id="passportNumber"
+                  name="passportNumber"
+                  value={formData.passportNumber}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor={"red-td-500"}
+                />
               </div>
             </div>
           </div>
@@ -585,11 +739,11 @@ function ExtendedPersonalForm({
                     />
                     
                     <ReuseableInput
-                      id="workPhone1"
-                      name="workPhone1"
+                      id="phoneNumber"
+                      name="phoneNumber"
                       type="number"
                       placeholder="8374273"
-                      value={formData.workPhone1}
+                      value={formData.phoneNumber}
                       onChange={(e) => {
                         const value = e.target.value;
                         if (value.length <= 15) {
@@ -598,6 +752,8 @@ function ExtendedPersonalForm({
                       }}
                       labelUnshow={true}
                       isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
                     />
                   </div>
                 </div>
@@ -670,6 +826,8 @@ function ExtendedPersonalForm({
                       }}
                       labelUnshow={true}
                       isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
                     />
                   </div>
                 </div>
@@ -1101,160 +1259,6 @@ function ExtendedPersonalForm({
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ==================== PERSONAL DETAILS - KEEP AS IS FROM FILE ==================== */}
-          <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
-            <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-900">Personal Details</h3>
-            </div>
-
-            <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
-              {/* Row 1 - Date of Birth & Age */}
-              <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
-                <div className="w-full flex items-center justify-start space-x-5">
-                  <h1 className="w-1/5 text-base font-medium text-[#374151]">Date of Birth</h1>
-                  <ReuseableInput
-                    id="dateOfBirth"
-                    name="dateOfBirth"
-                    type="date"
-                    value={formData.dateOfBirth}
-                    onChange={handleInputChange}
-                    isFocusRing={false}
-                    isBorderLeft={true}
-                    borderColor={"red-td-500"}
-                  />
-                </div>
-                <div className="w-full flex items-center justify-start space-x-10">
-                  <div className="text-base h-full flex items-center justify-center font-medium text-[#374151]">
-                    Age
-                  </div>
-                  <ReuseableInput
-                    id="age"
-                    name="age"
-                    value={formData.age}
-                    onChange={handleInputChange}
-                    isFocusRing={false}
-                  />
-                </div>
-              </div>
-
-              {/* Row 2 - Gender & Marital Status */}
-              <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
-                <div className="w-full flex items-center justify-start space-x-5">
-                  <h1 className="w-1/5 text-base font-medium text-[#374151]">Gender</h1>
-                  <ReuseableInput
-                    id="gender"
-                    name="gender"
-                    as="select"
-                    value={formData.gender}
-                    onChange={handleInputChange}
-                    isFocusRing={false}
-                    isBorderLeft={true}
-                    borderColor={"red-td-500"}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </ReuseableInput>
-                </div>
-                
-                <div className="w-full flex items-center justify-start space-x-10">
-                  <label className="text-base font-medium text-[#374151]">
-                    Marital Status
-                  </label>
-                  <div className="flex items-center space-x-10 py-2">
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <input 
-                        type="radio" 
-                        name="maritalStatus"
-                        value="Single"
-                        checked={formData.maritalStatus === 'Single'}
-                        onChange={handleInputChange}
-                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                      />
-                      <span className="text-base text-[#111827]">Single</span>
-                    </label>
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <input 
-                        type="radio" 
-                        name="maritalStatus"
-                        value="Married"
-                        checked={formData.maritalStatus === 'Married'}
-                        onChange={handleInputChange}
-                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                      />
-                      <span className="text-base text-[#111827]">Married</span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              {/* Row 3 - About Me */}
-              <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
-                <div className="w-full flex items-center justify-start space-x-5">
-                  <h1 className="w-1/5 text-base font-medium text-[#374151]">About Me</h1>
-                  <ReuseableInput
-                    as="textarea"
-                    id="aboutMe"
-                    name="aboutMe"
-                    value={formData.aboutMe}
-                    onChange={(e) => handleInputChange('aboutMe', e.target.value)}
-                    rows={2}
-                    isFocusRing={false}
-                    isBorderLeft={true}
-                    borderColor="red-td-500"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ==================== IDENTITY INFORMATION ==================== */}
-          <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
-            <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-900">Identity Information</h3>
-            </div>
-
-            <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
-              <div className="w-full flex items-center justify-start space-x-5">
-                <h1 className="w-1/5 text-base font-medium text-[#374151]">IC Number</h1>
-                <ReuseableInput
-                  id="icNumber"
-                  name="icNumber"
-                  value={formData.icNumber}
-                  onChange={handleInputChange}
-                  isFocusRing={false}
-                  isBorderLeft={true}
-                  borderColor={"red-td-500"}
-                />
-              </div>
-              <div className="w-full flex items-center justify-start space-x-5">
-                <h1 className="w-1/5 text-base font-medium text-[#374151]">Driving License</h1>
-                <ReuseableInput
-                  id="drivingLicense"
-                  name="drivingLicense"
-                  value={formData.drivingLicense}
-                  onChange={handleInputChange}
-                  isFocusRing={false}
-                  isBorderLeft={true}
-                  borderColor={"red-td-500"}
-                />
-              </div>
-              <div className="w-full flex items-center justify-start space-x-5">
-                <h1 className="w-1/5 text-base font-medium text-[#374151]">Passport Number</h1>
-                <ReuseableInput
-                  id="passportNumber"
-                  name="passportNumber"
-                  value={formData.passportNumber}
-                  onChange={handleInputChange}
-                  isFocusRing={false}
-                  isBorderLeft={true}
-                  borderColor={"red-td-500"}
-                />
               </div>
             </div>
           </div>
