@@ -2571,13 +2571,13 @@ class ServiceEmployee {
           include: [
             {
               model: State,
-              attributes: ["name"],
+              attributes: ["name", "id"],
             },{
               model: City,
-              attributes: ["name"],
+              attributes: ["name", "id"],
             },{
               model: Country,
-              attributes: ["name"],
+              attributes: ["name", "id"],
             },
           ]
         },{
@@ -2587,15 +2587,14 @@ class ServiceEmployee {
           model: Employee,
           attributes: {
             exclude: ["password", "createdAt", "updatedAt"],
-            include: ["isEnablePortalAccess", "uuid"],
           },
           include: [{
             model: Designation,
-            attributes: ["name"],
+            attributes: ["name", "uuid"],
           },
           {
             model: Departement,
-            attributes: ["name"],
+            attributes: ["name", "uuid"],
           }]
         }],
         transaction 

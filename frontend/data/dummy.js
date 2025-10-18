@@ -132,7 +132,7 @@ export const referenceSideBarSetting = ["Employee Portal", "Web Tabs", "FBP Pref
 
 export const tabOrganisationProfiles = ["Organisation Profile"];
 
-export const tabOverviewEmployees = ["Overview", "Salary Details", "Investments", "Payslips & Forms", "Attendance", "Loans", "Shift"];
+export const tabOverviewEmployees = ["Overview", "Personal Info", "Salary Details", "Payslips & forms", "Leave", "Attendance", "Loans"];
 
 export const tabApprovalSettings = ["Pay Run", "Salary Revision"];
 

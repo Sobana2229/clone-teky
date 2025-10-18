@@ -1,7 +1,6 @@
-import { CaretLeft, DotsThree } from "@phosphor-icons/react";
+import { Briefcase, CalendarBlank, CaretDown, CaretLeft, CurrencyCircleDollar, DotsThree, ListChecks, PresentationChart, User, Wallet, X } from "@phosphor-icons/react";
 import { tabOverviewEmployees } from "../../../../../data/dummy";
 import { useEffect, useState } from "react";
-import TabNavigation from "../../../component/setting/tabNavigation";
 import InvestmentEmployeeDetail from "./investmentEmployeeDetail";
 import LoanEmployeeDetail from "./loanEmployeeDetail";
 import SalaryEmployeeDetail from "./salaryEmployeeDetail";
@@ -14,9 +13,11 @@ import OverviewEmployeePages from "./overviewEmployeePages";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import AttendanceEmployeeDetail from "./attendanceEmployeeDetail";
 
+
 function DetailEmployeePages() {
   const { activeTab: activeTabPayrun, changeActiveTab } = payrunStoreManagements();
   const navigate = useNavigate();
+  const [showDropdown, setShowDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
   const [loading, setLoading] = useState(true);
   const { id } = useParams();
@@ -29,29 +30,70 @@ function DetailEmployeePages() {
     }
   }, [activeTabPayrun]);
 
+
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
     setLoading(true);
     fetchEmployeePersonalDetail(access_token, id)
       .finally(() => setLoading(false));
   }, [id, activeTabPayrun]);
+
+  const tabOverviewEmployeesIcons = {
+    "Overview": PresentationChart,
+    "Personal Info": User,
+    "Salary Details": CurrencyCircleDollar,
+    "Payslips & forms": Briefcase,
+    "Leave": CalendarBlank,
+    "Attendance": ListChecks,
+    "Loans": Wallet
+  };
   
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12`}>
-      <div className="w-full px-10 py-5 flex items-center justify-between">
-        <div className="w-full flex items-center justify-between">
-          <button onClick={() => navigate(`/employees`)} className="flex items-center justify-start space-x-3">
-            <div className="w-7 h-7 rounded-full bg-[#EBF1FB] flex items-center justify-center text-[#2C75D1] font-extrabold text-xl">
-              <CaretLeft />
-            </div>
-            <h1 className="text-xl">{dataEmployeePersonalDetail?.Employee?.firstName} {dataEmployeePersonalDetail?.Employee?.middleName} {dataEmployeePersonalDetail?.Employee?.lastName}</h1>
+    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 bg-gray-50`}>
+      {/* Header */}
+      <div className="w-full px-6 py-4 flex items-center justify-between border-b bg-white">
+        <h1 className="text-2xl font-medium text-[#0F172A]">Personal Information</h1>
+        <div className="flex items-center space-x-3">
+          {/* Add Button with Dropdown */}
+          <div className="relative">
+            <button 
+              onClick={() => setShowDropdown(!showDropdown)}
+              className="flex items-center space-x-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <span>Add</span>
+              <CaretDown size={16} weight="bold" />
+            </button>
+            
+            {/* Dropdown Menu - Optional */}
+            {showDropdown && (
+              <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                <button className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                  Add Option 1
+                </button>
+                <button className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                  Add Option 2
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Dots Menu Button */}
+          <button 
+            className="p-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors border"
+          >
+            <DotsThree size={20} weight="bold" />
           </button>
-          <button><DotsThree /></button>
+
+          {/* Close Button */}
+          <button 
+            onClick={() => navigate(`/employees`)}
+            className="p-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors border"
+          >
+            <X size={20} weight="bold" />
+          </button>
         </div>
       </div>
-      <div className="w-full px-10 border-b-[1px]">
-        <TabNavigation tabs={tabOverviewEmployees} activeTab={activeTab} setActiveTab={setActiveTab} />
-      </div>
+
       {loading ? 
       (
         <div className="w-full h-full flex items-center justify-center">
@@ -59,19 +101,48 @@ function DetailEmployeePages() {
             <LoadingIcon color="#3F8DFB" />
           </div>
         </div>
-      ):(
-        <>
-          {activeTab === "Overview" && <OverviewEmployeePages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
-          {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
-          {activeTab === "Investments" && <InvestmentEmployeeDetail />}
-          {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
-          {activeTab === "Attendance" && <AttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
-          {activeTab === "Loans" && <LoanEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
-          {activeTab === "Shift" && <ShiftEmployeeDetail />}
-        </>
+      ) : (
+        <div className="flex w-full h-full overflow-hidden">
+          {/* Sidebar Navigation */}
+          <div className="w-64 bg-white border-r flex flex-col py-6">
+            <h1 className="text-3xl font-medium text-[#0F172A] ps-6 pb-6">Employees</h1>
+            <nav className="flex flex-col space-y-1 px-4">
+              {tabOverviewEmployees.map((tab, index) => {
+                const IconComponent = tabOverviewEmployeesIcons[tab];
+                
+                return (
+                  <button
+                    key={index}
+                    onClick={() => setActiveTab(tab)}
+                    className={`flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors space-x-2 ${
+                      activeTab === tab
+                        ? 'bg-blue-50 text-blue-600'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {IconComponent && <IconComponent size={20} />}
+                    <p>{tab}</p>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="flex-1 overflow-y-auto bg-white">
+            {activeTab === "Overview" && <OverviewEmployeePages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
+            {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
+            {activeTab === "Investments" && <InvestmentEmployeeDetail />}
+            {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
+            {activeTab === "Attendance" && <AttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
+            {activeTab === "Loans" && <LoanEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
+            {activeTab === "Shift" && <ShiftEmployeeDetail />}
+          </div>
+        </div>
       )}
     </div>
   );
 }
+
 
 export default DetailEmployeePages;

@@ -1,12 +1,37 @@
-function ExtendedPersonalForm({setFormData, formData}) {
+import { useState } from "react";
+import { TrashIcon } from "@phosphor-icons/react";
+import ReuseableInput from "../../reuseableInput";
+import Select from "react-select";
+import CustomOption from "../../customOption";
+import { flagImage } from "../../../../../helper/globalHelper";
+
+function ExtendedPersonalForm({
+  setFormData, 
+  formData,
+  departementOptions,
+  workLocationOptions,
+  designationOptions,
+  employmentTypeOptions,
+  phoneNumberData,
+  stateData,
+  presentCities,  // UBAH dari city
+  permanentCities,  // TAMBAHAN
+  setPresentCities,  // TAMBAHAN
+  setPermanentCities,  // TAMBAHAN
+  fetchCityData,
+  handleDepartementSelect,
+  handleWorkLocationSelect,
+  handleDesignationSelect,
+  setModalDepartement,
+  setModalWorkLocations,
+  setModalDesignation
+}) {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
-
-    // Auto-calculate age when date of birth changes
     if (name === 'dateOfBirth' && value) {
       const today = new Date();
       const birthDate = new Date(value);
@@ -68,7 +93,8 @@ function ExtendedPersonalForm({setFormData, formData}) {
           instituteName: '',
           degreeDiploma: '',
           specialization: '',
-          dateOfCompletion: ''
+          dateOfCompletion: '',
+          score: ''
         }
       ]
     }));
@@ -92,459 +118,1322 @@ function ExtendedPersonalForm({setFormData, formData}) {
     }
   };
 
+  // ==================== PRESENT ADDRESS HANDLERS ====================  
+  // Handler untuk Present State - Auto fetch city
+  const handlePresentStateSelect = async (e) => {
+    const value = e.target.value;
+    if (value) {
+      setFormData(prev => ({
+        ...prev,
+        presentState: value,
+        presentCity: ""  // Reset city when state changes
+      }));
+      await fetchCityData(value);  // Fetch cities for selected state
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        presentState: '',
+        presentCity: ''
+      }));
+    }
+  };
+
+  // Handler untuk Present City
+  const handlePresentCitySelect = (e) => {
+    const value = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      presentCity: value
+    }));
+  };
+
+  // Handler untuk Present Country
+  const handlePresentCountryChange = (e) => {
+    const value = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      presentCountry: value
+    }));
+  };
+
+  // ==================== PERMANENT ADDRESS HANDLERS ====================
+  
+  // Handler untuk Permanent State - Auto fetch city
+  const handlePermanentStateSelect = async (e) => {
+    const value = e.target.value;
+    if (value) {
+      setFormData(prev => ({
+        ...prev,
+        permanentState: value,
+        permanentCity: ""  // Reset city when state changes
+      }));
+      await fetchCityData(value);  // Fetch cities for selected state
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        permanentState: '',
+        permanentCity: ''
+      }));
+    }
+  };
+
+  // Handler untuk Permanent City
+  const handlePermanentCitySelect = (e) => {
+    const value = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      permanentCity: value
+    }));
+  };
+
+  // Handler untuk Permanent Country
+  const handlePermanentCountryChange = (e) => {
+    const value = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      permanentCountry: value
+    }));
+  };
+
+  // ==================== CHECKBOX HANDLER ====================
+  
+  // Handler untuk "Same as Present Address"
+  const handleSameAsPresent = (e) => {
+    const checked = e.target.checked;
+    if (checked) {
+      // Copy all present address fields to permanent
+      setFormData(prev => ({
+        ...prev,
+        sameAsPresentAddress: true,
+        permanentAddressLine1: prev.presentAddressLine1,
+        permanentAddressLine2: prev.presentAddressLine2,
+        permanentCity: prev.presentCity,
+        permanentCountry: prev.presentCountry,
+        permanentState: prev.presentState,
+        permanentPostcode: prev.presentPostcode,
+      }));
+    } else {
+      // Uncheck - allow editing permanent address
+      setFormData(prev => ({
+        ...prev,
+        sameAsPresentAddress: false,
+      }));
+    }
+  };
+
   return (
     <>
-      <div className="w-[90%] h-fit flex flex-col items-center justify-center py-10 space-y-8">
+      <div className="w-full h-fit flex flex-col items-center justify-center py-10 space-y-8">
         
-        {/* Personal Information Section */}
-        <div className="w-full">
-          <h3 className="text-lg font-semibold mb-4">Personal Information</h3>
-          
-          {/* Row 1 - Date of Birth, Age, Marital Status, Residential Status */}
-          <div className="w-full grid grid-cols-4 gap-4 mb-6">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="dateOfBirth">Date of Birth <span className="text-blue-500">*</span></label>
-              <input 
-                id="dateOfBirth"
-                name="dateOfBirth"
-                type="date" 
-                value={formData.dateOfBirth}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="age">Age (Auto)</label>
-              <input 
-                id="age"
-                name="age"
-                type="number" 
-                value={formData.age}
-                readOnly
-                className="w-full px-2 py-2 bg-gray-100 focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="maritalStatus">Marital Status</label>
-              <select 
-                id="maritalStatus"
-                name="maritalStatus"
-                value={formData.maritalStatus}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              >
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Divorced">Divorced</option>
-                <option value="Widowed">Widowed</option>
-              </select>
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="residentialStatus">Residential Status</label>
-              <select 
-                id="residentialStatus"
-                name="residentialStatus"
-                value={formData.residentialStatus}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              >
-                <option value="Resident">Resident</option>
-                <option value="Non-Resident">Non-Resident</option>
-              </select>
-            </div>
+        {/* ==================== BASIC INFORMATION SECTION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Basic Information</h3>
           </div>
 
-          {/* About Me - Full width */}
-          <div className="w-full mb-6">
-            <label htmlFor="aboutMe">About Me</label>
-            <textarea 
-              id="aboutMe"
-              name="aboutMe"
-              value={formData.aboutMe}
-              onChange={handleInputChange}
-              rows="4"
-              className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2 resize-none" 
-            />
-          </div>
+          <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+            {/* Row 1 - Employee ID & Nick Name */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Employee ID</h1>
+                <ReuseableInput
+                  id="employeeId"
+                  name="employeeId"
+                  type="text"
+                  placeholder="Enter Employee ID"
+                  value={formData.employeeId}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Nick Name</h1>
+                <ReuseableInput
+                  id="nickName"
+                  name="nickName"
+                  type="text"
+                  placeholder="Enter Nick Name"
+                  value={formData.nickName}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                />
+              </div>
+            </div>
 
-          {/* Row 2 - Blood Group, Personal Mobile, Personal Email */}
-          <div className="w-full grid grid-cols-4 gap-4 mb-6">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="bloodGroup">Blood Group</label>
-              <input 
-                id="bloodGroup"
-                name="bloodGroup"
-                type="text" 
-                value={formData.bloodGroup}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
+            {/* Row 2 - First Name & Middle Name */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">First Name</h1>
+                <ReuseableInput
+                  id="firstName"
+                  name="firstName"
+                  type="text"
+                  placeholder="Enter First Name"
+                  value={formData.firstName}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Middle Name</h1>
+                <ReuseableInput
+                  id="middleName"
+                  name="middleName"
+                  type="text"
+                  placeholder="Enter Middle Name"
+                  value={formData.middleName}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                />
+              </div>
             </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="personalMobile">Personal Mobile</label>
-              <input 
-                id="personalMobile"
-                name="personalMobile"
-                type="tel" 
-                value={formData.personalMobile}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="personalEmail">Personal Email</label>
-              <input 
-                id="personalEmail"
-                name="personalEmail"
-                type="email" 
-                value={formData.personalEmail}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div></div>
-          </div>
-        </div>
 
-        {/* Emergency Contact Section */}
-        <div className="w-full">
-          <h3 className="text-lg font-semibold mb-4">Emergency Contact</h3>
-          <div className="w-full grid grid-cols-4 gap-4 mb-6">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="emergencyContactName">Name</label>
-              <input 
-                id="emergencyContactName"
-                name="emergencyContactName"
-                type="text" 
-                value={formData.emergencyContactName}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="emergencyContactRelationship">Relationship</label>
-              <input 
-                id="emergencyContactRelationship"
-                name="emergencyContactRelationship"
-                type="text" 
-                value={formData.emergencyContactRelationship}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="emergencyContactMobile">Mobile</label>
-              <input 
-                id="emergencyContactMobile"
-                name="emergencyContactMobile"
-                type="tel" 
-                value={formData.emergencyContactMobile}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="emergencyContactAddress">Address</label>
-              <input 
-                id="emergencyContactAddress"
-                name="emergencyContactAddress"
-                type="text" 
-                value={formData.emergencyContactAddress}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
+            {/* Row 3 - Last Name & Email Address */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Last Name</h1>
+                <ReuseableInput
+                  id="lastName"
+                  name="lastName"
+                  type="text"
+                  placeholder="Enter Last Name"
+                  value={formData.lastName}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Email Address</h1>
+                <ReuseableInput
+                  id="emailAddress"
+                  name="emailAddress"
+                  type="email"
+                  placeholder="Enter Email Address"
+                  value={formData.emailAddress}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
             </div>
           </div>
         </div>
+        
+        {/* ==================== WORK INFORMATION SECTION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Work Information</h3>
+          </div>
 
-        {/* Present Address Section */}
-        <div className="w-full">
-          <h3 className="text-lg font-semibold mb-4">Present Address</h3>
-          <div className="w-full grid grid-cols-2 gap-4 mb-4">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="presentAddressLine1">Address Line 1</label>
-              <input 
-                id="presentAddressLine1"
-                name="presentAddressLine1"
-                type="text" 
-                value={formData.presentAddressLine1}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
+          <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+            {/* Row 1 - Department & TEKYDOCT Role */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* Department - Dynamic from DB */}
+              <div className="w-full flex items-start justify-center space-x-5">
+                <h1 className="w-1/3 h-full flex items-center justify-start text-base font-medium text-[#374151]">Department</h1>
+                <Select
+                  options={departementOptions}
+                  onChange={handleDepartementSelect}
+                  value={departementOptions.find(opt => opt.value === formData.departementUuid)}
+                  className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                  placeholder="Select Department"
+                  classNames={{
+                    control: () => "!rounded-md !bg-white !h-full",
+                    valueContainer: () => "!px-2 !py-1.5",
+                    indicatorsContainer: () => "!px-1",
+                  }}
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    control: (base, state) => ({
+                      ...base,
+                      borderLeftWidth: '6px',
+                      borderLeftColor: '#B91C1C',
+                      borderRadius: '6px',
+                      borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        borderColor: '#d1d5db',
+                        borderLeftColor: '#B91C1C',
+                      }
+                    }),
+                  }}
+                  components={{ 
+                    Option: (props) => (
+                      <CustomOption 
+                        props={props} 
+                        onCreateNew={() => setModalDepartement(true)}
+                        createNewLabel="New Department"
+                      />
+                    )
+                  }}
+                  menuPortalTarget={document.body}
+                  filterOption={(option, rawInput) => {
+                    if (option.value === "create-new-data") {
+                      return true;
+                    }
+                    if (!option.label || typeof option.label !== 'string') {
+                      return false;
+                    }
+                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                  }}
+                />
+              </div>
+              
+              {/* TEKYDOCT Role */}
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/3 text-base font-medium text-[#374151]">TEKYDOCT Role</h1>
+                <ReuseableInput
+                  id="tekydoctRole"
+                  name="tekydoctRole"
+                  as="select"
+                  value={formData.tekydoctRole}
+                  onChange={handleInputChange}
+                  required={true}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                >
+                  <option value="">Select TEKYDOCT Role</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Manager">Manager</option>
+                  <option value="Employee">Employee</option>
+                  <option value="HR">HR</option>
+                </ReuseableInput>
+              </div>
             </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="presentAddressLine2">Address Line 2</label>
-              <input 
-                id="presentAddressLine2"
-                name="presentAddressLine2"
-                type="text" 
-                value={formData.presentAddressLine2}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
+
+            {/* Row 2 - Location & Employment Type */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* Work Location - Dynamic from DB */}
+              <div className="w-full flex items-start justify-center space-x-5">
+                <h1 className="w-1/3 h-full flex items-center justify-start text-base font-medium text-[#374151]">Location</h1>
+                <Select
+                  options={workLocationOptions}
+                  onChange={handleWorkLocationSelect}
+                  value={workLocationOptions?.find(opt => opt.value === formData.workLocationUuid)}
+                  className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                  placeholder="Select Location"
+                  classNames={{
+                    control: () => "!rounded-md !bg-white !h-full",
+                    valueContainer: () => "!px-2 !py-1.5",
+                    indicatorsContainer: () => "!px-1",
+                  }}
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    control: (base, state) => ({
+                      ...base,
+                      borderLeftWidth: '6px',
+                      borderLeftColor: '#B91C1C',
+                      borderRadius: '6px',
+                      borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        borderColor: '#d1d5db',
+                        borderLeftColor: '#B91C1C',
+                      }
+                    }),
+                  }}
+                  components={{ 
+                    Option: (props) => (
+                      <CustomOption 
+                        props={props} 
+                        onCreateNew={() => setModalWorkLocations(true)}
+                        createNewLabel="New Work Location"
+                      />
+                    )
+                  }}
+                  menuPortalTarget={document.body}
+                  filterOption={(option, rawInput) => {
+                    if (option.value === "create-new-data") {
+                      return true;
+                    }
+                    if (!option.label || typeof option.label !== 'string') {
+                      return false;
+                    }
+                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                  }}
+                />
+              </div>
+              
+              {/* Employment Type */}
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/3 text-base font-medium text-[#374151]">Employment Type</h1>
+                <ReuseableInput
+                  id="employmentTypeUuid"
+                  name="employmentTypeUuid"
+                  as="select"
+                  value={formData.employmentTypeUuid}
+                  onChange={handleInputChange}
+                  required={true}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                >
+                  <option value="">Select Employment Type</option>
+                  {employmentTypeOptions?.map((el) => (
+                    <option value={el.value} key={el.value}>{el.label}</option>
+                  ))}
+                </ReuseableInput>
+              </div>
+            </div>
+
+            {/* Row 3 - Designation & Employee Status */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* Designation - Dynamic from DB */}
+              <div className="w-full flex items-start justify-center space-x-5">
+                <h1 className="w-1/3 h-full flex items-center justify-start text-base font-medium text-[#374151]">Designation</h1>
+                <Select
+                  options={designationOptions}
+                  onChange={handleDesignationSelect}
+                  value={designationOptions.find(opt => opt.value === formData.designationUuid)}
+                  className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                  placeholder="Select Designation"
+                  classNames={{
+                    control: () => "!rounded-md !bg-white !h-full",
+                    valueContainer: () => "!px-2 !py-1.5",
+                    indicatorsContainer: () => "!px-1",
+                  }}
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    control: (base, state) => ({
+                      ...base,
+                      borderLeftWidth: '6px',
+                      borderLeftColor: '#B91C1C',
+                      borderRadius: '6px',
+                      borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        borderColor: '#d1d5db',
+                        borderLeftColor: '#B91C1C',
+                      }
+                    }),
+                  }}
+                  components={{ 
+                    Option: (props) => (
+                      <CustomOption 
+                        props={props} 
+                        onCreateNew={() => setModalDesignation(true)}
+                        createNewLabel="New Designation"
+                      />
+                    )
+                  }}
+                  menuPortalTarget={document.body}
+                  filterOption={(option, rawInput) => {
+                    if (option.value === "create-new-data") {
+                      return true;
+                    }
+                    if (!option.label || typeof option.label !== 'string') {
+                      return false;
+                    }
+                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                  }}
+                />
+              </div>
+              
+              {/* Employee Status */}
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/3 text-base font-medium text-[#374151]">Employee Status</h1>
+                <ReuseableInput
+                  id="employeeStatus"
+                  name="employeeStatus"
+                  as="select"
+                  value={formData.employeeStatus}
+                  onChange={handleInputChange}
+                  required={true}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                >
+                  <option value="">Select Employee Status</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Resigned">Resigned</option>
+                </ReuseableInput>
+              </div>
+            </div>
+
+            {/* Row 4 - Date of Joining & Date of Exit */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/4 text-base font-medium text-[#374151]">Date of Joining</h1>
+                <ReuseableInput
+                  id="dateOfJoining"
+                  name="dateOfJoining"
+                  type="date"
+                  placeholder="dd-MM-yyyy"
+                  value={formData.dateOfJoining}
+                  onChange={handleInputChange}
+                  required={true}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
+              
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/3 text-base font-medium text-[#374151]">Date of Exit</h1>
+                <ReuseableInput
+                  id="dateOfExit"
+                  name="dateOfExit"
+                  type="date"
+                  placeholder="dd-MM-yyyy"
+                  value={formData.dateOfExit}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                />
+              </div>
             </div>
           </div>
-          <div className="w-full grid grid-cols-3 gap-4 mb-6">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="presentPostcode">Postcode</label>
-              <input 
-                id="presentPostcode"
-                name="presentPostcode"
-                type="text" 
-                value={formData.presentPostcode}
+        </div>
+
+        {/* ==================== CONTACT DETAILS SECTION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Contact Details</h3>
+          </div>
+
+          <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+            {/* Row 1 - Work Phone No 1 & Personal Mobile No */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* Work Phone No 1 */}
+              <div className="w-full flex items-start justify-center space-x-5">
+                <h1 className="w-1/3 h-full flex items-center justify-start text-base font-medium text-[#374151]">Work Phone No 1</h1>
+                <div className="flex items-center w-full gap-2">
+                  <Select
+                    options={phoneNumberData}
+                    onChange={(selectedOption) => {
+                      if (selectedOption) {
+                        setFormData(prev => ({
+                          ...prev,
+                          workPhone1PhoneCode: selectedOption.label,
+                          workPhone1FlagIso: selectedOption.emoji,
+                        }));
+                      }
+                    }}
+                    className="w-40 z-20"
+                    value={phoneNumberData?.find(option => option.label === formData.workPhone1PhoneCode)}
+                    formatOptionLabel={(option, context) => (
+                      <div className="flex items-center">
+                        <img 
+                          src={flagImage({ emoji: option.emoji, country: option.country })} 
+                          className="w-6 mr-2 object-contain" 
+                          alt={option.country}
+                        />
+                        {context.context === 'menu' ? (
+                          <span>{option.country} {option.label}</span>
+                        ) : (
+                          <span>{option.label}</span>
+                        )}
+                      </div>
+                    )}
+                    classNames={{
+                      control: () => "!rounded-md !border-2 !border-gray-300 !bg-white !h-full",
+                      valueContainer: () => "!px-2 !py-1",
+                      indicatorsContainer: () => "!px-1",
+                    }}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      control: (base, state) => ({
+                        ...base,
+                        borderLeftWidth: '6px',
+                        borderLeftColor: '#B91C1C',
+                        borderRadius: '6px',
+                        borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          borderColor: '#d1d5db',
+                          borderLeftColor: '#B91C1C',
+                        }
+                      }),
+                    }}
+                    menuPortalTarget={document.body}
+                  />
+                  
+                  <ReuseableInput
+                    id="workPhone1"
+                    name="workPhone1"
+                    type="number"
+                    placeholder="8374273"
+                    value={formData.workPhone1}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= 15) {
+                        handleInputChange(e);
+                      }
+                    }}
+                    labelUnshow={true}
+                    isFocusRing={false}
+                  />
+                </div>
+              </div>
+
+              {/* Personal Mobile No */}
+              <div className="w-full flex items-start justify-center space-x-5">
+                <h1 className="w-1/3 h-full flex items-center justify-start text-base font-medium text-[#374151]">Personal Mobile No</h1>
+                <div className="flex items-center w-full gap-2">
+                  <Select
+                    options={phoneNumberData}
+                    onChange={(selectedOption) => {
+                      if (selectedOption) {
+                        setFormData(prev => ({
+                          ...prev,
+                          personalMobilePhoneCode: selectedOption.label,
+                          personalMobileFlagIso: selectedOption.emoji,
+                        }));
+                      }
+                    }}
+                    className="w-40 z-20"
+                    value={phoneNumberData?.find(option => option.label === formData.personalMobilePhoneCode)}
+                    formatOptionLabel={(option, context) => (
+                      <div className="flex items-center">
+                        <img 
+                          src={flagImage({ emoji: option.emoji, country: option.country })} 
+                          className="w-6 mr-2 object-contain" 
+                          alt={option.country}
+                        />
+                        {context.context === 'menu' ? (
+                          <span>{option.country} {option.label}</span>
+                        ) : (
+                          <span>{option.label}</span>
+                        )}
+                      </div>
+                    )}
+                    classNames={{
+                      control: () => "!rounded-md !border-2 !border-gray-300 !bg-white !h-full",
+                      valueContainer: () => "!px-2 !py-1",
+                      indicatorsContainer: () => "!px-1",
+                    }}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      control: (base, state) => ({
+                        ...base,
+                        borderLeftWidth: '6px',
+                        borderLeftColor: '#B91C1C',
+                        borderRadius: '6px',
+                        borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          borderColor: '#d1d5db',
+                          borderLeftColor: '#B91C1C',
+                        }
+                      }),
+                    }}
+                    menuPortalTarget={document.body}
+                  />
+                  
+                  <ReuseableInput
+                    id="personalMobile"
+                    name="personalMobile"
+                    type="number"
+                    placeholder="8374273"
+                    value={formData.personalMobile}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= 15) {
+                        handleInputChange(e);
+                      }
+                    }}
+                    labelUnshow={true}
+                    isFocusRing={false}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Row 2 - Work Phone No 2 & Personal Email */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* Work Phone No 2 */}
+              <div className="w-full flex items-start justify-center space-x-5">
+                <h1 className="w-1/3 h-full flex items-center justify-start text-base font-medium text-[#374151]">Work Phone No 2</h1>
+                <div className="flex items-center w-full gap-2">
+                  <Select
+                    options={phoneNumberData}
+                    onChange={(selectedOption) => {
+                      if (selectedOption) {
+                        setFormData(prev => ({
+                          ...prev,
+                          workPhone2PhoneCode: selectedOption.label,
+                          workPhone2FlagIso: selectedOption.emoji,
+                        }));
+                      }
+                    }}
+                    className="w-40 z-20"
+                    value={phoneNumberData?.find(option => option.label === formData.workPhone2PhoneCode)}
+                    formatOptionLabel={(option, context) => (
+                      <div className="flex items-center">
+                        <img 
+                          src={flagImage({ emoji: option.emoji, country: option.country })} 
+                          className="w-6 mr-2 object-contain" 
+                          alt={option.country}
+                        />
+                        {context.context === 'menu' ? (
+                          <span>{option.country} {option.label}</span>
+                        ) : (
+                          <span>{option.label}</span>
+                        )}
+                      </div>
+                    )}
+                    classNames={{
+                      control: () => "!rounded-md !border-2 !border-gray-300 !bg-white !h-full",
+                      valueContainer: () => "!px-2 !py-1",
+                      indicatorsContainer: () => "!px-1",
+                    }}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      control: (base, state) => ({
+                        ...base,
+                        borderRadius: '6px',
+                        borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          borderColor: '#d1d5db',
+                        }
+                      }),
+                    }}
+                    menuPortalTarget={document.body}
+                  />
+                  
+                  <ReuseableInput
+                    id="workPhone2"
+                    name="workPhone2"
+                    type="number"
+                    placeholder="8374273"
+                    value={formData.workPhone2}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= 15) {
+                        handleInputChange(e);
+                      }
+                    }}
+                    labelUnshow={true}
+                    isFocusRing={false}
+                  />
+                </div>
+              </div>
+
+              {/* Personal Email */}
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-[24%] text-base font-medium text-[#374151]">Personal Email</h1>
+                <ReuseableInput
+                  id="personalEmail"
+                  name="personalEmail"
+                  type="email"
+                  placeholder="Enter Personal Email"
+                  value={formData.personalEmail}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                />
+              </div>
+            </div>
+
+            {/* Row 3 - Present Address & Permanent Address */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              {/* PRESENT ADDRESS */}
+              <div className="w-full flex flex-col items-start justify-start space-y-4">
+                <div className="w-full flex items-center justify-start space-x-5">
+                  <h1 className="w-[24%] text-base font-medium text-[#374151]">Present Address</h1>  
+                  <ReuseableInput
+                    id="presentAddressLine1"
+                    name="presentAddressLine1"
+                    placeholder="Address Line 1"
+                    value={formData.presentAddressLine1}
+                    onChange={handleInputChange}
+                    labelUnshow={true}
+                    isFocusRing={false}
+                    isBorderLeft={true}
+                    borderColor="red-td-500"
+                  />
+                </div>
+                <div className="w-full flex items-center justify-end">
+                  <div className="w-[73%] space-y-4"> 
+                    <ReuseableInput
+                      id="presentAddressLine2"
+                      name="presentAddressLine2"
+                      placeholder="Address Line 2"
+                      value={formData.presentAddressLine2}
+                      onChange={handleInputChange}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                    />
+                    
+                    <ReuseableInput
+                      id="presentCity"
+                      name="presentCity"
+                      as="select"
+                      value={formData.presentCity}
+                      onChange={handlePresentCitySelect}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
+                    >
+                      <option value="">Select City</option>
+                      {presentCities?.map((cityItem) => (
+                        <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option>
+                      ))}
+                    </ReuseableInput>
+                    
+                    <div className="w-full flex flex-row space-x-4">
+                      <ReuseableInput
+                        id="presentCountry"
+                        name="presentCountry"
+                        as="select"
+                        value={formData.presentCountry}
+                        onChange={handlePresentCountryChange}
+                        labelUnshow={true}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor="red-td-500"
+                      >
+                        <option value="">Select Country</option>
+                        <option value="Brunei">Brunei</option>
+                        <option value="Indonesia">Indonesia</option>
+                        <option value="Malaysia">Malaysia</option>
+                        <option value="Singapore">Singapore</option>
+                      </ReuseableInput>
+                      
+                      <ReuseableInput
+                        id="presentState"
+                        name="presentState"
+                        as="select"
+                        value={formData.presentState}
+                        onChange={handlePresentStateSelect}
+                        labelUnshow={true}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor="red-td-500"
+                      >
+                        <option value="">Select State</option>
+                        {stateData?.map((state) => (
+                          <option key={state?.id} value={state?.id}>{state?.name}</option>
+                        ))}
+                      </ReuseableInput>
+                    </div>
+                    
+                    <ReuseableInput
+                      id="presentPostcode"
+                      name="presentPostcode"
+                      placeholder="Postal Code"
+                      value={formData.presentPostcode}
+                      onChange={handleInputChange}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* PERMANENT ADDRESS */}
+              <div className="flex flex-col space-y-4">
+                <div className="flex items-center justify-start space-x-12">
+                  <label className="block text-base font-medium">Permanent Address</label>
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="sameAsPresentAddress"
+                      checked={formData.sameAsPresentAddress}
+                      onChange={handleSameAsPresent}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm text-gray-600">Same as Present Address</span>
+                  </label>
+                </div>
+                
+                <div className="w-full flex items-center justify-end">
+                  <div className="w-[73%] space-y-4">
+                    <ReuseableInput
+                      id="permanentAddressLine1"
+                      name="permanentAddressLine1"
+                      placeholder="Address Line 1"
+                      value={formData.permanentAddressLine1}
+                      onChange={handleInputChange}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
+                      isDisabled={formData.sameAsPresentAddress}
+                    />
+                    
+                    <ReuseableInput
+                      id="permanentAddressLine2"
+                      name="permanentAddressLine2"
+                      placeholder="Address Line 2"
+                      value={formData.permanentAddressLine2}
+                      onChange={handleInputChange}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                      isDisabled={formData.sameAsPresentAddress}
+                    />
+                    
+                    <ReuseableInput
+                      id="permanentCity"
+                      name="permanentCity"
+                      as="select"
+                      value={formData.permanentCity}
+                      onChange={handlePermanentCitySelect}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
+                      isDisabled={formData.sameAsPresentAddress}
+                    >
+                      <option value="">Select City</option>
+                      {permanentCities?.map((cityItem) => (
+                        <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option>
+                      ))}
+                    </ReuseableInput>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <ReuseableInput
+                        id="permanentCountry"
+                        name="permanentCountry"
+                        as="select"
+                        value={formData.permanentCountry}
+                        onChange={handlePermanentCountryChange}
+                        labelUnshow={true}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor="red-td-500"
+                        isDisabled={formData.sameAsPresentAddress}
+                      >
+                        <option value="">Select Country</option>
+                        <option value="Brunei">Brunei</option>
+                        <option value="Indonesia">Indonesia</option>
+                        <option value="Malaysia">Malaysia</option>
+                        <option value="Singapore">Singapore</option>
+                      </ReuseableInput>
+                      
+                      <ReuseableInput
+                        id="permanentState"
+                        name="permanentState"
+                        as="select"
+                        value={formData.permanentState}
+                        onChange={handlePermanentStateSelect}
+                        labelUnshow={true}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor="red-td-500"
+                        isDisabled={formData.sameAsPresentAddress}
+                      >
+                        <option value="">Select State</option>
+                        {stateData?.map((state) => (
+                          <option key={state?.id} value={state?.id}>{state?.name}</option>
+                        ))}
+                      </ReuseableInput>
+                    </div>
+                    
+                    <ReuseableInput
+                      id="permanentPostcode"
+                      name="permanentPostcode"
+                      placeholder="Postal Code"
+                      value={formData.permanentPostcode}
+                      onChange={handleInputChange}
+                      labelUnshow={true}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor="red-td-500"
+                      isDisabled={formData.sameAsPresentAddress}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ==================== PERSONAL DETAILS - KEEP AS IS FROM FILE ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Personal Details</h3>
+          </div>
+
+          <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+            {/* Row 1 - Date of Birth & Age */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Date of Birth</h1>
+                <ReuseableInput
+                  id="dateOfBirth"
+                  name="dateOfBirth"
+                  type="date"
+                  value={formData.dateOfBirth}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor={"red-td-500"}
+                />
+              </div>
+              <div className="w-full flex items-center justify-start space-x-10">
+                <div className="text-base h-full flex items-center justify-center font-medium text-[#374151]">
+                  Age
+                </div>
+                <ReuseableInput
+                  id="age"
+                  name="age"
+                  value={formData.age}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                />
+              </div>
+            </div>
+
+            {/* Row 2 - Gender & Marital Status */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">Gender</h1>
+                <ReuseableInput
+                  id="gender"
+                  name="gender"
+                  as="select"
+                  value={formData.gender}
+                  onChange={handleInputChange}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor={"red-td-500"}
+                >
+                  <option value="">Select Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </ReuseableInput>
+              </div>
+              
+              <div className="w-full flex items-center justify-start space-x-10">
+                <label className="text-base font-medium text-[#374151]">
+                  Marital Status
+                </label>
+                <div className="flex items-center space-x-10 py-2">
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="maritalStatus"
+                      value="Single"
+                      checked={formData.maritalStatus === 'Single'}
+                      onChange={handleInputChange}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <span className="text-base text-[#111827]">Single</span>
+                  </label>
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="maritalStatus"
+                      value="Married"
+                      checked={formData.maritalStatus === 'Married'}
+                      onChange={handleInputChange}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <span className="text-base text-[#111827]">Married</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Row 3 - About Me */}
+            <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6">
+              <div className="w-full flex items-center justify-start space-x-5">
+                <h1 className="w-1/5 text-base font-medium text-[#374151]">About Me</h1>
+                <ReuseableInput
+                  as="textarea"
+                  id="aboutMe"
+                  name="aboutMe"
+                  value={formData.aboutMe}
+                  onChange={(e) => handleInputChange('aboutMe', e.target.value)}
+                  rows={2}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ==================== IDENTITY INFORMATION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Identity Information</h3>
+          </div>
+
+          <div className="w-full flex flex-col items-start justify-start p-6 space-y-5 bg-white">
+            <div className="w-full flex items-center justify-start space-x-5">
+              <h1 className="w-1/5 text-base font-medium text-[#374151]">IC Number</h1>
+              <ReuseableInput
+                id="icNumber"
+                name="icNumber"
+                value={formData.icNumber}
                 onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
               />
             </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="presentDistrict">District</label>
-              <input 
-                id="presentDistrict"
-                name="presentDistrict"
-                type="text" 
-                value={formData.presentDistrict}
+            <div className="w-full flex items-center justify-start space-x-5">
+              <h1 className="w-1/5 text-base font-medium text-[#374151]">Driving License</h1>
+              <ReuseableInput
+                id="drivingLicense"
+                name="drivingLicense"
+                value={formData.drivingLicense}
                 onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
               />
             </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="presentCountry">Country</label>
-              <input 
-                id="presentCountry"
-                name="presentCountry"
-                type="text" 
-                value={formData.presentCountry}
+            <div className="w-full flex items-center justify-start space-x-5">
+              <h1 className="w-1/5 text-base font-medium text-[#374151]">Passport Number</h1>
+              <ReuseableInput
+                id="passportNumber"
+                name="passportNumber"
+                value={formData.passportNumber}
                 onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
               />
             </div>
           </div>
         </div>
 
-        {/* Permanent Address Section */}
-        <div className="w-full">
-          <h3 className="text-lg font-semibold mb-4">Permanent Address</h3>
-          <div className="w-full grid grid-cols-2 gap-4 mb-4">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="permanentAddressLine1">Address Line 1</label>
-              <input 
-                id="permanentAddressLine1"
-                name="permanentAddressLine1"
-                type="text" 
-                value={formData.permanentAddressLine1}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="permanentAddressLine2">Address Line 2</label>
-              <input 
-                id="permanentAddressLine2"
-                name="permanentAddressLine2"
-                type="text" 
-                value={formData.permanentAddressLine2}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
+        {/* ==================== SYSTEM FIELDS SECTION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">System Fields</h3>
           </div>
-          <div className="w-full grid grid-cols-3 gap-4 mb-6">
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="permanentPostcode">Postcode</label>
-              <input 
-                id="permanentPostcode"
-                name="permanentPostcode"
-                type="text" 
-                value={formData.permanentPostcode}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
+
+          <div className="w-full flex items-start justify-start p-6 bg-white">
+            <div className="w-1/2">
+              <table>
+                <tr className="h-14">
+                  <td>Added By</td>
+                  <td className="ps-10">TD E1 - mubeen -</td>
+                </tr>
+                <tr className="h-14">
+                  <td>Added Time</td>
+                  <td className="ps-10">10-Jul-2025 12:56 Pm</td>
+                </tr>
+                <tr className="h-14">
+                  <td>Onboarding Status</td>
+                  <td className="ps-10">On Progress</td>
+                </tr>
+              </table>
             </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="permanentDistrict">District</label>
-              <input 
-                id="permanentDistrict"
-                name="permanentDistrict"
-                type="text" 
-                value={formData.permanentDistrict}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center">
-              <label htmlFor="permanentCountry">Country</label>
-              <input 
-                id="permanentCountry"
-                name="permanentCountry"
-                type="text" 
-                value={formData.permanentCountry}
-                onChange={handleInputChange}
-                className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-md border-2" 
-              />
+            <div className="w-1/2">
+             <table>
+                <tr className="h-14">
+                  <td>Modified By</td>
+                  <td className="ps-10">TD E1 - mubeen</td>
+                </tr>
+                <tr className="h-14">
+                  <td>Modified Time</td>
+                  <td className="ps-10">15-Jul-2025 11:37 Am</td>
+                </tr>
+              </table>
             </div>
           </div>
         </div>
 
-        {/* Work Experience Section */}
-        <div className="w-full">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">Work experience</h3>
+        {/* ==================== WORK EXPERIENCE SECTION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Work Experience</h3>
             <button 
               onClick={addWorkExperience}
-              className="text-blue-500 hover:text-blue-700 font-medium text-sm"
+              className="px-4 py-2 bg-[#EAF3FF] text-[#1F87FF] text-base font-medium rounded-md"
             >
               Add Row
             </button>
           </div>
           
-          <div className="bg-gray-100 rounded-lg p-4">
-            {/* Header Row */}
-            <div className="grid grid-cols-12 gap-2 mb-4 text-sm font-medium text-gray-700">
-              <div className="col-span-2">Company name</div>
-              <div className="col-span-2">Job Title</div>
-              <div className="col-span-2">From Date</div>
-              <div className="col-span-2">To Date</div>
-              <div className="col-span-3">Job Description</div>
-              <div className="col-span-1">Relevant</div>
+          <div className="bg-white p-5">
+            <div className="border rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b bg-[#F5FAFF] border-gray-200">
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF]">Company Name</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Job Title</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">From Date</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">To Date</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Job Description</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Relevant</th>
+                    <th className="w-12 border-l"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {formData.workExperiences.map((experience, index) => (
+                    <tr key={index} className="border-b border-gray-200">
+                      <td className="px-4 py-3">
+                        <input 
+                          type="text" 
+                          value={experience.companyName}
+                          onChange={(e) => handleWorkExperienceChange(index, 'companyName', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-[#4A9EFF] border-l focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="text" 
+                          value={experience.jobTitle}
+                          onChange={(e) => handleWorkExperienceChange(index, 'jobTitle', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="date" 
+                          value={experience.fromDate}
+                          onChange={(e) => handleWorkExperienceChange(index, 'fromDate', e.target.value)}
+                          placeholder="dd-MM-yyyy"
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="date" 
+                          value={experience.toDate}
+                          onChange={(e) => handleWorkExperienceChange(index, 'toDate', e.target.value)}
+                          placeholder="dd-MM-yyyy"
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <div className="relative">
+                          <textarea 
+                            value={experience.jobDescription}
+                            onChange={(e) => handleWorkExperienceChange(index, 'jobDescription', e.target.value)}
+                            rows="2"
+                            maxLength={1000}
+                            className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md resize-none" 
+                          />
+                          <div className="text-right text-[10px] -mt-1 text-gray-400">
+                            {experience.jobDescription?.length || 0}/1000
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 w-28 py-3 border-l">
+                        <select 
+                          value={experience.relevant}
+                          onChange={(e) => handleWorkExperienceChange(index, 'relevant', e.target.value)}
+                          className="w-full px-1 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        >
+                          <option value="Select">Select</option>
+                          <option value="Yes">Yes</option>
+                          <option value="No">No</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3 border-l text-center">
+                        {formData.workExperiences.length > 1 && (
+                          <button
+                            onClick={() => removeWorkExperience(index)}
+                            className="w-8 h-8 bg-transparent text-gray-400 rounded flex items-center justify-center mx-auto"
+                          >
+                           <TrashIcon className="text-2xl hover:text-red-td-400" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-
-            {/* Data Rows */}
-            {formData.workExperiences.map((experience, index) => (
-              <div key={index} className="grid grid-cols-12 gap-2 mb-4 relative">
-                <div className="col-span-2">
-                  <input 
-                    type="text" 
-                    value={experience.companyName}
-                    onChange={(e) => handleWorkExperienceChange(index, 'companyName', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-2">
-                  <input 
-                    type="text" 
-                    value={experience.jobTitle}
-                    onChange={(e) => handleWorkExperienceChange(index, 'jobTitle', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-2">
-                  <input 
-                    type="date" 
-                    value={experience.fromDate}
-                    onChange={(e) => handleWorkExperienceChange(index, 'fromDate', e.target.value)}
-                    placeholder="dd-MMM-yyyy"
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-2">
-                  <input 
-                    type="date" 
-                    value={experience.toDate}
-                    onChange={(e) => handleWorkExperienceChange(index, 'toDate', e.target.value)}
-                    placeholder="dd-MMM-yyyy"
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-3">
-                  <textarea 
-                    value={experience.jobDescription}
-                    onChange={(e) => handleWorkExperienceChange(index, 'jobDescription', e.target.value)}
-                    rows="2"
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2 resize-none" 
-                  />
-                </div>
-                <div className="col-span-1 relative">
-                  <select 
-                    value={experience.relevant}
-                    onChange={(e) => handleWorkExperienceChange(index, 'relevant', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  >
-                    <option value="Select">Select</option>
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                  {formData.workExperiences.length > 1 && (
-                    <button
-                      onClick={() => removeWorkExperience(index)}
-                      className="absolute top-2 -right-10 w-5 h-5 bg-red-500 text-white rounded-full text-xs hover:bg-red-600 flex items-center justify-center"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
 
-        {/* Education Details Section */}
-        <div className="w-full">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">Education Details</h3>
+        {/* ==================== EDUCATION DETAILS SECTION ==================== */}
+        <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
+          <div className="flex justify-between items-center px-6 py-4 bg-white border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">Education Details</h3>
             <button 
               onClick={addEducationDetail}
-              className="text-blue-500 hover:text-blue-700 font-medium text-sm"
+              className="px-4 py-2 bg-[#EAF3FF] text-[#1F87FF] text-base font-medium rounded-md"
             >
               Add Row
             </button>
           </div>
           
-          <div className="bg-gray-100 rounded-lg p-4">
-            {/* Header Row */}
-            <div className="grid grid-cols-12 gap-2 mb-4 text-sm font-medium text-gray-700">
-              <div className="col-span-3">Institute Name</div>
-              <div className="col-span-3">Degree/Diploma</div>
-              <div className="col-span-3">Specialization</div>
-              <div className="col-span-3">Date of Completion</div>
+          <div className="bg-white p-5">
+            <div className="border rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b bg-[#F5FAFF] border-gray-200">
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF]">Institute Name</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Degree/Diploma</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Specialization</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Date of Completion</th>
+                    <th className="text-left px-4 py-3 text-sm font-medium text-[#4A9EFF] border-l">Score</th>
+                    <th className="w-12 border-l"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {formData.educationDetails.map((education, index) => (
+                    <tr key={index} className="border-b border-gray-200">
+                      <td className="px-4 py-3">
+                        <input 
+                          type="text" 
+                          value={education.instituteName}
+                          onChange={(e) => handleEducationChange(index, 'instituteName', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-[#4A9EFF] focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="text" 
+                          value={education.degreeDiploma}
+                          onChange={(e) => handleEducationChange(index, 'degreeDiploma', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="text" 
+                          value={education.specialization}
+                          onChange={(e) => handleEducationChange(index, 'specialization', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="date" 
+                          value={education.dateOfCompletion}
+                          onChange={(e) => handleEducationChange(index, 'dateOfCompletion', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l">
+                        <input 
+                          type="text" 
+                          value={education.score}
+                          onChange={(e) => handleEducationChange(index, 'score', e.target.value)}
+                          className="w-full px-3 py-2 text-[#9CA3AF] bg-white border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm rounded-md" 
+                        />
+                      </td>
+                      <td className="px-4 py-3 border-l text-center">
+                        {formData.educationDetails.length > 1 && (
+                          <button
+                            onClick={() => removeEducationDetail(index)}
+                            className="w-8 h-8 bg-transparent text-gray-400 rounded flex items-center justify-center mx-auto"
+                          >
+                            <TrashIcon className="text-2xl hover:text-red-400" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-
-            {/* Data Rows */}
-            {formData.educationDetails.map((education, index) => (
-              <div key={index} className="grid grid-cols-12 gap-2 mb-4 relative">
-                <div className="col-span-3">
-                  <input 
-                    type="text" 
-                    value={education.instituteName}
-                    onChange={(e) => handleEducationChange(index, 'instituteName', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-3">
-                  <input 
-                    type="text" 
-                    value={education.degreeDiploma}
-                    onChange={(e) => handleEducationChange(index, 'degreeDiploma', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-3">
-                  <input 
-                    type="text" 
-                    value={education.specialization}
-                    onChange={(e) => handleEducationChange(index, 'specialization', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                </div>
-                <div className="col-span-3 relative">
-                  <input 
-                    type="date" 
-                    value={education.dateOfCompletion}
-                    onChange={(e) => handleEducationChange(index, 'dateOfCompletion', e.target.value)}
-                    className="w-full px-2 py-2 bg-white focus:ring-0 outline-none text-sm rounded-md border-2" 
-                  />
-                  {formData.educationDetails.length > 1 && (
-                    <button
-                      onClick={() => removeEducationDetail(index)}
-                      className="absolute top-2 -right-10 w-5 h-5 bg-red-500 text-white rounded-full text-xs hover:bg-red-600 flex items-center justify-center"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
           </div>
-        </div>
+        </div>           
       </div>
     </>
   );
