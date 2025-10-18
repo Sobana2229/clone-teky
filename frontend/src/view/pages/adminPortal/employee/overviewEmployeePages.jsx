@@ -111,7 +111,7 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
   return (
     <div className="w-full bg-gray-50 p-8">
       {dataEmployeePersonalDetail ? (
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="w-full mx-auto space-y-6">
           {/* Basic Information Card */}
           <SectionCard title="Basic information" editIcon sectionName="Basic Information">
             <div className="flex items-start space-x-12">
