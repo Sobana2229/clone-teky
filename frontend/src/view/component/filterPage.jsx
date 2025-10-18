@@ -220,7 +220,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                     <div className="flex w-[60%] space-x-4">
                         {filterFor == "employee" && (
                             <>
-                                <div className="relative w-[30%] flex items-center">
+                                <div className="relative text-gray-500 w-[30%] flex items-center">
                                     <MapPin size={20} />
                                     <Select
                                         options={workLocationOptions}
@@ -259,7 +259,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                     />
                                 </div>
                                 
-                                <div className="relative w-[30%] flex items-center">
+                                <div className="relative text-gray-500 w-[30%] flex items-center">
                                     <GitBranch size={20} />
                                     <Select
                                         options={designationOptions}
@@ -295,7 +295,7 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                                         />
                                 </div>
                                 
-                                <div className="relative w-[30%] flex items-center">
+                                <div className="relative text-gray-500 w-[30%] flex items-center">
                                     <UserCircle size={20} />
                                     <Select
                                         options={departementOptions}
