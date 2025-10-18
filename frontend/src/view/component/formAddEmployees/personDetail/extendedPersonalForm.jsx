@@ -4,6 +4,7 @@ import ReuseableInput from "../../reuseableInput";
 import Select from "react-select";
 import CustomOption from "../../customOption";
 import { flagImage } from "../../../../../helper/globalHelper";
+import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 
 function ExtendedPersonalForm({
   setFormData, 
@@ -24,8 +25,10 @@ function ExtendedPersonalForm({
   handleDesignationSelect,
   setModalDepartement,
   setModalWorkLocations,
-  setModalDesignation
+  setModalDesignation,
+  cityOptions,
 }) {
+  const { dataEmployeePersonalDetail } = employeeStoreManagements();
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -138,15 +141,6 @@ function ExtendedPersonalForm({
     }
   };
 
-  // Handler untuk Present City
-  const handlePresentCitySelect = (e) => {
-    const value = e.target.value;
-    setFormData(prev => ({
-      ...prev,
-      presentCity: value
-    }));
-  };
-
   // Handler untuk Present Country
   const handlePresentCountryChange = (e) => {
     const value = e.target.value;
@@ -221,9 +215,19 @@ function ExtendedPersonalForm({
     }
   };
 
+  // Handler untuk city select
+  const handlePresentCitySelect = (selectedOption) => {
+    if (selectedOption) {
+      setFormData(prev => ({
+        ...prev,
+        presentCity: selectedOption.value,
+      }));
+    }
+  };
+
   return (
     <>
-      <div className="w-full h-fit flex flex-col items-center justify-center py-10 space-y-8">
+      <div className="w-full h-fit flex flex-col items-center justify-center space-y-8">
         <div className="w-full mx-auto space-y-6">
           {/* ==================== BASIC INFORMATION SECTION ==================== */}
           <div className="w-full border border-gray-200 rounded-lg overflow-hidden">
@@ -390,10 +394,10 @@ function ExtendedPersonalForm({
                 <div className="w-full flex items-center justify-start space-x-5">
                   <h1 className="w-1/3 text-base font-medium text-[#374151]">TEKYDOCT Role</h1>
                   <ReuseableInput
-                    id="tekydoctRole"
-                    name="tekydoctRole"
+                    id="roleUuid"
+                    name="roleUuid"
                     as="select"
-                    value={formData.tekydoctRole}
+                    value={formData.roleUuid}
                     onChange={handleInputChange}
                     required={true}
                     isFocusRing={false}
@@ -401,10 +405,9 @@ function ExtendedPersonalForm({
                     borderColor="red-td-500"
                   >
                     <option value="">Select TEKYDOCT Role</option>
-                    <option value="Admin">Admin</option>
-                    <option value="Manager">Manager</option>
-                    <option value="Employee">Employee</option>
-                    <option value="HR">HR</option>
+                    {dataEmployeePersonalDetail?.roleOrganization?.map((role, index) => (
+                      <option value={role?.uuid} key={index}>{role?.name}</option>
+                    ))}
                   </ReuseableInput>
                 </div>
               </div>
@@ -802,11 +805,11 @@ function ExtendedPersonalForm({
                     />
                     
                     <ReuseableInput
-                      id="workPhone2"
-                      name="workPhone2"
+                      id="phoneNumber2"
+                      name="phoneNumber2"
                       type="number"
                       placeholder="8374273"
-                      value={formData.workPhone2}
+                      value={formData.phoneNumber2}
                       onChange={(e) => {
                         const value = e.target.value;
                         if (value.length <= 15) {
@@ -864,22 +867,43 @@ function ExtendedPersonalForm({
                         isFocusRing={false}
                       />
                       
-                      <ReuseableInput
-                        id="presentCity"
-                        name="presentCity"
-                        as="select"
-                        value={formData.presentCity}
+                      <Select
+                        options={cityOptions?.map(city => ({
+                          value: city.id,
+                          label: city.label,
+                        }))}
                         onChange={handlePresentCitySelect}
-                        labelUnshow={true}
-                        isFocusRing={false}
-                        isBorderLeft={true}
-                        borderColor="red-td-500"
-                      >
-                        <option value="">Select City</option>
-                        {presentCities?.map((cityItem) => (
-                          <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option>
-                        ))}
-                      </ReuseableInput>
+                        value={cityOptions?.find(city => city.id === formData.presentCity) 
+                          ? { 
+                              value: formData.presentCity, 
+                              label: cityOptions.find(city => city.id === formData.presentCity)?.name 
+                            }
+                          : null
+                        }
+                        placeholder="Select City"
+                        isClearable
+                        isSearchable
+                        className="w-full"
+                        classNames={{
+                          control: () => "!rounded-md !border-2 !border-red-500 !bg-white !min-h-[42px]",
+                          valueContainer: () => "!px-3 !py-1",
+                          indicatorsContainer: () => "!px-2",
+                          menu: () => "!border-2 !border-gray-300",
+                        }}
+                        styles={{
+                          menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                          control: (base, state) => ({
+                            ...base,
+                            borderRadius: '6px',
+                            borderColor: state.isFocused ? '#ef4444' : '#ef4444',
+                            boxShadow: 'none',
+                            '&:hover': {
+                              borderColor: '#ef4444',
+                            }
+                          }),
+                        }}
+                        menuPortalTarget={document.body}
+                      />
                       
                       <div className="w-full flex flex-row space-x-4">
                         <ReuseableInput
@@ -1102,9 +1126,9 @@ function ExtendedPersonalForm({
                     borderColor={"red-td-500"}
                   >
                     <option value="">Select Gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
                   </ReuseableInput>
                 </div>
                 

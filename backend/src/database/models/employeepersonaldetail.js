@@ -210,6 +210,20 @@ module.exports = (sequelize, DataTypes) => {
         notNull: { msg: "State is required" }
       }
     },
+    
+    // new
+    dateOfExit: {
+      type: DataTypes.DATE,
+    },
+    icNumber: {
+      type: DataTypes.STRING,
+    },
+    drivingLicense: {
+      type: DataTypes.STRING,
+    },
+    passportNumber: {
+      type: DataTypes.STRING,
+    },
   }, {
     sequelize,
     modelName: 'EmployeePersonalDetail',

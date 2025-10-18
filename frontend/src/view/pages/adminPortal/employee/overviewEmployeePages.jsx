@@ -101,7 +101,7 @@ const OverviewEmployeePages = ({dataEmployeePersonalDetail}) => {
   // If any section is being edited, show the form
   if (editingSection) {
     return (
-      <div className="w-full bg-gray-50 px-8">
+      <div className="w-full bg-gray-100 p-5">
         <PersonalDetails cancel={cancelForm} uuid={id} />
       </div>
     );

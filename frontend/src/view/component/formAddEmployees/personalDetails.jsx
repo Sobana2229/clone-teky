@@ -16,7 +16,8 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         departementOptions, 
         workLocationOptions,
         employmentTypeOptions,
-        fetchOrganizationSetting 
+        fetchOrganizationSetting,
+        cityOptions,
     } = organizationStoreManagements();
     const { 
         fetchStateData,
@@ -126,7 +127,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
 
         // Work Information
         departementUuid: '',
-        tekydoctRole: '',
+        roleUuid: '',
         workLocationUuid: '',
         employmentTypeUuid: '',  // UBAH INI dari employmentType
         designationUuid: '',
@@ -143,12 +144,19 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         workPhone1: '',
         workPhone1PhoneCode: '+673',
         workPhone1FlagIso: '',
-        workPhone2: '',
+        phoneNumber2: '',
         workPhone2PhoneCode: '+673',
         workPhone2FlagIso: '',
         personalMobilePhoneCode: '+673',
         personalMobileFlagIso: '',
     });
+
+    useEffect(() => {
+        if(cityOptions?.length === 0) {
+            const access_token = localStorage.getItem("accessToken");
+            fetchOrganizationSetting("city", access_token, false, null, true);
+        }
+    }, []);
 
     useEffect(() => {
         const fetchPresentCities = async () => {
@@ -341,7 +349,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
 
                 // Work Information
                 departementUuid: dataEmployeePersonalDetail?.Employee?.departementUuid || '',
-                tekydoctRole: '',
+                roleUuid: dataEmployeePersonalDetail?.Employee?.roleUuid || '',
                 workLocationUuid: dataEmployeePersonalDetail?.Employee?.workLocationUuid || '',
                 employmentTypeUuid: dataEmployeePersonalDetail?.EmploymentType?.uuid || '',  // UBAH INI dari employmentType
                 designationUuid: dataEmployeePersonalDetail?.Employee?.designationUuid || '',
@@ -350,19 +358,19 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                     : '',
 
                 // Contact Details
-                workPhone1: '',
+                workPhone1: dataEmployeePersonalDetail?.Employee?.phoneNumber ||'',
                 workPhone1PhoneCode: '+673',
                 workPhone1FlagIso: '',
-                workPhone2: '',
+                phoneNumber2: dataEmployeePersonalDetail?.Employee?.phoneNumber2 || '',
                 workPhone2PhoneCode: '+673',
                 workPhone2FlagIso: '',
                 personalMobilePhoneCode: '+673',
                 personalMobileFlagIso: '',
 
                 // Identity
-                icNumber: '',
-                drivingLicense: '',
-                passportNumber: ''
+                icNumber: dataEmployeePersonalDetail?.icNumber || '',
+                drivingLicense: dataEmployeePersonalDetail?.drivingLicense || '',
+                passportNumber: dataEmployeePersonalDetail?.passportNumber || '',
             });
         } else {
             const access_token = localStorage.getItem("accessToken");
@@ -443,7 +451,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         cancel();
     };
     return (
-        <>
+        <div className="bg-gray-50 p-4 space-y-10 rounded-lg">
             {/* <EmploymentDetails setFormData={setFormData} formData={formData} isAdding={isAdding} /> */}
             {/* disabled for now */}
             <ExtendedPersonalForm 
@@ -466,10 +474,11 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                 setModalDepartement={setModalDepartement}
                 setModalWorkLocations={setModalWorkLocations}
                 setModalDesignation={setModalDesignation}
+                cityOptions={cityOptions}
             />
             {/* Submit Buttons */}
-            <div className="px-20 pb-10 py-5 border-t w-full flex items-center justify-start space-x-3">
-                <ButtonReusable title={"Save and Continue"} action={handleSubmit} />
+            <div className="py-5 border-t w-full flex items-center justify-start space-x-3">
+                <ButtonReusable title={"Save"} action={handleSubmit} />
                 <ButtonReusable title={"cancel"} action={handleCancel} isBLue={false} />
             </div>
 
@@ -563,7 +572,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                 formFor={"departement"}
             />
             </Modal>
-        </>
+        </div>
     );
 }
 

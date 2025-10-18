@@ -15,6 +15,7 @@ module.exports = (sequelize, DataTypes) => {
         otherKey: "permissionUuid",
         as: "permissions"
       })
+      Role.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
     }
   }
   Role.init({
@@ -54,6 +55,9 @@ module.exports = (sequelize, DataTypes) => {
           msg: "Status field only accepts 'active' or 'inactive"
         }
       }
+    },
+    organizationUuid: {
+      type: DataTypes.UUID,
     },
   }, {
     sequelize,
