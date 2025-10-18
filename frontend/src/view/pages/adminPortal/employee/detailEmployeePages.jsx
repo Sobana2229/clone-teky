@@ -104,7 +104,7 @@ function DetailEmployeePages() {
       ) : (
         <div className="flex w-full h-full overflow-hidden">
           {/* Sidebar Navigation */}
-          <div className="w-64 bg-white border-r flex flex-col py-6">
+          <div className="w-80 bg-white border-r flex flex-col py-6">
             <h1 className="text-3xl font-medium text-[#0F172A] ps-6 pb-6">Employees</h1>
             <nav className="flex flex-col space-y-1 px-4">
               {tabOverviewEmployees.map((tab, index) => {

@@ -251,6 +251,23 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: false
     },
+    phoneNumber2: {
+      type: DataTypes.STRING,
+    },
+
+    // new
+    workPhone1PhoneCode: {
+      type: DataTypes.STRING,
+    },
+    workPhone1FlagIso: {
+      type: DataTypes.STRING,
+    },
+    workPhone2PhoneCode: {
+      type: DataTypes.STRING,
+    },
+    workPhone2FlagIso: {
+      type: DataTypes.STRING,
+    },
   }, {
     sequelize,
     modelName: 'Employee',

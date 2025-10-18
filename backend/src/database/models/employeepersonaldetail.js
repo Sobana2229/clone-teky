@@ -14,8 +14,12 @@ module.exports = (sequelize, DataTypes) => {
       EmployeePersonalDetail.belongsTo(models.EmploymentType, {
         foreignKey: 'employmentTypeUuid'
       });
-      EmployeePersonalDetail.belongsTo(models.City, { foreignKey: 'cityId' });
-      EmployeePersonalDetail.belongsTo(models.State, { foreignKey: 'stateId' });
+      EmployeePersonalDetail.belongsTo(models.City, { foreignKey: 'permanentCityUuid' });
+      EmployeePersonalDetail.belongsTo(models.State, { foreignKey: 'permanentStateUuid' });
+      EmployeePersonalDetail.belongsTo(models.Country, { foreignKey: 'permanentCountryUuid' });
+      EmployeePersonalDetail.belongsTo(models.City, { foreignKey: 'presentCityUuid' });
+      EmployeePersonalDetail.belongsTo(models.State, { foreignKey: 'presentStateUuid' });
+      EmployeePersonalDetail.belongsTo(models.Country, { foreignKey: 'presentCountryUuid' });
     }
   }
 
@@ -163,11 +167,14 @@ module.exports = (sequelize, DataTypes) => {
     presentPostcode: {
       type: DataTypes.STRING
     },
-    presentDistrict: {
-      type: DataTypes.STRING
+    presentStateUuid: {
+      type: DataTypes.INTEGER
     },
-    presentCountry: {
-      type: DataTypes.STRING
+    presentCountryUuid: {
+      type: DataTypes.INTEGER
+    },
+    presentCityUuid: {
+      type: DataTypes.INTEGER
     },
 
     // Permanent Address
@@ -180,11 +187,14 @@ module.exports = (sequelize, DataTypes) => {
     permanentPostcode: {
       type: DataTypes.STRING
     },
-    permanentDistrict: {
-      type: DataTypes.STRING
+    permanentStateUuid: {
+      type: DataTypes.INTEGER
     },
-    permanentCountry: {
-      type: DataTypes.STRING
+    permanentCountryUuid: {
+      type: DataTypes.INTEGER
+    },
+    permanentCityUuid: {
+      type: DataTypes.INTEGER
     },
 
     FatherName: {
@@ -193,22 +203,28 @@ module.exports = (sequelize, DataTypes) => {
     differentlyAbledType: {
       type: DataTypes.STRING
     },
-    pinCode: {
-      type: DataTypes.STRING
+    
+    // new
+    dateOfExit: {
+      type: DataTypes.DATE,
     },
-    cityId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "City is required" }
-      }
+    icNumber: {
+      type: DataTypes.STRING,
     },
-    stateId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "State is required" }
-      }
+    drivingLicense: {
+      type: DataTypes.STRING,
+    },
+    passportNumber: {
+      type: DataTypes.STRING,
+    },
+    personalMobilePhoneCode: {
+      type: DataTypes.STRING,
+    },
+    personalMobileFlagIso: {
+      type: DataTypes.STRING,
+    },
+    sameAsPresentAddress: {
+      type: DataTypes.BOOLEAN,
     },
   }, {
     sequelize,

@@ -40,6 +40,7 @@ module.exports = (sequelize, DataTypes) => {
     degreeDiploma: DataTypes.STRING,
     specialization: DataTypes.STRING,
     dateOfCompletion: DataTypes.DATE,
+    score: DataTypes.DECIMAL,
   }, {
     sequelize,
     modelName: 'EducationDetail',

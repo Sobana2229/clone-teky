@@ -68,7 +68,7 @@ function ReuseableInput({
   }
 
   return (
-    <div className="flex-1 min-w-64 space-y-2">
+    <div className="flex-1 min-w-50 space-y-2">
       {(!labelUnshow && label) && (
         <label 
           htmlFor={id} 

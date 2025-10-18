@@ -42,6 +42,7 @@ const { encode, generate8Chars } = require('../../helper/crypto')
 const { sign } = require('../../helper/jwt')
 const { Op } = require('sequelize');
 const { updateStepCompletion } = require('../../helper/globalHalper');
+const ValidationEmpoyee = require('../validations/employee');
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
@@ -221,6 +222,37 @@ class ServiceEmployee {
         }
       }
       
+      new ValidationEmpoyee(input)
+        .withDateOfBirth()
+        .withGender()
+        .withFirstName()
+        .withLastName()
+        .withEmailAddress()
+        .withDepartement()
+        .withWorkLocation()
+        .withDesignation()
+        .withDateOfJoining()
+        .withRole()
+        .withEmploymentType()
+        .withEmployeeStatus()
+        .withAboutMe()
+        .withIcNumber()
+        .withDrivingLicense()
+        .withPassportNumber()
+        .withPhoneNumber()
+        .withPersonalMobile()
+        .withPresentAddressLine1()
+        .withPresentCity()
+        .withPresentState()
+        .withPresentCountry()
+        .withPresentPostCode()
+        .withPermanentAddressLine1()
+        .withPermanentCity()
+        .withPermanentState()
+        .withPermanentCountry()
+        .withPermanentPostCode()
+        .build()
+
       const parseDate = (dateValue) => {
         if (!dateValue) return null;
         const parsedDate = new Date(dateValue);
@@ -232,6 +264,18 @@ class ServiceEmployee {
         const parsedInt = parseInt(intValue, 10);
         return isNaN(parsedInt) ? null : parsedInt;
       };
+
+      const checkingEmployee = await Employee.findOne({
+        where: {
+          uuid,
+          organizationUuid: organizationsUuid
+        },
+        transaction
+      });
+      if (!checkingEmployee) {
+        throw new Error('Employee not found');
+      }
+      await checkingEmployee.update(input, { transaction });
       
       const checking = await EmployeePersonalDetail.findOne({ 
         where: { 
@@ -2599,21 +2643,40 @@ class ServiceEmployee {
         }],
         transaction 
       });
+      
       if (!data) {
         data = {};
+      } else {
+        // Konversi ke plain object
+        data = data.toJSON(); // atau data.get({ plain: true })
       }
-      data.employeeData = await Employee.findByPk(uuid, {
+      
+      // Sekarang bisa tambahkan custom properties
+      const employeeData = await Employee.findByPk(uuid, {
         attributes: {
           exclude: ["password", "createdAt", "updatedAt"],
           include: ["isEnablePortalAccess", "uuid"],
         },
         transaction,
       });
+      
+      const roleOrganization = await Role.findAll({
+        where: { 
+          organizationUuid: organizationsUuid,
+          status: "active"
+        },
+        transaction,
+      });
+
+      // Tambahkan sebagai properties
+      data.employeeData = employeeData?.toJSON() || null;
+      data.roleOrganization = roleOrganization.map(role => role.toJSON());
+      
       await transaction.commit();
-      return data
+      return data;
     } catch (error) {
       await transaction.rollback();
-      throw error
+      throw error;
     }
   }
 
