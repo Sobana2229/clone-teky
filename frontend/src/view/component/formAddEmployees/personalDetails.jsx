@@ -8,6 +8,7 @@ import organizationStoreManagements from "../../../store/tdPayroll/setting/organ
 import Modal from "react-modal";
 import FormModal from "../formModal";
 import configurationStoreManagements from "../../../store/tdPayroll/configuration";
+import { CustomToast } from "../customToast";
 
 function PersonalDetails({cancel, uuid, isAdding}) {
     const { updateEmployee, fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
@@ -17,7 +18,6 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         workLocationOptions,
         employmentTypeOptions,
         fetchOrganizationSetting,
-        cityOptions,
     } = organizationStoreManagements();
     const { 
         fetchStateData,
@@ -30,8 +30,12 @@ function PersonalDetails({cancel, uuid, isAdding}) {
     const [modalWorkLocations, setModalWorkLocations] = useState(false);
     const [modalDesignation, setModalDesignation] = useState(false);
     const [modalDepartement, setModalDepartement] = useState(false);
-    const [presentCities, setPresentCities] = useState([]);
-    const [permanentCities, setPermanentCities] = useState([]);
+    const [dataCityPresent, setDataCityPresent] = useState([]);
+    const [dataStatePresent, setDataStatePresent] = useState([]);
+    const [dataCountryPresent, setDataCountryPresent] = useState([]);
+    const [dataCityPermanent, setDataCityPermanent] = useState([]);
+    const [dataStatePermanent, setDataStatePermanent] = useState([]);
+    const [dataCountryPermanent, setDataCountryPermanent] = useState([]);
     const [formData, setFormData] = useState({
         nickname: '',
         probationEndDate: '',
@@ -76,19 +80,17 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         presentAddressLine1: '',
         presentAddressLine2: '',
         presentPostcode: '',
-        presentDistrict: '',
-        presentCountry: '',
-        presentCity: '',  // TAMBAHAN INI
-        presentState: '',  // TAMBAHAN INI
+        presentStateUuid: null,  // TAMBAHAN INI
+        presentCountryUuid: null,
+        presentCityUuid: null,  // TAMBAHAN INI
         
         // Permanent Address
         permanentAddressLine1: '',
         permanentAddressLine2: '',
         permanentPostcode: '',
-        permanentDistrict: '',
-        permanentCountry: '',
-        permanentCity: '',  // TAMBAHAN INI
-        permanentState: '',  // TAMBAHAN INI
+        permanentCountryUuid: null,
+        permanentCityUuid: null,  // TAMBAHAN INI
+        permanentStateUuid: null,  // TAMBAHAN INI
         sameAsPresentAddress: false,  // TAMBAHAN INI
         
         // Work Experience (Array)
@@ -107,15 +109,12 @@ function PersonalDetails({cancel, uuid, isAdding}) {
             degreeDiploma: '',
             specialization: '',
             dateOfCompletion: '',
-            score: ''  // TAMBAHAN INI
+            score: null  // TAMBAHAN INI
         }],
 
         // Other fields - DI LUAR ARRAY
         FatherName: '',
         differentlyAbledType: 'None',
-        cityId: '',
-        stateId: '',
-        pinCode: '',
 
         // Basic Information
         employeeId: '',
@@ -150,81 +149,47 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         personalMobilePhoneCode: '+673',
         personalMobileFlagIso: '',
     });
-
-    useEffect(() => {
-        if(cityOptions?.length === 0) {
-            const access_token = localStorage.getItem("accessToken");
-            fetchOrganizationSetting("city", access_token, false, null, true);
-        }
-    }, []);
-
-    useEffect(() => {
-        const fetchPresentCities = async () => {
-            if(formData.presentState) {
-                await fetchCityData(formData.presentState);
-                setPresentCities(city); // Store in local state
-            }
-        };
-        fetchPresentCities();
-    }, [formData.presentState]);
-
-    // TAMBAHAN: useEffect untuk fetch permanent cities
-    useEffect(() => {
-        const fetchPermanentCities = async () => {
-            if(formData.permanentState && !formData.sameAsPresentAddress) {
-                await fetchCityData(formData.permanentState);
-                setPermanentCities(city); // Store in local state
-            }
-        };
-        fetchPermanentCities();
-    }, [formData.permanentState, formData.sameAsPresentAddress]);
-
-     useEffect(() => {
-        const fetchInitialData = async () => {
-            const access_token = localStorage.getItem("accessToken");
-            
-            if(stateData?.length === 0) {
-                await fetchStateData(102);
-            }
-            
-            // Fetch present cities if stateId exists
-            if(dataEmployeePersonalDetail?.stateId) {
-                await fetchCityData(dataEmployeePersonalDetail.stateId);
-                setPresentCities(city);
-            }
-        };
-        
-        if(dataEmployeePersonalDetail && uuid) {
-            fetchInitialData();
-        }
-    }, [dataEmployeePersonalDetail, uuid]);
     
     useEffect(() => {
-        const fetchInitialData = async () => {
-            const access_token = localStorage.getItem("accessToken");
-            
-            // Fetch state data if needed
-            if(stateData?.length === 0) {
-                await fetchStateData(102); // 102 = Indonesia country ID
+        const fetchCities = async () => {
+            if(formData.presentStateUuid) {
+                const data = await fetchCityData(formData.presentStateUuid);
+                setDataCityPresent(data);
             }
-            
-            // Fetch city data if stateId exists
-            if(dataEmployeePersonalDetail?.stateId) {
-                await fetchCityData(dataEmployeePersonalDetail.stateId);
+            if(formData.permanentStateUuid) {
+                const data = await fetchCityData(formData.permanentStateUuid);
+                setDataCityPermanent(data);
             }
         };
-        
-        if(dataEmployeePersonalDetail && uuid) {
-            fetchInitialData();
-        }
-    }, [dataEmployeePersonalDetail, uuid]);
+        fetchCities();
+    }, [formData.presentStateUuid, formData.permanentStateUuid]);
+
+    useEffect(() => {
+        const fetchStates = async () => {
+            // UBAH INI - harusnya country bukan city
+            if(formData.presentCountryUuid) {  // UBAH dari presentCityUuid
+                const data = await fetchStateData(formData.presentCountryUuid);
+                setDataStatePresent(data);  // UBAH dari setDataCityPresent
+            }
+            if(formData.permanentCountryUuid) {  // UBAH dari permanentCityUuid
+                const data = await fetchStateData(formData.permanentCountryUuid);
+                setDataStatePermanent(data);  // UBAH dari setDataCityPermanent
+            }
+        };
+        fetchStates();
+    }, [formData.presentCountryUuid, formData.permanentCountryUuid]); // UBAH dependency
 
     useEffect(() => {
         if(phoneNumberData?.length === 0) {
-            fetchPhoneNumberData();
+            const fetchCountry = async () => {
+                const data = await fetchPhoneNumberData();
+                setDataCountryPresent(data);
+                setDataCountryPermanent(data);
+            };
+            fetchCountry();           
         }
     }, [phoneNumberData?.length, fetchPhoneNumberData]);
-
+    
     useEffect(() => {
         if(dataEmployeePersonalDetail && uuid) {
             setFormData({
@@ -279,27 +244,22 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                 presentAddressLine1: dataEmployeePersonalDetail?.presentAddressLine1 || '',
                 presentAddressLine2: dataEmployeePersonalDetail?.presentAddressLine2 || '',
                 presentPostcode: dataEmployeePersonalDetail?.presentPostcode || '',
-                presentDistrict: dataEmployeePersonalDetail?.presentDistrict || '',
-                presentCountry: dataEmployeePersonalDetail?.presentCountry || '',
-                presentCity: dataEmployeePersonalDetail?.cityId || '',  // TAMBAHAN INI
-                presentState: dataEmployeePersonalDetail?.stateId || '',  // TAMBAHAN INI
+                presentCountryUuid: dataEmployeePersonalDetail?.presentCountryUuid || null,
+                presentCityUuid: dataEmployeePersonalDetail?.presentCityUuid || null,  // TAMBAHAN INI
+                presentStateUuid: dataEmployeePersonalDetail?.presentStateUuid || null,  // TAMBAHAN INI
                 
                 // Permanent Address - UPDATE INI
                 permanentAddressLine1: dataEmployeePersonalDetail?.permanentAddressLine1 || '',
                 permanentAddressLine2: dataEmployeePersonalDetail?.permanentAddressLine2 || '',
                 permanentPostcode: dataEmployeePersonalDetail?.permanentPostcode || '',
-                permanentDistrict: dataEmployeePersonalDetail?.permanentDistrict || '',
-                permanentCountry: dataEmployeePersonalDetail?.permanentCountry || '',
-                permanentCity: '',  // Belum ada di API response
-                permanentState: '',  // Belum ada di API response
+                permanentCountryUuid: dataEmployeePersonalDetail?.permanentCountryUuid || null,
+                permanentCityUuid: dataEmployeePersonalDetail?.permanentCityUuid || null,
+                permanentStateUuid: dataEmployeePersonalDetail?.permanentStateUuid || null,
                 sameAsPresentAddress: false,
 
                 // Other fields
                 differentlyAbledType: dataEmployeePersonalDetail?.differentlyAbledType || 'None',
                 FatherName: dataEmployeePersonalDetail?.FatherName || '',
-                pinCode: dataEmployeePersonalDetail?.pinCode || '',
-                cityId: dataEmployeePersonalDetail?.cityId || "",
-                stateId: dataEmployeePersonalDetail?.stateId || "",
                 
                 // Work Experience (Array)
                 workExperiences: dataEmployeePersonalDetail?.WorkExperiences?.map(exp => ({
@@ -336,7 +296,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                     degreeDiploma: '',
                     specialization: '',
                     dateOfCompletion: '',
-                    score: ''
+                    score: null
                 }],
 
                 // Basic Information
@@ -359,13 +319,13 @@ function PersonalDetails({cancel, uuid, isAdding}) {
 
                 // Contact Details
                 workPhone1: dataEmployeePersonalDetail?.Employee?.phoneNumber ||'',
-                workPhone1PhoneCode: '+673',
-                workPhone1FlagIso: '',
+                workPhone1PhoneCode: dataEmployeePersonalDetail?.Employee?.workPhone1PhoneCode || '+673',
+                workPhone1FlagIso: dataEmployeePersonalDetail?.Employee?.workPhone1FlagIso || '',
                 phoneNumber2: dataEmployeePersonalDetail?.Employee?.phoneNumber2 || '',
-                workPhone2PhoneCode: '+673',
-                workPhone2FlagIso: '',
-                personalMobilePhoneCode: '+673',
-                personalMobileFlagIso: '',
+                workPhone2PhoneCode: dataEmployeePersonalDetail?.Employee?.workPhone2PhoneCode || '+673',
+                workPhone2FlagIso: dataEmployeePersonalDetail?.Employee?.workPhone2FlagIso || '',
+                personalMobilePhoneCode: dataEmployeePersonalDetail?.personalMobilePhoneCode || '+673',
+                personalMobileFlagIso: dataEmployeePersonalDetail?.personalMobileFlagIso || '',
 
                 // Identity
                 icNumber: dataEmployeePersonalDetail?.icNumber || '',
@@ -432,18 +392,122 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         }
     };
 
+    // present
+    const handlePresentCitySelect = (selectedOption) => {
+        if (selectedOption) {
+        setFormData(prev => ({
+            ...prev,
+            presentCityUuid: selectedOption.value,
+        }));
+        }
+    };
+
+    const handlePresentStateSelect = async (selectedOption) => {
+        const { value, label } = selectedOption;
+        if (value) {
+        setFormData(prev => ({
+            ...prev,
+            presentStateUuid: value,
+            presentCityUuid: ""
+        }));
+        const data = await fetchCityData(value);
+        setDataCityPresent(data);
+        } else {
+        setFormData(prev => ({
+            ...prev,
+            presentStateUuid: '',
+            presentCityUuid: ''
+        }));
+        }
+    };
+
+    const handlePresentCountrySelect = async (selectedOption) => {
+        const { value, label } = selectedOption;
+        if (value) {
+        setFormData(prev => ({
+            ...prev,
+            presentCountryUuid: value,
+            presentStateUuid: "",
+            presentCityUuid: ""
+        }));
+        const data = await fetchStateData(value);
+        setDataStatePresent(data);
+        } else {
+        setFormData(prev => ({
+            ...prev,
+            presentCountryUuid: '',
+            presentStateUuid: '',
+            presentCityUuid: ''
+        }));
+        }
+    };
+
+    // permanent
+    const handlePermanentCitySelect = (selectedOption) => {
+        if (selectedOption) {
+        setFormData(prev => ({
+            ...prev,
+            permanentCityUuid: selectedOption.value,
+        }));
+        }
+    };
+
+    const handlePermanentStateSelect = async (selectedOption) => {
+        const { value, label } = selectedOption;
+        if (value) {
+        setFormData(prev => ({
+            ...prev,
+            permanentStateUuid: value,
+            permanentCityUuid: ""
+        }));
+        const data = await fetchCityData(value);
+        setDataCityPermanent(data);
+        } else {
+        setFormData(prev => ({
+            ...prev,
+            permanentStateUuid: '',
+            permanentCityUuid: ''
+        }));
+        }
+    };
+
+    const handlePermanentCountrySelect = async (selectedOption) => {
+        const { value, label } = selectedOption;
+        if (value) {
+        setFormData(prev => ({
+            ...prev,
+            permanentCountryUuid: value,
+            permanentStateUuid: "",
+            permanentCityUuid: ""
+        }));
+        const data = await fetchStateData(value);
+        setDataStatePermanent(data);
+        } else {
+        setFormData(prev => ({
+            ...prev,
+            permanentCountryUuid: '',
+            permanentStateUuid: '',
+            permanentCityUuid: ''
+        }));
+        }
+    };
+
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
         const response = await updateEmployee(formData, access_token, uuid);
         if(response){
             await fetchEmployeePersonalDetail(access_token, uuid);
-            toast.success(response, {
+            toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
                 position: "top-center",
-                theme: "colored"
-            })
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
         }
     };
 
@@ -462,19 +526,24 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                 designationOptions={designationOptions}
                 employmentTypeOptions={employmentTypeOptions}
                 phoneNumberData={phoneNumberData}
-                stateData={stateData}
-                presentCities={presentCities}  // UBAH INI
-                permanentCities={permanentCities}  // UBAH INI
-                setPresentCities={setPresentCities}  // TAMBAHAN
-                setPermanentCities={setPermanentCities}  // TAMBAHAN
-                fetchCityData={fetchCityData}
                 handleDepartementSelect={handleDepartementSelect}
                 handleWorkLocationSelect={handleWorkLocationSelect}
                 handleDesignationSelect={handleDesignationSelect}
                 setModalDepartement={setModalDepartement}
                 setModalWorkLocations={setModalWorkLocations}
                 setModalDesignation={setModalDesignation}
-                cityOptions={cityOptions}
+                dataStatePresent={dataStatePresent}
+                dataStatePermanent={dataStatePermanent}
+                dataCityPresent={dataCityPresent}
+                dataCityPermanent={dataCityPermanent}
+                dataCountryPresent={dataCountryPresent}
+                dataCountryPermanent={dataCountryPermanent}
+                handlePresentCitySelect={handlePresentCitySelect}
+                handlePresentStateSelect={handlePresentStateSelect}
+                handlePresentCountrySelect={handlePresentCountrySelect}
+                handlePermanentCitySelect={handlePermanentCitySelect}
+                handlePermanentStateSelect={handlePermanentStateSelect}
+                handlePermanentCountrySelect={handlePermanentCountrySelect}
             />
             {/* Submit Buttons */}
             <div className="py-5 border-t w-full flex items-center justify-start space-x-3">

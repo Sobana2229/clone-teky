@@ -14,19 +14,24 @@ function ExtendedPersonalForm({
   designationOptions,
   employmentTypeOptions,
   phoneNumberData,
-  stateData,
-  presentCities,  // UBAH dari city
-  permanentCities,  // TAMBAHAN
-  setPresentCities,  // TAMBAHAN
-  setPermanentCities,  // TAMBAHAN
-  fetchCityData,
   handleDepartementSelect,
   handleWorkLocationSelect,
   handleDesignationSelect,
   setModalDepartement,
   setModalWorkLocations,
   setModalDesignation,
-  cityOptions,
+  dataStatePresent,
+  dataStatePermanent,
+  dataCityPresent,
+  dataCityPermanent,
+  dataCountryPresent,
+  dataCountryPermanent,
+  handlePresentCitySelect,
+  handlePresentStateSelect,
+  handlePresentCountrySelect,
+  handlePermanentCitySelect,
+  handlePermanentStateSelect,
+  handlePermanentCountrySelect
 }) {
   const { dataEmployeePersonalDetail } = employeeStoreManagements();
   const handleInputChange = (e) => {
@@ -120,76 +125,6 @@ function ExtendedPersonalForm({
       }));
     }
   };
-
-  // ==================== PRESENT ADDRESS HANDLERS ====================  
-  // Handler untuk Present State - Auto fetch city
-  const handlePresentStateSelect = async (e) => {
-    const value = e.target.value;
-    if (value) {
-      setFormData(prev => ({
-        ...prev,
-        presentState: value,
-        presentCity: ""  // Reset city when state changes
-      }));
-      await fetchCityData(value);  // Fetch cities for selected state
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        presentState: '',
-        presentCity: ''
-      }));
-    }
-  };
-
-  // Handler untuk Present Country
-  const handlePresentCountryChange = (e) => {
-    const value = e.target.value;
-    setFormData(prev => ({
-      ...prev,
-      presentCountry: value
-    }));
-  };
-
-  // ==================== PERMANENT ADDRESS HANDLERS ====================
-  
-  // Handler untuk Permanent State - Auto fetch city
-  const handlePermanentStateSelect = async (e) => {
-    const value = e.target.value;
-    if (value) {
-      setFormData(prev => ({
-        ...prev,
-        permanentState: value,
-        permanentCity: ""  // Reset city when state changes
-      }));
-      await fetchCityData(value);  // Fetch cities for selected state
-    } else {
-      setFormData(prev => ({
-        ...prev,
-        permanentState: '',
-        permanentCity: ''
-      }));
-    }
-  };
-
-  // Handler untuk Permanent City
-  const handlePermanentCitySelect = (e) => {
-    const value = e.target.value;
-    setFormData(prev => ({
-      ...prev,
-      permanentCity: value
-    }));
-  };
-
-  // Handler untuk Permanent Country
-  const handlePermanentCountryChange = (e) => {
-    const value = e.target.value;
-    setFormData(prev => ({
-      ...prev,
-      permanentCountry: value
-    }));
-  };
-
-  // ==================== CHECKBOX HANDLER ====================
   
   // Handler untuk "Same as Present Address"
   const handleSameAsPresent = (e) => {
@@ -201,9 +136,9 @@ function ExtendedPersonalForm({
         sameAsPresentAddress: true,
         permanentAddressLine1: prev.presentAddressLine1,
         permanentAddressLine2: prev.presentAddressLine2,
-        permanentCity: prev.presentCity,
-        permanentCountry: prev.presentCountry,
-        permanentState: prev.presentState,
+        permanentCityUuid: prev.presentCityUuid,
+        permanentCountryUuid: prev.presentCountryUuid,
+        permanentStateUuid: prev.presentStateUuid,
         permanentPostcode: prev.presentPostcode,
       }));
     } else {
@@ -214,17 +149,6 @@ function ExtendedPersonalForm({
       }));
     }
   };
-
-  // Handler untuk city select
-  const handlePresentCitySelect = (selectedOption) => {
-    if (selectedOption) {
-      setFormData(prev => ({
-        ...prev,
-        presentCity: selectedOption.value,
-      }));
-    }
-  };
-
   return (
     <>
       <div className="w-full h-fit flex flex-col items-center justify-center space-y-8">
@@ -866,80 +790,124 @@ function ExtendedPersonalForm({
                         labelUnshow={true}
                         isFocusRing={false}
                       />
-                      
+
                       <Select
-                        options={cityOptions?.map(city => ({
-                          value: city.id,
-                          label: city.label,
+                        options={dataCityPresent?.map(c => ({
+                          value: c.id,
+                          label: c.name,
                         }))}
-                        onChange={handlePresentCitySelect}
-                        value={cityOptions?.find(city => city.id === formData.presentCity) 
-                          ? { 
-                              value: formData.presentCity, 
-                              label: cityOptions.find(city => city.id === formData.presentCity)?.name 
-                            }
-                          : null
+                        value={
+                          formData.presentCityUuid 
+                            ? { 
+                                value: formData.presentCityUuid, 
+                                label: dataCityPresent?.find(c => c.id === formData.presentCityUuid)?.name || ''
+                              }
+                            : null
                         }
+                        onChange={handlePresentCitySelect}
                         placeholder="Select City"
-                        isClearable
-                        isSearchable
-                        className="w-full"
+                        className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                         classNames={{
-                          control: () => "!rounded-md !border-2 !border-red-500 !bg-white !min-h-[42px]",
-                          valueContainer: () => "!px-3 !py-1",
-                          indicatorsContainer: () => "!px-2",
-                          menu: () => "!border-2 !border-gray-300",
+                          control: () => "!rounded-md !bg-white !h-full",
+                          valueContainer: () => "!px-2 !py-1.5",
+                          indicatorsContainer: () => "!px-1",
                         }}
                         styles={{
                           menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                           control: (base, state) => ({
                             ...base,
+                            borderLeftWidth: '6px',
+                            borderLeftColor: '#B91C1C',
                             borderRadius: '6px',
-                            borderColor: state.isFocused ? '#ef4444' : '#ef4444',
+                            borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
                             boxShadow: 'none',
                             '&:hover': {
-                              borderColor: '#ef4444',
+                              borderColor: '#d1d5db',
+                              borderLeftColor: '#B91C1C',
                             }
                           }),
                         }}
                         menuPortalTarget={document.body}
                       />
-                      
+
                       <div className="w-full flex flex-row space-x-4">
-                        <ReuseableInput
-                          id="presentCountry"
-                          name="presentCountry"
-                          as="select"
-                          value={formData.presentCountry}
-                          onChange={handlePresentCountryChange}
-                          labelUnshow={true}
-                          isFocusRing={false}
-                          isBorderLeft={true}
-                          borderColor="red-td-500"
-                        >
-                          <option value="">Select Country</option>
-                          <option value="Brunei">Brunei</option>
-                          <option value="Indonesia">Indonesia</option>
-                          <option value="Malaysia">Malaysia</option>
-                          <option value="Singapore">Singapore</option>
-                        </ReuseableInput>
-                        
-                        <ReuseableInput
-                          id="presentState"
-                          name="presentState"
-                          as="select"
-                          value={formData.presentState}
+                        <Select
+                          options={dataStatePresent?.map(c => ({
+                            value: c.id,
+                            label: c.name,
+                          }))}
+                          value={
+                            formData.presentStateUuid 
+                              ? { 
+                                  value: formData.presentStateUuid, 
+                                  label: dataStatePresent?.find(c => c.id === formData.presentStateUuid)?.name || ''
+                                }
+                              : null
+                          }
                           onChange={handlePresentStateSelect}
-                          labelUnshow={true}
-                          isFocusRing={false}
-                          isBorderLeft={true}
-                          borderColor="red-td-500"
-                        >
-                          <option value="">Select State</option>
-                          {stateData?.map((state) => (
-                            <option key={state?.id} value={state?.id}>{state?.name}</option>
-                          ))}
-                        </ReuseableInput>
+                          className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                          classNames={{
+                            control: () =>
+                              "!rounded-md !bg-white !h-full",
+                            valueContainer: () => "!px-2 !py-1.5",
+                            indicatorsContainer: () => "!px-1",
+                          }}
+                          styles={{
+                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                            control: (base, state) => ({
+                              ...base,
+                              borderLeftWidth: '6px',
+                              borderLeftColor: '#B91C1C',
+                              borderRadius: '6px',
+                              borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                              boxShadow: 'none',
+                              '&:hover': {
+                                borderColor: '#d1d5db',
+                                borderLeftColor: '#B91C1C',
+                              }
+                            }),
+                          }}
+                          menuPortalTarget={document.body}
+                        />
+
+                        <Select
+                          options={dataCountryPresent?.map(c => ({
+                            value: c.value,
+                            label: c.name,
+                          }))}
+                          value={
+                            formData.presentCountryUuid 
+                              ? { 
+                                  value: formData.presentCountryUuid, 
+                                  label: dataCountryPresent?.find(c => c.value === formData.presentCountryUuid)?.name || ''
+                                }
+                              : null
+                          }
+                          onChange={handlePresentCountrySelect}
+                          className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                          classNames={{
+                            control: () =>
+                              "!rounded-md !bg-white !h-full",
+                            valueContainer: () => "!px-2 !py-1.5",
+                            indicatorsContainer: () => "!px-1",
+                          }}
+                          styles={{
+                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                            control: (base, state) => ({
+                              ...base,
+                              borderLeftWidth: '6px',
+                              borderLeftColor: '#B91C1C',
+                              borderRadius: '6px',
+                              borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                              boxShadow: 'none',
+                              '&:hover': {
+                                borderColor: '#d1d5db',
+                                borderLeftColor: '#B91C1C',
+                              }
+                            }),
+                          }}
+                          menuPortalTarget={document.body}
+                        />
                       </div>
                       
                       <ReuseableInput
@@ -998,62 +966,124 @@ function ExtendedPersonalForm({
                         isFocusRing={false}
                         isDisabled={formData.sameAsPresentAddress}
                       />
-                      
-                      <ReuseableInput
-                        id="permanentCity"
-                        name="permanentCity"
-                        as="select"
-                        value={formData.permanentCity}
+
+                      <Select
+                        options={dataCityPermanent?.map(c => ({
+                          value: c.id,
+                          label: c.name,
+                        }))}
+                        value={
+                          formData.permanentCityUuid 
+                            ? { 
+                                value: formData.permanentCityUuid, 
+                                label: dataCityPermanent?.find(c => c.id === formData.permanentCityUuid)?.name || ''
+                              }
+                            : null
+                        }
                         onChange={handlePermanentCitySelect}
-                        labelUnshow={true}
-                        isFocusRing={false}
-                        isBorderLeft={true}
-                        borderColor="red-td-500"
-                        isDisabled={formData.sameAsPresentAddress}
-                      >
-                        <option value="">Select City</option>
-                        {permanentCities?.map((cityItem) => (
-                          <option key={cityItem?.id} value={cityItem?.id}>{cityItem?.name}</option>
-                        ))}
-                      </ReuseableInput>
+                        placeholder="Select City"
+                        className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                        classNames={{
+                          control: () => "!rounded-md !bg-white !h-full",
+                          valueContainer: () => "!px-2 !py-1.5",
+                          indicatorsContainer: () => "!px-1",
+                        }}
+                        styles={{
+                          menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                          control: (base, state) => ({
+                            ...base,
+                            borderLeftWidth: '6px',
+                            borderLeftColor: '#B91C1C',
+                            borderRadius: '6px',
+                            borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                            boxShadow: 'none',
+                            '&:hover': {
+                              borderColor: '#d1d5db',
+                              borderLeftColor: '#B91C1C',
+                            }
+                          }),
+                        }}
+                        menuPortalTarget={document.body}
+                      />
                       
                       <div className="grid grid-cols-2 gap-4">
-                        <ReuseableInput
-                          id="permanentCountry"
-                          name="permanentCountry"
-                          as="select"
-                          value={formData.permanentCountry}
-                          onChange={handlePermanentCountryChange}
-                          labelUnshow={true}
-                          isFocusRing={false}
-                          isBorderLeft={true}
-                          borderColor="red-td-500"
-                          isDisabled={formData.sameAsPresentAddress}
-                        >
-                          <option value="">Select Country</option>
-                          <option value="Brunei">Brunei</option>
-                          <option value="Indonesia">Indonesia</option>
-                          <option value="Malaysia">Malaysia</option>
-                          <option value="Singapore">Singapore</option>
-                        </ReuseableInput>
-                        
-                        <ReuseableInput
-                          id="permanentState"
-                          name="permanentState"
-                          as="select"
-                          value={formData.permanentState}
+                        <Select
+                          options={dataStatePermanent?.map(c => ({
+                            value: c.id,
+                            label: c.name,
+                          }))}
+                          value={
+                            formData.permanentStateUuid 
+                              ? { 
+                                  value: formData.permanentStateUuid, 
+                                  label: dataStatePermanent?.find(c => c.id === formData.permanentStateUuid)?.name || ''
+                                }
+                              : null
+                          }
                           onChange={handlePermanentStateSelect}
-                          labelUnshow={true}
-                          isFocusRing={false}
-                          isBorderLeft={true}
-                          borderColor="red-td-500"
-                          isDisabled={formData.sameAsPresentAddress}
-                        >
-                          <option value="">Select State</option>
-                          {stateData?.map((state) => (
-                            <option key={state?.id} value={state?.id}>{state?.name}</option>
-                          ))}
-                        </ReuseableInput>
+                          className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                          classNames={{
+                            control: () =>
+                              "!rounded-md !bg-white !h-full",
+                            valueContainer: () => "!px-2 !py-1.5",
+                            indicatorsContainer: () => "!px-1",
+                          }}
+                          styles={{
+                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                            control: (base, state) => ({
+                              ...base,
+                              borderLeftWidth: '6px',
+                              borderLeftColor: '#B91C1C',
+                              borderRadius: '6px',
+                              borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                              boxShadow: 'none',
+                              '&:hover': {
+                                borderColor: '#d1d5db',
+                                borderLeftColor: '#B91C1C',
+                              }
+                            }),
+                          }}
+                          menuPortalTarget={document.body}
+                        />
+
+                        <Select
+                          options={dataCountryPermanent?.map(c => ({
+                            value: c.value,
+                            label: c.name,
+                          }))}
+                          value={
+                            formData.permanentCountryUuid 
+                              ? { 
+                                  value: formData.permanentCountryUuid, 
+                                  label: dataCountryPermanent?.find(c => c.value === formData.permanentCountryUuid)?.name || ''
+                                }
+                              : null
+                          }
+                          onChange={handlePermanentCountrySelect}
+                          className='w-full bg-transparent focus:ring-0 outline-none text-sm'
+                          classNames={{
+                            control: () =>
+                              "!rounded-md !bg-white !h-full",
+                            valueContainer: () => "!px-2 !py-1.5",
+                            indicatorsContainer: () => "!px-1",
+                          }}
+                          styles={{
+                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                            control: (base, state) => ({
+                              ...base,
+                              borderLeftWidth: '6px',
+                              borderLeftColor: '#B91C1C',
+                              borderRadius: '6px',
+                              borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                              boxShadow: 'none',
+                              '&:hover': {
+                                borderColor: '#d1d5db',
+                                borderLeftColor: '#B91C1C',
+                              }
+                            }),
+                          }}
+                          menuPortalTarget={document.body}
+                        />
                       </div>
                       
                       <ReuseableInput
