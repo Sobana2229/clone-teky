@@ -17,7 +17,7 @@ import ReimbursementFbpRows from './salaryDetail/reimbursementFbpRows';
 import ReuseableInput from '../reuseableInput';
 import { CustomToast } from '../customToast';
 
-function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
+function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevise, setIsEditMode, setShowSalaryDetail, showSalaryDetail}) {
     const { 
         updateSalaryDetailEmployee, 
         getSalaryDetailEmployee, 
@@ -1752,35 +1752,37 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
 
     return (
         <>
-        <div className="w-full h-fit flex flex-col items-center justify-center pt-10">
+        <div className="w-full h-fit flex flex-col items-center justify-center">
             <div className="w-full flex flex-col justify-center items-center rounded-lg p-5">
-                <div className="w-full flex items-center justify-start mb-10">
-                    <div className="flex items-center space-x-4 px-5">
-                        <span className="text-lg font-medium">Calculation Mode:</span>
-                        <label className="flex items-center">
-                        <input
-                            type="radio"
-                            name="calculationMode"
-                            value="annual"
-                            checked={calculationMode === 'annual'}
-                            onChange={(e) => setCalculationMode(e.target.value)}
-                            className="mr-2"
-                        />
-                        Annual CTC Based
-                        </label>
-                        <label className="flex items-center">
-                        <input
-                            type="radio"
-                            name="calculationMode"
-                            value="monthly"
-                            checked={calculationMode === 'monthly'}
-                            onChange={(e) => setCalculationMode(e.target.value)}
-                            className="mr-2"
-                        />
-                        Monthly Components Based
-                        </label>
+                {isEditMode && (
+                    <div className="w-full flex items-center justify-start mb-10">
+                        <div className="flex items-center space-x-4 px-5">
+                            <span className="text-lg font-medium">Calculation Mode:</span>
+                            <label className="flex items-center">
+                            <input
+                                type="radio"
+                                name="calculationMode"
+                                value="annual"
+                                checked={calculationMode === 'annual'}
+                                onChange={(e) => setCalculationMode(e.target.value)}
+                                className="mr-2"
+                            />
+                            Annual CTC Based
+                            </label>
+                            <label className="flex items-center">
+                            <input
+                                type="radio"
+                                name="calculationMode"
+                                value="monthly"
+                                checked={calculationMode === 'monthly'}
+                                onChange={(e) => setCalculationMode(e.target.value)}
+                                className="mr-2"
+                            />
+                            Monthly Components Based
+                            </label>
+                        </div>
                     </div>
-                </div>
+                )}
                 {isRevise && (
                     <>
                         <h1 className='text-xl font-medium text-start mb-10 w-full'>Select the Salary Revision type<span className="text-red-td-400">*</span></h1>
@@ -1899,85 +1901,142 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                             </div>
                         </div>
                     ) : (
-                        <div className="w-full flex items-center px-5">
-                            <p className='mr-[30%] text-lg'>Annual CTC<span className="text-red-td-400">*</span></p>
-                            <div className="flex items-center justify-center">
+                        <div className="w-full flex items-start justify-start space-x-10 py-7 px-10 border-2 rounded-lg relative">
+                            <div className="flex flex-col space-y-2 items-start justify-start">
+                                <p className='text-lg'>Annual CTC</p>
                                 <div className="flex items-center justify-center">
-                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
-                                        $
-                                    </div>
-                                    <input 
-                                        type="text" 
-                                        placeholder="0" 
-                                        value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
-                                        onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
-                                        disabled={calculationMode === 'monthly'}
-                                        className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
-                                            calculationMode === 'monthly' 
-                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
-                                                : 'bg-transparent'
-                                        }`}
-                                    />
-                                    <div className="w-[50%] text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
-                                        <p>per year</p>
+                                    <div className="flex items-center justify-center">
+                                        <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                            $
+                                        </div>
+                                        <input 
+                                            type="text" 
+                                            placeholder="0" 
+                                            value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
+                                            onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                            disabled={calculationMode === 'monthly'}
+                                            className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                                calculationMode === 'monthly' 
+                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                                    : 'bg-transparent'
+                                            }`}
+                                        />
+                                        <div className="w-[50%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                            <p>per year</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
+                            <div className="flex flex-col space-y-2 items-start justify-start">
+                                <p className='text-lg'>Annual CTC</p>
+                                <div className="flex items-center justify-center">
+                                    <div className="flex items-center justify-center">
+                                        <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                            $
+                                        </div>
+                                        <input 
+                                            type="text" 
+                                            placeholder="0" 
+                                            value={calculationMode === 'annual' ? formData.annualCTC/12 : calculations?.total?.annual/12 || 0}
+                                            onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                            disabled={calculationMode === 'monthly'}
+                                            className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                                calculationMode === 'monthly' 
+                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                                    : 'bg-transparent'
+                                            }`}
+                                        />
+                                        <div className="w-[60%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                            <p>per Month</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {!isRevise && (
+                                <div className="w-full flex items-center justify-end absolute bottom-7 right-7">
+                                    <ButtonReusable 
+                                        title={"Revise"} 
+                                        action={() => {
+                                            setIsRevise(!isRevise)
+                                            setShowSalaryDetail(!showSalaryDetail)
+                                            setIsEditMode(!isEditMode)
+                                        }} 
+                                    />
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
-                <div className="relative overflow-x-auto w-full">
-                    <table className="w-full text-sm text-left rtl:text-right text-gray-500">
-                        <thead className="text-base text-blue-td-500 font-light uppercase border-b-2">
-                                <tr className=''>
-                                    <th scope="col" className="px-6 py-3 w-[26%]">Salary Components</th>
-                                    <th scope="col" className="px-6 py-3">Calculation Type</th>
-                                    <th scope="col" className="px-6 py-3">Monthly Amount</th>
-                                    <th scope="col" className="px-6 py-3">Annual Amount</th>
-                                </tr>
+                <div className="w-full flex items-center justify-start mb-5">
+                    <h1 className='text-xl font-medium text-black'>Salary Structure</h1>
+                </div>
+               <div className="relative overflow-x-auto w-full border rounded-xl overflow-hidden">
+                    <table className="w-full text-sm text-left rtl:text-right text-gray-500 table-fixed">
+                        <colgroup>
+                            <col style={{ width: isEditMode ? '30%' : '40%' }} /> {/* Salary Components */}
+                            {isEditMode && <col style={{ width: '20%' }} />} {/* Calculation Type */}
+                            <col style={{ width: '20%' }} /> {/* Monthly Amount */}
+                            <col style={{ width: '20%' }} /> {/* Annual Amount */}
+                        </colgroup>
+                        
+                        <thead className="text-sm text-[#1F87FF] uppercase">
+                            <tr className='bg-[#F5FAFF]'>
+                                <th scope="col" className="px-6 py-5 font-medium">Salary Components</th>
+                                {isEditMode && (
+                                    <th scope="col" className="px-6 py-5 font-medium">Calculation Type</th>
+                                )}
+                                <th scope="col" className={`px-6 py-5 font-medium ${!isEditMode && "text-right"}`}>Monthly Amount</th>
+                                <th scope="col" className={`px-6 py-5 font-medium ${!isEditMode && "text-right"}`}>Annual Amount</th>
+                            </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td colSpan={2} className="py-5 text-lg font-medium text-black px-6">
-                                    <div className="flex items-center justify-start w-full space-x-10">
-                                        <span className='font-normal text-base'>Include One Time Earnings in this salary structure</span>
-                                        
-                                        <button
-                                            type="button"
-                                            onClick={() => setIncludeOneTimeEarnings(!includeOneTimeEarnings)}
-                                            className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors duration-300 ease-in-out ${
+                            {isEditMode && (
+                                <tr>
+                                    <td colSpan={2} className="py-5 text-lg font-medium text-black px-6">
+                                        <div className="flex items-center justify-start w-full space-x-10">
+                                            <span className='font-normal text-base'>Include One Time Earnings in this salary structure</span>
+                                            
+                                            <button
+                                                type="button"
+                                                disabled={!isEditMode}
+                                                onClick={() => setIncludeOneTimeEarnings(!includeOneTimeEarnings)}
+                                                className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors duration-300 ease-in-out ${
+                                                    includeOneTimeEarnings 
+                                                    ? 'bg-blue-600' 
+                                                    : 'bg-gray-300'
+                                                }`}
+                                            >
+                                            <span
+                                                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform duration-300 ease-in-out ${
                                                 includeOneTimeEarnings 
-                                                ? 'bg-blue-600' 
-                                                : 'bg-gray-300'
-                                            }`}
-                                        >
-                                        <span
-                                            className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform duration-300 ease-in-out ${
-                                            includeOneTimeEarnings 
-                                                ? 'translate-x-6' 
-                                                : 'translate-x-1'
-                                            }`}
-                                        />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                            {includeOneTimeEarnings && (
+                                                    ? 'translate-x-6' 
+                                                    : 'translate-x-1'
+                                                }`}
+                                            />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )}
+                            {(includeOneTimeEarnings) && (
                                 <OneTimeEarningsRows 
-                                salaryComponent={salaryComponent}
-                                bonuses={bonuses}
-                                setBonuses={setBonuses}
-                                commissions={commissions}
-                                setCommissions={setCommissions}
-                                giftCoupons={giftCoupons}
-                                setGiftCoupons={setGiftCoupons}
-                                calculations={calculations}
+                                    salaryComponent={salaryComponent}
+                                    bonuses={bonuses}
+                                    setBonuses={setBonuses}
+                                    commissions={commissions}
+                                    setCommissions={setCommissions}
+                                    giftCoupons={giftCoupons}
+                                    setGiftCoupons={setGiftCoupons}
+                                    calculations={calculations}
+                                    isEditMode={isEditMode}
                                 />
                             )}
 
                             <tr className="">
-                                <td className="py-5 text-lg font-medium text-black px-6">Earnings</td>
-                                <td></td>
+                                <td className="py-5 text-xl font-medium text-[#1F87FF] px-6">Earnings</td>
+                                {isEditMode && (
+                                    <td></td>
+                                )}
                                 <td></td>
                                 <td></td>
                             </tr>
@@ -1992,6 +2051,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="basic"
                                 formFieldPrefix="basic"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2004,6 +2064,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="houseRentAllowance"
                                 formFieldPrefix="hra"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2016,6 +2077,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="dearnessAllowance"
                                 formFieldPrefix="dearnessAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
                             
                             
@@ -2029,6 +2091,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="conveyanceAllowance"
                                 formFieldPrefix="conveyanceAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2041,6 +2104,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="childrenEducationAllowance"
                                 formFieldPrefix="childrenEducationAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2053,6 +2117,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="hostelExpenditureAllowance"
                                 formFieldPrefix="hostelExpenditureAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2065,6 +2130,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="transportAllowance"
                                 formFieldPrefix="transportAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2077,6 +2143,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="helperAllowance"
                                 formFieldPrefix="helperAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2089,6 +2156,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="travellingAllowance"
                                 formFieldPrefix="travellingAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2101,6 +2169,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="uniformAllowance"
                                 formFieldPrefix="uniformAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2113,6 +2182,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="dailyAllowance"
                                 formFieldPrefix="dailyAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2125,6 +2195,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="cityCompensatoryAllowance"
                                 formFieldPrefix="cityCompensatoryAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2137,6 +2208,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="overtimeAllowance"
                                 formFieldPrefix="overtimeAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2149,6 +2221,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="telephoneAllowance"
                                 formFieldPrefix="telephoneAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2161,6 +2234,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="fixedMedicalAllowance"
                                 formFieldPrefix="fixedMedicalAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2173,6 +2247,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="projectAllowance"
                                 formFieldPrefix="projectAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2185,6 +2260,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="foodAllowance"
                                 formFieldPrefix="foodAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2197,6 +2273,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="holidayAllowance"
                                 formFieldPrefix="holidayAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2209,6 +2286,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="entertainmentAllowance"
                                 formFieldPrefix="entertainmentAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2221,6 +2299,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="foodCoupon"
                                 formFieldPrefix="foodCoupon"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2233,6 +2312,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="researchAllowance"
                                 formFieldPrefix="researchAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2245,6 +2325,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="booksAndPeriodicalsAllowance"
                                 formFieldPrefix="booksAndPeriodicalsAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2257,6 +2338,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="fuelAllowance"
                                 formFieldPrefix="fuelAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2269,6 +2351,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="driverAllowance"
                                 formFieldPrefix="driverAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2281,6 +2364,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="leaveTravelAllowance"
                                 formFieldPrefix="leaveTravelAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2293,6 +2377,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="vehicleMaintenanceAllowance"
                                 formFieldPrefix="vehicleMaintenanceAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2305,6 +2390,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="telephoneAndInternetAllowance"
                                 formFieldPrefix="telephoneAndInternetAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
 
                             <EarningRow
@@ -2317,6 +2403,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 componentKey="shiftAllowance"
                                 formFieldPrefix="shiftAllowance"
                                 calculationMode={calculationMode}
+                                isEditMode={isEditMode}
                             />
                             
                             <CustomAllowanceRows 
@@ -2324,24 +2411,31 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 customAllowances={customAllowances}
                                 setCustomAllowances={setCustomAllowances}
                                 basicAmount={calculations.basic.monthly}
+                                isEditMode={isEditMode}
                             />
 
                             {/* Conditional Fixed Allowance row */}
                             {calculationMode === 'annual' && (
                                 <tr className="">
                                     <td className="px-6 py-2 flex flex-col">
-                                    <div className="flex items-center justify-start space-x-2">
-                                        <p className='text-right text-xl text-black font-normal'>Fixed Allowance</p>
-                                        <Info size={20} />
-                                    </div>
-                                    <span className='text-xs text-light'>Monthly CTC - Sum of all other components</span>
+                                        <div className="flex items-center justify-start space-x-2">
+                                            <p className='text-right text-lg text-black font-normal'>Fixed Allowance</p>
+                                            {isEditMode && (
+                                                <Info size={20} />
+                                            )}
+                                        </div>
+                                        {isEditMode && (
+                                            <span className='text-xs text-light'>Monthly CTC - Sum of all other components</span>
+                                        )}
                                     </td>
-                                    <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
-                                    <td className="text-right text-xl text-black font-medium pe-10">
-                                    {calculations.fixedAllowance.monthly}
+                                    {isEditMode && (
+                                        <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
+                                    )}
+                                    <td className="text-right text-lg text-gray-600 pe-10">
+                                        ${calculations.fixedAllowance.monthly}
                                     </td>
-                                    <td className="text-right text-xl text-black font-medium pe-10">
-                                    {calculations.fixedAllowance.annual}
+                                    <td className="text-right text-lg text-gray-600 pe-10">
+                                        ${calculations.fixedAllowance.annual}
                                     </td>
                                 </tr>
                             )}
@@ -2350,6 +2444,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 salaryComponent={salaryComponent}
                                 reimbursements={reimbursements}
                                 setReimbursements={setReimbursements}
+                                isEditMode={isEditMode}
                             />
 
                             <ReimbursementFbpRows 
@@ -2359,6 +2454,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 fbpSelections={fbpSelections}
                                 setFbpSelections={setFbpSelections}
                                 dataReimbursementComponent={dataReimbursementComponent}
+                                isEditMode={isEditMode}
                             />
 
                             <BenefitRows
@@ -2367,7 +2463,32 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                 setBenefits={setBenefits}
                                 basicAmount={calculations?.basic?.monthly || 0}
                                 dataEmployeePersonalDetail={dataEmployeePersonalDetail}
+                                isEditMode={isEditMode}
                             />
+
+                            {!isEditMode && (
+                                <tr className={`${!includeOneTimeEarnings && 'hidden'}`}>
+                                    <td className="py-5 text-xl font-medium text-[#1F87FF] px-6 underline">Fixed CTC (Annual CTC - One Time Earnings)</td>
+                                    {isEditMode && (
+                                        <td></td>
+                                    )}
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            )}
+                            {(includeOneTimeEarnings && !isEditMode) && (
+                                <OneTimeEarningsRows 
+                                    salaryComponent={salaryComponent}
+                                    bonuses={bonuses}
+                                    setBonuses={setBonuses}
+                                    commissions={commissions}
+                                    setCommissions={setCommissions}
+                                    giftCoupons={giftCoupons}
+                                    setGiftCoupons={setGiftCoupons}
+                                    calculations={calculations}
+                                    isEditMode={isEditMode}
+                                />
+                            )}
 
                             <tr className="h-5">
                                 <td></td>
@@ -2375,7 +2496,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
 
                             {hasCalculationError && (
                                 <tr>
-                                    <td colSpan={4} className="px-6 h-full py-4">
+                                    <td colSpan={isEditMode ? 4 : 3} className="px-6 h-full py-4">
                                         <div className="rounded-lg flex items-center justify-between border overflow-hidden">
                                             <div className="flex items-start justify-between">
                                                 <div className="py-4 flex items-center justify-center w-12 bg-red-td-50">
@@ -2388,12 +2509,12 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="flex w-[22%] text-red-td-500 items-center justify-between pe-4">
-                                                <p className="text-center font-bold text-lg">
-                                                    {(calculations?.totalErrorHandling?.monthly || 0).toLocaleString()}
+                                            <div className="flex text-red-td-500 items-center pe-4" style={{ width: isEditMode ? '28%' : '22%' }}>
+                                                <p className="text-center font-bold text-lg w-1/2">
+                                                    -${(calculations?.totalErrorHandling?.monthly || 0).toLocaleString()}
                                                 </p>
-                                                <p className="text-center font-bold text-lg">
-                                                    {(calculations?.totalErrorHandling?.annual || 0).toLocaleString()}
+                                                <p className="text-center font-bold text-lg w-1/2">
+                                                    -${(calculations?.totalErrorHandling?.annual || 0).toLocaleString()}
                                                 </p>
                                             </div>
                                         </div>
@@ -2402,19 +2523,17 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                             )}
 
                             <tr>
-                                <td colSpan={4} className="px-6 py-4">
-                                    <div className="bg-blue-td-50 rounded-lg p-4 flex items-center justify-between">
-                                        <div className="flex items-start justify-between">
-                                            <h4 className="text-xl font-semibold text-black">
-                                                Cost to Company
-                                            </h4>
-                                        </div>
-                                        <div className="flex w-[21%] text-black items-center justify-between">
-                                            <p className="text-center font-bold text-lg">
-                                                {(calculations?.totalCostToCompany?.monthly || 0).toLocaleString()}
+                                <td colSpan={isEditMode ? 4 : 3} className={`px-6 ${!isEditMode ? "pb-5" : "pb-10"}`}>
+                                    <div className={`${isEditMode && "bg-blue-td-50 rounded-lg"} p-4 flex items-center justify-between`}>
+                                        <h4 className="text-xl font-semibold text-black">
+                                            Cost to Company
+                                        </h4>
+                                        <div className={`flex text-black items-center ${isEditMode ? 'gap-[180px]' : 'gap-[195px]'}`}>
+                                            <p className="text-center font-bold text-lg min-w-[120px]">
+                                                ${(calculations?.totalCostToCompany?.monthly || 0).toLocaleString()}
                                             </p>
-                                            <p className="text-center font-bold text-lg">
-                                                {(calculations?.totalCostToCompany?.annual || 0).toLocaleString()}
+                                            <p className="text-center font-bold text-lg min-w-[120px]">
+                                                ${(calculations?.totalCostToCompany?.annual || 0).toLocaleString()}
                                             </p>
                                         </div>
                                     </div>
@@ -2424,17 +2543,50 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding}) {
                     </table>
                 </div>
             </div>
-            
-            <div className="w-full px-10">
-                <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-                    <ButtonReusable 
-                        title={"Save and Continue"} 
-                        action={handleSubmit} 
-                        disabled={hasCalculationError}
-                    />
-                    <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />
+
+            {!isEditMode && (
+                <div className='w-full p-5'>
+                    <div className="w-full flex items-center justify-start mb-5">
+                        <h1 className='text-xl font-medium text-black'>Other Deductions</h1>
+                    </div>
+                    <div className="relative overflow-x-auto w-full border rounded-xl overflow-hidden pb-10">
+                        <table className="w-full text-sm text-left rtl:text-right text-gray-500 table-fixed">
+                            <thead className="text-sm text-[#1F87FF] uppercase">
+                                <tr className='bg-[#F5FAFF]'>
+                                    <th scope="col" className="px-6 py-5 font-medium">DEDUCTION NAME</th>
+                                    <th scope="col" className={`px-[8%] py-5 font-medium`}>CALCULATION TYPE</th>
+                                    <th scope="col" className={`px-[12%] py-5 font-medium`}>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+
+                                <BenefitRows
+                                    statutoryComponentSpk={statutoryComponentSpk}
+                                    benefits={benefits}
+                                    setBenefits={setBenefits}
+                                    basicAmount={calculations?.basic?.monthly || 0}
+                                    dataEmployeePersonalDetail={dataEmployeePersonalDetail}
+                                    isEditMode={isEditMode}
+                                    isOtherDeductions={true}
+                                />
+                            </tbody>
+                        </table>
+                    </div>  
                 </div>
-            </div>
+            )}
+            
+            {isEditMode && (
+                <div className="w-full px-10">
+                    <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
+                        <ButtonReusable 
+                            title={"Save"} 
+                            action={handleSubmit} 
+                            disabled={hasCalculationError}
+                        />
+                        <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />
+                    </div>
+                </div>
+            )}
         </div>
         </>
     );

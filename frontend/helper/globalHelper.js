@@ -283,7 +283,7 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
     benefitItems.push({
       uuid: 'spk-employee',
       name: 'SPK - Employee Contribution',
-      calculationType: `${employeeRate}% of Wages`,
+      calculationType: `${employeeRate}% Basic of Wages`,
       monthly: employeeMonthly,
       annual: employeeAnnual,
       description: 'Employee\'s contribution to Employee Provident Fund',
@@ -299,9 +299,9 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
       employerMonthly = roundToTwo(pfWagesMonthly * (employerConfig.rate / 100));
       if (employerConfig.minAmount && employerMonthly < employerConfig.minAmount) {
         employerMonthly = employerConfig.minAmount;
-        calculationType = `${employerConfig.rate}% of Wages (min $${employerConfig.minAmount})`;
+        calculationType = `${employerConfig.rate}% Basic of Wages (min $${employerConfig.minAmount})`;
       } else {
-        calculationType = `${employerConfig.rate}% of Wages`;
+        calculationType = `${employerConfig.rate}% Basic of Wages`;
       }
     }
     
