@@ -2,33 +2,56 @@ import { Pencil } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import SalaryDetails from "../../../component/formAddEmployees/salaryDetails";
 import { useParams } from "react-router-dom";
+import { PencilLineIcon } from "@phosphor-icons/react/dist/ssr";
 
 function SalaryEmployeeDetail() {
   const { id } = useParams();
   const [showSalaryDetail, setShowSalaryDetail] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [isRevise, setIsRevise] = useState(false);
 
   const handleCancel = () => {
     setShowSalaryDetail(false);
     setIsRevise(false);
+    setIsEditMode(!isEditMode)
   }
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start p-5`}>
       {showSalaryDetail ? (
         <div className="w-full flex items-center justify-center">
-          <SalaryDetails cancel={handleCancel} uuid={id}  isRevise={isRevise} />
+          <SalaryDetails 
+            cancel={handleCancel} 
+            uuid={id}  
+            isRevise={isRevise} 
+            isEditMode={isEditMode} 
+            setIsRevise={setIsRevise} 
+            setIsEditMode={setIsEditMode} 
+            setShowSalaryDetail={setShowSalaryDetail} 
+            showSalaryDetail={showSalaryDetail} 
+          />
         </div>
       ) : (
-        <div className="flex flex-col space-y-5 items-center justify-start space-x-2">
-          <div className="w-full flex items-center justify-start">
-            <p>Salary Details</p>
-            <button onClick={() => setShowSalaryDetail(!showSalaryDetail)}><Pencil className="text-base" /></button>
-          </div>
-          <div className="w-full">
-            <button className="bg-purple-600 text-white px-10 py-3 rounded-md" onClick={() => {
-              setIsRevise(!isRevise)
-              setShowSalaryDetail(!showSalaryDetail)
-            }}>Revise</button>
+        <div className="flex flex-col items-center justify-start space-x-2">
+          {!isRevise && (
+            <div className="w-full flex items-center justify-start px-5 space-x-2">
+              <p className="text-xl font-medium">Salary Details</p>
+              <button onClick={() => {
+                setShowSalaryDetail(!showSalaryDetail)
+                setIsEditMode(!isEditMode)
+              }}><PencilLineIcon className="text-2xl" /></button>
+            </div>
+          )}
+          <div className="w-full flex items-center justify-center">
+            <SalaryDetails 
+              cancel={handleCancel} 
+              uuid={id}  
+              isRevise={isRevise} 
+              isEditMode={isEditMode} 
+              setIsRevise={setIsRevise} 
+              setIsEditMode={setIsEditMode} 
+              setShowSalaryDetail={setShowSalaryDetail} 
+              showSalaryDetail={showSalaryDetail} 
+            />
           </div>
         </div>
       )}

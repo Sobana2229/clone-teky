@@ -3,7 +3,8 @@ import { useEffect } from "react";
 const ReimbursementRows = ({ 
   salaryComponent, 
   reimbursements, 
-  setReimbursements 
+  setReimbursements,
+  isEditMode
 }) => {
   const getReimbursementComponents = () => {    
     if (!salaryComponent?.reimbursement) return [];
@@ -42,14 +43,21 @@ const ReimbursementRows = ({
     
     return (
       <div className="flex items-center justify-center">
-        <input 
-          type="text" 
-          placeholder="0" 
-          value={currentValue}
-          max={component.amount}
-          onChange={(e) => handleReimbursementChange(component.uuid, e.target.value, component.amount)}
-          className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-md border-2 text-right" 
-        />
+        {isEditMode ? (
+          <input 
+            type="text" 
+            placeholder="0" 
+            disabled={!isEditMode}
+            value={currentValue}
+            max={component.amount}
+            onChange={(e) => handleReimbursementChange(component.uuid, e.target.value, component.amount)}
+            className="w-full px-4 py-2 text-lg border-y-2 bg-transparent focus:ring-0 outline-none rounded-md border-2 text-right" 
+          />
+        ) : (
+          <div className="w-full text-lg text-gray-600 flex items-center justify-end pe-[7%]">
+            $<span className="">{currentValue || 0}</span>
+          </div>
+        )}
       </div>
     );
   };
@@ -67,32 +75,37 @@ const ReimbursementRows = ({
         <td className="py-5 text-xl font-medium text-blue-td-500 flex items-center justify-start space-x-2 px-6">
           Reimbursements
         </td>
-        <td></td>
+        {isEditMode && (
+          <td></td>
+        )}
         <td></td>
         <td></td>
       </tr>
       
-      {reimbursementComponents.map((component) => {
+      {reimbursementComponents.map((component, idx) => {
         const valueToCalculate = reimbursements.hasOwnProperty(component.uuid) 
             ? reimbursements[component.uuid] 
             : '0';  // ✅ FALLBACK KE '0', BUKAN MASTER DEFAULT
         const calculations = calculateAmount(component, valueToCalculate);
         
         return (
-          <tr key={component.uuid} className="">
-            <td className="px-6 py-2">
+          <tr key={component.uuid} className={`${(!isEditMode && idx == reimbursementComponents.length - 1) && "border-b"}`}>
+            <td className={`px-6 py-2 ${(!isEditMode && idx == reimbursementComponents.length - 1) && "pb-5"}`}>
               <div className="flex flex-col">
                 <span className="text-left text-lg text-black capitalize font-normal">{component.nameInPayslip}</span>
-                <span className="text-xs text-gray-400">
-                  Amount: ${component.amount}
-                </span>
+                <div className="w-full flex items-center justify-start space-x-2">
+                  <p className="text-xs text-gray-400">Max Limit : ${component.amount}</p>
+                  <p className="text-xs text-gray-400 border-l ps-2">Monthly Carry Forward</p>
+                </div>
               </div>
             </td>
-            <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
+            {isEditMode && (
+              <td className="px-6 py-2 text-left text-lg text-black capitalize font-normal">Fixed amount</td>
+            )}
             <td className="px-6 py-2">
               {renderCalculationInput(component)}
             </td>
-            <td className="text-right text-xl text-black font-medium pe-10">{calculations.annual}</td>
+            <td className="text-right text-lg text-gray-600 pe-10">${calculations.annual}</td>
           </tr>
         );
       })}

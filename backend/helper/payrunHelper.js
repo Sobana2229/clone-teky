@@ -50,7 +50,7 @@ class PayrollHelper {
       benefitItems.push({
         uuid: 'spk-employee',
         name: 'SPK - Employee Contribution',
-        calculationType: `${employeeRate}% of Wages`,
+        calculationType: `${employeeRate}% Basic of Wages`,
         monthly: employeeContributionMonthly,
         annual: employeeContributionAnnual,
         description: 'Employee\'s contribution to Employee Provident Fund',
@@ -67,9 +67,9 @@ class PayrollHelper {
         employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
         if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
           employerContributionMonthly = employerConfig.minAmount;
-          calculationType = `${employerConfig.rate}% of Wages (min $${employerConfig.minAmount})`;
+          calculationType = `${employerConfig.rate}% Basic of Wages (min $${employerConfig.minAmount})`;
         } else {
-          calculationType = `${employerConfig.rate}% of Wages`;
+          calculationType = `${employerConfig.rate}% Basic of Wages`;
         }
       }
       
