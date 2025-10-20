@@ -101,7 +101,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
   // If any section is being edited, show the form
   if (editingSection) {
     return (
-      <div className="w-full bg-gray-100 p-5">
+      <div className="w-full bg-[#EAEAEA] p-5">
         <PersonalDetails cancel={cancelForm} uuid={id} />
       </div>
     );
@@ -109,7 +109,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
 
 
   return (
-    <div className="w-full bg-gray-50 p-8">
+    <div className="w-full bg-[#EAEAEA] p-8">
       {dataEmployeePersonalDetail ? (
         <div className="w-full mx-auto space-y-6">
           {/* Basic Information Card */}

@@ -50,7 +50,7 @@ function DetailEmployeePages() {
   };
   
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 bg-gray-50`}>
+    <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 bg-[#EAEAEA]`}>
       {/* Header */}
       <div className="w-full px-6 py-4 flex items-center justify-between border-b bg-white">
         <h1 className="text-2xl font-medium text-[#0F172A]">Personal Information</h1>
@@ -130,7 +130,7 @@ function DetailEmployeePages() {
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 overflow-y-auto bg-white">
+          <div className="flex-1 overflow-y-auto">
             {activeTab === "Overview" && <OverviewEmployeePages />}
             {activeTab === "Personal Info" && <PersonDetailPages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
             {activeTab === "Salary Details" && <SalaryEmployeeDetail />}

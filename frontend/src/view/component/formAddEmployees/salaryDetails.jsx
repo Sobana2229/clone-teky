@@ -153,6 +153,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         revisionType: 'amount',
         revisePercetage: '',
         revisedSalaryEffectiveFrom: "",
+        payoutMonth: "",
         resultCalculateAnnualCTC: "",
     });
     const [reimbursements, setReimbursements] = useState({});
@@ -379,6 +380,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                 revisionType: 'amount',
                 revisePercetage: '',
                 revisedSalaryEffectiveFrom: "",
+                payoutMonth: "",
                 resultCalculateAnnualCTC: "",
             });
         }
@@ -517,6 +519,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                 revisePercetage: dataEmployeeSalaryDetail.revisePercetage?.toString() || '',
                 revisedSalaryEffectiveFrom: dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom 
                     ? new Date(dataEmployeeSalaryDetail.revisedSalaryEffectiveFrom).toISOString().split('T')[0]
+                    : '',
+                payoutMonth: dataEmployeeSalaryDetail.payoutMonth 
+                    ? new Date(dataEmployeeSalaryDetail.payoutMonth).toISOString().split('T')[0]
                     : '',
             }));
             
@@ -1688,6 +1693,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             revisionType: formData?.revisionType,
             revisePercetage: formData?.revisePercetage,
             revisedSalaryEffectiveFrom: formData?.revisedSalaryEffectiveFrom,
+            payoutMonth: formData?.payoutMonth,
         };
 
         const access_token = localStorage.getItem("accessToken");
@@ -1752,11 +1758,65 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
     return (
         <>
-        <div className="w-full h-fit flex flex-col items-center justify-center">
-            <div className="w-full flex flex-col justify-center items-center rounded-lg p-5">
+        <div className={`w-full h-fit flex flex-col items-center justify-center bg-white rounded-lg`}>
+            {(isRevise && isEditMode) && (
+                <div className="w-full flex items-start space-x-10 justify-start border-b-2 relative py-6 px-10">
+                    <div className="flex flex-col space-y-2 items-start justify-start">
+                        <p className='text-lg'>Annual CTC</p>
+                        <div className="flex items-center justify-center">
+                            <div className="flex items-center justify-center">
+                                <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                    $
+                                </div>
+                                <input 
+                                    type="text" 
+                                    placeholder="0" 
+                                    value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
+                                    onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                    disabled={calculationMode === 'monthly'}
+                                    className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                        calculationMode === 'monthly' 
+                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                            : 'bg-transparent'
+                                    }`}
+                                />
+                                <div className="w-[50%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                    <p>per year</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex flex-col space-y-2 items-start justify-start">
+                        <p className='text-lg'>Annual CTC</p>
+                        <div className="flex items-center justify-center">
+                            <div className="flex items-center justify-center">
+                                <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                    $
+                                </div>
+                                <input 
+                                    type="text" 
+                                    placeholder="0" 
+                                    value={calculationMode === 'annual' ? formData.annualCTC/12 : calculations?.total?.annual/12 || 0}
+                                    onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                    disabled={calculationMode === 'monthly'}
+                                    className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                        calculationMode === 'monthly' 
+                                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                            : 'bg-transparent'
+                                    }`}
+                                />
+                                <div className="w-[60%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                    <p>per Month</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+            <div className="w-full flex flex-col justify-center items-center rounded-lg p-5 px-10">
                 {isEditMode && (
                     <div className="w-full flex items-center justify-start mb-10">
-                        <div className="flex items-center space-x-4 px-5">
+                        <div className="flex items-center space-x-4">
                             <span className="text-lg font-medium">Calculation Mode:</span>
                             <label className="flex items-center">
                             <input
@@ -1786,44 +1846,43 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                 {isRevise && (
                     <>
                         <h1 className='text-xl font-medium text-start mb-10 w-full'>Select the Salary Revision type<span className="text-red-td-400">*</span></h1>
-                        <div className="w-full flex items-start justify-between mb-20">
-                            <div className="space-y-10">
-                                <div className="w-full flex items-start justify-between">
-                                    <label className="flex items-center mb-2">
-                                        <input
-                                            type="radio"
-                                            name="revisionType"
-                                            value="percentage"
-                                            checked={formData.revisionType === 'percentage'}
-                                            onChange={(e) => handleRevisionTypeChange(e.target.value)}
-                                            className="mr-2"
-                                        />
-                                        Revise CTC by percentage
-                                    </label>
-                                    {formData.revisionType == 'percentage' && (
-                                        <div className="w-1/2">
-                                            <ReuseableInput
-                                                id="revisePercetage"
-                                                name="revisePercetage"
-                                                type="number"
-                                                value={formData.revisePercetage}
-                                                onChange={(e) => {
-                                                    const percentage = parseFloat(e.target.value) || 0;
-                                                    const currentCTC = parseFloat(formData?.annualCTC) || 0;
-                                                    const newCTC = currentCTC * (1 + percentage / 100);
-                                                    setFormData({
-                                                        ...formData, 
-                                                        revisePercetage: e.target.value,
-                                                        resultCalculateAnnualCTC: newCTC
-                                                    });
-                                                }} 
-                                                isFocusRing={false}
-                                                isPercentage={true}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                                
+                        <div className="w-full flex flex-col items-start justify-start space-y-10 rounded-md mb-10">
+                            <div className="w-[51%] flex items-center justify-start">
+                                <label className="flex items-center flex-1 mb-0"> 
+                                    <input
+                                    type="radio"
+                                    name="revisionType"
+                                    value="percentage"
+                                    checked={formData.revisionType === 'percentage'}
+                                    onChange={(e) => handleRevisionTypeChange(e.target.value)}
+                                    className="mr-2"
+                                    />
+                                    Revise CTC by percentage
+                                </label>
+                                {formData.revisionType === 'percentage' && (
+                                    <div className="flex-[0_0_200px]"> 
+                                    <ReuseableInput
+                                        id="revisePercetage"
+                                        name="revisePercetage"
+                                        type="number"
+                                        value={formData.revisePercetage}
+                                        onChange={(e) => {
+                                        const percentage = parseFloat(e.target.value) || 0;
+                                        const currentCTC = parseFloat(formData?.annualCTC) || 0;
+                                        const newCTC = currentCTC * (1 + percentage / 100);
+                                        setFormData({
+                                            ...formData,
+                                            revisePercetage: e.target.value,
+                                            resultCalculateAnnualCTC: newCTC,
+                                        });
+                                        }}
+                                        isFocusRing={false}
+                                        isPercentage={true}
+                                    />
+                                    </div>
+                                )}
+                            </div>
+                            <div className="w-[40%] flex items-center justify-start">
                                 <label className="flex items-center">
                                     <input
                                         type="radio" 
@@ -1836,38 +1895,19 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     Enter the new CTC amount below
                                 </label>
                             </div>
-                            <div className="w-1/3">
-                                <ReuseableInput
-                                    label={"Revised Salary effective from"}
-                                    id="revisedSalaryEffectiveFrom"
-                                    name="revisedSalaryEffectiveFrom"
-                                    type="date"
-                                    required={true}
-                                    value={formData.revisedSalaryEffectiveFrom 
-                                        ? formData.revisedSalaryEffectiveFrom.split("T")[0] 
-                                        : ""}
-                                    onChange={(e) =>
-                                        setFormData({
-                                        ...formData,
-                                        revisedSalaryEffectiveFrom: e.target.value
-                                        })
-                                    }
-                                    isFocusRing={false}
-                                />
-                            </div>
                         </div>
                     </>
                 )}
 
                 <div className="w-full flex items-center justify-start mb-10">
                     {formData.revisionType === 'percentage' ? (
-                        <div className="w-full flex items-center px-5 space-x-10">
+                        <div className="w-full flex items-center space-x-32">
                             <p className="mr-30 text-lg">
-                                Annual CTC<span className="text-red-td-400">*</span>
+                                Revised Annual CTC<span className="text-red-td-400">*</span>
                             </p>
                             <div className="flex items-center justify-center">
-                                <div className="flex w-72 items-center justify-center">
-                                    <div className="w-fit px-5 py-2 bg-gray-td-50 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                <div className="flex w-80 items-center justify-center">
+                                    <div className="w-fit px-5 py-2 text-[#6B7280] bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
                                         $
                                     </div>
                                     <input
@@ -1890,20 +1930,20 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                         disabled={calculationMode === 'monthly' || formData.revisionType === 'percentage'}
                                         className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
                                             calculationMode === 'monthly' || formData.revisionType === 'percentage'
-                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
-                                                : 'bg-transparent'
+                                                ? 'bg-transparent' 
+                                                : ''
                                         }`}
                                     />
-                                    <div className="w-52 text-center px-4 py-2.5 bg-gray-td-50 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
-                                        per year
+                                    <div className="w-[60%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                        <p>per year</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    ) : (
+                    ) : !isRevise ? (
                         <div className="w-full flex items-start justify-start space-x-10 py-7 px-10 border-2 rounded-lg relative">
                             <div className="flex flex-col space-y-2 items-start justify-start">
-                                <p className='text-lg'>Annual CTC</p>
+                                <p className='text-lg'>Revised Annual CTC*</p>
                                 <div className="flex items-center justify-center">
                                     <div className="flex items-center justify-center">
                                         <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
@@ -1965,7 +2005,33 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 </div>
                             )}
                         </div>
-                    )}
+                    ) : isRevise ? (
+                        <div className="w-full flex space-x-[10%] items-center justify-start">
+                            <p className='text-lg'>Revised Annual CTC <span className='text-red-500'>*</span></p>
+                            <div className="flex items-center justify-center">
+                                <div className="flex items-center justify-center">
+                                    <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                        $
+                                    </div>
+                                    <input 
+                                        type="text" 
+                                        placeholder="0" 
+                                        value={calculationMode === 'annual' ? formData.annualCTC : calculations?.total?.annual || 0}
+                                        onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                        disabled={calculationMode === 'monthly'}
+                                        className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                            calculationMode === 'monthly' 
+                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                                : 'bg-transparent'
+                                        }`}
+                                    />
+                                    <div className="w-[50%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                        <p>per year</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ) : null}
                 </div>
                 <div className="w-full flex items-center justify-start mb-5">
                     <h1 className='text-xl font-medium text-black'>Salary Structure</h1>
@@ -2545,7 +2611,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             </div>
 
             {!isEditMode && (
-                <div className='w-full p-5'>
+                <div className='w-full p-5 px-10'>
                     <div className="w-full flex items-center justify-start mb-5">
                         <h1 className='text-xl font-medium text-black'>Other Deductions</h1>
                     </div>
@@ -2574,9 +2640,63 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     </div>  
                 </div>
             )}
+
+            {isRevise && (
+                <div className="w-full flex flex-col items-center justify-start px-10 my-10">
+                    <h1 className='w-full flex items-center justify-start mb-5 text-xl text-black font-medium'>Payout Preferencess<span className='text-red-500'>*</span></h1>
+                    <div className="w-full flex flex-col items-start justify-start space-y-5">
+                        <div className="w-1/2 flex items-center justify-between">
+                            <h1 className="text-lg">Revised Salary effective from</h1>
+                            <div className="w-1/2">
+                                <ReuseableInput
+                                    id="revisedSalaryEffectiveFrom"
+                                    name="revisedSalaryEffectiveFrom"
+                                    type="date"
+                                    value={formData.revisedSalaryEffectiveFrom 
+                                        ? formData.revisedSalaryEffectiveFrom.split("T")[0] 
+                                        : ""}
+                                    onChange={(e) =>
+                                        setFormData({
+                                        ...formData,
+                                        revisedSalaryEffectiveFrom: e.target.value
+                                        })
+                                    }
+                                    isFocusRing={false}
+                                />
+                            </div>
+                        </div>
+                        <div className="w-1/2 flex items-center justify-between">
+                            <h1 className="text-lg">Payout Month</h1>
+                            <div className="w-1/2">
+                                <ReuseableInput
+                                    id="payoutMonth"
+                                    name="payoutMonth"
+                                    type="date"
+                                    value={formData.payoutMonth 
+                                        ? formData.payoutMonth.split("T")[0] 
+                                        : ""}
+                                    onChange={(e) =>
+                                        setFormData({
+                                        ...formData,
+                                        payoutMonth: e.target.value
+                                        })
+                                    }
+                                    isFocusRing={false}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
             
             {isEditMode && (
                 <div className="w-full px-10">
+                    {isRevise ? (
+                        <p className='pb-5 pt-10 text-sm'><span className='font-medium'>Note:</span>Tekydoct Payroll will automatically calculate any arrears in the salary and process them in the payout month, eliminating the need for manually adding arrear components.</p>
+                    ) : (
+                        <p className='pb-5 pt-10 text-sm'><span className='font-medium'>Note:</span> Any changes made to the salary components will take effect in the current pay run, provided it is not Approved.</p>
+                    )}
+
                     <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
                         <ButtonReusable 
                             title={"Save"} 
