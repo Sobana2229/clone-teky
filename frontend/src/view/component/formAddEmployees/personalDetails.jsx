@@ -513,7 +513,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         cancel();
     };
     return (
-        <div className="bg-gray-50 p-4 space-y-10 rounded-lg">
+        <div className="bg-[#F9FAFB] p-4 space-y-10 rounded-lg">
             {/* <EmploymentDetails setFormData={setFormData} formData={formData} isAdding={isAdding} /> */}
             {/* disabled for now */}
             <ExtendedPersonalForm 

@@ -133,6 +133,7 @@ module.exports = (sequelize, DataTypes) => {
 
     // revise
     revisedSalaryEffectiveFrom: DataTypes.DATE,
+    payoutMonth: DataTypes.DATE,
     revisePercetage: DataTypes.STRING,
     revisionType: DataTypes.DECIMAL,
     calculationMode: {
