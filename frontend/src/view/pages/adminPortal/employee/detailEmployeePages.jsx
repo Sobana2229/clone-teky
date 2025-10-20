@@ -9,9 +9,10 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import LoadingIcon from "../../../component/loadingIcon";
 import ShiftEmployeeDetail from "./shiftEmployeeDetail";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
-import OverviewEmployeePages from "./overviewEmployeePages";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import AttendanceEmployeeDetail from "./attendanceEmployeeDetail";
+import PersonDetailPages from "./personDetailPages";
+import OverviewEmployeePages from "./overviewEmployeePages";
 
 
 function DetailEmployeePages() {
@@ -130,7 +131,8 @@ function DetailEmployeePages() {
 
           {/* Main Content Area */}
           <div className="flex-1 overflow-y-auto bg-white">
-            {activeTab === "Overview" && <OverviewEmployeePages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
+            {activeTab === "Overview" && <OverviewEmployeePages />}
+            {activeTab === "Personal Info" && <PersonDetailPages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
             {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
             {activeTab === "Investments" && <InvestmentEmployeeDetail />}
             {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
