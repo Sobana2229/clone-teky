@@ -668,30 +668,41 @@ class ServicePayrun {
     }
   }
 
-  static async getPayrunList(organizationUuid, pagination) {
+  static async getPayrunList(organizationUuid, pagination, isFirstPayroll) {
     const transaction = await sequelize.transaction();
     try {
-      const { page, limit, offset } = pagination;
-      const options = {
-        where: {
-          organizationUuid,
-          status: "paid",
-        },
-        order: [["paymentDate", "DESC"]],
-      };
-      const totalData = await Payrun.count({ where: options.where });
-      const totalPage = Math.ceil(limit ? totalData / limit : 1);
-      const data = await Payrun.findAll({
-        ...options,
-        offset,
-        limit,
-      });
-
-      return new List(data)
-        .customPage(page)
-        .customTotalData(totalData)
-        .customTotalPage(totalPage)
-        .build();
+      if(isFirstPayroll){
+        const data = await Payrun.findOne({
+          where: {
+            organizationUuid,
+            status: "paid",
+          },
+          order: [["paymentDate", "ASC"]],
+        });
+        return data;
+      } else {
+        const { page, limit, offset } = pagination;
+        const options = {
+          where: {
+            organizationUuid,
+            status: "paid",
+          },
+          order: [["paymentDate", "DESC"]],
+        };
+        const totalData = await Payrun.count({ where: options.where });
+        const totalPage = Math.ceil(limit ? totalData / limit : 1);
+        const data = await Payrun.findAll({
+          ...options,
+          offset,
+          limit,
+        });
+  
+        return new List(data)
+          .customPage(page)
+          .customTotalData(totalData)
+          .customTotalPage(totalPage)
+          .build();
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;

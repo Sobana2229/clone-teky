@@ -46,8 +46,35 @@ const ValidationEmpoyee = require('../validations/employee');
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
-  static async list(pagination, filter, organizationsUuid) {
+  static async list(pagination, filter, organizationsUuid, all) {
     try {
+      if (all) {
+        const where = { organizationUuid: organizationsUuid };        
+        const data = await Employee.findAll({
+          where,
+          order: [["createdAt", "DESC"]],
+          attributes: [
+            "uuid",
+            "employeeId",
+            "email",
+            "status",
+            "firstName",
+            "middleName",
+            "lastName",
+            "stepComplated",
+            "isEnablePortalAccess",
+            "createdAt",
+            "updatedAt",
+          ],
+          include: [
+            { model: EmployeePersonalDetail },
+            { model: Designation },
+            { model: Departement }
+          ],
+        });
+        return data;
+      }
+
       const { workLocationUuid, designationUuid, departementUuid, status } = filter;
       const { page, limit, offset } = pagination;
 
@@ -55,7 +82,7 @@ class ServiceEmployee {
       if (workLocationUuid) where.workLocationUuid = workLocationUuid;
       if (designationUuid) where.designationUuid = designationUuid;
       if (departementUuid) where.departementUuid = departementUuid;
-      if (status && status != "all") where.status = status;
+      if (status && status !== "all") where.status = status;
 
       const totalData = await Employee.count({ where });
       const totalPage = Math.ceil(limit ? totalData / limit : 1);
@@ -76,7 +103,11 @@ class ServiceEmployee {
           "createdAt",
           "updatedAt",
         ],
-        include: [{ model: EmployeePersonalDetail }, { model: Designation }, { model: Departement }],
+        include: [
+          { model: EmployeePersonalDetail },
+          { model: Designation },
+          { model: Departement }
+        ],
         offset,
         limit,
       });

@@ -17,6 +17,8 @@ class ControllerPayrun {
       let response;
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
+      } else if(type === "first-payroll"){
+        response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, true);
       } else{
         response = await ServicePayrun.getNextMonth(organizationsUuid, pagination);
       }
