@@ -16,6 +16,7 @@ const payrunStoreManagements = create((set, get) => ({
     activeTab: null,
     priorPayrunPeriod: null,
     priorPayrun: null,
+    priorPayrunGetOne: null,
 
     getPayrunData: async (access_token, params, type) => {
         set({ loading: true, error: null });
@@ -27,22 +28,26 @@ const payrunStoreManagements = create((set, get) => ({
                 },
                 params
             });
-            switch(type) {    
-                case 'history':
-                    set({ payrunDataHistory: response?.data ?? null });
-                    break;
-                case 'prior-payrun':
-                    set({ priorPayrun: response?.data ?? null });
-                    break;
-                case 'prior-payrun-period':
-                    set({ priorPayrunPeriod: response?.data ?? null });
-                    break;
-                case 'first-payroll':
-                    set({ firstPayrunData: response?.data ?? null });
-                    break;
-                default:
-                    set({ payrunThisMonth: response?.data ?? null });
-                    break;
+             if (type === 'prior-payrun' && params.period) {
+            set({ priorPayrunGetOne: response?.data ?? null });
+            } else {
+                switch(type) {    
+                    case 'history':
+                        set({ payrunDataHistory: response?.data ?? null });
+                        break;
+                    case 'prior-payrun':
+                        set({ priorPayrun: response?.data ?? null });
+                        break;
+                    case 'prior-payrun-period':
+                        set({ priorPayrunPeriod: response?.data ?? null });
+                        break;
+                    case 'first-payroll':
+                        set({ firstPayrunData: response?.data ?? null });
+                        break;
+                    default:
+                        set({ payrunThisMonth: response?.data ?? null });
+                        break;
+                }
             }
         } catch (error) {
             set({ error: error?.response?.data });
@@ -166,10 +171,10 @@ const payrunStoreManagements = create((set, get) => ({
         }
     },
 
-    createPriorPayrunDetail: async (formData, access_token, uuid) => {
+    createPriorPayrunDetail: async (formData, access_token, selectedPeriod) => {
         set({ loading: true, error: null });
         try {
-            const url = uuid ? `/td-payroll/payrun/prior-payrun-detail/${uuid}` : '/td-payroll/payrun/prior-payrun-detail'
+            const url = selectedPeriod ? `/td-payroll/payrun/prior-payrun-detail/${selectedPeriod}` : '/td-payroll/payrun/prior-payrun-detail'
             const {data: response} = await axios.post(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`

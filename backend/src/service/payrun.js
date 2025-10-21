@@ -668,7 +668,7 @@ class ServicePayrun {
     }
   }
 
-  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type) {
+  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type, period) {
     const transaction = await sequelize.transaction();
     try {
       if(isFirstPayroll){
@@ -680,6 +680,16 @@ class ServicePayrun {
           order: [["paymentDate", "ASC"]],
         });
         return data;
+      } else if (period && type === "prior-payrun") {
+        const records = await PriorPayrunDetail.findAll({
+          where: {
+            organizationUuid,
+            period: period
+          },
+          transaction
+        });
+
+        return records;
       } else if (type === "prior-payrun") {
         const records = await PriorPayrunDetail.findAll({
           where: { organizationUuid },
@@ -710,6 +720,38 @@ class ServicePayrun {
         };
 
         return formatting;
+      } else if (period) {
+        console.log(period, "??");
+        
+        // const records = await PriorPayrunDetail.findAll({
+        //   where: { organizationUuid },
+        //   order: [['period', 'ASC']],
+        //   attributes: ['period'],
+        //   raw: true,
+        //   transaction
+        // });
+
+        // const periods = Array.from(
+        //   new Set(records.map(r => r.period).filter(p => p))
+        // );
+
+        // // Count unmapped fields
+        // const unmappedFields = await PriorPayrunDetail.count({
+        //   where: {
+        //     organizationUuid,
+        //     salaryComponentEarningUuid: null,
+        //     salaryComponentReimbursementUuid: null,
+        //     salaryComponentDefaultUuid: null
+        //   },
+        //   transaction
+        // });
+
+        // const formatting = {
+        //   unmappedFields,
+        //   periods
+        // };
+
+        // return formatting;
       } else if (type === "prior-payrun-period") {
         const records = await PriorPayrunDetail.findAll({
           where: { organizationUuid },
@@ -1703,21 +1745,23 @@ class ServicePayrun {
     }
   }
 
-  static async modifyPriorPayrunDetail(input, organizationUuid, uuid) {
+  static async modifyPriorPayrunDetail(input, organizationUuid, selectedPeriod) {
     const transaction = await sequelize.transaction();
     try {
-      if (uuid) {
-        // UPDATE existing details: delete then recreate
+      if (selectedPeriod) {
+        // UPDATE: delete existing records for this period, then recreate
         await PriorPayrunDetail.destroy({
-          where: { organizationUuid, priorPayrunUuid: uuid },
+          where: {
+            organizationUuid,
+            period: selectedPeriod
+          },
           transaction
         });
 
         const rowsToUpdate = input?.data?.map(item => ({
           organizationUuid,
-          priorPayrunUuid: uuid,
           name: item.name || null,
-          period: input?.period || "",
+          period: selectedPeriod,
           savePrefs: input?.savePrefs || false,
           salaryComponentEarningUuid: item.type === 'earnings' ? item.uuid || null : null,
           salaryComponentReimbursementUuid: item.type === 'reimbursements' ? item.uuid || null : null,
