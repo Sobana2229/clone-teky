@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
       PriorPayrunDetail.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       PriorPayrunDetail.belongsTo(models.SalaryComponentEarning, { foreignKey: 'salaryComponentEarningUuid' });
       PriorPayrunDetail.belongsTo(models.SalaryComponentReimbursement, { foreignKey: 'salaryComponentReimbursementUuid' });
+      PriorPayrunDetail.belongsTo(models.SalaryComponentDefault, { foreignKey: 'salaryComponentDefaultUuid' });
     }
   }
   PriorPayrunDetail.init({
@@ -31,6 +32,7 @@ module.exports = (sequelize, DataTypes) => {
     },
     salaryComponentEarningUuid: DataTypes.UUID,
     salaryComponentReimbursementUuid: DataTypes.UUID,
+    salaryComponentDefaultUuid: DataTypes.UUID,
     period: DataTypes.STRING,
     name: DataTypes.STRING,
     savePrefs: DataTypes.BOOLEAN

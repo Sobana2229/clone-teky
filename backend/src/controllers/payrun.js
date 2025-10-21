@@ -13,10 +13,12 @@ class ControllerPayrun {
         })
         .build()
       const { organizationsUuid } = req.auth
-      const { type } = req.params;
+      const { type } = req.params; 
       let response;
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
+      } else if(type === "prior-payrun-period"){      
+        response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, false, type);
       } else if(type === "first-payroll"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, true);
       } else{
@@ -190,11 +192,24 @@ class ControllerPayrun {
     }
   }
 
+  static async createPriorPayrunDetail(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServicePayrun.modifyPriorPayrunDetail(req.body, organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async createPriorPayrun(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      const response = await ServicePayrun.modifyPriorPayrun(req.body, organizationsUuid, uuid);
+      const response = await ServicePayrun.modifyPriorPayrun(organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)

@@ -14,6 +14,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunDataExitEmployeePoi: null,
     payrunDownloadHistory: null,
     activeTab: null,
+    priorPayrunPeriod: null,
 
     getPayrunData: async (access_token, params, type) => {
         set({ loading: true, error: null });
@@ -28,6 +29,9 @@ const payrunStoreManagements = create((set, get) => ({
             switch(type) {    
                 case 'history':
                     set({ payrunDataHistory: response?.data ?? null });
+                    break;
+                case 'prior-payrun-period':
+                    set({ priorPayrunPeriod: response?.data ?? null });
                     break;
                 case 'first-payroll':
                     set({ firstPayrunData: response?.data ?? null });
@@ -158,11 +162,28 @@ const payrunStoreManagements = create((set, get) => ({
         }
     },
 
-    createPriorPayrun: async (formData, access_token, uuid) => {
+    createPriorPayrunDetail: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = uuid ? `/td-payroll/payrun/prior-payrun-detail/${uuid}` : '/td-payroll/payrun/prior-payrun-detail'
+            const {data: response} = await axios.post(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createPriorPayrun: async (access_token, uuid) => {
         set({ loading: true, error: null });
         try {
             const url = uuid ? `/td-payroll/payrun/prior-payrun/${uuid}` : '/td-payroll/payrun/prior-payrun'
-            const {data: response} = await axios.post(baseUrl + url, formData, {
+            const {data: response} = await axios.post(baseUrl + url, {}, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

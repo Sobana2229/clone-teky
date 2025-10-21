@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Throw, List } = require('../../helper/response');
-const { sequelize, SalaryComponentEarning, ReimbursementType, SalaryComponentReimbursement } = require('../database/models');
+const { sequelize, SalaryComponentEarning, ReimbursementType, SalaryComponentReimbursement, SalaryComponentDefault } = require('../database/models');
 const ValidationSalaryComponent = require('../validations/salaryComponent');
 
 class ServiceSalaryComponent {
@@ -21,6 +21,8 @@ class ServiceSalaryComponent {
           where: { organizationUuid: organizationsUuid },
         });
 
+        const defaults = await SalaryComponentDefault.findAll();
+
         // Format both sets into { value: uuid, label: name }
         const formattedReimbursements = reimbursements.map(item => ({
           value: item.uuid,
@@ -34,8 +36,15 @@ class ServiceSalaryComponent {
           type: "earnings"
         }));
 
+        const formatteddefaults = defaults.map(item => ({
+          value: item.uuid,
+          label: item.name,
+          type: "global"
+        }));
+
         // Combine and return
         return [
+          ...formatteddefaults,
           ...formattedReimbursements,
           ...formattedEarnings
         ];
