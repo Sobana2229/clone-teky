@@ -680,6 +680,36 @@ class ServicePayrun {
           order: [["paymentDate", "ASC"]],
         });
         return data;
+      } else if (type === "prior-payrun") {
+        const records = await PriorPayrunDetail.findAll({
+          where: { organizationUuid },
+          order: [['period', 'ASC']],
+          attributes: ['period'],
+          raw: true,
+          transaction
+        });
+
+        const periods = Array.from(
+          new Set(records.map(r => r.period).filter(p => p))
+        );
+
+        // Count unmapped fields
+        const unmappedFields = await PriorPayrunDetail.count({
+          where: {
+            organizationUuid,
+            salaryComponentEarningUuid: null,
+            salaryComponentReimbursementUuid: null,
+            salaryComponentDefaultUuid: null
+          },
+          transaction
+        });
+
+        const formatting = {
+          unmappedFields,
+          periods
+        };
+
+        return formatting;
       } else if (type === "prior-payrun-period") {
         const records = await PriorPayrunDetail.findAll({
           where: { organizationUuid },
@@ -1724,29 +1754,49 @@ class ServicePayrun {
   static async modifyPriorPayrun(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      // 1. Offset days from schedule
       const paySchedule = await PaySchedule.findOne({
         where: { organizationUuid },
         transaction
       });
       const offsetDays = paySchedule?.orgWorkingDays || 0;
 
-      const records = await PriorPayrunDetail.findAll({
+      // 2. Distinct prior periods
+      const detailRecords = await PriorPayrunDetail.findAll({
         where: { organizationUuid },
         attributes: ['period'],
-        order: [['period', 'ASC']],
         raw: true,
         transaction
       });
       const periods = Array.from(
-        new Set(records.map(r => r.period).filter(Boolean))
+        new Set(detailRecords.map(r => r.period).filter(Boolean))
       );
 
-      const rows = periods.map(periodStr => {
-        // Parse like "April, 2025" → dayjs("April 1 2025", "MMMM D YYYY")
-        const parsed = dayjs(periodStr.replace(',', '') + ' 1', 'MMMM YYYY D');
-        const paymentDate = parsed.add(offsetDays, 'day').toDate();
+      // 3. Existing import payrun dates
+      const existing = await Payrun.findAll({
+        where: {
+          organizationUuid,
+          type: 'import'
+        },
+        attributes: ['paymentDate'],
+        raw: true,
+        transaction
+      });
+      const existingDates = new Set(
+        existing.map(r => r.paymentDate.toISOString())
+      );
 
-        return {
+      // 4. Build only new rows
+      const rows = periods
+        .map(periodStr => {
+          const parsed = dayjs(periodStr.replace(',', '') + ' 1', 'MMMM YYYY D');
+          const paymentDate = parsed.add(offsetDays, 'day').toDate();
+          return { periodStr, paymentDate };
+        })
+        .filter(({ paymentDate }) => 
+          !existingDates.has(paymentDate.toISOString())
+        )
+        .map(({ periodStr, paymentDate }) => ({
           organizationUuid,
           status: 'paid',
           type: 'import',
@@ -1762,10 +1812,13 @@ class ServicePayrun {
           reason: null,
           createdAt: new Date(),
           updatedAt: new Date()
-        };
-      });
+        }));
 
-      await Payrun.bulkCreate(rows, { transaction });
+      // 5. Bulk insert only if any new row remains
+      if (rows.length) {
+        await Payrun.bulkCreate(rows, { transaction });
+      }
+
       await transaction.commit();
       return 'Payrun records created successfully';
     } catch (error) {

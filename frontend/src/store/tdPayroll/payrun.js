@@ -15,6 +15,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunDownloadHistory: null,
     activeTab: null,
     priorPayrunPeriod: null,
+    priorPayrun: null,
 
     getPayrunData: async (access_token, params, type) => {
         set({ loading: true, error: null });
@@ -29,6 +30,9 @@ const payrunStoreManagements = create((set, get) => ({
             switch(type) {    
                 case 'history':
                     set({ payrunDataHistory: response?.data ?? null });
+                    break;
+                case 'prior-payrun':
+                    set({ priorPayrun: response?.data ?? null });
                     break;
                 case 'prior-payrun-period':
                     set({ priorPayrunPeriod: response?.data ?? null });

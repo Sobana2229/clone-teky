@@ -17,6 +17,8 @@ class ControllerPayrun {
       let response;
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
+      } else if(type === "prior-payrun"){      
+        response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, false, type);
       } else if(type === "prior-payrun-period"){      
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, false, type);
       } else if(type === "first-payroll"){

@@ -47,31 +47,6 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
     setShowPrior(false);
   };
 
-  const handleSubmit = async () => {
-    const access_token = localStorage.getItem("accessToken");
-    const response = await createPriorPayrun(access_token)
-    if(response){
-      const params = {
-        limit: 10, 
-        page: 1,
-      };
-      await getPayrunData(access_token, params, "history");
-      toast(<CustomToast message={response} status={"success"} />, {
-        autoClose: 3000,
-        closeButton: false,
-        hideProgressBar: true,
-        position: "top-center",
-        style: {
-          background: 'transparent',
-          boxShadow: 'none',
-          padding: 0
-        }
-      });
-      handleCancel();
-    }
-  };
-
-
   const handleBack = () => {
     setSelectedPeriod(null);
   };
@@ -142,7 +117,7 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
             })}
           </div>
           <div className="flex gap-4 mt-8">
-            <button onClick={handleSubmit}  className="bg-blue-600 text-white px-4 py-2 rounded">Save and Continue</button>
+            <button onClick={(() => setActiveTab("summary"))}  className="bg-blue-600 text-white px-4 py-2 rounded">Next</button>
             <button onClick={handleCancel} className="border px-4 py-2 rounded">Set up Later</button>
           </div>
         </>

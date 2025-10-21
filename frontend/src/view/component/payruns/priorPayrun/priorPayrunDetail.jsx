@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import PriorPayrunEmployeeInformation from "./detail/employeeInformation";
 import PriorPayrunPayInformation from "./detail/payInformation";
+import PriorSummary from "./detail/priorSummary";
 
 const TABS = [
   { id: "employee", label: "1. Employee Information" },
   { id: "pay", label: "2. Pay Information" },
+  { id: "summary", label: "3. Summary" },
 ];
 
 function PriorPayrunDetail({ handleBack, setShowPrior }) {
@@ -72,6 +74,15 @@ function PriorPayrunDetail({ handleBack, setShowPrior }) {
 
       {activeTab === "pay" && (
         <PriorPayrunPayInformation
+          onComplete={() => {
+          }}
+          setShowPrior={setShowPrior}
+          setActiveTab={setActiveTab}
+        />
+      )}
+
+      {activeTab === "summary" && (
+        <PriorSummary
           onComplete={() => {
           }}
           setShowPrior={setShowPrior}
