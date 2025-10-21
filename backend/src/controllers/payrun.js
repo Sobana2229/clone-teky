@@ -17,6 +17,8 @@ class ControllerPayrun {
       let response;
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
+      } else if(type === "first-payroll"){
+        response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, true);
       } else{
         response = await ServicePayrun.getNextMonth(organizationsUuid, pagination);
       }
@@ -180,6 +182,19 @@ class ControllerPayrun {
       }else{
         response = await ServicePayrun.createPayrun(req.body, organizationsUuid);
       }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async createPriorPayrun(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServicePayrun.modifyPriorPayrun(req.body, organizationsUuid, uuid);
       new Response(response)
         .customCode(200)
         .build(res)

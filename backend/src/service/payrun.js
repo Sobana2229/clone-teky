@@ -1,7 +1,7 @@
 if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
-const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User, LoanPause, LoanPayment} = require('../database/models')
+const { sequelize, PaySchedule, Employee, SalaryDetail, StatutoryComponentSpk, SalaryComponentReimbursement, ReimbursementType, SalaryDetailComponent, SalaryComponentEarning, PayrunEmployeeSummary, Payrun, PayrunRecordPayment, PayRunRestriction, EmployeeExitPayrun, Organizations, ExitEmployeePoiDeduction, ExitEmployeePoi, Loan, LoanName, ReimbursementEmployeePortal, ReimbursementEmployeePortalBill, Departement, Designation, WorkLocation, EmployeePersonalDetail, DownloadHistoryPayrun, User, LoanPause, LoanPayment, PriorPayrunDetail} = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { Op } = require('sequelize');
 const dayjs = require('dayjs');
@@ -668,30 +668,41 @@ class ServicePayrun {
     }
   }
 
-  static async getPayrunList(organizationUuid, pagination) {
+  static async getPayrunList(organizationUuid, pagination, isFirstPayroll) {
     const transaction = await sequelize.transaction();
     try {
-      const { page, limit, offset } = pagination;
-      const options = {
-        where: {
-          organizationUuid,
-          status: "paid",
-        },
-        order: [["paymentDate", "DESC"]],
-      };
-      const totalData = await Payrun.count({ where: options.where });
-      const totalPage = Math.ceil(limit ? totalData / limit : 1);
-      const data = await Payrun.findAll({
-        ...options,
-        offset,
-        limit,
-      });
-
-      return new List(data)
-        .customPage(page)
-        .customTotalData(totalData)
-        .customTotalPage(totalPage)
-        .build();
+      if(isFirstPayroll){
+        const data = await Payrun.findOne({
+          where: {
+            organizationUuid,
+            status: "paid",
+          },
+          order: [["paymentDate", "ASC"]],
+        });
+        return data;
+      } else {
+        const { page, limit, offset } = pagination;
+        const options = {
+          where: {
+            organizationUuid,
+            status: "paid",
+          },
+          order: [["paymentDate", "DESC"]],
+        };
+        const totalData = await Payrun.count({ where: options.where });
+        const totalPage = Math.ceil(limit ? totalData / limit : 1);
+        const data = await Payrun.findAll({
+          ...options,
+          offset,
+          limit,
+        });
+  
+        return new List(data)
+          .customPage(page)
+          .customTotalData(totalData)
+          .customTotalPage(totalPage)
+          .build();
+      }
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -1642,6 +1653,54 @@ class ServicePayrun {
         });
         await transaction.commit();
         return `Payrun restriction ${input?.status} deleted successfully`;
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async modifyPriorPayrun(input, organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (uuid) {
+        // UPDATE existing details: delete then recreate
+        await PriorPayrunDetail.destroy({
+          where: { organizationUuid, priorPayrunUuid: uuid },
+          transaction
+        });
+
+        const rowsToUpdate = input?.data?.map(item => ({
+          organizationUuid,
+          priorPayrunUuid: uuid,
+          name: item.name || null,
+          period: input?.period || "",
+          savePrefs: input?.savePrefs || false,
+          salaryComponentEarningUuid: item.type === 'earnings' ? item.uuid || null : null,
+          salaryComponentReimbursementUuid: item.type === 'reimbursements' ? item.uuid || null : null,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
+
+        await PriorPayrunDetail.bulkCreate(rowsToUpdate, { transaction });
+        await transaction.commit();
+        return "Prior payrun detail updated successfully";
+      } else {
+        // CREATE new details
+        const rowsToCreate = input?.data?.map(item => ({
+          organizationUuid,
+          name: item.name || null,
+          period: input?.period || "",
+          savePrefs: input?.savePrefs || false,
+          salaryComponentEarningUuid: item.type === 'earnings' ? item.uuid || null : null,
+          salaryComponentReimbursementUuid: item.type === 'reimbursements' ? item.uuid || null : null,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
+
+        await PriorPayrunDetail.bulkCreate(rowsToCreate, { transaction });
+        await transaction.commit();
+        return "Prior payrun detail created successfully";
       }
     } catch (error) {
       await transaction.rollback();

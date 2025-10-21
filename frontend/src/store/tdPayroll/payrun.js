@@ -9,6 +9,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunEmployee: null,
     payrunData: null,
     payrunDataHistory: null,
+    firstPayrunData: null,
     payrunDataExitEmployee: null,
     payrunDataExitEmployeePoi: null,
     payrunDownloadHistory: null,
@@ -27,6 +28,9 @@ const payrunStoreManagements = create((set, get) => ({
             switch(type) {    
                 case 'history':
                     set({ payrunDataHistory: response?.data ?? null });
+                    break;
+                case 'first-payroll':
+                    set({ firstPayrunData: response?.data ?? null });
                     break;
                 default:
                     set({ payrunThisMonth: response?.data ?? null });
@@ -141,6 +145,23 @@ const payrunStoreManagements = create((set, get) => ({
         set({ loading: true, error: null });
         try {
             const url = uuid ? `/td-payroll/payrun/${uuid}` : '/td-payroll/payrun'
+            const {data: response} = await axios.post(baseUrl + url, formData, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    createPriorPayrun: async (formData, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = uuid ? `/td-payroll/payrun/prior-payrun/${uuid}` : '/td-payroll/payrun/prior-payrun'
             const {data: response} = await axios.post(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`

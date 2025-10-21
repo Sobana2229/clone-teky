@@ -78,8 +78,7 @@ function PayRuns() {
   };
   return (
     <div className="w-full h-full flex-col flex items-start justify-start relative">
-      {!showPrior ? (
-        
+      {!showPrior ? (   
         <div className="w-full h-full pt-12">
           {!showForm ? (
             <>
@@ -101,7 +100,7 @@ function PayRuns() {
           )}
         </div>
       ) : (
-        <PriorPayrunPages />
+        <PriorPayrunPages setShowPrior={setShowPrior} />
       )}
     </div>
   );

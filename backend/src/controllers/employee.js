@@ -6,7 +6,7 @@ const ServiceReport = require("../service/report")
 class ControllerEmployee {
   static async getData(req, res, next) {
     try {
-      const {limit, page, workLocationUuid, designationUuid, departementUuid, status} = req.query
+      const {limit, page, workLocationUuid, designationUuid, departementUuid, status, all} = req.query
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
       const pagination = new Request(req.query)
@@ -19,7 +19,7 @@ class ControllerEmployee {
       if(uuid){   
         response = await ServiceEmployee.getOne(uuid)
       }else{
-        response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid)
+        response = await ServiceEmployee.list(pagination, {workLocationUuid, designationUuid, departementUuid, status}, organizationsUuid, all)
       }
       new Response(response)
         .customCode(200)

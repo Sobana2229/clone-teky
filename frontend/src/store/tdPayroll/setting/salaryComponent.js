@@ -6,6 +6,7 @@ const salaryComponentStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     listEarning: null,
+    salaryComponentAll: null,
     listReimbursement: null,
     dataEarning: null,
     dataReimbursement: null,
@@ -169,6 +170,9 @@ const salaryComponentStoreManagements = create((set, get) => ({
                 },
             });
             switch(type) {    
+                case 'all':
+                    set({ salaryComponentAll: response?.data ?? null });
+                    break;
                 case 'earning':
                     set({ listEarning: response?.data ?? null });
                     break;
