@@ -119,7 +119,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
               <div className="flex-shrink-0">
                 <div className="h-32 w-32 rounded-3xl bg-[#EAF3FF] flex items-center justify-center">
                   <span className="text-[60px] font-semibold text-blue-500">
-                    {dataEmployeePersonalDetail?.Employee?.firstName?.charAt(0)?.toUpperCase() || 'V'}
+                    {dataEmployeePersonalDetail?.Employee?.firstName?.charAt(0)?.toUpperCase() || ''}
                   </span>
                 </div>
               </div>
@@ -139,15 +139,15 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                   <div className="space-y-2 text-[#6B7280] absolute bottom-0 left-0">
                     <div className="flex items-center space-x-2 text-xs">
                       <GenderMale className="h-4 w-4 text-gray-400" />
-                      <span className="">{dataEmployeePersonalDetail?.Employee?.gender || 'Male'}</span>
+                      <span className="">{dataEmployeePersonalDetail?.Employee?.gender || ''}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-xs">
                       <EnvelopeSimple className="h-4 w-4 text-gray-400" />
-                      <span className="">{dataEmployeePersonalDetail?.Employee?.email || '-'}</span>
+                      <span className="">{dataEmployeePersonalDetail?.Employee?.email || ''}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-xs">
                       <Phone className="h-4 w-4 text-gray-400" />
-                      <span className="">{dataEmployeePersonalDetail?.Employee?.phoneNumber || '-'}</span>
+                      <span className="">{dataEmployeePersonalDetail?.Employee?.phoneNumber || ''}</span>
                     </div>
                   </div>
                 </div>
@@ -155,7 +155,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                 <div className="border-s-2 space-y-2 ps-20">
                   <InfoField 
                     label="Place of birth" 
-                    value={dataEmployeePersonalDetail?.placeOfBirth || 'Brunei'} 
+                    value={dataEmployeePersonalDetail?.placeOfBirth || ''} 
                   />
                   <InfoField 
                     label="Date of birth" 
@@ -167,13 +167,13 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                   />
                   <InfoField 
                     label="Blood group" 
-                    value={dataEmployeePersonalDetail?.bloodGroup || 'AB'} 
+                    value={dataEmployeePersonalDetail?.bloodGroup || ''} 
                   />
                   <InfoField 
                     label="Employee status" 
                     value={
                       <span className="text-sm font-normal text-[#0FA38B]">
-                        {dataEmployeePersonalDetail?.employeeStatus || 'Enable'}
+                        {dataEmployeePersonalDetail?.employeeStatus || ''}
                       </span>
                     } 
                   />
@@ -220,16 +220,16 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                 <div className="space-y-2">
                   <InfoField 
                     label="Name" 
-                    value={dataEmployeePersonalDetail?.emergencyContactName || 'Salman'} 
+                    value={dataEmployeePersonalDetail?.emergencyContactName || ''} 
                   />
                   <InfoField 
                     label="Relationship" 
-                    value={dataEmployeePersonalDetail?.emergencyContactRelationship || 'Brother'} 
+                    value={dataEmployeePersonalDetail?.emergencyContactRelationship || ''} 
                   />
                 </div>
                 <InfoField 
                   label="Phone Number" 
-                  value={dataEmployeePersonalDetail?.emergencyContactMobile || '3788455120'} 
+                  value={dataEmployeePersonalDetail?.emergencyContactMobile || ''} 
                 />
               </div>
             </SectionCard>
@@ -249,8 +249,8 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         )}
                       </div>
                       <div className="flex-1">
-                        <h4 className="font-medium capitalize text-gray-900 text-lg">{exp.jobTitle || 'Software Developer'}</h4>
-                        <p className="text-sm text-[#374151]">{exp.companyName || 'TEKYDOCT'}</p>
+                        <h4 className="font-medium capitalize text-gray-900 text-lg">{exp.jobTitle || ''}</h4>
+                        <p className="text-sm text-[#374151]">{exp.companyName || ''}</p>
                         <p className="text-sm text-[#6B7280]">
                           {exp.fromDate && exp.toDate 
                             ? `${new Date(exp.fromDate).getFullYear()} - ${new Date(exp.toDate).getFullYear()}` 
@@ -303,7 +303,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Name</span>
                         } 
-                        value={`${dataEmployeePersonalDetail?.Employee?.firstName || 'Vabik'}`} 
+                        value={`${dataEmployeePersonalDetail?.Employee?.firstName || ''}`} 
                       />
                     </div>
                     <div className="w-full border-b px-4 py-2">
@@ -311,7 +311,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">SPK Number</span>
                         } 
-                        value={dataEmployeePersonalDetail?.spkNo || '666666666654'} 
+                        value={dataEmployeePersonalDetail?.spkNo || ''} 
                       />
                     </div>
                     <div className="w-full border-b px-4 py-2">
@@ -331,7 +331,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Citizenship</span>
                         } 
-                        value={dataEmployeePersonalDetail?.citizenshipCategory || 'Brunei'} 
+                        value={dataEmployeePersonalDetail?.citizenshipCategory || ''} 
                       />
                     </div>
                   </div>
@@ -354,10 +354,10 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                             <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-0.5 h-[120px] bg-[#D1D5DB]"></div>
                           )}
                         </div>
-                        <h4 className="font-medium capitalize text-gray-900 text-lg">{edu.degreeDiploma || 'Master Degree'}</h4>
+                        <h4 className="font-medium capitalize text-gray-900 text-lg">{edu.degreeDiploma || ''}</h4>
                       </div>
-                      <p className="text-sm text-[#374151] ml-4">{edu.specialization || 'Business'}</p>
-                      <p className="text-sm text-[#374151] ml-4">Score ({edu.grade || '3.5'})</p>
+                      <p className="text-sm text-[#374151] ml-4">{edu.specialization || ''}</p>
+                      <p className="text-sm text-[#374151] ml-4">Score ({edu.grade || ''})</p>
                       <p className="text-sm text-[#6B7280] ml-4">
                         {edu.dateOfCompletion 
                           ? `${new Date(edu.dateOfCompletion).getFullYear()}` 
@@ -411,7 +411,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Bank Name</span>
                         } 
-                        value={dataEmployeePersonalDetail?.bankName || 'Maybank Brunei'} 
+                        value={dataEmployeePersonalDetail?.bankName || ''} 
                       />
                     </div>
                     <div className="w-full border-b px-4 py-2">
@@ -419,7 +419,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Bank Account Number</span>
                         } 
-                        value={dataEmployeePersonalDetail?.accountNumber || '2763287981'} 
+                        value={dataEmployeePersonalDetail?.accountNumber || ''} 
                       />
                     </div>
                     <div className="w-full border-b px-4 py-2">
@@ -427,7 +427,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Bank Branch</span>
                         } 
-                        value={dataEmployeePersonalDetail?.bankBranch || 'Darussalam'} 
+                        value={dataEmployeePersonalDetail?.bankBranch || ''} 
                       />
                     </div>
                   </div>

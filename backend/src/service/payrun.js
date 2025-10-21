@@ -11,10 +11,10 @@ const {PayrollHelper, monthlyAttributesSalaryComponent} = require('../../helper/
 const ServiceReport = require('./report');
 
 class ServicePayrun {
-  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null) {
+  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      if (employeeUuid) {
+      if (employeeUuid && !uuid) {
         const filterYear = year ? parseInt(year) : dayjs().year();
         const dateFilter = {
           paymentDate: {
@@ -239,7 +239,193 @@ class ServicePayrun {
           countRecords: historicalPayslips.length,
           listEmployees: historicalPayslips
         };
-      } else {
+      } else if (uuid) {
+        const filterYear = year ? parseInt(year) : dayjs().year();
+        const dateFilter = {
+          paymentDate: {
+            [Op.between]: [
+              dayjs().year(filterYear).startOf('year').toDate(),
+              dayjs().year(filterYear).endOf('year').toDate()
+            ]
+          }
+        };
+
+        const checkPayruns = await Payrun.findAll({
+          where: {
+            organizationUuid,
+            ...dateFilter
+          },
+          include: [
+            {
+              model: PayrunRecordPayment,
+            }
+          ],
+          attributes: ['uuid', 'status', 'paymentDate', 'createdAt'],
+          order: [['paymentDate', 'DESC']],
+          transaction
+        });
+
+        const dataPaySchedule = await PaySchedule.findOne({
+          where: { organizationUuid },
+          attributes: ['uuid', 'payDate'],
+          transaction
+        });
+
+        const employee = await Employee.findOne({
+          where: { uuid },
+          attributes: ['firstName', 'middleName', 'lastName'],
+          transaction
+        });
+
+        const employeeName = employee
+          ? `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim()
+          : 'Unknown Employee';
+
+        let historicalPayslips = [];
+
+        for (let month = 0; month < 12; month++) {
+          const monthDate = dayjs().year(filterYear).month(month).startOf('month').toDate();
+          const monthName = dayjs().year(filterYear).month(month).format('MMMM YYYY');
+
+          historicalPayslips.push({
+            month: monthName,
+            monthDate: monthDate,
+            employeeUuid: uuid,
+            employeeName: employeeName,
+            paidDays: 30,
+            grossPay: 0,
+            deductions: 0,
+            taxes: 0,
+            reimbursements: 0,
+            netPay: 0,
+            payrunUuid: null,
+            payrunStatus: 'draft',
+            hasPayslip: false,
+            hasTaxWorksheet: false,
+            payrunRecordPayments: {}
+          });
+        }
+
+        if (checkPayruns.length > 0) {
+          for (const payrun of checkPayruns) {
+            const payrunEmployee = await PayrunEmployeeSummary.findOne({
+              where: {
+                payrunUuid: payrun.uuid,
+                employeeUuid: uuid,
+                organizationUuid
+              },
+              transaction
+            });
+
+            if (payrunEmployee) {
+              const allowanceFields = [
+                'basicMonthly', 'hraMonthly', 'dearnessAllowanceMonthly', 'conveyanceAllowanceMonthly',
+                'childrenEducationAllowanceMonthly', 'hostelExpenditureAllowanceMonthly', 'transportAllowanceMonthly',
+                'helperAllowanceMonthly', 'travellingAllowanceMonthly', 'uniformAllowanceMonthly', 'dailyAllowanceMonthly',
+                'cityCompensatoryAllowanceMonthly', 'overtimeAllowanceMonthly', 'telephoneAllowanceMonthly',
+                'fixedMedicalAllowanceMonthly', 'projectAllowanceMonthly', 'foodAllowanceMonthly', 'holidayAllowanceMonthly',
+                'entertainmentAllowanceMonthly', 'foodCouponMonthly', 'researchAllowanceMonthly', 'booksAndPeriodicalsAllowanceMonthly',
+                'fuelAllowanceMonthly', 'driverAllowanceMonthly', 'leaveTravelAllowanceMonthly', 'vehicleMaintenanceAllowanceMonthly',
+                'telephoneAndInternetAllowanceMonthly', 'shiftAllowanceMonthly', 'fixedAllowanceMonthly'
+              ];
+
+              const grossPay = allowanceFields.reduce((sum, key) => sum + parseFloat(payrunEmployee[key] || 0), 0);
+              const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
+              const deductions = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
+              const taxes = 0;
+
+              let totalReimbursements = 0;
+              totalReimbursements += parseFloat(payrunEmployee.bonus || 0);
+              totalReimbursements += parseFloat(payrunEmployee.commission || 0);
+              totalReimbursements += parseFloat(payrunEmployee.leaveEncashment || 0);
+
+              const payrunMonth = dayjs(payrun.paymentDate).month();
+              const monthIndex = historicalPayslips.findIndex(item =>
+                dayjs(item.monthDate).month() === payrunMonth
+              );
+
+              if (monthIndex !== -1) {
+                historicalPayslips[monthIndex] = {
+                  ...historicalPayslips[monthIndex],
+                  monthDate: payrun.paymentDate,
+                  grossPay,
+                  deductions,
+                  taxes,
+                  reimbursements: totalReimbursements,
+                  netPay,
+                  payrunUuid: payrun.uuid,
+                  payrunStatus: payrun.status,
+                  hasPayslip: true,
+                  hasTaxWorksheet: true,
+                  payrunRecordPayments: payrun.PayrunRecordPayment || {}
+                };
+              }
+            }
+          }
+        } else {
+          const dataSalaryDetailEmployee = await SalaryDetail.findOne({
+            where: {
+              organizationUuid,
+              employeeUuid: uuid
+            },
+            include: [
+              {
+                model: Employee,
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
+              },
+              {
+                model: SalaryDetailComponent,
+                where: { type: "Reimbursements" },
+                required: false
+              }
+            ],
+            transaction
+          });
+
+          if (dataSalaryDetailEmployee) {
+            const annualSalary = Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual);
+            const grossMonthly = Math.round(annualSalary / 12);
+
+            let reimbursementsMonthly = 0;
+            if (dataSalaryDetailEmployee.SalaryDetailComponents && dataSalaryDetailEmployee.SalaryDetailComponents.length > 0) {
+              dataSalaryDetailEmployee.SalaryDetailComponents.forEach(component => {
+                reimbursementsMonthly += parseFloat(component.amount) || 0;
+              });
+            }
+
+            const netMonthly = grossMonthly + reimbursementsMonthly;
+
+            historicalPayslips = historicalPayslips.map(item => ({
+              ...item,
+              grossPay: grossMonthly,
+              reimbursements: reimbursementsMonthly,
+              netPay: netMonthly,
+              payrunRecordPayments: {}
+            }));
+          }
+        }
+
+        await transaction.commit();
+
+        const totalGross = historicalPayslips.reduce((sum, i) => sum + i.grossPay, 0);
+        const totalNet = historicalPayslips.reduce((sum, i) => sum + i.netPay, 0);
+        const totalDeductions = historicalPayslips.reduce((sum, i) => sum + i.deductions, 0);
+        const totalReimbursements = historicalPayslips.reduce((sum, i) => sum + i.reimbursements, 0);
+        const totalTaxes = historicalPayslips.reduce((sum, i) => sum + i.taxes, 0);
+
+        return {
+          dataPaySchedule,
+          historicalPayslips,
+          totalNetMonthly: totalNet,
+          totalGrossMonthly: totalGross,
+          totalTaxesMonthly: totalTaxes,
+          totalDeductionsMonthly: totalDeductions,
+          totalReimbursementsMonthly: totalReimbursements,
+          countRecords: historicalPayslips.length,
+          listEmployees: historicalPayslips
+        };
+      } 
+      else {
         const { page, limit, offset } = pagination;
         
         // ✅ FIX: Check payrun for NEXT MONTH (October salary → November payment)
@@ -1605,7 +1791,7 @@ class ServicePayrun {
         );
 
         if (lastPayrun) {
-          if (lastPayrun.status === "draft") { 
+          if (lastPayrun.status === "draft") {
             const loanPayments = await LoanPayment.findAll({
               where: { payrunUuid: lastPayrun.uuid },
               transaction,
@@ -1641,6 +1827,7 @@ class ServicePayrun {
             await lastPayrun.destroy({ transaction });
           } else if (lastPayrun.status === "paymentDue") {
             lastPayrun.status = "reject";
+            lastPayrun.reason = input.reason;
             await lastPayrun.save({ transaction });
           } else if (lastPayrun.status === "reject") {
             lastPayrun.status = "draft";
@@ -1660,8 +1847,9 @@ class ServicePayrun {
           .customMessage(`Payrun not found`)
           .build();
       };
-      if(checkPayrun?.status === "draft"){
-        await checkPayrun.update({
+
+      if (checkPayrun.status === "draft" || checkPayrun.status === "paymentDue") {
+        const payrunData = {
           paymentDate: input.paymentDate,
           numberEmployees: input.numberEmployees,
           taxes: input.taxes,
@@ -1669,31 +1857,59 @@ class ServicePayrun {
           deduction: input.deduction,
           totalNetPay: input.totalNetPay,
           payrollCost: input.payrollCost,
-          postJournalEntries: input.postJournalEntries,
-        }, { transaction });
+          postJournalEntries:
+            typeof input.postJournalEntries === "boolean"
+              ? input.postJournalEntries
+              : true,
+        };
 
+        const payrunRecordPaymentData =
+          typeof input.postJournalEntries === "object" && input.postJournalEntries !== null
+            ? {
+                paymentDate: input.postJournalEntries.paymentDate,
+                paidThroughAccount: input.postJournalEntries.paidThroughAccount,
+                sendPayslipNotification: input.postJournalEntries.sendPayslipNotification,
+                countEmployees: input.postJournalEntries.countEmployees,
+              }
+            : null;
+
+        await checkPayrun.update(payrunData, { transaction });
         const checkPayrunRecordPayment = await PayrunRecordPayment.findOne({
           where: {
-            payrunUuid: checkPayrun?.uuid
+            payrunUuid: checkPayrun.uuid,
           },
-          transaction
+          transaction,
         });
-        
-        if(!checkPayrunRecordPayment){
-          await PayrunRecordPayment.create({
-            ...input,
-            organizationUuid,
-            payrunUuid: checkPayrun?.uuid
-          }, { transaction });
+
+        if (!checkPayrunRecordPayment) {
+          if (payrunRecordPaymentData) {
+            await PayrunRecordPayment.create(
+              {
+                ...payrunRecordPaymentData,
+                organizationUuid,
+                payrunUuid: checkPayrun.uuid,
+              },
+              { transaction }
+            );
+          } else {
+          }
         } else {
-          await checkPayrunRecordPayment.update({
-            ...input
-          }, { transaction });
+          if (payrunRecordPaymentData) {
+            await checkPayrunRecordPayment.update(payrunRecordPaymentData, { transaction });
+          } else {
+          }
         }
       }
-      checkPayrun.status = (checkPayrun?.status === "draft" || checkPayrun?.status === "reject") ? "paymentDue" : 'paid';
-      await checkPayrun.save({ transaction });
 
+      const oldStatusPayrun = checkPayrun.status;
+      checkPayrun.status =
+        checkPayrun.status === "draft" || checkPayrun.status === "reject" ? "paymentDue" : "paid";
+
+      if(oldStatusPayrun == "reject" && checkPayrun.status == "paymentDue"){
+        checkPayrun.reason = ""
+      }
+      
+      await checkPayrun.save({ transaction });
       await transaction.commit();
       return checkPayrun?.status === "draft"
         ? "Payrun updated and payment record created successfully"

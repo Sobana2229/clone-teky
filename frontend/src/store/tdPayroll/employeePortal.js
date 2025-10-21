@@ -200,10 +200,11 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getPayslipEmployee: async (access_token, year = null) => {
+    getPayslipEmployee: async (access_token, year = null, uuid) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/employee-portal/payslip-employee", {
+            const url = uuid ? "/td-payroll/employee-portal/payslip-employee/" + uuid : "/td-payroll/employee-portal/payslip-employee"
+            const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },

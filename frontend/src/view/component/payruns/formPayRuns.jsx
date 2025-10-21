@@ -183,7 +183,10 @@ function FormPayRuns({ handleBack }) {
   const handleOption = async (tempUuid, isUpdate, input) => {
     if (tempConfirm?.toLowerCase().includes("delete")) {
       const access_token = localStorage.getItem("accessToken");
-      const response = await changeStatusEmployee(access_token, null, {}, "payrunStatus");
+      const payload = {
+        reason: input,
+      }
+      const response = await changeStatusEmployee(access_token, null, payload, "payrunStatus");
       if (response) {
         const params = {
           limit: 10,

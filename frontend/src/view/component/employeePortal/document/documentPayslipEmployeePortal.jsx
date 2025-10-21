@@ -6,13 +6,16 @@ import { DownloadSimple, CaretDown } from "@phosphor-icons/react";
 import ElegantTemplate from "../../pdfTamplates/regularPayslips/elegantTemplate";
 import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
+import Modal from "react-modal";
 
-const DocumentPayslipEmployeePortal = () => {
+const DocumentPayslipEmployeePortal = ({isAdminPortal, uuid}) => {
     const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
     const { getPayslipEmployee, dataPayslipEmployee, loading } = employeePortalStoreManagements();
     const [downloading, setDownloading] = useState(null);
     const [selectedYear, setSelectedYear] = useState(dayjs().year());
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [showModalPrevFile, setShowModalPrevFile] = useState(false);
+    const [selectedPayslipData, setSelectedPayslipData] = useState(null);
     
     // Generate years array
     const generateYears = () => {
@@ -28,11 +31,11 @@ const DocumentPayslipEmployeePortal = () => {
     
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        // ✅ Fetch employee personal details
-        fetchEmployeePersonalDetail(access_token, null, "employee-portal");
-        // ✅ Fetch payslip data for selected year
-        getPayslipEmployee(access_token, selectedYear);
-    }, [selectedYear]);
+        if(!isAdminPortal){
+            fetchEmployeePersonalDetail(access_token, null, "employee-portal");
+        }
+        getPayslipEmployee(access_token, selectedYear, uuid);
+    }, [selectedYear, uuid]);
 
     const handleYearChange = (year) => {
         setSelectedYear(year);
@@ -43,7 +46,23 @@ const DocumentPayslipEmployeePortal = () => {
     const generatePayslipData = () => {
         if (!dataPayslipEmployee) return [];
         
-        if (dataPayslipEmployee.historicalPayslips && dataPayslipEmployee.historicalPayslips.length > 0) {
+        if (dataPayslipEmployee.historicalPayslips && dataPayslipEmployee.historicalPayslips.length > 0 && isAdminPortal && uuid) {
+            return dataPayslipEmployee.historicalPayslips
+            .filter(payslip => payslip.hasPayslip)
+            .map(payslip => ({
+                month: dayjs(payslip.monthDate).format('MMMM YYYY'),
+                grossPay: payslip.grossPay,
+                reimbursements: payslip.reimbursements,
+                deductions: payslip.deductions,
+                netPay: payslip.netPay,
+                hasPayslip: payslip.hasPayslip,
+                hasTaxWorksheet: payslip.hasTaxWorksheet,
+                payrunUuid: payslip.payrunUuid,
+                payrunStatus: payslip.payrunStatus,
+                paidDays: payslip.paidDays || null,
+                payrunRecordPayments: payslip.payrunRecordPayments || {}
+            }));
+        } else {
             return dataPayslipEmployee.historicalPayslips.map(payslip => ({
                 month: dayjs(payslip.monthDate).format('MMMM YYYY'),
                 grossPay: payslip.grossPay,
@@ -159,6 +178,10 @@ const DocumentPayslipEmployeePortal = () => {
         }
     };
 
+    const handleShowModalPrevFile = async (monthData) => {
+      setShowModalPrevFile(!showModalPrevFile);
+    };
+
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('en-IN', {
             style: 'currency',
@@ -252,12 +275,14 @@ const DocumentPayslipEmployeePortal = () => {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center py-12">
+            <div className="w-full flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
             </div>
         );
     }
 
+    console.log(payslipData);
+    
     return (
         <div className="w-full">
             {/* Year Dropdown */}
@@ -305,57 +330,121 @@ const DocumentPayslipEmployeePortal = () => {
             {/* Table List */}
             <div className="bg-white rounded-lg shadow overflow-hidden">
                 <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                        <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Month & Year
-                            </th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                File Type
-                            </th>
-                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Action
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                        {payslipData && payslipData.length > 0 ? (
-                            payslipData.map((item, index) => (
-                                <tr key={index} className="hover:bg-gray-50">
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className={`text-sm font-medium ${item.hasPayslip ? 'text-blue-600' : 'text-gray-400'}`}>
-                                            {item.month}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-gray-900">Payslips</div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-right">
-                                        {item.hasPayslip ? (
-                                            <button
-                                                onClick={() => handleDownload(item)}
-                                                disabled={downloading === item.month}
-                                                className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                                            >
-                                                <DownloadSimple size={16} weight="bold" />
-                                                <span className="text-sm font-medium">
-                                                    {downloading === item.month ? 'Downloading...' : 'Download'}
-                                                </span>
-                                            </button>
-                                        ) : (
-                                            <span className="text-sm text-gray-400">-</span>
-                                        )}
+                    {(isAdminPortal && uuid) ? (
+                        <thead className="text-sm text-[#1F87FF] uppercase">
+                            <tr className='bg-[#F5FAFF]'>
+                                <th scope="col" className="px-6 py-5 font-medium capitalize text-left">PAYMENT DATE</th>
+                                <th scope="col" className="px-6 py-5 font-medium capitalize text-left">MONTH</th>
+                                <th scope="col" className="px-6 py-5 font-medium capitalize text-left">PAYMENT MODE</th>
+                                <th scope="col" className="px-6 py-5 font-medium capitalize text-left">PAYSLIPS</th>
+                            </tr>
+                        </thead>
+                    ) : (
+                        <thead className="bg-gray-50">
+                            <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Month & Year
+                                </th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    File Type
+                                </th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Action
+                                </th>
+                            </tr>
+                        </thead>
+                    )}
+                    {(isAdminPortal && uuid) ? (
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {payslipData && payslipData.length > 0 ? (
+                                payslipData.map((item, index) => (
+                                    <tr key={index} className="hover:bg-gray-50">
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className={`text-base font-medium text-[#111827]`}>
+                                                {`${item?.paidDays}/${dayjs(item.month, "MMMM YYYY").format("MM/YYYY")}`} 
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="text-base text-[#111827]">{item.month}</div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="text-base text-[#111827]">{item?.payrunRecordPayments?.paidThroughAccount}</div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                                            {item.hasPayslip ? (
+                                                <div className="w-full flex items-center justify-start space-x-2">
+                                                    <button
+                                                        onClick={() => {
+                                                            setSelectedPayslipData(item);
+                                                            setShowModalPrevFile(true);
+                                                        }}
+                                                        disabled={downloading === item.month}
+                                                        className="inline-flex items-center space-x-2 text-[#1F87FF] hover:text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed border-r pe-2"
+                                                    >
+                                                        View
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDownload(item)}
+                                                        disabled={downloading === item.month}
+                                                        className="inline-flex items-center space-x-2 text-[#D1D5DB] disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    >
+                                                        <DownloadSimple size={16} weight="bold" />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <span className="text-base text-gray-400">-</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="3" className="px-6 py-12 text-center text-gray-500">
+                                        No payslips found for {selectedYear}
                                     </td>
                                 </tr>
-                            ))
-                        ) : (
-                            <tr>
-                                <td colSpan="3" className="px-6 py-12 text-center text-gray-500">
-                                    No payslips found for {selectedYear}
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
+                            )}
+                        </tbody>
+                    ) : (
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {payslipData && payslipData.length > 0 ? (
+                                payslipData.map((item, index) => (
+                                    <tr key={index} className="hover:bg-gray-50">
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className={`text-sm font-medium ${item.hasPayslip ? 'text-blue-600' : 'text-gray-400'}`}>
+                                                {item.month}
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="text-sm text-gray-900">Payslips</div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                                            {item.hasPayslip ? (
+                                                <button
+                                                    onClick={() => handleDownload(item)}
+                                                    disabled={downloading === item.month}
+                                                    className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    <DownloadSimple size={16} weight="bold" />
+                                                    <span className="text-sm font-medium">
+                                                        {downloading === item.month ? 'Downloading...' : 'Download'}
+                                                    </span>
+                                                </button>
+                                            ) : (
+                                                <span className="text-sm text-gray-400">-</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan="3" className="px-6 py-12 text-center text-gray-500">
+                                        No payslips found for {selectedYear}
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    )}
                 </table>
             </div>
 
@@ -371,6 +460,64 @@ const DocumentPayslipEmployeePortal = () => {
                     </div>
                 ))}
             </div>
+
+            <Modal
+                isOpen={showModalPrevFile}
+                contentLabel="Payslip Preview"
+                ariaHideApp={false}
+                style={{
+                    overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                    },
+                    content: {
+                    top: '50%',
+                    left: '50%',
+                    right: 'auto',
+                    bottom: 'auto',
+                    transform: 'translate(-50%, -50%)',
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "visible",
+                    minHeight: "unset",
+                    },
+                }}
+            >
+                <div className="min-w-[700px] max-w-[900px] w-full bg-white rounded-xl shadow-lg flex flex-col relative">
+                    {/* Header Area */}
+                    <div className="flex items-center justify-between px-7 pt-7 pb-3 border-b">
+                        <div className="text-2xl font-semibold text-gray-800">
+                            {selectedPayslipData ? `Payslip for ${selectedPayslipData.month}` : "Payslip Preview"}
+                        </div>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => handleDownload(selectedPayslipData)}
+                                className="px-4 py-2 bg-[#0066DD] text-white rounded-xl hover:bg-blue-600"
+                            >
+                                Download
+                            </button>
+                            <button
+                                onClick={() => setShowModalPrevFile(false)}
+                                className="px-4 py-2 bg-white border-2 border-black rounded-xl font-medium"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                    {/* Payslip Content */}
+                    <div className="w-full max-h-[80vh] overflow-y-auto flex items-start justify-center px-7 py-8">
+                        {selectedPayslipData && (
+                            <ElegantTemplate
+                            isEmployeePortal={true}
+                            data={getPayslipTemplateData(selectedPayslipData)}
+                            employee={mappedEmployee}
+                            />
+                        )}
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 };
