@@ -8,7 +8,7 @@ import { CustomToast } from '../../../customToast';
 
 function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
   const { fetchSalaryComponent, salaryComponentAll } = salaryComponentStoreManagements();
-  const { createPriorPayrun } = payrunStoreManagements();
+  const { createPriorPayrunDetail, getPayrunData, priorPayrunPeriod, createPriorPayrun } = payrunStoreManagements();
   const [periods, setPeriods] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState(null);
   const [formDataArray, setFormDataArray] = useState([]);
@@ -19,6 +19,13 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
       fetchSalaryComponent(access_token, 'all');
     }
   }, [salaryComponentAll, fetchSalaryComponent]);
+
+  useEffect(() => {
+    if (!priorPayrunPeriod) {  //  ["April, 2025"]
+      const access_token = localStorage.getItem('accessToken');
+      getPayrunData(access_token, {}, 'prior-payrun-period');
+    }
+  }, []);
 
   useEffect(() => {
     const end = dayjs();
@@ -58,9 +65,9 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
       period: selectedPeriod
     }
     const access_token = localStorage.getItem("accessToken");
-    const response = await createPriorPayrun(payload, access_token)
+    const response = await createPriorPayrunDetail(payload, access_token)
     if(response){
-      // await getPayrunData(access_token);
+      await getPayrunData(access_token, {}, 'prior-payrun-period');
       toast(<CustomToast message={response} status={"success"} />, {
         autoClose: 3000,
         closeButton: false,
@@ -86,20 +93,31 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
           </div>
           <p className="mb-6">Upload the salary statement details for all the employees for the following periods.</p>
           <div className="flex flex-col gap-4 mb-8">
-            {periods.map(period => (
-              <div key={period} className="flex justify-between items-center bg-white border rounded px-6 py-4">
-                <span>{period}</span>
-                <button
-                  className="flex items-center text-blue-600 border rounded px-4 py-2 hover:bg-blue-50"
-                  onClick={() => handleUploadNow(period)}
+            {periods.map(period => {
+              const isDone = priorPayrunPeriod?.includes(period);
+              return (
+                <div
+                  key={period}
+                  className="flex justify-between items-center bg-white border rounded px-6 py-4"
                 >
-                  Upload Now
-                </button>
-              </div>
-            ))}
+                  <span>{period}</span>
+                  <button
+                    className={`flex items-center border rounded px-4 py-2 ${
+                      isDone
+                        ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                        : 'text-blue-600 hover:bg-blue-50'
+                    }`}
+                    onClick={() => !isDone && handleUploadNow(period)}
+                    disabled={isDone}
+                  >
+                    {isDone ? 'Done' : 'Upload Now'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
           <div className="flex gap-4 mt-8">
-            <button className="bg-blue-600 text-white px-4 py-2 rounded">Save and Continue</button>
+            <button onClick={(() => setActiveTab("summary"))}  className="bg-blue-600 text-white px-4 py-2 rounded">Next</button>
             <button onClick={handleCancel} className="border px-4 py-2 rounded">Set up Later</button>
           </div>
         </>

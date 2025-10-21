@@ -668,7 +668,7 @@ class ServicePayrun {
     }
   }
 
-  static async getPayrunList(organizationUuid, pagination, isFirstPayroll) {
+  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type) {
     const transaction = await sequelize.transaction();
     try {
       if(isFirstPayroll){
@@ -680,6 +680,49 @@ class ServicePayrun {
           order: [["paymentDate", "ASC"]],
         });
         return data;
+      } else if (type === "prior-payrun") {
+        const records = await PriorPayrunDetail.findAll({
+          where: { organizationUuid },
+          order: [['period', 'ASC']],
+          attributes: ['period'],
+          raw: true,
+          transaction
+        });
+
+        const periods = Array.from(
+          new Set(records.map(r => r.period).filter(p => p))
+        );
+
+        // Count unmapped fields
+        const unmappedFields = await PriorPayrunDetail.count({
+          where: {
+            organizationUuid,
+            salaryComponentEarningUuid: null,
+            salaryComponentReimbursementUuid: null,
+            salaryComponentDefaultUuid: null
+          },
+          transaction
+        });
+
+        const formatting = {
+          unmappedFields,
+          periods
+        };
+
+        return formatting;
+      } else if (type === "prior-payrun-period") {
+        const records = await PriorPayrunDetail.findAll({
+          where: { organizationUuid },
+          order: [["period", "ASC"]],
+          attributes: ["period"],
+          raw: true
+        });
+
+        const periods = Array.from(
+          new Set(records.map(r => r.period).filter(p => p))
+        );
+
+        return periods;
       } else {
         const { page, limit, offset } = pagination;
         const options = {
@@ -1660,7 +1703,7 @@ class ServicePayrun {
     }
   }
 
-  static async modifyPriorPayrun(input, organizationUuid, uuid) {
+  static async modifyPriorPayrunDetail(input, organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
       if (uuid) {
@@ -1702,6 +1745,82 @@ class ServicePayrun {
         await transaction.commit();
         return "Prior payrun detail created successfully";
       }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async modifyPriorPayrun(organizationUuid, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      // 1. Offset days from schedule
+      const paySchedule = await PaySchedule.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+      const offsetDays = paySchedule?.orgWorkingDays || 0;
+
+      // 2. Distinct prior periods
+      const detailRecords = await PriorPayrunDetail.findAll({
+        where: { organizationUuid },
+        attributes: ['period'],
+        raw: true,
+        transaction
+      });
+      const periods = Array.from(
+        new Set(detailRecords.map(r => r.period).filter(Boolean))
+      );
+
+      // 3. Existing import payrun dates
+      const existing = await Payrun.findAll({
+        where: {
+          organizationUuid,
+          type: 'import'
+        },
+        attributes: ['paymentDate'],
+        raw: true,
+        transaction
+      });
+      const existingDates = new Set(
+        existing.map(r => r.paymentDate.toISOString())
+      );
+
+      // 4. Build only new rows
+      const rows = periods
+        .map(periodStr => {
+          const parsed = dayjs(periodStr.replace(',', '') + ' 1', 'MMMM YYYY D');
+          const paymentDate = parsed.add(offsetDays, 'day').toDate();
+          return { periodStr, paymentDate };
+        })
+        .filter(({ paymentDate }) => 
+          !existingDates.has(paymentDate.toISOString())
+        )
+        .map(({ periodStr, paymentDate }) => ({
+          organizationUuid,
+          status: 'paid',
+          type: 'import',
+          paymentDate,
+          detail: `Imported prior payrun for ${periodStr}`,
+          numberEmployees: null,
+          taxes: null,
+          benefit: null,
+          deduction: null,
+          payrollCost: null,
+          totalNetPay: null,
+          postJournalEntries: false,
+          reason: null,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }));
+
+      // 5. Bulk insert only if any new row remains
+      if (rows.length) {
+        await Payrun.bulkCreate(rows, { transaction });
+      }
+
+      await transaction.commit();
+      return 'Payrun records created successfully';
     } catch (error) {
       await transaction.rollback();
       throw error;
