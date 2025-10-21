@@ -190,6 +190,19 @@ class ControllerPayrun {
     }
   }
 
+  static async createPriorPayrun(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServicePayrun.modifyPriorPayrun(req.body, organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async update(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

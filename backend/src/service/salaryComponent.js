@@ -9,6 +9,38 @@ const ValidationSalaryComponent = require('../validations/salaryComponent');
 class ServiceSalaryComponent {
   static async list(pagination, filter, organizationsUuid, type) {
     try {
+      if (type === "all") {
+        // Fetch all reimbursement components
+        const reimbursements = await SalaryComponentReimbursement.findAll({
+          where: { organizationUuid: organizationsUuid },
+          include: [{ model: ReimbursementType, attributes: ['name'] }]
+        });
+
+        // Fetch all earning components
+        const earnings = await SalaryComponentEarning.findAll({
+          where: { organizationUuid: organizationsUuid },
+        });
+
+        // Format both sets into { value: uuid, label: name }
+        const formattedReimbursements = reimbursements.map(item => ({
+          value: item.uuid,
+          label: item.nameInPayslip,
+          type: "reimbursements"
+        }));
+
+        const formattedEarnings = earnings.map(item => ({
+          value: item.uuid,
+          label: item.earningName,
+          type: "earnings"
+        }));
+
+        // Combine and return
+        return [
+          ...formattedReimbursements,
+          ...formattedEarnings
+        ];
+      }
+
       const { page, limit, offset } = pagination;
       const options = {
         where: {
@@ -21,16 +53,14 @@ class ServiceSalaryComponent {
       let Model;
       if (type === "reimbursement") {
         Model = SalaryComponentReimbursement;
-        options.include = [
-          { model: ReimbursementType }
-        ];
+        options.include = [{ model: ReimbursementType }];
       } else if (type === "earning") {
         Model = SalaryComponentEarning;
       } else {
-        new Throw()
+        throw new Throw()
           .customCode(400)
-          .customMessage("Invalid type: must be 'reimbursement', 'earning', etc..")
-          .build()
+          .customMessage("Invalid type: must be 'reimbursement', 'earning', or 'all'")
+          .build();
       }
 
       const totalData = await Model.count({ where: options.where });
@@ -50,7 +80,6 @@ class ServiceSalaryComponent {
       throw error;
     }
   }
-
 
   static async getOne(organizationsUuid, type, uuid) {
     try {
