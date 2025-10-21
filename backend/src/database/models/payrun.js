@@ -12,6 +12,7 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       Payrun.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       Payrun.hasMany(models.PayrunEmployeeSummary, { foreignKey: 'payrunUuid' });
+      Payrun.hasOne(models.PayrunRecordPayment, { foreignKey: 'payrunUuid' });
     }
   }
   Payrun.init({
@@ -55,6 +56,7 @@ module.exports = (sequelize, DataTypes) => {
     payrollCost: DataTypes.DECIMAL,
     totalNetPay: DataTypes.DECIMAL,
     postJournalEntries: DataTypes.BOOLEAN,
+    reason: DataTypes.STRING,
   }, {
     sequelize,
     modelName: 'Payrun',

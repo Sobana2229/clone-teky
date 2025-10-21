@@ -37,13 +37,13 @@ function DetailEmployeePages() {
     setLoading(true);
     fetchEmployeePersonalDetail(access_token, id)
       .finally(() => setLoading(false));
-  }, [id, activeTabPayrun]);
+  }, [id]);
 
   const tabOverviewEmployeesIcons = {
     "Overview": PresentationChart,
     "Personal Info": User,
     "Salary Details": CurrencyCircleDollar,
-    "Payslips & forms": Briefcase,
+    "Payslips": Briefcase,
     "Leave": CalendarBlank,
     "Attendance": ListChecks,
     "Loans": Wallet
@@ -135,7 +135,7 @@ function DetailEmployeePages() {
             {activeTab === "Personal Info" && <PersonDetailPages dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
             {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
             {activeTab === "Investments" && <InvestmentEmployeeDetail />}
-            {activeTab === "Payslips & Forms" && <PayAndSlipEmployeeDetail />}
+            {activeTab === "Payslips" && <PayAndSlipEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail}  />}
             {activeTab === "Attendance" && <AttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
             {activeTab === "Loans" && <LoanEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
             {activeTab === "Shift" && <ShiftEmployeeDetail />}

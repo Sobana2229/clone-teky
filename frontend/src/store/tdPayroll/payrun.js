@@ -238,7 +238,7 @@ const payrunStoreManagements = create((set, get) => ({
                 });
                 return response?.data;
             } else {
-                const {data: response} = await axios.put(baseUrl + `/td-payroll/payrun`, {}, {
+                const {data: response} = await axios.put(baseUrl + `/td-payroll/payrun`, formData, {
                     headers: {
                         Authorization: `Bearer ${access_token}`
                     },
