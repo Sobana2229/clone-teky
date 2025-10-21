@@ -6,6 +6,7 @@ const employeeStoreManagements = create((set, get) => ({
     loading: false,
     error: null,
     dataEmployees: [],
+    dataEmployeeAll: [],
     totalPage: null,
     dataEmployeePersonalDetail: null,
     dataEmployeeSalaryDetail: null,
@@ -102,8 +103,12 @@ const employeeStoreManagements = create((set, get) => ({
                 },
                 params,
             });
-            set({ totalPage: response?.data?.totalPage || [] });
-            set({ dataEmployees: response?.data?.list || [] });
+            if(params?.all){
+                set({ dataEmployeeAll: response?.data || [] });
+            }else{
+                set({ totalPage: response?.data?.totalPage || [] });
+                set({ dataEmployees: response?.data?.list || [] });
+            }
         } catch (error) {
             set({ error: error?.response?.data });
         } finally {

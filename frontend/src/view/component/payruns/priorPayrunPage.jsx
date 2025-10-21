@@ -1,14 +1,19 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import PriorPayrun from "./priorPayrun/priorPayrun";
 import PriorPayrunDetail from "./priorPayrun/priorPayrunDetail";
 
-function PriorPayrunPages() {
-  const [activeTab, setActiveTab] = useState("priorPayrunDetail");
+function PriorPayrunPages({setShowPrior}) {
+  const [activeTab, setActiveTab] = useState("priorPayrun");
+
   return (
-    <>
-      {activeTab === "priorPayrun" && <PriorPayrun />}
-      {activeTab === "priorPayrunDetail" && <PriorPayrunDetail />}
-    </>
+    <div className="w-full h-full">
+      {activeTab === "priorPayrun" && (
+        <PriorPayrun handleBack={() => setActiveTab("priorPayrunDetail")} setShowPrior={setShowPrior} />
+      )}
+      {activeTab === "priorPayrunDetail" && (
+        <PriorPayrunDetail handleBack={() => setActiveTab("priorPayrun")} setShowPrior={setShowPrior} />
+      )}
+    </div>
   );
 }
 

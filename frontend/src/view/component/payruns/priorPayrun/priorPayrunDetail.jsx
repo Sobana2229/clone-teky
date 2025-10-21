@@ -3,53 +3,79 @@ import PriorPayrunEmployeeInformation from "./detail/employeeInformation";
 import PriorPayrunPayInformation from "./detail/payInformation";
 
 const TABS = [
-  {
-    label: "1. Employee Information",
-    url: "https://payroll.zoho.com/home#/prior-payroll/setup/employees"
-  },
-  {
-    label: "2. Pay Information",
-    url: "https://payroll.zoho.com/home#/prior-payroll/setup/pay-details"
-  },
-  {
-    label: "3. Summary",
-    url: "https://payroll.zoho.com/home#/prior-payroll/setup/summary"
-  }
+  { id: "employee", label: "1. Employee Information" },
+  { id: "pay", label: "2. Pay Information" },
 ];
 
-function PriorPayrunDetail() {
-  const [activeTab, setActiveTab] = useState(0);
+function PriorPayrunDetail({ handleBack, setShowPrior }) {
+  const [activeTab, setActiveTab] = useState("employee");
+  const [maxStep, setMaxStep] = useState(0);
+
+  const handleTabClick = (id, idx) => {
+    if (idx <= maxStep) {
+      setActiveTab(id);
+    }
+  };
+
+  const goToNext = () => {
+    if (activeTab === "employee") {
+      setMaxStep(1);
+      setActiveTab("pay");
+    }
+  };
 
   return (
     <div className="w-full h-full pt-12 px-8">
-      <h2 className="text-xl font-semibold mb-4">Prior Payroll Details</h2>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-semibold">Prior Payroll Details</h2>
+        <div className="flex items-center space-x-4">
+          <button
+            className="text-blue-600 hover:underline border-r pr-4"
+            onClick={handleBack}
+          >
+            Disable Prior Payroll
+          </button>
+          <button
+            className="w-7 h-7 font-bold text-xl pb-1 bg-gray-100 rounded-full flex items-center justify-center"
+            onClick={handleBack}
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
       <div className="border-b border-gray-200 mb-6 flex gap-8">
         {TABS.map((tab, idx) => (
           <button
-            key={tab.label}
+            key={tab.id}
+            disabled={idx > maxStep}
             className={`text-base pb-2 transition-colors ${
-              activeTab === idx
+              activeTab === tab.id
                 ? "text-blue-600 border-b-2 border-blue-600 font-semibold"
-                : "text-gray-600 hover:text-blue-600"
+                : idx <= maxStep
+                ? "text-gray-600 hover:text-blue-600"
+                : "text-gray-300 cursor-not-allowed"
             }`}
-            onClick={() => setActiveTab(idx)}
+            onClick={() => handleTabClick(tab.id, idx)}
           >
             {tab.label}
           </button>
         ))}
       </div>
 
-      {/* Toggle Tab Content */}
-      {activeTab === 0 && (
-        <PriorPayrunEmployeeInformation />
+      {activeTab === "employee" && (
+        <PriorPayrunEmployeeInformation
+          onComplete={goToNext}
+          setShowPrior={setShowPrior}
+        />
       )}
-      {activeTab === 1 && (
-        <PriorPayrunPayInformation />
-      )}
-      {activeTab === 2 && (
-        <div>
-          <p className="mb-4">Summary Section. (You can fill with your summary/details here.)</p>
-        </div>
+
+      {activeTab === "pay" && (
+        <PriorPayrunPayInformation
+          onComplete={() => {
+          }}
+          setShowPrior={setShowPrior}
+        />
       )}
     </div>
   );

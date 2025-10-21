@@ -1,23 +1,32 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
+import dayjs from "dayjs";
+import { Link } from "react-router-dom";
 import UploadFormFile from "../../../uploadFormFile";
 
-function PriorPayrunPayInformation() {
-  const periods = [
-    "April, 2025",
-    "May, 2025",
-    "June, 2025",
-    "July, 2025",
-    "August, 2025",
-    "September, 2025"
-  ];
+function PriorPayrunPayInformation({setShowPrior}) {
+  const [periods, setPeriods] = useState([]);
   const [selectedPeriod, setSelectedPeriod] = useState(null);
+
+  useEffect(() => {
+    // hitung mulai April tahun ini sampai bulan sekarang
+    const end = dayjs();
+    const year = end.year();
+    const start = dayjs().year(year).month(3).date(1); // April 1
+    const list = [];
+    let cursor = start;
+    while (cursor.isBefore(end) || cursor.isSame(end, "month")) {
+      list.push(cursor.format("MMMM, YYYY"));
+      cursor = cursor.add(1, "month");
+    }
+    setPeriods(list);
+  }, []);
 
   const handleShowUploadForm = (period = null) => {
     setSelectedPeriod(period);
   };
 
   return (
-    <div>
+    <div className="pb-10">
       {selectedPeriod == null ? (
         <>
           <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 text-gray-800 text-sm mb-6 flex items-center gap-2">
@@ -48,13 +57,13 @@ function PriorPayrunPayInformation() {
 
           <div className="flex gap-4 mt-8">
             <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Save and Continue</button>
-            <button className="border border-gray-400 px-4 py-2 rounded hover:bg-gray-100">Set up Later</button>
+            <button onClick={() => setShowPrior(false)} className="border border-gray-400 px-4 py-2 rounded hover:bg-gray-100">Set up Later</button>
           </div>
         </>
       ) : (
         <UploadFormFile 
           handleShowForm={() => handleShowUploadForm(null)} 
-          sampleFile={"prior-payrun"} 
+          sampleFile="prior-payrun" 
         />
       )}
     </div>

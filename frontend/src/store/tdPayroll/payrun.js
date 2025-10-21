@@ -9,6 +9,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunEmployee: null,
     payrunData: null,
     payrunDataHistory: null,
+    firstPayrunData: null,
     payrunDataExitEmployee: null,
     payrunDataExitEmployeePoi: null,
     payrunDownloadHistory: null,
@@ -27,6 +28,9 @@ const payrunStoreManagements = create((set, get) => ({
             switch(type) {    
                 case 'history':
                     set({ payrunDataHistory: response?.data ?? null });
+                    break;
+                case 'first-payroll':
+                    set({ firstPayrunData: response?.data ?? null });
                     break;
                 default:
                     set({ payrunThisMonth: response?.data ?? null });

@@ -204,7 +204,6 @@ function UploadFormPayrun({ onCancel }) {
         <span>
           Selected File: <span className="bg-pink-50 text-pink-700 px-2 py-1 rounded">{fileName}</span>
         </span>
-        <button type="button" className="text-blue-500 hover:underline text-sm" onClick={handleBack}>Back</button>
       </div>
       <p className="mb-6 text-gray-600">Map imported file fields to payroll fields below.</p>
       <div className="w-full">
@@ -287,9 +286,9 @@ function UploadFormPayrun({ onCancel }) {
               Next
             </button>
           </div>
-          <div className="text-sm text-red-500 ml-2">
-            * indicates mandatory fields
-          </div>
+        </div>
+        <div className="text-sm text-red-500 w-full flex items-center justify-end mt2">
+          * indicates mandatory fields
         </div>
       </div>
     </div>
