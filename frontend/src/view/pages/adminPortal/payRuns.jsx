@@ -9,12 +9,15 @@ import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import { useEffect } from "react";
 import { toast } from "react-toastify";
 import { CustomToast } from "../../component/customToast";
+import { useNavigate } from "react-router-dom";
+import PriorPayrunPages from "../../component/payruns/priorPayrunPage";
 
 function PayRuns() {
   const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState(tabsPayRuns[0]);
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+  const [showPrior, setShowPrior] = useState(false);
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -75,26 +78,31 @@ function PayRuns() {
   };
   return (
     <div className="w-full h-full flex-col flex items-start justify-start relative">
-      <div className="w-full h-full pt-12">
-        {!showForm ? (
-          <>
-            <HeaderReusable title="Pay Runs" tabs={tabsPayRuns} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true}/>
-            {activeTab === "Run Payroll" && (
-              <RunPayroll setShowForm={setShowForm} handleCreate={handleCreate} />
-            )}
-            {activeTab === "Payroll History" && (
-              <>
-                <TableReusable dataHeaders={payRunHeaders} dataTable={payrunDataHistory?.list} tableFor={"payrollHistory"} />
-                <div className="w-full absolute bottom-5 flex items-center justify-end">
-                  <PaginationPages totalPages={payrunDataHistory?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
-                </div>
-              </>
-            )}
-          </>
-        ) :(
-          <FormPayRuns handleBack={handleBack} />
-        )}
-      </div>
+      {!showPrior ? (
+        
+        <div className="w-full h-full pt-12">
+          {!showForm ? (
+            <>
+              <HeaderReusable title="Pay Runs" tabs={tabsPayRuns} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={activeTab == "Payroll History"} addDataTitle="Prior Payroll" handleShowModal={() => setShowPrior(true)} />
+              {activeTab === "Run Payroll" && (
+                <RunPayroll setShowForm={setShowForm} handleCreate={handleCreate} />
+              )}
+              {activeTab === "Payroll History" && (
+                <>
+                  <TableReusable dataHeaders={payRunHeaders} dataTable={payrunDataHistory?.list} tableFor={"payrollHistory"} />
+                  <div className="w-full absolute bottom-5 flex items-center justify-end">
+                    <PaginationPages totalPages={payrunDataHistory?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
+                  </div>
+                </>
+              )}
+            </>
+          ) :(
+            <FormPayRuns handleBack={handleBack} />
+          )}
+        </div>
+      ) : (
+        <PriorPayrunPages />
+      )}
     </div>
   );
 }
