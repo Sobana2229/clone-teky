@@ -5,7 +5,7 @@ const ServicePayrun = require("../service/payrun");
 class ControllerPayrun {
   static async getData(req, res, next) {
     try {
-      const {limit, page} = req.query;
+      const {limit, page, period} = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
@@ -17,6 +17,8 @@ class ControllerPayrun {
       let response;
       if(type === "history"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination);
+      } else if(period && type === "prior-payrun"){      
+        response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, false, type, period);
       } else if(type === "prior-payrun"){      
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, false, type);
       } else if(type === "prior-payrun-period"){      
@@ -197,8 +199,8 @@ class ControllerPayrun {
   static async createPriorPayrunDetail(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const { uuid } = req.params;
-      const response = await ServicePayrun.modifyPriorPayrunDetail(req.body, organizationsUuid, uuid);
+      const { selectedPeriod } = req.params;
+      const response = await ServicePayrun.modifyPriorPayrunDetail(req.body, organizationsUuid, selectedPeriod);
       new Response(response)
         .customCode(200)
         .build(res)
