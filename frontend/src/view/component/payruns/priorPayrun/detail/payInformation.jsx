@@ -44,7 +44,7 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
   };
 
   const handleCancel = () => {
-    setShowPrior(false);
+    setSelectedPeriod(null);
   };
 
   const handleBack = () => {
@@ -56,32 +56,41 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
   };
 
   const handleNext = async ({ file, savePrefs }) => {
-    const fullFormData = [
-      ...formDataArray,
-    ];
+    const hasEmployeeNumber = formDataArray.some(
+      mapping => mapping.uuid && mapping.label?.toLowerCase().includes('employee number')
+    );
+
+    if (!hasEmployeeNumber) {
+      toast(
+        <CustomToast
+          message="Please map the employee number (mandatory) field before proceeding."
+          status="error"
+        />,
+        { autoClose: 3000, closeButton: false, hideProgressBar: true, position: 'top-center' }
+      );
+      return;
+    }
+
+    const fullFormData = [...formDataArray];
     const payload = {
       data: fullFormData,
       savePrefs,
       period: selectedPeriod
-    }
-    const access_token = localStorage.getItem("accessToken");
-    const response = await createPriorPayrunDetail(payload, access_token)
-    if(response){
+    };
+    const access_token = localStorage.getItem('accessToken');
+    const response = await createPriorPayrunDetail(payload, access_token);
+    if (response) {
       await getPayrunData(access_token, {}, 'prior-payrun-period');
-      toast(<CustomToast message={response} status={"success"} />, {
+      toast(<CustomToast message={response} status="success" />, {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,
-        position: "top-center",
-        style: {
-          background: 'transparent',
-          boxShadow: 'none',
-          padding: 0
-        }
+        position: 'top-center'
       });
       setSelectedPeriod(null);
+      setActiveTab('summary');
     }
-  }
+  };
 
   return (
     <div className="pb-10">
