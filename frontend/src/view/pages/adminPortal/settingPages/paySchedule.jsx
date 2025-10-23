@@ -9,12 +9,22 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import Modal from "react-modal";
 import FormModal from "../../../component/formModal";
 import { getOrdinal } from "../../../../../data/dummy";
+import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 dayjs.extend(customParseFormat);
 function PaySchedule() {
     const { fetchPaySchedule, payScheduleData, loading } = payScheduleStoreManagements();
+    const { getPayrunData, payrunDataHistory } = payrunStoreManagements();
     const [showForm, setShowForm] = useState(false);
     const [dataPaySchedule, setDataPaySchedule] = useState(null);
     const [showModalDelete, setShowModalDelete] = useState(false);
+
+    useEffect(() => {
+        const params = {
+            all: true
+        };
+        const access_token = localStorage.getItem("accessToken");
+        getPayrunData(access_token, params, "history");
+    }, [])
 
     useEffect(() => {
         if(!payScheduleData){
@@ -154,73 +164,83 @@ function PaySchedule() {
                                             {/* Upcoming Payrolls */}
                                             <div className="flex-1 bg-[#FFF3E0] p-6">
                                                 <div className="space-y-6">
-                                                    {/* First upcoming payroll */}
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="relative">
-                                                            <div className="w-3 h-3 rounded-full bg-[#DB6E00] mt-2 flex-shrink-0 relative z-20"></div>
-                                                            <div className="w-4 h-24 bg-[#FFD08F] rounded-full absolute top-1 -left-0.5"></div>
-                                                        </div>
-                                                        <div>
-                                                            <h3 className="font-semibold text-gray-900 text-lg">
-                                                                {payScheduleData?.startMonth || ""}
-                                                            </h3>
-                                                            <p className="text-gray-600 text-sm">
-                                                                Pay Date : {payScheduleData?.payDate 
-                                                                    ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY") 
-                                                                    : "03/09/2025"}
-                                                            </p>
-                                                        </div>
-                                                    </div>
+                                                    {(() => {
+                                                        // Extract bulan dari past payrolls
+                                                        const pastPayrollMonths = (payrunDataHistory && Array.isArray(payrunDataHistory))
+                                                            ? payrunDataHistory.map(payrun => dayjs(payrun.paymentDate).format("MMMM-YYYY"))
+                                                            : [];
 
-                                                    {/* Generate next 4 upcoming payrolls */}
-                                                    {[1, 2, 3, 4].map((monthOffset, idx) => (
-                                                        <div key={monthOffset} className="flex items-start gap-3">
-                                                            <div className="relative">
-                                                                <div className="w-3 h-3 rounded-full bg-[#DB6E00] mt-2 flex-shrink-0 relative z-20"></div>
-                                                                {idx < 3 && (
-                                                                    <div className="w-4 h-24 bg-[#FFD08F] rounded-full absolute top-1 -left-0.5"></div>
-                                                                )}
+                                                        // Generate upcoming payrolls (first payroll + next 4)
+                                                        const upcomingPayrolls = [];
+                                                        
+                                                        // Add first payroll
+                                                        if (payScheduleData?.startMonth) {
+                                                            const firstPayroll = {
+                                                                month: payScheduleData.startMonth,
+                                                                date: payScheduleData?.payDate 
+                                                                    ? dayjs(payScheduleData.payDate).format("DD/MM/YYYY")
+                                                                    : dayjs(payScheduleData.startMonth, "MMMM-YYYY").format("DD/MM/YYYY")
+                                                            };
+                                                            upcomingPayrolls.push(firstPayroll);
+                                                        }
+
+                                                        // Add next 4 months
+                                                        for (let i = 1; i <= 4; i++) {
+                                                            const nextMonth = payScheduleData?.startMonth
+                                                                ? dayjs(payScheduleData.startMonth, "MMMM-YYYY").add(i, "month").format("MMMM-YYYY")
+                                                                : dayjs("2025-08", "YYYY-MM").add(i, "month").format("MMMM-YYYY");
+
+                                                            const nextDate = payScheduleData?.payDate
+                                                                ? dayjs(payScheduleData.payDate).add(i, "month").format("DD/MM/YYYY")
+                                                                : dayjs("2025-09-03").add(i, "month").format("DD/MM/YYYY");
+
+                                                            upcomingPayrolls.push({
+                                                                month: nextMonth,
+                                                                date: nextDate
+                                                            });
+                                                        }
+
+                                                        // Filter: hanya tampilkan yang tidak ada di past payrolls
+                                                        const filteredUpcoming = upcomingPayrolls.filter(
+                                                            payroll => !pastPayrollMonths.includes(payroll.month)
+                                                        );
+
+                                                        return filteredUpcoming.map((payroll, idx) => (
+                                                            <div key={`upcoming-${idx}`} className="flex items-start gap-3">
+                                                                <div className="relative">
+                                                                    <div className="w-3 h-3 rounded-full bg-[#DB6E00] mt-2 flex-shrink-0 relative z-20"></div>
+                                                                    {idx < filteredUpcoming.length - 1 && (
+                                                                        <div className="w-4 h-24 bg-[#FFD08F] rounded-full absolute top-1 -left-0.5"></div>
+                                                                    )}
+                                                                </div>
+                                                                <div>
+                                                                    <h3 className="font-semibold text-gray-900 text-lg">
+                                                                        {payroll.month}
+                                                                    </h3>
+                                                                    <p className="text-gray-600 text-sm">
+                                                                        Pay Date : {payroll.date}
+                                                                    </p>
+                                                                </div>
                                                             </div>
-                                                            <div>
-                                                                <h3 className="font-semibold text-gray-900 text-lg">
-                                                                    {payScheduleData?.startMonth
-                                                                        ? dayjs(payScheduleData.startMonth, "MMMM-YYYY")
-                                                                            .add(monthOffset, "month")
-                                                                            .format("MMMM-YYYY")
-                                                                        : dayjs("2025-08", "YYYY-MM")
-                                                                            .add(monthOffset, "month")
-                                                                            .format("MMMM-YYYY")}
-                                                                </h3>
-                                                                <p className="text-gray-600 text-sm">
-                                                                    Pay Date : {payScheduleData?.payDate
-                                                                        ? dayjs(payScheduleData.payDate).add(monthOffset, "month").format("DD/MM/YYYY")
-                                                                        : dayjs("2025-09-03").add(monthOffset, "month").format("DD/MM/YYYY")}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                    ))}
+                                                        ));
+                                                    })()}
                                                 </div>
                                             </div>
 
                                             {/* Past Payrolls */}
                                             <div className="flex-1 bg-[#D5FAF2] p-6">
                                                 <div className="space-y-6">
-                                                    {(() => {
-                                                        const createdAt = dayjs(payScheduleData?.createdAt);
-                                                        const now = dayjs();
-                                                        const monthsDiff = now.diff(createdAt, "month");
-                                                        const totalItems = monthsDiff + 1;
-                                                        
-                                                        return Array.from({ length: totalItems }, (_, i) => i).map((monthOffset, idx) => {
-                                                            const payrollMonth = createdAt.add(monthOffset, "month").format("MMMM-YYYY");
-                                                            const payrollDate = createdAt.add(monthOffset, "month").format("DD/MM/YYYY");
+                                                    {payrunDataHistory && Array.isArray(payrunDataHistory) && payrunDataHistory.length > 0 ? (
+                                                        payrunDataHistory.map((payrun, idx) => {
+                                                            const payrollMonth = dayjs(payrun.paymentDate).format("MMMM-YYYY");
+                                                            const payrollDate = dayjs(payrun.paymentDate).format("DD/MM/YYYY");
 
                                                             return (
-                                                                <div key={monthOffset} className="flex items-start gap-3">
+                                                                <div key={payrun.uuid || idx} className="flex items-start gap-3">
                                                                     <div className="relative">
                                                                         <div className="w-3 h-3 rounded-full bg-[#016558] mt-2 flex-shrink-0 relative z-20"></div>
                                                                         {/* Tampilkan garis vertical hanya jika bukan item terakhir */}
-                                                                        {idx < totalItems - 1 && (
+                                                                        {idx < payrunDataHistory.length - 1 && (
                                                                             <div className="w-4 h-24 bg-[#A6F2E3] rounded-full absolute top-1 -left-0.5"></div>
                                                                         )}
                                                                     </div>
@@ -230,8 +250,12 @@ function PaySchedule() {
                                                                     </div>
                                                                 </div>
                                                             );
-                                                        });
-                                                    })()}
+                                                        })
+                                                    ) : (
+                                                        <div className="flex items-center justify-center h-32 text-gray-500">
+                                                            <p>No past payrolls yet</p>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

@@ -668,11 +668,20 @@ class ServicePayrun {
     }
   }
 
-  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type, period) {
+  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type, period, all) {
     const transaction = await sequelize.transaction();
     try {
       if(isFirstPayroll){
         const data = await Payrun.findOne({
+          where: {
+            organizationUuid,
+            status: "paid",
+          },
+          order: [["paymentDate", "ASC"]],
+        });
+        return data;
+      } else if (all){
+        const data = await Payrun.findAll({
           where: {
             organizationUuid,
             status: "paid",
