@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import isoWeek from "dayjs/plugin/isoWeek";
 import weekday from "dayjs/plugin/weekday";
+import { X } from "@phosphor-icons/react";
 import reportStoreManagements from '../../../store/tdPayroll/report';
 import MonthlyNavigator from '../monthlyNavigator';
 import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
@@ -14,6 +15,8 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const { dataAttandanceEmployee, fetchDataReport } = reportStoreManagements();
     const { dataAttandanceEmployeePortal, fetchDataReportEmployeePortal } = employeePortalStoreManagements();
     const [search, setSearch] = useState("");
+    const [selectedDate, setSelectedDate] = useState(null);
+    const [showCheckInOutModal, setShowCheckInOutModal] = useState(false);
 
     const startDate = currentMonth.startOf("month");
     const endDate = currentMonth.endOf("month");
@@ -77,6 +80,48 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
             default:
                 return `${baseClasses} bg-white text-gray-800`;
         }
+    };
+
+    const formatTime = (isoString) => {
+        const date = new Date(isoString);
+        return date.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit',
+            hour12: true 
+        });
+    };
+
+    const sumHoursWorked = (checkInOutRecords) => {
+        if (!checkInOutRecords || checkInOutRecords.length === 0) {
+            return '00:00';
+        }
+
+        let totalMinutes = 0;
+
+        checkInOutRecords.forEach(record => {
+            const [hours, minutes] = record.hoursWorked.split(':').map(Number);
+            totalMinutes += hours * 60 + minutes;
+        });
+
+        const finalHours = Math.floor(totalMinutes / 60);
+        const finalMinutes = totalMinutes % 60;
+
+        return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+    };
+
+    const handleCheckInOutClick = (dateStr, attendance) => {
+        if (attendance?.checkInOutRecords && attendance.checkInOutRecords.length > 0) {
+            setSelectedDate({
+                dateStr,
+                attendance
+            });
+            setShowCheckInOutModal(true);
+        }
+    };
+
+    const closeModal = () => {
+        setShowCheckInOutModal(false);
+        setSelectedDate(null);
     };
 
     const weekDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -152,6 +197,15 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                             {dateStr}
                                         </div>
                                     )}
+
+                                    {attendance?.checkInOutRecords && attendance.checkInOutRecords.length > 0 && (
+                                        <button
+                                            onClick={() => handleCheckInOutClick(dateStr, attendance)}
+                                            className="text-xs text-blue-500 mt-1 font-medium hover:underline cursor-pointer"
+                                        >
+                                            {sumHoursWorked(attendance.checkInOutRecords)} Hrs
+                                        </button>
+                                    )}
                                 </div>
                             );
                         })}
@@ -176,13 +230,93 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                             <div className="w-4 h-4 bg-gray-100 border-l-4 border-gray-400 rounded"></div>
                             <span>Weekend</span>
                         </div>
-                        {/* <div className="flex items-center gap-2">
-                            <div className="w-4 h-4 bg-orange-100 border-l-4 border-orange-500 rounded"></div>
-                            <span>Paid Leave</span>
-                        </div> */}
                     </div>
                 </div>
             </div>
+
+            {/* Modal Check In/Out */}
+            {showCheckInOutModal && selectedDate && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-lg max-w-md w-full max-h-96 overflow-auto p-6">
+                        {/* Header */}
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <p className="text-sm text-gray-500">{selectedDate.dateStr}</p>
+                                <h3 className="text-lg font-semibold text-gray-900">
+                                    Check-in / Check-out
+                                </h3>
+                            </div>
+                            <button
+                                onClick={closeModal}
+                                className="text-gray-400 hover:text-gray-600 p-1"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {/* Check In/Out Records */}
+                        <div className="space-y-3">
+                            {selectedDate.attendance.checkInOutRecords.map((record, idx) => (
+                                <div key={record.uuid || idx} className="border border-gray-200 rounded-lg p-4">
+                                    <div className="flex items-center justify-between">
+                                        <div className="w-full">
+                                            <p className="text-sm font-medium text-gray-700 mb-3">
+                                                Record {idx + 1}
+                                            </p>
+                                            
+                                            <div className="space-y-2">
+                                                {/* Check In */}
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs text-gray-500">Check-in</span>
+                                                    <span className="text-sm font-medium text-green-600">
+                                                        {formatTime(record.checkIn)}
+                                                    </span>
+                                                </div>
+
+                                                {/* Check Out */}
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs text-gray-500">Check-out</span>
+                                                    <span className="text-sm font-medium text-red-600">
+                                                        {formatTime(record.checkOut)}
+                                                    </span>
+                                                </div>
+
+                                                {/* Hours Worked */}
+                                                <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                                                    <span className="text-xs text-gray-500">Duration</span>
+                                                    <span className="text-sm font-medium text-blue-600">
+                                                        {record.hoursWorked}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Total Hours */}
+                        {selectedDate.attendance.checkInOutRecords.length > 0 && (
+                            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm font-medium text-gray-700">Total Hours</span>
+                                    <span className="text-lg font-bold text-blue-600">
+                                        {sumHoursWorked(selectedDate.attendance.checkInOutRecords)}
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Close Button */}
+                        <button
+                            onClick={closeModal}
+                            className="w-full mt-4 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium"
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
