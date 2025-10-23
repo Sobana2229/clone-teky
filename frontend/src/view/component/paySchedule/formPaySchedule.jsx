@@ -8,6 +8,20 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomToast } from "../customToast";
 dayjs.extend(customParseFormat);
 
+function getWorkDatesInMonth(workDays, monthIndex, year) {
+    const weekDaysArr = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const workDayIndices = workDays.map(d => weekDaysArr.indexOf(d));
+    const dates = [];
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    for (let i = 1; i <= daysInMonth; i++) {
+        const d = new Date(year, monthIndex, i);
+        if (workDayIndices.includes(d.getDay())) {
+            dates.push(i);
+        }
+    }
+    return dates;
+}
+
 function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     const { createPaySchedule, updatePaySchedule, fetchPaySchedule, loading } = payScheduleStoreManagements();
     const [workDays, setWorkDays] = useState([]);
@@ -21,6 +35,8 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     const dayNumbers = Array.from({ length: 28 }, (_, i) => i + 1);
     const [showFirstPayroll, setShowFirstPayroll] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
+    const [attendanceCycle, setAttendanceCycle] = useState("Start Date - End Date");
+    const [payrollReportDay, setPayrollReportDay] = useState("");
     const parseMonthString = (monthStr) => {
         if (!monthStr) return { monthIndex: 0, year: new Date().getFullYear() };
         const [monthName, year] = monthStr.split('-');
@@ -32,6 +48,16 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         const { monthIndex, year } = parseMonthString(monthStr);
         return new Date(year, monthIndex + 1, 0).getDate();
     };
+
+    useEffect(() => {
+        if (payOn === "lastWorkingDay") {
+            setPayrollReportDay("monthly");
+        } else if (payOn === "day" && payDay) {
+            setPayrollReportDay(payDay.toString());
+        } else {
+            setPayrollReportDay("");
+        }
+    }, [payOn, payDay]);
 
     useEffect(() => {
         setShowFirstPayroll(false);
@@ -74,37 +100,21 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             setPayDate("");
             return;
         }
-
         const { monthIndex, year } = parseMonthString(startMonth);
-        if (salaryCalculation === "actual") {
+        let newPayDate = "";
+        if (payOn === "lastWorkingDay") {
             const lastDay = getLastDayOfMonth(startMonth);
-            const newPayDate = `${lastDay.toString().padStart(2, '0')}/${(monthIndex + 1).toString().padStart(2, '0')}/${year}`;
-            setPayDate(newPayDate);
-            setCurrentMonth(new Date(year, monthIndex));
-            
-        } else if (salaryCalculation === "organization" || salaryCalculation === "standard") {
-            const nextMonthIndex = monthIndex + 1;
-            const nextYear = nextMonthIndex > 11 ? year + 1 : year;
-            const adjustedMonthIndex = nextMonthIndex > 11 ? 0 : nextMonthIndex;
-            let newPayDate = "";
-            if (payOn === "lastWorkingDay") {
-                const nextMonthStr = `${['January', 'February', 'March', 'April', 'May', 'June',
-                                      'July', 'August', 'September', 'October', 'November', 'December'][adjustedMonthIndex]}-${nextYear}`;
-                const lastDay = getLastDayOfMonth(nextMonthStr);
-                newPayDate = `${lastDay.toString().padStart(2, '0')}/${(adjustedMonthIndex + 1).toString().padStart(2, '0')}/${nextYear}`;
-            } else if (payOn === "day" && payDay) {
-                const day = parseInt(payDay);
-                if (!isNaN(day) && day >= 1 && day <= 31) {
-                    newPayDate = `${day.toString().padStart(2, '0')}/${(adjustedMonthIndex + 1).toString().padStart(2, '0')}/${nextYear}`;
-                }
-            }
-
-            if (newPayDate) {
-                setPayDate(newPayDate);
-                setCurrentMonth(new Date(nextYear, adjustedMonthIndex));
+            newPayDate = `${lastDay.toString().padStart(2, "0")}/${(monthIndex + 1).toString().padStart(2, "0")}/${year}`;
+        } else if (payOn === "day" && payDay) {
+            const day = parseInt(payDay);
+            if (!isNaN(day) && day >= 1 && day <= 31) {
+                newPayDate = `${day.toString().padStart(2, "0")}/${(monthIndex + 2).toString().padStart(2, "0")}/${year}`;
             }
         }
-    }, [startMonth, salaryCalculation, payOn, payDay, dataPaySchedule]);
+
+        setPayDate(newPayDate);
+        setCurrentMonth(new Date(year, monthIndex));
+    }, [startMonth, payOn, payDay, workDays]);
 
     useEffect(() => {
         setShowFirstPayroll(!!startMonth); 
@@ -196,10 +206,36 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         });
     };
 
-    const orgWorkingDaysOptions = Array.from({ length: 11 }, (_, i) => {
-        const val = 20 + i;
-        return { value: val, label: val.toString() };
-    });
+    // DYNAMIC orgWorkingDaysOptions berdasarkan workDays dan startMonth
+    const getDynamicOrgWorkingDaysOptions = () => {
+        if (!startMonth || workDays.length === 0) {
+            // Default fallback jika belum ada pilihan
+            return Array.from({ length: 11 }, (_, i) => {
+                const val = 20 + i;
+                return { value: val, label: val.toString() };
+            });
+        }
+
+        const { monthIndex, year } = parseMonthString(startMonth);
+        const maxWorkDays = getWorkDatesInMonth(workDays, monthIndex, year).length;
+        
+        // Generate options dari 1 sampai maxWorkDays
+        return Array.from({ length: maxWorkDays }, (_, i) => {
+            const val = i + 1;
+            return { value: val, label: val.toString() };
+        });
+    };
+
+    const orgWorkingDaysOptions = getDynamicOrgWorkingDaysOptions();
+
+    // DYNAMIC validWorkDates untuk payDay dropdown
+    const getValidWorkDates = () => {
+        if (!startMonth || workDays.length === 0) return [];
+        const { monthIndex, year } = parseMonthString(startMonth);
+        return getWorkDatesInMonth(workDays, monthIndex, year);
+    };
+
+    const validWorkDates = getValidWorkDates();
 
     const handleSubmit = async () => {
         const postgresDate = dayjs(payDate, "DD/MM/YYYY").format("YYYY-MM-DD");
@@ -211,6 +247,8 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             payDay: payDay ? Number(payDay) : null,
             startMonth: startMonth,
             payDate: postgresDate,
+            attendanceCycle: attendanceCycle,
+            reportGenerationDay: payrollReportDay,
         };
 
         const access_token = localStorage.getItem("accessToken");
@@ -358,6 +396,37 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                     </>
                 {/* )} */}
 
+                {/* Attendance Cycle */}
+                <div className="">
+                    <label className="block text-lg font-medium text-gray-700 mb-2">
+                        Attendance Cycle <span className="text-red-500">*</span>
+                    </label>
+                    <p className="text-base text-gray-500 mb-4">
+                        Define the start and end days of your organisation's attendance cycle.
+                    </p>
+
+                    <div className="w-full">
+                        <div className="flex items-center mb-2">
+                            <span className="text-base text-gray-700 mr-2">Every month</span>
+                            <div className="relative w-56">
+                                <select
+                                    className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    onChange={(e) => setAttendanceCycle(e.target.value)}
+                                    disabled
+                                >
+                                    <option value={`Start Date - End Date`}>
+                                    Start Date - End Date
+                                    </option>
+                                </select>
+                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                            </div>
+                        </div>
+                        <p className="text-base text-gray-500 mt-1">
+                            Note: Your chosen date range {attendanceCycle.startDate} - {attendanceCycle.endDate} {attendanceCycle.month} sets the attendance cycle, which will automatically repeat for future months unless edited.
+                        </p>
+                    </div>
+                </div>
+
                 {/* {salaryCalculation && ( */}
                     <>
                         {/* Pay On */}
@@ -404,8 +473,8 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                                 {!isEditMode && (
                                                     <option value="" hidden>Select</option>
                                                 )}
-                                                {dayNumbers.map(num => (
-                                                    <option key={num} value={num.toString()}>{num}</option>
+                                                {validWorkDates.map(date => (
+                                                    <option key={date} value={date.toString()}>{date.toString().padStart(2, "0")}</option>
                                                 ))}
                                             </select>
                                             <CaretDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -421,6 +490,22 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                         </div>
                     </>
                 {/* )} */}
+
+                {/* Payroll Report Generation Day */}
+                <div className="w-full max-w-xs">
+                    <label className="block text-[17px] font-medium text-gray-800 mb-1">
+                        Payroll Report Generation Day
+                    </label>
+                    <p className="text-[15px] text-gray-600 mb-3">
+                        Automatically set from Pay On
+                    </p>
+                    <input
+                        type="text"
+                        value={payrollReportDay}
+                        readOnly
+                        className="w-full border px-4 py-2 rounded bg-gray-100 text-gray-800"
+                    />
+                </div>
 
                 {payOn && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -461,46 +546,34 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     {salaryCalculation === "actual" ? (
                                         <div className="relative">
                                             <select
-                                                value={payDate}
-                                                onChange={(e) => setPayDate(e.target.value)}
-                                                className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            value={payDate}
+                                            onChange={(e) => setPayDate(e.target.value)}
+                                            className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                             >
-                                                {(() => {
+                                            {(() => {
                                                 const { monthIndex, year } = parseMonthString(startMonth);
 
-                                                // Hitung bulan depan
-                                                const nextMonthIndex = monthIndex + 1;
-                                                const nextYear = nextMonthIndex > 11 ? year + 1 : year;
-                                                const adjustedMonthIndex = nextMonthIndex > 11 ? 0 : nextMonthIndex;
-
-                                                const nextMonthStr = `${
-                                                    [
-                                                    "January",
-                                                    "February",
-                                                    "March",
-                                                    "April",
-                                                    "May",
-                                                    "June",
-                                                    "July",
-                                                    "August",
-                                                    "September",
-                                                    "October",
-                                                    "November",
-                                                    "December",
-                                                    ][adjustedMonthIndex]
-                                                }-${nextYear}`;
-
-                                                const nextMonthLastDay = getLastDayOfMonth(nextMonthStr);
-
-                                                // Format ke dd/mm/yyyy
-                                                const nextMonthDate = `${nextMonthLastDay
+                                                if (payOn === "lastWorkingDay") {
+                                                // Tanggal terakhir di bulan startMonth
+                                                const lastDay = getLastDayOfMonth(startMonth);
+                                                const formattedDate = `${lastDay.toString().padStart(2, "0")}/${(monthIndex + 1)
                                                     .toString()
-                                                    .padStart(2, "0")}/${(adjustedMonthIndex + 1)
+                                                    .padStart(2, "0")}/${year}`;
+                                                return <option value={formattedDate}>{formattedDate}</option>;
+                                                } else if (payOn === "day" && payDay) {
+                                                // Gunakan payDay sebagai tanggal, bulan dan tahun dari startMonth
+                                                const day = parseInt(payDay);
+                                                if (!isNaN(day)) {
+                                                    const formattedDate = `${day.toString().padStart(2, "0")}/${(monthIndex + 1)
                                                     .toString()
-                                                    .padStart(2, "0")}/${nextYear}`;
-
-                                                return <option value={nextMonthDate}>{nextMonthDate}</option>;
-                                                })()}
+                                                    .padStart(2, "0")}/${year}`;
+                                                    return <option value={formattedDate}>{formattedDate}</option>;
+                                                }
+                                                return null;
+                                                } else {
+                                                return null;
+                                                }
+                                            })()}
                                             </select>
 
                                             <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -522,7 +595,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                         </div>
 
                         {/* Calendar */}
-                        {/* {showFirstPayroll && (
+                        {showFirstPayroll && (
                             <div className="bg-white">
                                 <div className="flex items-center justify-between mb-4">
                                     <button 
@@ -575,7 +648,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     })}
                                 </div>
                             </div>
-                        )} */}
+                        )}
                     </div>
                 )}
 
