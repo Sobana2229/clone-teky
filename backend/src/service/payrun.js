@@ -668,11 +668,34 @@ class ServicePayrun {
     }
   }
 
-  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type, period) {
+  static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type, period, all) {
     const transaction = await sequelize.transaction();
     try {
       if(isFirstPayroll){
         const data = await Payrun.findOne({
+          where: {
+            organizationUuid,
+            status: "paid",
+            type: "Regular Payroll",
+          },
+          order: [["paymentDate", "ASC"]],
+        });
+
+        const importDataPayroll = await Payrun.findAll({
+          where: {
+            organizationUuid,
+            status: "paid",
+            type: "import",
+          },
+          order: [["paymentDate", "ASC"]],
+        });
+        const response = {
+          firstPayroll: data,
+          importDataPayroll
+        }
+        return response;
+      } else if (all){
+        const data = await Payrun.findAll({
           where: {
             organizationUuid,
             status: "paid",
@@ -1761,6 +1784,7 @@ class ServicePayrun {
         const rowsToUpdate = input?.data?.map(item => ({
           organizationUuid,
           name: item.name || null,
+          value: item.value || null,
           period: selectedPeriod,
           savePrefs: input?.savePrefs || false,
           salaryComponentEarningUuid: item.type === 'earnings' ? item.uuid || null : null,
@@ -1777,6 +1801,7 @@ class ServicePayrun {
         const rowsToCreate = input?.data?.map(item => ({
           organizationUuid,
           name: item.name || null,
+          value: item.value || null,
           period: input?.period || "",
           savePrefs: input?.savePrefs || false,
           salaryComponentEarningUuid: item.type === 'earnings' ? item.uuid || null : null,
@@ -1816,55 +1841,45 @@ class ServicePayrun {
         new Set(detailRecords.map(r => r.period).filter(Boolean))
       );
 
-      // 3. Existing import payrun dates
-      const existing = await Payrun.findAll({
-        where: {
-          organizationUuid,
-          type: 'import'
-        },
-        attributes: ['paymentDate'],
-        raw: true,
-        transaction
-      });
-      const existingDates = new Set(
-        existing.map(r => r.paymentDate.toISOString())
-      );
-
-      // 4. Build only new rows
+      // 3. Build rows untuk upsert
       const rows = periods
         .map(periodStr => {
           const parsed = dayjs(periodStr.replace(',', '') + ' 1', 'MMMM YYYY D');
           const paymentDate = parsed.add(offsetDays, 'day').toDate();
-          return { periodStr, paymentDate };
-        })
-        .filter(({ paymentDate }) => 
-          !existingDates.has(paymentDate.toISOString())
-        )
-        .map(({ periodStr, paymentDate }) => ({
-          organizationUuid,
-          status: 'paid',
-          type: 'import',
-          paymentDate,
-          detail: `Imported prior payrun for ${periodStr}`,
-          numberEmployees: null,
-          taxes: null,
-          benefit: null,
-          deduction: null,
-          payrollCost: null,
-          totalNetPay: null,
-          postJournalEntries: false,
-          reason: null,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }));
+          return {
+            organizationUuid,
+            status: 'paid',
+            type: 'import',
+            paymentDate,
+            detail: `Imported prior payrun for ${periodStr}`,
+            numberEmployees: null,
+            taxes: null,
+            benefit: null,
+            deduction: null,
+            payrollCost: null,
+            totalNetPay: null,
+            postJournalEntries: false,
+            reason: null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
+        });
 
-      // 5. Bulk insert only if any new row remains
-      if (rows.length) {
-        await Payrun.bulkCreate(rows, { transaction });
+      // 4. Upsert: update jika ada, create jika tidak
+      for (const row of rows) {
+        await Payrun.findOrCreate({
+          where: {
+            organizationUuid: row.organizationUuid,
+            type: 'import',
+            paymentDate: row.paymentDate // ✅ Unique key
+          },
+          defaults: row,
+          transaction
+        });
       }
 
       await transaction.commit();
-      return 'Payrun records created successfully';
+      return 'Payrun records created/updated successfully';
     } catch (error) {
       await transaction.rollback();
       throw error;

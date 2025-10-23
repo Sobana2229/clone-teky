@@ -22,12 +22,13 @@ import { toast } from "react-toastify";
 import { CustomToast } from '../../../component/customToast';
 import ToggleAction from '../../../component/toggle';
 
-
 const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
   const { updateEmployee, fetchEmployeePersonalDetail } = employeeStoreManagements();
   const [editingSection, setEditingSection] = useState(null);
   const { id } = useParams();
 
+  // Extract employeeData from response
+  const employeeData = dataEmployeePersonalDetail?.employeeData || dataEmployeePersonalDetail?.Employee || {};
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -37,16 +38,13 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
     });
   };
 
-
   const cancelForm = () => {
     setEditingSection(null);
   }
 
-
   const handleEditClick = (section) => {
     setEditingSection(section);
   }
-
 
   const handleUpdatePortalAccess = async (uuid, toggleStatus) => {
     const payload = {
@@ -71,7 +69,6 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
     }
   };
 
-
   const SectionCard = ({ title, editIcon, children, sectionName }) => (
     <div className="bg-white rounded-lg border p-6">
       <div className="flex items-center justify-between mb-6">
@@ -89,14 +86,12 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
     </div>
   );
 
-
   const InfoField = ({ label, value }) => (
     <div className="w-full flex items-center justify-start text-sm">
       <div className="w-1/2 font-medium text-[#111827]">{label}</div>
       <div className="w-1/2 font-normal text-[#374151]">{value || "-"}</div>
     </div>
   );
-
 
   // If any section is being edited, show the form
   if (editingSection) {
@@ -106,7 +101,6 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
       </div>
     );
   }
-
 
   return (
     <div className="w-full bg-[#EAEAEA] p-8">
@@ -119,7 +113,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
               <div className="flex-shrink-0">
                 <div className="h-32 w-32 rounded-3xl bg-[#EAF3FF] flex items-center justify-center">
                   <span className="text-[60px] font-semibold text-blue-500">
-                    {dataEmployeePersonalDetail?.Employee?.firstName?.charAt(0)?.toUpperCase() || ''}
+                    {(employeeData?.firstName || dataEmployeePersonalDetail?.Employee?.firstName || '')?.charAt(0)?.toUpperCase() || ''}
                   </span>
                 </div>
               </div>
@@ -129,25 +123,25 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                 <div className='h-full justify- border-gray-[#D1D5DB] relative'>
                   <div className="">
                     <h3 className="text-xl font-medium text-[#0F172A]">
-                      {`${dataEmployeePersonalDetail?.Employee?.firstName || ''} ${dataEmployeePersonalDetail?.Employee?.middleName || ''} ${dataEmployeePersonalDetail?.Employee?.lastName || ''}`.trim()}
+                      {`${employeeData?.firstName || dataEmployeePersonalDetail?.Employee?.firstName || ''} ${employeeData?.middleName || dataEmployeePersonalDetail?.Employee?.middleName || ''} ${employeeData?.lastName || dataEmployeePersonalDetail?.Employee?.lastName || ''}`.trim()}
                     </h3>
                     <p className="text-sm text-gray-400 font-normal">
-                      Employee ID : {dataEmployeePersonalDetail?.Employee?.employeeId}
+                      Employee ID : {employeeData?.employeeId || dataEmployeePersonalDetail?.Employee?.employeeId || ''}
                     </p>
                   </div>
                   
                   <div className="space-y-2 text-[#6B7280] absolute bottom-0 left-0">
                     <div className="flex items-center space-x-2 text-xs">
                       <GenderMale className="h-4 w-4 text-gray-400" />
-                      <span className="">{dataEmployeePersonalDetail?.Employee?.gender || ''}</span>
+                      <span className="">{employeeData?.gender || dataEmployeePersonalDetail?.Employee?.gender || ''}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-xs">
                       <EnvelopeSimple className="h-4 w-4 text-gray-400" />
-                      <span className="">{dataEmployeePersonalDetail?.Employee?.email || ''}</span>
+                      <span className="">{employeeData?.email || dataEmployeePersonalDetail?.Employee?.email || ''}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-xs">
                       <Phone className="h-4 w-4 text-gray-400" />
-                      <span className="">{dataEmployeePersonalDetail?.Employee?.phoneNumber || ''}</span>
+                      <span className="">{employeeData?.phoneNumber || dataEmployeePersonalDetail?.Employee?.phoneNumber || ''}</span>
                     </div>
                   </div>
                 </div>
@@ -173,7 +167,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                     label="Employee status" 
                     value={
                       <span className="text-sm font-normal text-[#0FA38B]">
-                        {dataEmployeePersonalDetail?.employeeStatus || ''}
+                        {employeeData?.status || dataEmployeePersonalDetail?.Employee?.status || dataEmployeePersonalDetail?.employeeStatus || ''}
                       </span>
                     } 
                   />
@@ -303,7 +297,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Name</span>
                         } 
-                        value={`${dataEmployeePersonalDetail?.Employee?.firstName || ''}`} 
+                        value={`${employeeData?.firstName || dataEmployeePersonalDetail?.Employee?.firstName || ''}`} 
                       />
                     </div>
                     <div className="w-full border-b px-4 py-2">
@@ -311,7 +305,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">SPK Number</span>
                         } 
-                        value={dataEmployeePersonalDetail?.spkNo || ''} 
+                        value={dataEmployeePersonalDetail?.spkNo || employeeData?.spkAccountNumber || ''} 
                       />
                     </div>
                     <div className="w-full border-b px-4 py-2">
@@ -321,7 +315,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         } 
                         value={
                           <span className="text-sm font-normal text-[#0FA38B]">
-                            {dataEmployeePersonalDetail?.spk ? 'Enable' : 'Disable'}
+                            {dataEmployeePersonalDetail?.spk || employeeData?.isStatutoryComponents ? 'Enable' : 'Disable'}
                           </span>
                         } 
                       />
@@ -331,7 +325,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                         label={
                           <span className="text-sm font-normal text-[#374151]">Citizenship</span>
                         } 
-                        value={dataEmployeePersonalDetail?.citizenshipCategory || ''} 
+                        value={dataEmployeePersonalDetail?.citizenshipCategory || employeeData?.citizenCategory || ''} 
                       />
                     </div>
                   </div>
@@ -350,7 +344,7 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
                     <div key={edu.uuid || index} className="space-y-1">
                       <div className="flex items-center space-x-2">
                         <div className="flex-shrink-0 w-2 h-2 rounded-full bg-[#D1D5DB] relative">
-                          {index != dataEmployeePersonalDetail?.WorkExperiences.length - 1 && (
+                          {index != dataEmployeePersonalDetail?.EducationDetails.length - 1 && (
                             <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-0.5 h-[120px] bg-[#D1D5DB]"></div>
                           )}
                         </div>
@@ -444,6 +438,5 @@ const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
     </div>
   );
 };
-
 
 export default PersonDetailPages;
