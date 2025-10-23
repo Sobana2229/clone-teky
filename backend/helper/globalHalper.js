@@ -171,6 +171,15 @@ const updateStepCompletion = (currentStep, completedStepType) => {
   return currentStep;
 };
 
+const convertDecimalToHHMM = (decimalHours) => {
+  if (!decimalHours || decimalHours === 0) return '00:00';
+  
+  const hours = Math.floor(decimalHours);
+  const minutes = Math.round((decimalHours - hours) * 60);
+  
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+};
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -184,5 +193,6 @@ module.exports = {
     generateLoanNumber,
     getEmployerContributionRate,
     createWeekendScheduleData,
-    updateStepCompletion
+    updateStepCompletion,
+    convertDecimalToHHMM
 }
