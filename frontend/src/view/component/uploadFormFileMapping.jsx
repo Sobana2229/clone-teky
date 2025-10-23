@@ -6,8 +6,9 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
   const [file, setFile] = useState(null);
   const [fileName, setFileName] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
-  const [step, setStep] = useState(0); // 0: upload, 1: mapping
+  const [step, setStep] = useState(0);
   const [headers, setHeaders] = useState([]);
+  const [csvData, setCsvData] = useState([]);
   const [mappingArray, setMappingArray] = useState([]);
   const fileInputRef = useRef(null);
 
@@ -48,9 +49,12 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
     if (ext === '.csv' || ext === '.tsv') {
       Papa.parse(file, {
         header: true,
+        skipEmptyLines: true,
         complete: results => {
           const heads = results.meta.fields || [];
+          const rows = results.data || [];
           setHeaders(heads);
+          setCsvData(rows);
           initializeMapping(heads);
           setStep(1);
         }
@@ -61,9 +65,10 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
         const data = new Uint8Array(evt.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
         const sheet = workbook.SheetNames[0];
-        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheet], { header: 1 });
-        const heads = rows[0]?.map(h => h?.toString()) || [];
+        const json = XLSX.utils.sheet_to_json(workbook.Sheets[sheet]);
+        const heads = Object.keys(json[0] || {});
         setHeaders(heads);
+        setCsvData(json);
         initializeMapping(heads);
         setStep(1);
       };
@@ -86,7 +91,21 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
 
   const handleSubmit = () => {
     const savePrefs = document.getElementById('savePrefs').checked;
-    onNext({ file, savePrefs });
+    
+    // ✅ Tambahin value ke SEMUA mappingArray (tidak filter)
+    const mappingWithValues = mappingArray.map(mapping => {
+      // Ambil value dari row PERTAMA CSV untuk field ini
+      const columnName = mapping.name;
+      const firstRowValue = csvData[0]?.[columnName] || '';
+      
+      return {
+        name: mapping.name,
+        uuid: mapping.uuid,
+        type: mapping.type,
+        value: firstRowValue // ✅ Value dari row pertama
+      };
+    });
+    onNext({ file, savePrefs, data: mappingWithValues }); // ✅ Pass as data
   };
 
   const handlePrevious = () => {
@@ -94,6 +113,7 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
     setFile(null);
     setFileName('');
     setHeaders([]);
+    setCsvData([]);
     setMappingArray([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -193,7 +213,6 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
   }
 
   // === STEP 1: Mapping ===
-  // Compute selected UUIDs for filtering
   const selectedUuids = mappingArray.map(m => m.uuid).filter(u => u);
 
   return (
@@ -202,6 +221,9 @@ function UploadFormFileMapping({ onCancel, handleBack, onNext, dataSelecttion, o
         <span>
           Selected File:{' '}
           <span className="bg-pink-50 text-pink-700 px-2 py-1 rounded">{fileName}</span>
+        </span>
+        <span className="text-sm text-gray-500">
+          {csvData.length} row(s) found
         </span>
       </div>
       <p className="mb-6 text-gray-600">Map imported file fields to payroll fields below.</p>

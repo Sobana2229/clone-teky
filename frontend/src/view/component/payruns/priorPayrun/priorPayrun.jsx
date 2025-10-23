@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
+import utc from 'dayjs/plugin/utc';
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
+
+dayjs.extend(utc);
 
 function PriorPayrun({ handleBack, setShowPrior }) {
   const { getPayrunData, firstPayrunData } = payrunStoreManagements();
@@ -14,21 +17,39 @@ function PriorPayrun({ handleBack, setShowPrior }) {
   }, [firstPayrunData]);
 
   useEffect(() => {
-    // Tentukan tanggal mulai dan akhir
-    const end = firstPayrunData
-      ? dayjs(firstPayrunData.paymentDate)
-      : dayjs();
-    const start = dayjs(end).month() < 3
-      ? dayjs(end).year(end.year() - 1).month(3).date(1) // April tahun lalu
-      : dayjs(end).month(3).date(1); // April tahun ini
+    if (!firstPayrunData) return;
 
+    const firstPayrun = firstPayrunData?.firstPayroll;
+    const importDataPayroll = firstPayrunData?.importDataPayroll || [];
+
+    // Parse UTC timezone
+    const end = firstPayrun
+      ? dayjs.utc(firstPayrun.paymentDate).subtract(1, "month")
+      : dayjs().subtract(1, "month");
+
+    // Start date = April
+    const start = end.month() < 3
+      ? dayjs.utc(end).year(end.year() - 1).month(3).date(1)
+      : dayjs.utc(end).month(3).date(1);
+
+    // Generate list dari April sampai November
     const list = [];
-    let cursor = dayjs(end);
-    while (cursor.isAfter(start) || cursor.isSame(start, "month")) {
+    let cursor = dayjs(start);
+    while (cursor.isBefore(end) || cursor.isSame(end, "month")) {
       list.push(cursor.format("MMMM, YYYY"));
-      cursor = cursor.subtract(1, "month");
+      cursor = cursor.add(1, "month");
     }
-    setPeriods(list.reverse()); // dari April ke akhir
+
+    // Extract imported months DENGAN UTC
+    const importedSet = new Set(
+      importDataPayroll.map(item =>
+        dayjs.utc(item.paymentDate).format("MMMM, YYYY")
+      )
+    );
+    
+    // Filter
+    const filtered = list.filter(period => !importedSet.has(period));
+    setPeriods(filtered);
   }, [firstPayrunData]);
 
   return (
@@ -81,21 +102,32 @@ function PriorPayrun({ handleBack, setShowPrior }) {
           You need to enter these details for each of the following payroll periods
         </p>
         <div className="flex flex-wrap gap-4 text-gray-700 font-medium">
-          {periods.map(period => (
-            <span
-              key={period}
-              className="cursor-pointer hover:text-blue-600 border-r pe-2"
-            >
-              {period}
-            </span>
-          ))}
+          {periods && periods.length > 0 ? (
+            periods.map((period, idx) => (
+              <span
+                key={period}
+                className={`cursor-pointer hover:text-blue-600 ${
+                  idx < periods.length - 1 ? "border-r pr-2" : ""
+                }`}
+              >
+                {period}
+              </span>
+            ))
+          ) : (
+            <span className="text-gray-400">No periods to import</span>
+          )}
         </div>
       </div>
 
       <div className="flex gap-4">
         <button
           onClick={handleBack}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+          className={`px-4 py-2 rounded ${
+            periods && periods.length > 0
+              ? "bg-blue-600 text-white hover:bg-blue-700"
+              : "bg-gray-300 text-gray-500 cursor-not-allowed"
+          }`}
+          disabled={!periods || periods.length === 0}
         >
           Set up Prior Payroll
         </button>

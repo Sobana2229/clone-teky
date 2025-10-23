@@ -59,19 +59,22 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
     setSelectedPeriod(period);
   };
 
-  const handleCancel = () => setSelectedPeriod(null);
+  const handleCancel = () => {
+    setShowPrior(false);
+    setSelectedPeriod(null)
+  };
 
   const handleMappingChange = newArray => setFormDataArray(newArray);
 
-  const handleNext = async ({ file, savePrefs }) => {
+  const handleNext = async ({ file, savePrefs, data }) => { // ✅ data instead of transformedData
     // Find the UUID for "employee number (mandatory)"
     const empComp = salaryComponentAll.find(
       item => item.label.toLowerCase().includes('employee number')
     );
     const empUuid = empComp?.value;
 
-    // Check if that UUID is present in the mapping array
-    const hasEmpNo = formDataArray.some(m => m.uuid === empUuid);
+    // Check if that UUID is present in data
+    const hasEmpNo = data?.some(m => m.uuid === empUuid);
 
     if (!hasEmpNo) {
       toast(
@@ -89,7 +92,12 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
       return;
     }
 
-    const payload = { data: formDataArray, savePrefs, period: selectedPeriod };
+    const payload = { 
+      data: data, // ✅ Use data (yang sudah ada value)
+      savePrefs, 
+      period: selectedPeriod 
+    };
+
     const token = localStorage.getItem('accessToken');
     const res = await createPriorPayrunDetail(payload, token, selectedPeriod);
     if (res) {
@@ -118,34 +126,34 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
             {periods.map(period => {
               const isDone = priorPayrunPeriod?.includes(period);
               return (
-                // <div key={period} className="flex justify-between items-center bg-white border rounded px-6 py-4">
-                //   <span>{period}</span>
-                //   <button
-                //     className={`flex items-center border rounded px-4 py-2 ${
-                //       isDone ? 'text-green-600' : 'text-blue-600 hover:bg-blue-50'
-                //     }`}
-                //     onClick={() => isDone ? handleUpdate(period) : handleUploadNow(period)}
-                //   >
-                //     {isDone ? 'Update' : 'Upload Now'}
-                //   </button>
-                // </div>
-                <div
-                  key={period}
-                  className="flex justify-between items-center bg-white border rounded px-6 py-4"
-                >
+                <div key={period} className="flex justify-between items-center bg-white border rounded px-6 py-4">
                   <span>{period}</span>
                   <button
                     className={`flex items-center border rounded px-4 py-2 ${
-                      isDone
-                        ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                        : 'text-blue-600 hover:bg-blue-50'
+                      isDone ? 'text-green-600' : 'text-blue-600 hover:bg-blue-50'
                     }`}
-                    onClick={() => !isDone && handleUploadNow(period)}
-                    disabled={isDone}
+                    onClick={() => isDone ? handleUpdate(period) : handleUploadNow(period)}
                   >
-                    {isDone ? 'Done' : 'Upload Now'}
+                    {isDone ? 'Update' : 'Upload Now'}
                   </button>
                 </div>
+                // <div
+                //   key={period}
+                //   className="flex justify-between items-center bg-white border rounded px-6 py-4"
+                // >
+                //   <span>{period}</span>
+                //   <button
+                //     className={`flex items-center border rounded px-4 py-2 ${
+                //       isDone
+                //         ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                //         : 'text-blue-600 hover:bg-blue-50'
+                //     }`}
+                //     onClick={() => !isDone && handleUploadNow(period)}
+                //     disabled={isDone}
+                //   >
+                //     {isDone ? 'Done' : 'Upload Now'}
+                //   </button>
+                // </div>
               );
             })}
           </div>

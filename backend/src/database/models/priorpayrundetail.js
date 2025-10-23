@@ -35,6 +35,7 @@ module.exports = (sequelize, DataTypes) => {
     salaryComponentDefaultUuid: DataTypes.UUID,
     period: DataTypes.STRING,
     name: DataTypes.STRING,
+    value: DataTypes.STRING,
     savePrefs: DataTypes.BOOLEAN
   }, {
     sequelize,
