@@ -8,6 +8,20 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomToast } from "../customToast";
 dayjs.extend(customParseFormat);
 
+function getWorkDatesInMonth(workDays, monthIndex, year) {
+    const weekDaysArr = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const workDayIndices = workDays.map(d => weekDaysArr.indexOf(d));
+    const dates = [];
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    for (let i = 1; i <= daysInMonth; i++) {
+        const d = new Date(year, monthIndex, i);
+        if (workDayIndices.includes(d.getDay())) {
+            dates.push(i);
+        }
+    }
+    return dates;
+}
+
 function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     const { createPaySchedule, updatePaySchedule, fetchPaySchedule, loading } = payScheduleStoreManagements();
     const [workDays, setWorkDays] = useState([]);
@@ -100,7 +114,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
 
         setPayDate(newPayDate);
         setCurrentMonth(new Date(year, monthIndex));
-    }, [startMonth, payOn, payDay]);
+    }, [startMonth, payOn, payDay, workDays]);
 
     useEffect(() => {
         setShowFirstPayroll(!!startMonth); 
@@ -192,10 +206,36 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         });
     };
 
-    const orgWorkingDaysOptions = Array.from({ length: 11 }, (_, i) => {
-        const val = 20 + i;
-        return { value: val, label: val.toString() };
-    });
+    // DYNAMIC orgWorkingDaysOptions berdasarkan workDays dan startMonth
+    const getDynamicOrgWorkingDaysOptions = () => {
+        if (!startMonth || workDays.length === 0) {
+            // Default fallback jika belum ada pilihan
+            return Array.from({ length: 11 }, (_, i) => {
+                const val = 20 + i;
+                return { value: val, label: val.toString() };
+            });
+        }
+
+        const { monthIndex, year } = parseMonthString(startMonth);
+        const maxWorkDays = getWorkDatesInMonth(workDays, monthIndex, year).length;
+        
+        // Generate options dari 1 sampai maxWorkDays
+        return Array.from({ length: maxWorkDays }, (_, i) => {
+            const val = i + 1;
+            return { value: val, label: val.toString() };
+        });
+    };
+
+    const orgWorkingDaysOptions = getDynamicOrgWorkingDaysOptions();
+
+    // DYNAMIC validWorkDates untuk payDay dropdown
+    const getValidWorkDates = () => {
+        if (!startMonth || workDays.length === 0) return [];
+        const { monthIndex, year } = parseMonthString(startMonth);
+        return getWorkDatesInMonth(workDays, monthIndex, year);
+    };
+
+    const validWorkDates = getValidWorkDates();
 
     const handleSubmit = async () => {
         const postgresDate = dayjs(payDate, "DD/MM/YYYY").format("YYYY-MM-DD");
@@ -210,30 +250,29 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             attendanceCycle: attendanceCycle,
             reportGenerationDay: payrollReportDay,
         };
-        console.log(formData);
 
-        // const access_token = localStorage.getItem("accessToken");
-        // const response = isEditMode 
-        //     ? await updatePaySchedule(formData, access_token)
-        //     : await createPaySchedule(formData, access_token);
-        // if(response){
-        //     const message = isEditMode 
-        //         ? response || "Pay schedule updated successfully!"
-        //         : response || "Pay schedule created successfully!";
-        //     toast(<CustomToast message={message} status={"success"} />, {
-        //         autoClose: 3000,
-        //         closeButton: false,
-        //         hideProgressBar: true,
-        //         position: "top-center",
-        //         style: {
-        //             background: 'transparent',
-        //             boxShadow: 'none',
-        //             padding: 0
-        //         }
-        //     });
-        //     handleCancel();
-        //     await fetchPaySchedule(access_token);
-        // }
+        const access_token = localStorage.getItem("accessToken");
+        const response = isEditMode 
+            ? await updatePaySchedule(formData, access_token)
+            : await createPaySchedule(formData, access_token);
+        if(response){
+            const message = isEditMode 
+                ? response || "Pay schedule updated successfully!"
+                : response || "Pay schedule created successfully!";
+            toast(<CustomToast message={message} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            handleCancel();
+            await fetchPaySchedule(access_token);
+        }
     };
 
     const handleCancel = () => {
@@ -434,8 +473,8 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                                 {!isEditMode && (
                                                     <option value="" hidden>Select</option>
                                                 )}
-                                                {dayNumbers.map(num => (
-                                                    <option key={num} value={num.toString()}>{num}</option>
+                                                {validWorkDates.map(date => (
+                                                    <option key={date} value={date.toString()}>{date.toString().padStart(2, "0")}</option>
                                                 ))}
                                             </select>
                                             <CaretDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -556,7 +595,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                         </div>
 
                         {/* Calendar */}
-                        {/* {showFirstPayroll && (
+                        {showFirstPayroll && (
                             <div className="bg-white">
                                 <div className="flex items-center justify-between mb-4">
                                     <button 
@@ -609,7 +648,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     })}
                                 </div>
                             </div>
-                        )} */}
+                        )}
                     </div>
                 )}
 

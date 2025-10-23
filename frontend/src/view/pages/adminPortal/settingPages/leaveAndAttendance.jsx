@@ -18,6 +18,7 @@ import FormAttendancePolicy from '../../../component/leaveAndAttendance/formAtte
 import FormLeaveType from '../../../component/leaveAndAttendance/formLeaveType';
 import FormAttendanceBreak from '../../../component/leaveAndAttendance/formAttendanceBreak ';
 import FormLeaveTypeHoliday from '../../../component/leaveAndAttendance/formLeaveTypeHoliday';
+import SetupPreference from '../../../component/leaveAndAttendance/setupPreference';
 
 function LeaveAndAttendance() {
     const { fetchLeaveAndAttendance, holidayData, loading, fetchOneLeaveAndAttendance, deleteLeaveAndAttendance, shiftData, attendanceData, leaveTypesData, changeStatusLeaveAndAttendance, attendanceBreakData, leaveTypesDataHoliday } = leaveAndAttendanceStoreManagements();
@@ -61,7 +62,7 @@ function LeaveAndAttendance() {
             return sectionActive;
         };
         
-        if(sectionActive && isSectionEmpty()) {
+        if(sectionActive && isSectionEmpty() && sectionActive !== "preferences") {
             fetchLeaveAndAttendance(access_token, getFetchType(), currentPage);
         }
     }, [currentPage, sectionActive, sideMenuActive]);
@@ -410,6 +411,8 @@ function LeaveAndAttendance() {
                                         />
                                     </div>
                                 </div>
+                            ) : sectionActive == "preferences"  ? (
+                                <SetupPreference />
                             ) : (
                                 <div className="w-full h-full relative">
                                     <TableReusable dataHeaders={
