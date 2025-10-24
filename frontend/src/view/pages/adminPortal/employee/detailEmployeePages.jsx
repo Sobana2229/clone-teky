@@ -13,6 +13,8 @@ import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import AttendanceEmployeeDetail from "./attendanceEmployeeDetail";
 import PersonDetailPages from "./personDetailPages";
 import OverviewEmployeePages from "./overviewEmployeePages";
+import LeaveEmployeeDetail from "./LeaveEmployeeDetail";
+import ShiftAttendanceEmployeeDetail from "./shiftAttendanceEmployeeDetail";
 
 
 function DetailEmployeePages() {
@@ -45,7 +47,7 @@ function DetailEmployeePages() {
     "Salary Details": CurrencyCircleDollar,
     "Payslips": Briefcase,
     "Leave": CalendarBlank,
-    "Attendance": ListChecks,
+    "Shift & Attendance": ListChecks,
     "Loans": Wallet
   };
   
@@ -136,9 +138,9 @@ function DetailEmployeePages() {
             {activeTab === "Salary Details" && <SalaryEmployeeDetail />}
             {activeTab === "Investments" && <InvestmentEmployeeDetail />}
             {activeTab === "Payslips" && <PayAndSlipEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail}  />}
-            {activeTab === "Attendance" && <AttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
+            {activeTab === "Leave" && <LeaveEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail}  />}
+            {activeTab === "Shift & Attendance" && <ShiftAttendanceEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
             {activeTab === "Loans" && <LoanEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />}
-            {activeTab === "Shift" && <ShiftEmployeeDetail />}
           </div>
         </div>
       )}

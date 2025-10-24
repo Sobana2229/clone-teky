@@ -1,29 +1,12 @@
 import { Dot, Info } from "@phosphor-icons/react";
 import DocumentPayslipEmployeePortal from "../../../component/employeePortal/document/documentPayslipEmployeePortal";
+import HeaderEmployeeDetail from "../../../component/employee/headerEmployeeDetail";
 
 function PayAndSlipEmployeeDetail({dataEmployeePersonalDetail}) {
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start p-5`}>
       <div className="w-full bg-white p-5 px-10 rounded-xl space-y-10">
-        <div className="w-full flex items-center justify-between">
-          <div className="w-full flex space-x-10 items-center justify-start">
-            <div className="h-32 w-32 rounded-3xl bg-[#EAF3FF] flex items-center justify-center">
-              <span className="text-[60px] font-semibold text-blue-500">
-                {dataEmployeePersonalDetail?.Employee?.firstName?.charAt(0)?.toUpperCase() || 'V'}
-              </span>
-            </div>
-            <div className="flex flex-col items-start justify-start space-y-2">
-              <h1 className="text-3xl font-medium text-[#0F172A]">{`${dataEmployeePersonalDetail?.Employee?.firstName || ''} ${dataEmployeePersonalDetail?.Employee?.middleName || ''} ${dataEmployeePersonalDetail?.Employee?.lastName || ''}`.trim()}</h1>
-              <p className="text-base text-[#374151]">Employee ID : {dataEmployeePersonalDetail?.Employee?.employeeId}</p>
-              <p className="text-base text-[#374151]">{dataEmployeePersonalDetail?.Employee?.Departement?.name}</p>
-            </div>
-          </div>
-          <div className="h-full flex items-center justify-center">
-            <div className={`flex items-center justify-center px-10 py-1 ${dataEmployeePersonalDetail?.Employee?.status === "active" ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
-              <p className={`${dataEmployeePersonalDetail?.Employee?.status === "active" ? "text-green-td-600" : "text-gray-td-600"} text-base font-normal`}>{dataEmployeePersonalDetail?.Employee?.status === "active" ? "Active" : "Inactive"}</p>
-            </div>
-          </div>
-        </div>
+        <HeaderEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />
         <div className="w-full flex flex-col px-10 py-5 bg-[#FFF3E0] space-y-4">
           <div className="flex items-center justify-start space-x-2">
             <Info weight="fill" size={20} className="text-[#FF8800]" />
