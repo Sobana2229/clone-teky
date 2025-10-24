@@ -271,10 +271,10 @@ function FormPayRuns({ handleBack }) {
               <div className="text-center space-y-2">
                 <div className="text-sm">PAY DAY</div>
                 <div className="text-3xl font-light">
-                  {dayjs("2025-09-30T00:00:00.000Z").format("DD")}
+                  {currentPayrunData?.dataPaySchedule?.payDay}
                 </div>
                 <div className="text-sm">
-                  {dayjs("2025-09-30T00:00:00.000Z").format("MMM, YYYY").toUpperCase()}
+                  {dayjs(currentPayrunData?.checkPayrun?.paymentDate).format("MMM, YYYY").toUpperCase()}
                 </div>
                 <div className="text-sm font-normal border-t pt-2">{currentPayrunData?.countEmployees} Employees</div>
               </div>
