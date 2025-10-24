@@ -4,8 +4,8 @@ import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySch
 
 function SetupPreference() {
     const { fetchPaySchedule, payScheduleData, loading } = payScheduleStoreManagements();
-    const [attendanceCycle, setAttendanceCycle] = useState("21st - 20th");
-    const [reportGenerationDay, setReportGenerationDay] = useState("23rd");
+    const [attendanceCycle, setAttendanceCycle] = useState("Start Date - End Date");
+    const [reportGenerationDay, setReportGenerationDay] = useState("");
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -153,32 +153,34 @@ function SetupPreference() {
                 </div>
 
                 {/* Payroll Report Generation Day Section */}
-                <div className="w-full">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                        Payroll Report Generation Day
-                    </h2>
-                    <p className="text-base text-gray-600 mb-6">
-                        Choose when to generate payroll reports from leave and attendance data.
-                    </p>
+                {payScheduleData?.reportGenerationDay && (
+                    <div className="w-full">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                            Payroll Report Generation Day
+                        </h2>
+                        <p className="text-base text-gray-600 mb-6">
+                            Choose when to generate payroll reports from leave and attendance data.
+                        </p>
 
-                    <div className="w-64">
-                        <div className="relative">
-                            <select
-                                value={reportGenerationDay}
-                                onChange={(e) => setReportGenerationDay(e.target.value)}
-                                disabled
-                                className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-4 py-2 text-base text-gray-900 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            >
-                                {reportDayOptions.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
-                            <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                        <div className="w-64">
+                            <div className="relative">
+                                <select
+                                    value={reportGenerationDay}
+                                    onChange={(e) => setReportGenerationDay(e.target.value)}
+                                    disabled
+                                    className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-4 py-2 text-base text-gray-900 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    {reportDayOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+                            </div>
                         </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );
