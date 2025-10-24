@@ -254,7 +254,9 @@ export const useSalaryCalculations = ({
             };
             
             const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
-            const totalSpkMonthly = spk.reduce((acc, item) => acc + item.monthly, 0);
+            const totalSpkMonthly = spk
+                .filter(item => item.type === 'employer_cost')
+                .reduce((acc, item) => acc + item.monthly, 0);
             const grossSalaryAnnual = basic.annual + hra.annual + dearnessAllowance.annual + 
                 conveyanceAllowance.annual + childrenEducationAllowance.annual + hostelExpenditureAllowance.annual + 
                 transportAllowance.annual + helperAllowance.annual + travellingAllowance.annual + 
@@ -467,7 +469,9 @@ export const useSalaryCalculations = ({
                 dataEmployeePersonalDetail
             );
             const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
-            const totalSpkMonthly = spk.reduce((acc, item) => acc + item.monthly, 0);
+            const totalSpkMonthly = spk
+                .filter(item => item.type === 'employer_cost')
+                .reduce((acc, item) => acc + item.monthly, 0);
             const grossBudgetAnnual = fixedCTC - (totalSpkMonthly * 12);
             const fixedAllowanceAnnual = Math.max(0, 
                 grossBudgetAnnual - basic.annual - hra.annual - dearnessAllowance.annual - conveyanceAllowance.annual - childrenEducationAllowance.annual - hostelExpenditureAllowance.annual - transportAllowance.annual - helperAllowance.annual - travellingAllowance.annual - uniformAllowance.annual - dailyAllowance.annual - cityCompensatoryAllowance.annual - overtimeAllowance.annual - telephoneAllowance.annual - fixedMedicalAllowance.annual - projectAllowance.annual - foodAllowance.annual - holidayAllowance.annual - entertainmentAllowance.annual - foodCoupon.annual - booksAndPeriodicalsAllowance.annual - researchAllowance.annual - fuelAllowance.annual - driverAllowance.annual - leaveTravelAllowance.annual - vehicleMaintenanceAllowance.annual - telephoneAndInternetAllowance.annual - shiftAllowance.annual - customAllowancesTotal - totalReimbursementsAnnual

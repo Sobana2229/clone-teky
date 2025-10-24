@@ -155,25 +155,23 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                         Leaves
                         {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
                     </h1>
-                    {!fetchType && (
-                        <button 
-                            onClick={() => {
-                                if (showForm) {
-                                    resetForm();
-                                } else {
-                                    setShowForm(true);
-                                    setIsEditMode(false);
-                                    setEditingUuid(null);
-                                }
-                            }}
-                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                        >
-                            {showForm ? 'Cancel' : 'Add Leaves'}
-                        </button>
-                    )}
+                    <button 
+                        onClick={() => {
+                            if (showForm) {
+                                resetForm();
+                            } else {
+                                setShowForm(true);
+                                setIsEditMode(false);
+                                setEditingUuid(null);
+                            }
+                        }}
+                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                    >
+                        {showForm ? 'Cancel' : 'Add Leaves'}
+                    </button>
                 </div>
 
-                <div className={`${isEditMode || showForm ? "h-fit" : "h-[700px]"} w-full overflow-y-auto relative`}>
+                <div className="h-fit w-full overflow-y-auto relative">
                     {!showForm && (
                         <>
                             <TableReusable 

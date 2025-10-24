@@ -1787,7 +1787,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                         </div>
                     </div>
                     <div className="flex flex-col space-y-2 items-start justify-start">
-                        <p className='text-lg'>Annual CTC</p>
+                        <p className='text-lg'>Monthly CTC</p>
                         <div className="flex items-center justify-center">
                             <div className="flex items-center justify-center">
                                 <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
@@ -1813,6 +1813,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     </div>
                 </div>
             )}
+
+            {/* Calculation Mode */}
             <div className="w-full flex flex-col justify-center items-center rounded-lg p-5 px-10">
                 {isEditMode && (
                     <div className="w-full flex items-center justify-start mb-10">
@@ -1940,10 +1942,10 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 </div>
                             </div>
                         </div>
-                    ) : !isRevise ? (
-                        <div className="w-full flex items-start justify-start space-x-10 py-7 px-10 border-2 rounded-lg relative">
-                            <div className="flex flex-col space-y-2 items-start justify-start">
-                                <p className='text-lg'>Revised Annual CTC*</p>
+                    ) : (!isRevise) ? (
+                        <div className={`w-full flex items-start justify-start ${!isEditMode && "space-x-10 py-7 px-10 border-2 rounded-lg"} relative`}>
+                            <div className={`flex ${!isEditMode ? "flex-col space-y-2 items-start justify-start" : "items-center justify-between space-x-10 w-[70%]"} `}>
+                                <p className='text-lg'>Annual CTC <span className='text-red-500'>*</span></p>
                                 <div className="flex items-center justify-center">
                                     <div className="flex items-center justify-center">
                                         <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
@@ -1967,32 +1969,34 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex flex-col space-y-2 items-start justify-start">
-                                <p className='text-lg'>Annual CTC</p>
-                                <div className="flex items-center justify-center">
+                            {!isEditMode && (
+                                <div className="flex flex-col space-y-2 items-start justify-start">
+                                    <p className='text-lg'>Monthly CTC</p>
                                     <div className="flex items-center justify-center">
-                                        <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
-                                            $
-                                        </div>
-                                        <input 
-                                            type="text" 
-                                            placeholder="0" 
-                                            value={calculationMode === 'annual' ? formData.annualCTC/12 : calculations?.total?.annual/12 || 0}
-                                            onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
-                                            disabled={calculationMode === 'monthly'}
-                                            className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
-                                                calculationMode === 'monthly' 
-                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
-                                                    : 'bg-transparent'
-                                            }`}
-                                        />
-                                        <div className="w-[60%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
-                                            <p>per Month</p>
+                                        <div className="flex items-center justify-center">
+                                            <div className="w-fit px-5 py-2 bg-gray-50 border-r-2 focus:ring-0 outline-none text-xl rounded-l-md border-y-2 border-l-2">
+                                                $
+                                            </div>
+                                            <input 
+                                                type="text" 
+                                                placeholder="0" 
+                                                value={calculationMode === 'annual' ? formData.annualCTC/12 : calculations?.total?.annual/12 || 0}
+                                                onChange={(e) => calculationMode === 'annual' && setFormData({...formData, annualCTC: e.target.value})}
+                                                disabled={calculationMode === 'monthly'}
+                                                className={`w-full px-4 py-2 focus:ring-0 outline-none text-lg border-y-2 ${
+                                                    calculationMode === 'monthly' 
+                                                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                                                        : 'bg-transparent'
+                                                }`}
+                                            />
+                                            <div className="w-[60%] text-center px-4 py-2.5 text-[#6B7280] bg-gray-50 border-l-2 focus:ring-0 outline-none text-base rounded-r-md border-y-2 border-r-2 capitalize">
+                                                <p>per Month</p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            {!isRevise && (
+                            )}
+                            {(!isRevise && !isEditMode) && (
                                 <div className="w-full flex items-center justify-end absolute bottom-7 right-7">
                                     <ButtonReusable 
                                         title={"Revise"} 
@@ -2645,9 +2649,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                 <div className="w-full flex flex-col items-center justify-start px-10 my-10">
                     <h1 className='w-full flex items-center justify-start mb-5 text-xl text-black font-medium'>Payout Preferencess<span className='text-red-500'>*</span></h1>
                     <div className="w-full flex flex-col items-start justify-start space-y-5">
-                        <div className="w-1/2 flex items-center justify-between">
+                        <div className="w-full flex items-center justify-between bgye">
                             <h1 className="text-lg">Revised Salary effective from</h1>
-                            <div className="w-1/2">
+                            <div className="w-1/4">
                                 <ReuseableInput
                                     id="revisedSalaryEffectiveFrom"
                                     name="revisedSalaryEffectiveFrom"
@@ -2664,10 +2668,16 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     isFocusRing={false}
                                 />
                             </div>
+                            <div className="w-1/2 flex items-center justify-start space-x-2">
+                                <div className="h-full">
+                                    <Info />
+                                </div>
+                                <p>The revised salary for Mubeen will be applicable from September, 2025.</p>
+                            </div>
                         </div>
-                        <div className="w-1/2 flex items-center justify-between">
-                            <h1 className="text-lg">Payout Month</h1>
-                            <div className="w-1/2">
+                        <div className="w-full flex items-center justify-between">
+                            <h1 className="w-[19%] text-lg">Payout Month</h1>
+                            <div className="w-1/4">
                                 <ReuseableInput
                                     id="payoutMonth"
                                     name="payoutMonth"
@@ -2684,6 +2694,12 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     isFocusRing={false}
                                 />
                             </div>
+                            <div className="w-1/2 flex items-center justify-start space-x-2">
+                                <div className="h-full -mt-[4%]">
+                                    <Info />
+                                </div>
+                                <p>The revised salary amount will be paid out in November, 2025, along with the arrears (if any).</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2692,9 +2708,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             {isEditMode && (
                 <div className="w-full px-10">
                     {isRevise ? (
-                        <p className='pb-5 pt-10 text-sm'><span className='font-medium'>Note:</span>Tekydoct Payroll will automatically calculate any arrears in the salary and process them in the payout month, eliminating the need for manually adding arrear components.</p>
+                        <p className='pb-5 pt-10 text-sm'><span className='font-medium'>Note: </span>Tekydoct Payroll will automatically calculate any arrears in the salary and process them in the payout month, eliminating the need for manually adding arrear components.</p>
                     ) : (
-                        <p className='pb-5 pt-10 text-sm'><span className='font-medium'>Note:</span> Any changes made to the salary components will take effect in the current pay run, provided it is not Approved.</p>
+                        <p className='pb-5 pt-10 text-sm'><span className='font-medium'>Note: </span> Any changes made to the salary components will take effect in the current pay run, provided it is not Approved.</p>
                     )}
 
                     <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">

@@ -267,6 +267,7 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
   const isStatutoryComponents = 
     dataEmployeePersonalDetail?.Employee?.isStatutoryComponents || 
     dataEmployeePersonalDetail?.employeeData?.isStatutoryComponents ||
+    dataEmployeePersonalDetail?.employeeData?.citizenCategory ||
     false;
 
   if (!isStatutoryComponents) {
@@ -275,23 +276,30 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
 
   const pfWagesMonthly = roundToTwo(basicMonthly);
   if (component.tapNumber && component.scpNumber) {
+    // =================================================================
+    // DISABLED: Employee Contribution (kept for future activation)
+    // =================================================================
+    /*
     const employeeRate = 8.5;
-    const employerConfig = getEmployerContributionRate(pfWagesMonthly);
     const employeeMonthly = roundToTwo(pfWagesMonthly * (employeeRate / 100));
     const employeeAnnual = roundToTwo(employeeMonthly * 12);
-    
+
     benefitItems.push({
       uuid: 'spk-employee',
       name: 'SPK - Employee Contribution',
       calculationType: `${employeeRate}% Basic of Wages`,
       monthly: employeeMonthly,
       annual: employeeAnnual,
-      description: 'Employee\'s contribution to Employee Provident Fund',
+      description: "Employee's contribution to Employee Provident Fund",
       type: 'employee_cost'
     });
-    
+    */
+    // =================================================================
+
+    const employerConfig = getEmployerContributionRate(pfWagesMonthly);
     let employerMonthly = 0;
     let calculationType = '';
+
     if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
       employerMonthly = employerConfig.fixedAmount;
       calculationType = `Fixed $${employerConfig.fixedAmount}`;
@@ -304,7 +312,7 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
         calculationType = `${employerConfig.rate}% Basic of Wages`;
       }
     }
-    
+
     const employerAnnual = roundToTwo(employerMonthly * 12);
     benefitItems.push({
       uuid: 'spk-employer',
@@ -312,7 +320,7 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
       calculationType: calculationType,
       monthly: employerMonthly,
       annual: employerAnnual,
-      description: 'Employer\'s contribution to Employee Provident Fund',
+      description: "Employer's contribution to Employee Provident Fund",
       type: 'employer_cost'
     });
   }

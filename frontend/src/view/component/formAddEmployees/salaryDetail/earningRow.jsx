@@ -63,7 +63,7 @@ const EarningRow = ({
                   onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Percentage`]: e.target.value})}
                   className={`w-full px-4 py-2 text-lg bg-transparent focus:ring-0 outline-none ${isEditMode && "rounded-s-md border-2 border-y-2"} text-left`} 
                 />
-                <div className="w-[50%] text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
+                <div className="w-full text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
                   <p>% of Basic</p>
                 </div>
               </>
@@ -115,7 +115,7 @@ const EarningRow = ({
                 onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Percentage`]: e.target.value})}
                 className={`w-full px-4 py-2 text-lg bg-transparent focus:ring-0 outline-none ${isEditMode && "rounded-s-md border-2 border-y-2"} text-left`} 
               />
-              <div className="w-[40%] text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
+              <div className="w-full text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
                   <p>% of CTC</p>
               </div>
             </>
@@ -141,7 +141,7 @@ const EarningRow = ({
                 onChange={(e) => setFormData({...formData, [`${formFieldPrefix}Percentage`]: e.target.value})}
                 className={`w-full px-4 py-2 text-lg bg-transparent focus:ring-0 outline-none ${isEditMode && "rounded-s-md border-2 border-y-2"} text-left`} 
               />
-              <div className="w-[50%] text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
+              <div className="w-full text-center px-4 py-3 bg-gray-td-50 focus:ring-0 outline-none text-sm rounded-r-md border-y-2 border-r-2 capitalize">
                   <p> % of Basic</p>
               </div>
             </>
