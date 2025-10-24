@@ -2612,6 +2612,11 @@ class ServiceEmployee {
           include: [
             {
               model: SalaryDetailComponent,
+              include: [
+                {
+                  model: SalaryComponentReimbursement,
+                }
+              ], 
             }
           ],
           transaction
