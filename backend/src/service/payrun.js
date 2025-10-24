@@ -35,7 +35,7 @@ class ServicePayrun {
         
         const dataPaySchedule = await PaySchedule.findOne({
           where: { organizationUuid },
-          attributes: ['uuid', 'payDate'],
+          // attributes: ['uuid', 'payDate'],
           transaction
         });
 
@@ -253,7 +253,7 @@ class ServicePayrun {
 
         const dataPaySchedule = await PaySchedule.findOne({
           where: { organizationUuid },
-          attributes: ['uuid', 'payDate'],
+          // attributes: ['uuid', 'payDate'],
           transaction
         });
 
@@ -434,7 +434,7 @@ class ServicePayrun {
           where: {
             organizationUuid
           },
-          attributes: ['uuid', 'payDate'],
+          // attributes: ['uuid', 'payDate'],
           transaction
         });
 
