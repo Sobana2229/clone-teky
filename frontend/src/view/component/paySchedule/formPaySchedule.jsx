@@ -73,13 +73,15 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     }, [payOn, payDay]);
 
     useEffect(() => {
-        setShowFirstPayroll(false);
-        setStartMonth("");
-        setPayDate("");
+        if (salaryCalculation !== "organization") {
+            setShowFirstPayroll(false);
+            setStartMonth("");  // Hanya reset jika bukan organization
+            setPayDate("");
+        }
         if (payOn !== "day") {
             setPayDay(null);
         }
-    }, [payOn]);
+    }, [payOn, salaryCalculation]);  
 
     useEffect(() => {
         if (dataPaySchedule) {
@@ -327,37 +329,41 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     return (
         <div className="w-full h-full flex-col flex items-start justify-start p-10 bg-white rounded-md">
             <div className="space-y-8">
-                {/* Work Week Selection */}
-                <div className="">
-                    <label className="block text-lg font-medium text-gray-700 mb-2">
-                        Select your work week <span className="text-red-500">*</span>
-                    </label>
-                    <p className="text-base text-gray-500 mb-4">The days worked in a calendar week</p>
-                    
-                    <div className="grid grid-cols-7 w-[70%] rounded-md overflow-hidden border mb-1">
-                        {weekDays.map((day, idx) => (
-                            <button
-                                key={day}
-                                type="button"
-                                onClick={() => toggleWorkDay(day)}
-                                className={`py-2 text-base font-medium transition-colors ${idx > 0 ? 'border-l' : ''} ${
-                                    workDays.includes(day)
-                                        ? 'bg-blue-td-50 border-blue-td-50'
-                                        : 'border-gray-td-300'
-                                }`}
-                            >
-                                {day}
-                            </button>
-                        ))}
-                    </div>
-                    {workDays?.length < 4 && (
-                        <p className="text-red-td-400">Select at least 4 days</p>
-                    )}
+                {salaryCalculation !== "organization" && (
+                    <>
+                        {/* Work Week Selection */}
+                        <div className="">
+                            <label className="block text-lg font-medium text-gray-700 mb-2">
+                                Select your work week <span className="text-red-500">*</span>
+                            </label>
+                            <p className="text-base text-gray-500 mb-4">The days worked in a calendar week</p>
+                            
+                            <div className="grid grid-cols-7 w-[70%] rounded-md overflow-hidden border mb-1">
+                                {weekDays.map((day, idx) => (
+                                    <button
+                                        key={day}
+                                        type="button"
+                                        onClick={() => toggleWorkDay(day)}
+                                        className={`py-2 text-base font-medium transition-colors ${idx > 0 ? 'border-l' : ''} ${
+                                            workDays.includes(day)
+                                                ? 'bg-blue-td-50 border-blue-td-50'
+                                                : 'border-gray-td-300'
+                                        }`}
+                                    >
+                                        {day}
+                                    </button>
+                                ))}
+                            </div>
+                            {workDays?.length < 4 && (
+                                <p className="text-red-td-400">Select at least 4 days</p>
+                            )}
 
-                    {workDays?.length >= 4 && !isConsecutive && (
-                        <p className="text-red-td-400">Select continuous days</p>
-                    )}
-                </div>
+                            {workDays?.length >= 4 && !isConsecutive && (
+                                <p className="text-red-td-400">Select continuous days</p>
+                            )}
+                        </div>
+                    </>
+                )}
 
                 <>
                     {/* Salary Calculation */}
@@ -396,7 +402,158 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     className="mr-3 text-blue-600 focus:ring-blue-500"
                                 />
                                 <label htmlFor="organization" className="text-base text-gray-700 flex items-center gap-2">
-                                    Organisation working days -
+                                    Organisation working days
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                </>
+
+                {salaryCalculation == "organization" && (
+                    <>
+                        {/* Work Week Selection */}
+                        <div className="">
+                            <label className="block text-lg font-medium text-gray-700 mb-2">
+                                Select your work week <span className="text-red-500">*</span>
+                            </label>
+                            <p className="text-base text-gray-500 mb-4">The days worked in a calendar week</p>
+                            
+                            <div className="grid grid-cols-7 w-[70%] rounded-md overflow-hidden border mb-1">
+                                {weekDays.map((day, idx) => (
+                                    <button
+                                        key={day}
+                                        type="button"
+                                        onClick={() => toggleWorkDay(day)}
+                                        className={`py-2 text-base font-medium transition-colors ${idx > 0 ? 'border-l' : ''} ${
+                                            workDays.includes(day)
+                                                ? 'bg-blue-td-50 border-blue-td-50'
+                                                : 'border-gray-td-300'
+                                        }`}
+                                    >
+                                        {day}
+                                    </button>
+                                ))}
+                            </div>
+                            {workDays?.length < 4 && (
+                                <p className="text-red-td-400">Select at least 4 days</p>
+                            )}
+
+                            {workDays?.length >= 4 && !isConsecutive && (
+                                <p className="text-red-td-400">Select continuous days</p>
+                            )}
+                        </div>
+
+                        <div className="w-1/3">
+                            <label className="block text-base font-medium text-gray-700 mb-2">
+                                Start your first payroll from <span className="text-red-500">*</span>
+                            </label>
+                            
+                            <div className="relative mb-6">
+                                <select 
+                                    value={startMonth}
+                                    onChange={(e) => setStartMonth(e.target.value)}
+                                    className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    <option value="" hidden>Select</option>
+                                    {monthNames.map((el, idx) => {
+                                        const year = new Date().getFullYear();
+                                        return (
+                                            <option key={idx} value={`${el}-${year}`}>
+                                                {el}-{year}
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                            </div>
+                        </div>
+
+                        {/* Calendar */}
+                        {startMonth && (
+                            <>
+                                <div className="bg-white w-1/2">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <button 
+                                            type="button"
+                                            onClick={() => navigateMonth(-1)}
+                                            className="p-1 hover:bg-gray-100 rounded"
+                                        >
+                                            <CaretLeft className="w-5 h-5 text-gray-600" />
+                                        </button>
+                                        <h3 className="text-lg font-medium text-gray-900">
+                                            {formatMonth(currentMonth)}
+                                        </h3>
+                                        <button 
+                                            type="button"
+                                            onClick={() => navigateMonth(1)}
+                                            className="p-1 hover:bg-gray-100 rounded"
+                                        >
+                                            <CaretRight className="w-5 h-5 text-gray-600" />
+                                        </button>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-7 gap-1 mb-2">
+                                        {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(day => (
+                                            <div key={day} className="text-xs font-medium text-gray-500 text-center py-2">
+                                                {day}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-7 gap-1">
+                                        {generateCalendarDays().map((dayObj, index) => {
+                                            const isSelectedDay = dayObj.day === selectedDay && 
+                                                                dayObj.isCurrentMonth && 
+                                                                isPayDateCurrentMonth;
+                                            
+                                            return (
+                                                <div
+                                                    key={index}
+                                                    className={`h-8 text-base rounded flex items-center justify-center transition-colors ${
+                                                            dayObj.isCurrentMonth
+                                                            ? 'text-gray-700'
+                                                            : 'text-gray-300'
+                                                    }`}
+                                                >
+                                                    {dayObj.day}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                {/* Attendance Cycle */}
+                                <div className="">
+                                    <label className="block text-lg font-medium text-gray-700 mb-2">
+                                        Attendance Cycle <span className="text-red-500">*</span>
+                                    </label>
+                                    <p className="text-base text-gray-500 mb-4">
+                                        Define the start and end days of your organisation's attendance cycle.
+                                    </p>
+
+                                    <div className="w-full">
+                                        <div className="flex items-center mb-2">
+                                            <span className="text-base text-gray-700 mr-2">Every month</span>
+                                            <div className="relative w-56">
+                                                <select
+                                                    className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                    onChange={(e) => setAttendanceCycle(e.target.value)}
+                                                    disabled
+                                                >
+                                                    <option value={`Start Date - End Date`}>
+                                                    Start Date - End Date
+                                                    </option>
+                                                </select>
+                                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                            </div>
+                                        </div>
+                                        <p className="text-base text-gray-500 mt-1">
+                                            Note: Your chosen date range {attendanceCycle.startDate} - {attendanceCycle.endDate} {attendanceCycle.month} sets the attendance cycle, which will automatically repeat for future months unless edited.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center space-x-5">
+                                    <span className="text-base text-gray-700">working days <span className="text-red-500">*</span></span>
                                     <div className="relative">
                                         <select 
                                             value={orgWorkingDays || ""}
@@ -414,42 +571,46 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                         <CaretDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                                     </div>
                                     <span className="text-base text-gray-700">days per month</span>
-                                </label>
+                                </div>
+                            </>
+                        )}
+                    </>
+                )}
+
+                {salaryCalculation !== "organization" && (
+                    <>
+                        {/* Attendance Cycle */}
+                        <div className="">
+                            <label className="block text-lg font-medium text-gray-700 mb-2">
+                                Attendance Cycle <span className="text-red-500">*</span>
+                            </label>
+                            <p className="text-base text-gray-500 mb-4">
+                                Define the start and end days of your organisation's attendance cycle.
+                            </p>
+
+                            <div className="w-full">
+                                <div className="flex items-center mb-2">
+                                    <span className="text-base text-gray-700 mr-2">Every month</span>
+                                    <div className="relative w-56">
+                                        <select
+                                            className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            onChange={(e) => setAttendanceCycle(e.target.value)}
+                                            disabled
+                                        >
+                                            <option value={`Start Date - End Date`}>
+                                            Start Date - End Date
+                                            </option>
+                                        </select>
+                                        <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                    </div>
+                                </div>
+                                <p className="text-base text-gray-500 mt-1">
+                                    Note: Your chosen date range {attendanceCycle.startDate} - {attendanceCycle.endDate} {attendanceCycle.month} sets the attendance cycle, which will automatically repeat for future months unless edited.
+                                </p>
                             </div>
                         </div>
-                    </div>
-                </>
-
-                {/* Attendance Cycle */}
-                <div className="">
-                    <label className="block text-lg font-medium text-gray-700 mb-2">
-                        Attendance Cycle <span className="text-red-500">*</span>
-                    </label>
-                    <p className="text-base text-gray-500 mb-4">
-                        Define the start and end days of your organisation's attendance cycle.
-                    </p>
-
-                    <div className="w-full">
-                        <div className="flex items-center mb-2">
-                            <span className="text-base text-gray-700 mr-2">Every month</span>
-                            <div className="relative w-56">
-                                <select
-                                    className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    onChange={(e) => setAttendanceCycle(e.target.value)}
-                                    disabled
-                                >
-                                    <option value={`Start Date - End Date`}>
-                                    Start Date - End Date
-                                    </option>
-                                </select>
-                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                            </div>
-                        </div>
-                        <p className="text-base text-gray-500 mt-1">
-                            Note: Your chosen date range {attendanceCycle.startDate} - {attendanceCycle.endDate} {attendanceCycle.month} sets the attendance cycle, which will automatically repeat for future months unless edited.
-                        </p>
-                    </div>
-                </div>
+                    </>                    
+                )}
 
                 <>
                     {/* Pay On */}
@@ -527,7 +688,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                     />
                 </div>
 
-                {payOn && (
+                {(payOn  && salaryCalculation !== "organization") && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         {/* Start Payroll */}
                         <div>
@@ -629,9 +790,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                             <div
                                                 key={index}
                                                 className={`h-8 text-base rounded flex items-center justify-center transition-colors ${
-                                                    isSelectedDay
-                                                        ? 'bg-green-500 text-white font-medium'
-                                                        : dayObj.isCurrentMonth
+                                                        dayObj.isCurrentMonth
                                                         ? 'text-gray-700'
                                                         : 'text-gray-300'
                                                 }`}
@@ -641,6 +800,39 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                         );
                                     })}
                                 </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {salaryCalculation == "organization" && (
+                    <div className="w-1/3">
+                        <label className="block text-base font-medium text-gray-700 mb-2">
+                        Select a pay date for your first payroll <span className="text-red-500">*</span>
+                        </label>
+                        <p className="text-base text-gray-500 mb-4">Pay Period: {startMonth}</p>
+
+                        {salaryCalculation === "actual" ? (
+                            <div className="relative">
+                                <select
+                                    value={payDate}
+                                    onChange={(e) => setPayDate(e.target.value)}
+                                    className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    {payDate && <option value={payDate}>{payDate}</option>}
+                                </select>
+                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                            </div>
+                        ) : (
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    value={payDate || ""}
+                                    className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="dd/mm/yyyy"
+                                    readOnly
+                                />
+                                <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                             </div>
                         )}
                     </div>
