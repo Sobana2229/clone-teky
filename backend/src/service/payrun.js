@@ -410,14 +410,10 @@ class ServicePayrun {
           countRecords: historicalPayslips.length,
           listEmployees: historicalPayslips
         };
-      } 
-      else {
+      } else {
         const { page, limit, offset } = pagination;
-        
-        // ✅ FIX: Check payrun for NEXT MONTH (October salary → November payment)
         const nextMonthStart = dayjs().add(1, 'month').startOf('month').toDate();
         const nextMonthEnd = dayjs().add(1, 'month').endOf('month').toDate();
-        
         const checkPayrun = await Payrun.findOne({
           where: {
             organizationUuid,
@@ -431,34 +427,26 @@ class ServicePayrun {
         });
 
         const dataPaySchedule = await PaySchedule.findOne({
-          where: {
-            organizationUuid
-          },
-          // attributes: ['uuid', 'payDate'],
+          where: { organizationUuid },
           transaction
         });
 
-        // Enhance pay schedule with current month context
         let enhancedPaySchedule = dataPaySchedule;
         if (dataPaySchedule) {
-          // Payment is in NEXT month
           const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
           const currentMonthPayDate = dayjs().add(1, 'month').date(payDayOfMonth);
-          
           enhancedPaySchedule = {
             ...dataPaySchedule.toJSON(),
             currentMonthPayDate: currentMonthPayDate.toDate(),
             isCurrentMonthReady: !checkPayrun,
             currentMonthName: dayjs().format('MMMM YYYY')
           };
+          
         }
 
-        // Use current month end for employee filtering
         const currentMonthEnd = dayjs().endOf('month').toDate();
-
         let rawSalaryDetailEmployee;
-        if (checkPayrun) {
-          // Get employees from existing payrun
+        if (checkPayrun) {  
           const payrunEmployees = await PayrunEmployeeSummary.findAll({
             where: {
               payrunUuid: checkPayrun.uuid,
@@ -483,20 +471,15 @@ class ServicePayrun {
               },
               {
                 model: SalaryDetailComponent,
-                where: {
-                  type: "Reimbursements",
-                },
+                // ✅ REMOVE WHERE CLAUSE - FETCH SEMUA COMPONENTS
                 required: false
               }
             ],
             transaction
           });
         } else {
-          // Get all active employees for current month payrun preparation
           rawSalaryDetailEmployee = await SalaryDetail.findAll({
-            where: {
-              organizationUuid
-            },
+            where: { organizationUuid },
             include: [
               {
                 model: Employee,
@@ -509,9 +492,7 @@ class ServicePayrun {
               },
               {
                 model: SalaryDetailComponent,
-                where: {
-                  type: "Reimbursements",
-                },
+                // ✅ REMOVE WHERE CLAUSE - FETCH SEMUA COMPONENTS
                 required: false
               }
             ],
@@ -519,7 +500,6 @@ class ServicePayrun {
           });
         }
 
-        // Deduplicate employees by employeeUuid
         const employeeMap = new Map();
         rawSalaryDetailEmployee.forEach(item => {
           if (!employeeMap.has(item.employeeUuid)) {
@@ -527,84 +507,94 @@ class ServicePayrun {
           }
         });
         
-        // Convert Map back to array - this removes duplicates
         const dataSalaryDetailEmployee = Array.from(employeeMap.values());
-
         const dataSpk = await StatutoryComponentSpk.findOne({
-          where: {organizationUuid},
+          where: { organizationUuid },
           transaction,
         });
 
         const allEmployees = await Promise.all(
           dataSalaryDetailEmployee.map(async (item) => {
+            const employeeName = `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim();
             const checkStatusPayrun = await PayRunRestriction.findOne({
               where: {
                 employeeUuid: item.Employee?.uuid,
               },
               transaction
             });
-            const annualSalary = Number(item.annualCTC) || Number(item.totalAnnual);
-            const grossMonthly = Math.round(annualSalary / 12);
-            let employeeDeductionsMonthly = 0;
-            let employerBenefitsMonthly = 0;
             
-            if (item.Employee?.isStatutoryComponents && dataSpk?.tapNumber && dataSpk?.scpNumber) {
-              const pfWagesMonthly = grossMonthly;
-              const employeeRate = 8.5;
-              const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
-
-              const employerConfig = getEmployerContributionRate(pfWagesMonthly);
-              let employerContributionMonthly = 0;
-              if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
-                employerContributionMonthly = employerConfig.fixedAmount;
-              } else {
-                employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
-                if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
-                  employerContributionMonthly = employerConfig.minAmount;
-                }
-              }
-
-              let adminMonthly = 0;
-              if (dataSpk.isAdminCharges && dataSpk.adminFee) {
-                const adminFee = parseFloat(dataSpk.adminFee) || 0;
-                if (dataSpk.deductionCycle === 'Monthly') {
-                  adminMonthly = adminFee;
-                } else if (dataSpk.deductionCycle === 'Annually') {
-                  adminMonthly = Math.round(adminFee / 12);
-                }  
-              }
-              employerBenefitsMonthly = employeeContributionMonthly + employerContributionMonthly + adminMonthly; 
-            }
-
+            // Calculate from SalaryDetail base values
+            const basicMonthly = parseFloat(item.basicMonthly) || 0;
+            const fixedAllowanceMonthly = parseFloat(item.fixedAllowanceMonthly) || 0;
+            // Add component amounts
+            let componentEarningsMonthly = 0;
             let reimbursementsMonthly = 0;
+            let bonusesMonthly = 0;
+            let commissionsMonthly = 0;
+            let customAllowancesMonthly = 0;
+            let giftCouponsMonthly = 0;
+            
             if (item.SalaryDetailComponents && item.SalaryDetailComponents.length > 0) {
-              item.SalaryDetailComponents.forEach(component => {
+              item.SalaryDetailComponents.forEach((component, idx) => {
                 const amount = parseFloat(component.amount) || 0;
-                reimbursementsMonthly += amount;
+                switch(component.type) {
+                  case "Reimbursements":
+                    reimbursementsMonthly += amount;
+                    break;
+                  case "Bonus":
+                    bonusesMonthly += amount;
+                    break;
+                  case "Commission":
+                    commissionsMonthly += amount;
+                    break;
+                  case "Custom Allowance":
+                    customAllowancesMonthly += amount;
+                    break;
+                  case "Gift Coupon":
+                    giftCouponsMonthly += amount;
+                    break;
+                  default:
+                    if (component.type && component.type !== "Reimbursements") {
+                      componentEarningsMonthly += amount;
+                    }
+                }
               });
+            } else {
             }
+            
+            let grossMonthly = basicMonthly + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + reimbursementsMonthly;
+            let employeeDeductionsMonthly = 0;
+            const dataSpk = await StatutoryComponentSpk.findOne({
+              where: { organizationUuid: organizationUuid },
+              transaction,
+            });
 
-            const netMonthly = grossMonthly - employeeDeductionsMonthly + reimbursementsMonthly;
+            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(item.basicMonthly)));            
+            const employeeSpk = benefitDetails.find(item => item.uuid === 'spk-employee');
+            const employeerSpk = benefitDetails.find(item => item.uuid === 'spk-employer');
+            const netMonthly = grossMonthly - employeeSpk?.monthly;
             return {
               employeeUuid: item.employeeUuid,
-              employeeName: `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim(),
+              employeeName: employeeName,
               paidDays: 30,
               grossPay: grossMonthly,
               deductions: employeeDeductionsMonthly,
               taxes: 0,
-              benefits: employerBenefitsMonthly,
+              benefits: employeeSpk?.monthly + employeerSpk?.monthly,
               reimbursements: reimbursementsMonthly,
+              monthlyCtc: Number(item.totalAnnual) / 12,
               netPay: netMonthly,
               status: checkStatusPayrun
             };
           })
         );
 
+        // ✅ SESUAI REQUEST KAMU - grossMonthly = item.netPay
         const fullPayroll = allEmployees.map(item => ({
           employeeUuid: item.employeeUuid,
-          grossMonthly: item.grossPay,
+          grossMonthly: item.netPay,        // ✅ 2443.5 - Ambil dari netPay
           deductionsMonthly: item.deductions,
-          netMonthly: item.netPay,
+          netMonthly: item.netPay,          // ✅ 2443.5
           taxesMonthly: item.taxes
         }));
 
@@ -615,17 +605,14 @@ class ServicePayrun {
         const totalBenefitsMonthly = allEmployees.reduce((acc, cur) => acc + cur.benefits, 0);
         const totalReimbursementsMonthly = allEmployees.reduce((acc, cur) => acc + cur.reimbursements, 0);
         const countEmployees = dataSalaryDetailEmployee.length;
-
         const totalData = countEmployees;
         const totalPage = Math.ceil(limit ? totalData / limit : 1);
-        
         const startIndex = offset || 0;
         const endIndex = (offset || 0) + (limit || totalData);
         const listEmployees = allEmployees.slice(startIndex, endIndex);
         const payroll = fullPayroll.slice(startIndex, endIndex);
 
         await transaction.commit();
-        
         const result = {
           dataPaySchedule: enhancedPaySchedule,
           payroll,
@@ -645,7 +632,6 @@ class ServicePayrun {
           currentMonth: dayjs().format('MMMM YYYY'),
           currentMonthStatus: checkPayrun ? checkPayrun.status : 'ready'
         };
-
         return result;
       }
     } catch (error) {

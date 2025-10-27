@@ -36,44 +36,63 @@ class PayrollHelper {
     return `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim();
   }
 
-  static calculateBenefitDetails(dataSpk, grossMonthly) {
+  static calculateBenefitDetails(dataSpk, grossMonthlyWithoutReimbursements) {
     const benefitItems = [];
+    
+    // ✅ Validasi input
     if (!dataSpk?.isEnable) {
       return benefitItems;
     }
 
-    const pfWagesMonthly = grossMonthly;
+    if (!grossMonthlyWithoutReimbursements || grossMonthlyWithoutReimbursements <= 0) {
+      return benefitItems;
+    }
+
+    // ✅ Helper function untuk rounding
+    const roundToTwo = (num) => Math.round(num * 100) / 100;
+    
+    const pfWagesMonthly = roundToTwo(grossMonthlyWithoutReimbursements);
+
+    // ✅ EMPLOYEE CONTRIBUTION
     if (dataSpk.tapNumber && dataSpk.scpNumber) {
+      
       const employeeRate = 8.5;
-      const employeeContributionMonthly = Math.round(pfWagesMonthly * (employeeRate / 100));
-      const employeeContributionAnnual = employeeContributionMonthly * 12;
+      const employeeContributionMonthly = roundToTwo(pfWagesMonthly * (employeeRate / 100));
+      const employeeContributionAnnual = roundToTwo(employeeContributionMonthly * 12);
+      
+      
       benefitItems.push({
         uuid: 'spk-employee',
         name: 'SPK - Employee Contribution',
-        calculationType: `${employeeRate}% Basic of Wages`,
+        calculationType: `${employeeRate}% of Gross Wages`,
         monthly: employeeContributionMonthly,
         annual: employeeContributionAnnual,
         description: 'Employee\'s contribution to Employee Provident Fund',
         type: 'employee_cost'
       });
 
+      // ✅ EMPLOYER CONTRIBUTION
+      
       const employerConfig = getEmployerContributionRate(pfWagesMonthly);
       let employerContributionMonthly = 0;
       let calculationType = '';
+      
       if (employerConfig.fixedAmount > 0 && employerConfig.rate === 0) {
-        employerContributionMonthly = employerConfig.fixedAmount;
+        employerContributionMonthly = roundToTwo(employerConfig.fixedAmount);
         calculationType = `Fixed $${employerConfig.fixedAmount}`;
       } else {
-        employerContributionMonthly = Math.round(pfWagesMonthly * (employerConfig.rate / 100));
+        employerContributionMonthly = roundToTwo(pfWagesMonthly * (employerConfig.rate / 100));
+        
         if (employerConfig.minAmount && employerContributionMonthly < employerConfig.minAmount) {
-          employerContributionMonthly = employerConfig.minAmount;
-          calculationType = `${employerConfig.rate}% Basic of Wages (min $${employerConfig.minAmount})`;
+          employerContributionMonthly = roundToTwo(employerConfig.minAmount);
+          calculationType = `${employerConfig.rate}% of Gross Wages (min $${employerConfig.minAmount})`;
         } else {
-          calculationType = `${employerConfig.rate}% Basic of Wages`;
+          calculationType = `${employerConfig.rate}% of Gross Wages`;
         }
       }
       
-      const employerContributionAnnual = employerContributionMonthly * 12;
+      const employerContributionAnnual = roundToTwo(employerContributionMonthly * 12);
+      
       benefitItems.push({
         uuid: 'spk-employer',
         name: 'SPK - Employer Contribution',
@@ -83,23 +102,28 @@ class PayrollHelper {
         description: 'Employer\'s contribution to Employee Provident Fund',
         type: 'employer_cost'
       });
+    } else {
     }
 
+    // ✅ ADMIN CHARGES
     if (dataSpk.isAdminCharges && dataSpk.adminFee) {
-      const adminFee = parseFloat(dataSpk.adminFee) || 0;
+      
+      const adminFee = roundToTwo(parseFloat(dataSpk.adminFee) || 0);
       let adminMonthly = 0;
+      
       if (dataSpk.deductionCycle === 'Monthly') {
         adminMonthly = adminFee;
       } else if (dataSpk.deductionCycle === 'Annually') {
-        adminMonthly = Math.round(adminFee / 12);
+        adminMonthly = roundToTwo(adminFee / 12);
       }
       
+      const adminAnnual = roundToTwo(adminMonthly * 12);
       benefitItems.push({
         uuid: 'spk-admin',
         name: 'SPK Admin Charges',
         calculationType: `${dataSpk.deductionCycle} - $${adminFee}`,
         monthly: adminMonthly,
-        annual: adminMonthly * 12,
+        annual: adminAnnual,
         description: 'Administrative charges for SPK management',
         type: 'employer_cost'
       });
