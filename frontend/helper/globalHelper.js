@@ -279,7 +279,6 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
     // =================================================================
     // DISABLED: Employee Contribution (kept for future activation)
     // =================================================================
-    /*
     const employeeRate = 8.5;
     const employeeMonthly = roundToTwo(pfWagesMonthly * (employeeRate / 100));
     const employeeAnnual = roundToTwo(employeeMonthly * 12);
@@ -293,7 +292,6 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
       description: "Employee's contribution to Employee Provident Fund",
       type: 'employee_cost'
     });
-    */
     // =================================================================
 
     const employerConfig = getEmployerContributionRate(pfWagesMonthly);

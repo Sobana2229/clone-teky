@@ -22,7 +22,7 @@ function SalaryStructureEmployeePortal() {
         const access_token = localStorage.getItem("accessToken");
         
         if(!dataEmployeePersonalDetail){
-            fetchEmployeePersonalDetail(access_token);
+            fetchEmployeePersonalDetail(access_token, null, "employee-portal");
         }
         
         getSalaryStructureEmployee(access_token);
@@ -67,13 +67,20 @@ function SalaryStructureEmployeePortal() {
 
     // Filter only employer costs (admin charges and employer contribution) - exclude employee
     const benefitsData = spkBenefits
+        // .filter(item => item.type === 'employer_cost')
+        .map(item => ({
+            name: item.name,
+            amount: item.monthly
+        }));
+
+    const benefitsWithoutEmployee = spkBenefits
         .filter(item => item.type === 'employer_cost')
         .map(item => ({
             name: item.name,
             amount: item.monthly
         }));
 
-    const totalBenefitsMonthly = benefitsData.reduce((sum, item) => sum + item.amount, 0);
+    const totalBenefitsMonthly = benefitsWithoutEmployee.reduce((sum, item) => sum + item.amount, 0);
 
     // REIMBURSEMENTS: Pure reimbursements only (exclude FBP items) - dengan deduplication
     const reimbursementsData = Array.from(
