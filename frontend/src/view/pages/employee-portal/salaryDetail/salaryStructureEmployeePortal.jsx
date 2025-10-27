@@ -22,7 +22,7 @@ function SalaryStructureEmployeePortal() {
         const access_token = localStorage.getItem("accessToken");
         
         if(!dataEmployeePersonalDetail){
-            fetchEmployeePersonalDetail(access_token);
+            fetchEmployeePersonalDetail(access_token, null, "employee-portal");
         }
         
         getSalaryStructureEmployee(access_token);
