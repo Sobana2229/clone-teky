@@ -642,9 +642,9 @@ export const payRunEmployeedummyData = [
 export const payRunEmployeeHeaders = [
     "Employee Name",
     "Paid Days",
+    "Monthly CTC",
     "Gross Pay",
     "Deductions",
-    "Taxes",
     "Benefits",
     "Reimbursements",
     "Net Pay",
