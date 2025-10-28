@@ -84,7 +84,10 @@ module.exports = (sequelize, DataTypes) => {
     // input
     bonus: DataTypes.DECIMAL,
     commission: DataTypes.DECIMAL,
-    leaveEncashment: DataTypes.DECIMAL
+    leaveEncashment: DataTypes.DECIMAL,
+
+    // lopDays
+    lopDays: DataTypes.INTEGER,
   }, {
     sequelize,
     modelName: 'PayrunEmployeeSummary',

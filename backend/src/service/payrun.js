@@ -1248,20 +1248,50 @@ class ServicePayrun {
           }
         };
 
-        // Calculate attendance adjustment - PASS dataPaySchedule as parameter
+        // ✅ Calculate attendance adjustment
         const attendanceAdjustment = await calculateAttendanceAdjustment(
           plainData.employeeUuid, 
           organizationUuid, 
           plainData.basicMonthly,
-          dataPaySchedule  // Add PaySchedule data
+          dataPaySchedule
         );
+
+        // ✅ NEW: Calculate unexcused absent days dari attendance calendar
+        const calculateUnexcusedAbsentDays = (attendanceData) => {
+          let unexcusedAbsentDays = 0;
+          
+          Object.entries(attendanceData).forEach(([date, dayData]) => {
+            // Count absent days yang bukan karena leave/holiday
+            if (dayData.status === 'absent' && !dayData.isLeave && !dayData.isHoliday) {
+              unexcusedAbsentDays += 1;
+            }
+          });
+          
+          return unexcusedAbsentDays;
+        };
+
+        // ✅ Calculate unexcused absent days
+        const unexcusedAbsentDays = calculateUnexcusedAbsentDays(attendanceAdjustment.attendanceData);
+
+        // ✅ Determine effective LOP
+        const effectiveLopDays = (plainData?.lopDays && plainData.lopDays > 0) 
+          ? plainData.lopDays 
+          : 0;
+
+        // ✅ PENTING: Hitung paid days dengan LOP
+        // paidDaysEquivalent sudah ada dari attendance calculation
+        // Tambah LOP untuk ganti absent days
+        const paidDaysWithLop = attendanceAdjustment.attendanceMetrics.paidDaysEquivalent + effectiveLopDays;
+
+        // ✅ Recalculate basic salary dengan new paid days
+        const dailyRate = attendanceAdjustment.dailyRate;
+        const attendanceAdjustedSalaryWithLop = dailyRate * paidDaysWithLop;
 
         const grossPay = monthlyAttributesSalaryComponent.reduce((sum, field) => {
           let fieldValue = parseFloat(plainData[field]) || 0;
           
-          // Apply attendance adjustment to basicMonthly only
           if (field === 'basicMonthly') {
-            fieldValue = attendanceAdjustment.attendanceAdjustedSalary;
+            fieldValue = attendanceAdjustedSalaryWithLop; // ✅ Updated dengan LOP
           }
           
           return sum + fieldValue;
@@ -1272,15 +1302,12 @@ class ServicePayrun {
                                   (parseFloat(plainData.leaveEncashment) || 0);
 
         const totalGrossPay = grossPay + additionalEarnings;
-
         const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
-        
-        const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
 
-        await transaction.commit();
-        
+        // ✅ UPDATED: Net pay dengan LOP deduction
+        const netPay = totalGrossPay - totalDeductions + reimbursementDetails.totalAmount;
         return {
           ...plainData,
           payrollCalculation: {
@@ -1292,8 +1319,10 @@ class ServicePayrun {
             taxes: 0,
             benefits: benefits,
             reimbursements: reimbursementDetails.totalAmount,
-            netPay: netPay,
-            // NEW: Attendance-related fields
+            netPay: netPay,  // ✅ Now includes LOP deduction
+            // ✅ NEW: LOP details
+            lopDays: effectiveLopDays,
+            unexcusedAbsentDays: unexcusedAbsentDays,
             originalBasicSalary: attendanceAdjustment.originalBasicSalary,
             attendanceAdjustedBasicSalary: attendanceAdjustment.attendanceAdjustedSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
@@ -1308,7 +1337,6 @@ class ServicePayrun {
           reimbursementDetails: reimbursementDetails.details,
           totalLoanDeduction: totalLoanDeduction,
           totalReimbursementAmount: reimbursementDetails.totalAmount,
-          // NEW: Enhanced attendance details with PaySchedule info and Holiday support
           attendanceDetails: {
             totalDaysInMonth: attendanceAdjustment.totalDaysInMonth,
             attendanceMetrics: attendanceAdjustment.attendanceMetrics,
@@ -1525,7 +1553,7 @@ class ServicePayrun {
     const transaction = existingTransaction || await sequelize.transaction();
     const shouldCommit = !existingTransaction;
     try {
-      const { data, earnings } = input;
+      const { data, earnings, lopDays } = input;
       for (const el of data?.loanDetails || []) {
         const dataLoan = await Loan.findByPk(el?.loanUuid, {
           include: [{ model: Employee, attributes: ["uuid"] }],
@@ -1550,7 +1578,6 @@ class ServicePayrun {
         if (nextInstalment > dataLoan.paidOffInstalment) {
           throw new Error(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`);
         }
-
         // Check if LoanPayment already exists for this payrun period
         const existingLoanPayment = await LoanPayment.findOne({
           where: {
@@ -1577,7 +1604,7 @@ class ServicePayrun {
         }
       }
 
-      const finalPayrunUuid = payrunUuid || input.payrunUuid || null;
+      const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
       const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
         organizationUuid, 
         uuid, 
@@ -1586,6 +1613,10 @@ class ServicePayrun {
         data.benefitDetails,
         finalPayrunUuid
       );
+      
+      // ✅ PENTING: Assign lopDays ke payload sebelum save
+      payrunSummaryPayload.lopDays = lopDays;
+      
       const existingSummary = await PayrunEmployeeSummary.findOne({
         where: { 
           employeeUuid: uuid, 

@@ -6,9 +6,13 @@ import { toast } from "react-toastify";
 import dayjs from "dayjs";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
+    console.log(data, "<");
+    
     const { createDetailEmployeePayrun } = payrunStoreManagements();
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
+    const [lopDays, setLopDays] = useState(0);
+    const [showLopInput, setShowLopInput] = useState(false);
 
     // **DEBUG: Replace useMemo with useState to force updates**
     const [netPayCalculation, setNetPayCalculation] = useState({
@@ -21,6 +25,11 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         if (!data?.payrollCalculation) {
             setNetPayCalculation({ netPay: 0, hasChanged: false });
             return;
+        }
+
+        if(data?.payrollCalculation?.lopDays > 0){
+            setLopDays(data?.payrollCalculation?.lopDays || 0);
+            setShowLopInput(true);
         }
 
         // **STEP 1: Start with base net pay**
@@ -102,6 +111,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         const formData = {
             data,
             earnings,
+            lopDays,
         }
         const access_token = localStorage.getItem("accessToken");
         const response = await createDetailEmployeePayrun(formData, access_token, data?.Employee?.uuid);
@@ -227,11 +237,40 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             </div>
                         )}
                         
-                        {status === "draft" && (
-                            <button className="text-blue-500 text-sm mb-6 flex items-center gap-1">
+                        {status === "draft" && !showLopInput && (
+                            <button 
+                                onClick={() => setShowLopInput(true)}
+                                className="text-blue-500 text-sm mb-6 flex items-center gap-1"
+                            >
                                 <span>+</span>
                                 <span>Add LOP</span>
                             </button>
+                        )}
+
+                        {/* LOP Input Row */}
+                        {status === "draft" && showLopInput && (
+                            <div className="w-full flex justify-between items-center gap-2">
+                                <label className="text-sm font-medium text-gray-700">LOP Days</label>
+                                <div className="flex items-center space-x-2">
+                                    <input
+                                        type="number"
+                                        className="border px-2 py-1 rounded w-20 text-center"
+                                        placeholder="0"
+                                        value={lopDays}
+                                        onChange={(e) => setLopDays(Math.max(0, parseFloat(e.target.value) || 0))}
+                                        min="0"
+                                    />
+                                    <button
+                                        onClick={() => {
+                                            setLopDays(0);
+                                            setShowLopInput(false);
+                                        }}
+                                        className="text-red-500 hover:text-red-700 text-lg font-bold"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
                         )}
                     </div>
                 </div>
