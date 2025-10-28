@@ -270,14 +270,19 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             </div>
                         )}
                         
-                        {/* Regular monthly fields */}
-                        {monthlyFields?.map((el, idx) => {
+                       {monthlyFields?.map((el, idx) => {
                             if (!salaryComponentMonthlyMap[el] || el === 'basicMonthly') return null;
+                            
+                            const value = Number(data[el] || 0);
+                            
+                            // ✅ Filter: hanya tampil jika > 0
+                            if (value <= 0) return null;
+                            
                             return (
                                 <div key={idx} className="flex justify-between">
                                     <span className="text-sm">{salaryComponentMonthlyMap[el]}</span>
                                     <span className="font-medium">
-                                        ${Number(data[el] || 0).toLocaleString("en-US")}
+                                        ${value.toLocaleString("en-US")}
                                     </span>
                                 </div>
                             );

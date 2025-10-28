@@ -513,6 +513,34 @@ class ServicePayrun {
           transaction,
         });
 
+        const currentMonthYear = dayjs().format('YYYY-MM');
+
+        const isLoanPausedThisMonth = async (loanUuid) => {
+          const loanPause = await LoanPause.findOne({
+            where: {
+              loanUuid,
+              organizationUuid,
+              status: 'active',
+              [Op.or]: [
+                {
+                  pauseInstalment: 'immediately',
+                  resumeDate: {
+                    [Op.gte]: dayjs(currentMonthYear).startOf('month').toDate(),
+                    [Op.lte]: dayjs(currentMonthYear).endOf('month').toDate(),
+                  },
+                },
+                {
+                  pauseInstalment: 'scheduled',
+                  pauseDate: { [Op.lte]: currentMonthYear },
+                  resumeDate: { [Op.gte]: currentMonthYear },
+                },
+              ],
+            },
+            transaction,
+          });        
+          return !!loanPause;
+        };
+
         const allEmployees = await Promise.all(
           dataSalaryDetailEmployee.map(async (item) => {
             const employeeName = `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim();
@@ -559,11 +587,10 @@ class ServicePayrun {
                     }
                 }
               });
-            } else {
             }
             
             let grossMonthly = basicMonthly + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + reimbursementsMonthly;
-            let employeeDeductionsMonthly = 0;
+            
             const dataSpk = await StatutoryComponentSpk.findOne({
               where: { organizationUuid: organizationUuid },
               transaction,
@@ -573,12 +600,71 @@ class ServicePayrun {
             const employeeSpk = benefitDetails.find(item => item.uuid === 'spk-employee');
             const employeerSpk = benefitDetails.find(item => item.uuid === 'spk-employer');
             const netMonthly = grossMonthly - employeeSpk?.monthly;
+
+            // Query loans untuk employee ini
+            const loansForEmployee = await Loan.findAll({
+              where: { 
+                employeeUuid: item.employeeUuid, 
+                organizationUuid 
+              },
+              include: [{ model: LoanName }],
+              transaction
+            });
+
+            // Hitung total loan deduction bulan ini
+            const currentDate = dayjs();
+            const currentMonthStart = dayjs().startOf('month').toDate();
+            const currentMonthEnd = dayjs().endOf('month').toDate();
+            let totalLoanDeduction = 0;
+
+            for (const loan of loansForEmployee) {
+              const disbursementDate = dayjs(loan.disbursementDate);
+              const deductionStartDate = dayjs(loan.deductionStartDate);
+              let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
+
+              const isLoanDisbursed = currentDate.isSameOrAfter(disbursementDate, 'day');
+              const hasRemainingInstalments = loan.paidOffInstalment > 0;
+
+              if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
+                // Cek apakah sudah bayar bulan ini
+                // const existingPayment = await LoanPayment.findOne({
+                //   where: {
+                //     loanUuid: loan.uuid,
+                //     employeeUuid: item.employeeUuid,
+                //     organizationUuid,
+                //     payDate: {
+                //       [Op.gte]: currentMonthStart,
+                //       [Op.lte]: currentMonthEnd
+                //     }
+                //   },
+                //   transaction
+                // });
+
+                // if (existingPayment) {
+                //   // Sudah bayar bulan ini, skip
+                //   continue;
+                // }
+
+                // Cek apakah loan di-pause bulan ini
+                const isPaused = await isLoanPausedThisMonth(loan.uuid);
+                
+                // Cek apakah deduction sudah dimulai
+                const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
+
+                if (isPaused || !isDeductionStarted) {
+                  instalmentAmount = 0;
+                }
+
+                totalLoanDeduction += instalmentAmount;
+              }
+            }
+            
             return {
               employeeUuid: item.employeeUuid,
               employeeName: employeeName,
               paidDays: 30,
               grossPay: grossMonthly,
-              deductions: employeeDeductionsMonthly,
+              deductions: totalLoanDeduction,
               taxes: 0,
               benefits: employeeSpk?.monthly + employeerSpk?.monthly,
               reimbursements: reimbursementsMonthly,
@@ -592,11 +678,11 @@ class ServicePayrun {
         // ✅ SESUAI REQUEST KAMU - grossMonthly = item.netPay
         const fullPayroll = allEmployees.map(item => ({
           employeeUuid: item.employeeUuid,
-          grossMonthly: item.netPay,        // ✅ 2443.5 - Ambil dari netPay
+          grossMonthly: item.grossPay,        // ✅ 2443.5 - Ambil dari netPay
           deductionsMonthly: item.deductions,
           netMonthly: item.netPay,          // ✅ 2443.5
           taxesMonthly: item.taxes
-        }));
+        }));        
 
         const totalNetMonthly = fullPayroll.reduce((acc, cur) => acc + cur.netMonthly, 0);
         const totalGrossMonthly = fullPayroll.reduce((acc, cur) => acc + cur.grossMonthly, 0);
@@ -870,27 +956,27 @@ class ServicePayrun {
         const currentMonthStart = dayjs().startOf('month').toDate();
         const currentMonthEnd = dayjs().endOf('month').toDate();
         
-        // **NEW: Batch query all existing payments for current month**
-        const existingPaymentsThisMonth = await LoanPayment.findAll({
-          where: {
-            loanUuid: {
-              [Op.in]: loans.map(loan => loan.uuid)
-            },
-            employeeUuid: uuid,
-            organizationUuid,
-            payDate: {
-              [Op.gte]: currentMonthStart,
-              [Op.lte]: currentMonthEnd
-            }
-          },
-          transaction
-        });
+        // // **NEW: Batch query all existing payments for current month**
+        // const existingPaymentsThisMonth = await LoanPayment.findAll({
+        //   where: {
+        //     loanUuid: {
+        //       [Op.in]: loans.map(loan => loan.uuid)
+        //     },
+        //     employeeUuid: uuid,
+        //     organizationUuid,
+        //     payDate: {
+        //       [Op.gte]: currentMonthStart,
+        //       [Op.lte]: currentMonthEnd
+        //     }
+        //   },
+        //   transaction
+        // });
 
-        // Create a Map for quick lookup
-        const paymentMap = new Map();
-        existingPaymentsThisMonth.forEach(payment => {
-          paymentMap.set(payment.loanUuid, payment);
-        });
+        // // Create a Map for quick lookup
+        // const paymentMap = new Map();
+        // existingPaymentsThisMonth.forEach(payment => {
+        //   paymentMap.set(payment.loanUuid, payment);
+        // });
         
         for (const loan of loans) {
           const disbursementDate = dayjs(loan.disbursementDate);
@@ -902,28 +988,28 @@ class ServicePayrun {
           
           if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
             
-            // **NEW: Check if payment exists using Map lookup**
-            const existingPayment = paymentMap.get(loan.uuid);
+            // // **NEW: Check if payment exists using Map lookup**
+            // const existingPayment = paymentMap.get(loan.uuid);
             
-            if (existingPayment) {
-              // Payment exists, set amount to 0
-              results.push({
-                loanUuid: loan.uuid,
-                loanName: loan.LoanName.name,
-                instalmentAmount: 0, // Skip deduction
-                remainingInstalments: loan.paidOffInstalment,
-                totalLoanAmount: parseFloat(loan.loanAmount) || 0,
-                amountRepaid: parseFloat(loan.amountRepaid) || 0,
-                isPaused: false,
-                isDeductionStarted: true,
-                isAlreadyPaid: true,
-                paymentDate: existingPayment.payDate,
-                paymentAmount: parseFloat(existingPayment.amount) || 0,
-                disbursementDate: loan.disbursementDate,
-                deductionStartDate: loan.deductionStartDate
-              });
-              continue;
-            }
+            // if (existingPayment) {
+            //   // Payment exists, set amount to 0
+            //   results.push({
+            //     loanUuid: loan.uuid,
+            //     loanName: loan.LoanName.name,
+            //     instalmentAmount: 0, // Skip deduction
+            //     remainingInstalments: loan.paidOffInstalment,
+            //     totalLoanAmount: parseFloat(loan.loanAmount) || 0,
+            //     amountRepaid: parseFloat(loan.amountRepaid) || 0,
+            //     isPaused: false,
+            //     isDeductionStarted: true,
+            //     isAlreadyPaid: true,
+            //     paymentDate: existingPayment.payDate,
+            //     paymentAmount: parseFloat(existingPayment.amount) || 0,
+            //     disbursementDate: loan.disbursementDate,
+            //     deductionStartDate: loan.deductionStartDate
+            //   });
+            //   continue;
+            // }
 
             // Continue with existing logic for loans without payments
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
