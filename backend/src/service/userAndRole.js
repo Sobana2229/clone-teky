@@ -1,0 +1,309 @@
+if(!process.env.NODE_ENV) {
+  require('dotenv').config({path: ['.env']})
+}
+
+const { sequelize, CategoryPermission, Permission, Role, RolePermission } = require('../database/models')
+const { Throw, List } = require('../../helper/response');
+
+class ServiceUserAndRole {
+  static async get(organizationUuid, type, pagination) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type === "permission") {
+        // Get all permissions grouped by category
+        const categories = await CategoryPermission.findAll({
+          include: [
+            {
+              model: Permission,
+              as: 'permissions',
+              attributes: ['uuid', 'name', 'path'],
+              order: [['name', 'ASC']]
+            }
+          ],
+          order: [['name', 'ASC']],
+          transaction
+        });
+
+        if(!categories || categories.length === 0) {
+          await transaction.rollback();
+          return List([], 'No permissions found', 200);
+        }
+
+        // Format response
+        const formattedData = categories.map(category => ({
+          categoryUuid: category.uuid,
+          categoryName: category.name,
+          permissions: category.permissions.map(perm => ({
+            permissionUuid: perm.uuid,
+            permissionName: perm.name,
+            permissionPath: perm.path
+          }))
+        }));
+
+        await transaction.commit();
+        return formattedData;
+      } else if(type === "role") {
+        const { page, limit, offset } = pagination;
+        const options = {
+          where: {
+            organizationUuid,
+          },
+          order: [['createdAt', 'DESC']],
+          transaction
+        };
+        const totalData = await Role.count({
+          where: options.where,
+          transaction
+        });
+        const totalPage = Math.ceil(limit ? totalData / limit : 1);
+        const data = await Role.findAll({
+          ...options,
+          offset,
+          limit
+        });
+
+        await transaction.commit();
+        return new List(data)
+          .customPage(page)
+          .customTotalData(totalData)
+          .customTotalPage(totalPage)
+          .build();
+      } else if(type === "role-permissions") {
+        // Get role dengan permissions yang sudah di-assign
+        const roles = await Role.findAll({
+          attributes: ['uuid', 'name', 'description'],
+          include: [
+            {
+              model: Permission,
+              as: 'permissions',
+              attributes: ['uuid', 'name', 'path'],
+              through: { attributes: [] },
+              include: [
+                {
+                  model: CategoryPermission,
+                  as: 'category',
+                  attributes: ['uuid', 'name']
+                }
+              ]
+            }
+          ],
+          order: [['name', 'ASC']],
+          transaction
+        });
+
+        if(!roles || roles.length === 0) {
+          await transaction.rollback();
+          return List([], 'No roles found', 200);
+        }
+
+        // Format response
+        const formattedRoles = roles.map(role => ({
+          roleUuid: role.uuid,
+          roleName: role.name,
+          roleDescription: role.description,
+          permissions: role.permissions.map(perm => ({
+            permissionUuid: perm.uuid,
+            permissionName: perm.name,
+            permissionPath: perm.path,
+            category: perm.category
+          }))
+        }));
+
+        await transaction.commit();
+        return List(formattedRoles, 'Role permissions retrieved successfully', 200);
+
+      } else {
+        await transaction.rollback();
+        return Throw('Invalid type parameter', 400);
+      }
+    } catch (error) {
+      await transaction.rollback();
+      return Throw(error.message, 500);
+    }
+  }
+
+  static async create(input, organizationsUuid, type) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (type === "role") {
+        // 1. Insert Role ke database
+        const { roleName, description, selectedPermissions } = input;
+
+        const newRole = await sequelize.models.Role.create({
+          name: roleName,
+          description: description,
+          status: "active", // default, bisa juga dari input kalau mau
+          organizationUuid: organizationsUuid
+        }, { transaction });
+
+        // 2. Bulk insert RolePermission
+        if (selectedPermissions && selectedPermissions.length > 0) {
+          const rolePermissions = selectedPermissions.map(uuid => ({
+            uuid: require('uuid').v4(),
+            roleUuid: newRole.uuid,
+            permissionUuid: uuid,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }));
+
+          await sequelize.models.RolePermission.bulkCreate(rolePermissions, { transaction });
+        }
+
+        await transaction.commit();
+        return `Role "${roleName}" created successfully`;
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async update(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (type === "role") {
+        if (!input || Object.keys(input).length === 0) {
+          // Jika input kosong, toggle status active/inactive
+          const role = await sequelize.models.Role.findOne({
+            where: { uuid, organizationUuid: organizationsUuid },
+            transaction
+          });
+          if (!role) {
+            throw new Error('Role not found');
+          }
+          const newStatus = role.status === 'active' ? 'inactive' : 'active';
+
+          await sequelize.models.Role.update({ status: newStatus }, {
+            where: { uuid, organizationUuid: organizationsUuid },
+            transaction
+          });
+
+          await transaction.commit();
+          return `Role status updated to ${newStatus}`;
+        } else {
+          const { roleName, description, selectedPermissions } = input;
+          // 1. Update data role sesuai uuid dan organisasi
+          const [updatedCount] = await sequelize.models.Role.update({
+            name: roleName,
+            description: description,
+            // status: bisa update juga jika perlu
+          }, {
+            where: {
+              uuid,
+              organizationUuid: organizationsUuid
+            },
+            transaction
+          });
+  
+          if (updatedCount === 0) {
+            throw new Error('Role not found or no permission to update');
+          }
+  
+          // 2. Delete semua permission saat ini untuk role ini
+          await sequelize.models.RolePermission.destroy({
+            where: { roleUuid: uuid },
+            transaction
+          });
+  
+          // 3. Bulk insert permission yg baru
+          if (selectedPermissions && selectedPermissions.length > 0) {
+            const rolePermissions = selectedPermissions.map(permissionUuid => ({
+              uuid: require('uuid').v4(),
+              roleUuid: uuid,
+              permissionUuid,
+              createdAt: new Date(),
+              updatedAt: new Date()
+            }));
+  
+            await sequelize.models.RolePermission.bulkCreate(rolePermissions, { transaction });
+          }
+  
+          await transaction.commit();
+          return `Role "${roleName}" updated successfully`;
+        }
+      } else {
+        await transaction.rollback();
+        throw new Error('Invalid type parameter');
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async delete(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (type === "role") {
+        // 1. Hapus semua RolePermission yang terkait role ini
+        await sequelize.models.RolePermission.destroy({
+          where: { roleUuid: uuid },
+          transaction
+        });
+
+        // 2. Hapus role-nya sendiri
+        const deleted = await sequelize.models.Role.destroy({
+          where: { uuid, organizationUuid: organizationsUuid },
+          transaction
+        });
+
+        await transaction.commit();
+        if (deleted === 0) {
+          throw new Error("Role not found or already deleted");
+        }
+        return "Role deleted successfully";
+      }
+      await transaction.rollback();
+      throw new Error("Invalid type parameter");
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getById(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      if (type === "role") {
+        const role = await Role.findOne({
+          where: {
+            uuid,
+            organizationUuid: organizationsUuid
+          },
+          attributes: ['uuid', 'name', 'description', 'status', 'organizationUuid'],
+          include: [
+            {
+              model: Permission,
+              as: 'permissions',
+              attributes: ['uuid', 'name', 'path', 'categoryUuid'],
+              through: { attributes: [] },
+              include: [
+                {
+                  model: CategoryPermission,
+                  as: 'category',
+                  attributes: ['uuid', 'name']
+                }
+              ]
+            }
+          ],
+          transaction
+        });
+
+        await transaction.commit();
+        if (!role) {
+          return null;
+        }
+        return role;
+      } else {
+        await transaction.rollback();
+        return Throw('Invalid type parameter', 400);
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+}
+
+module.exports = ServiceUserAndRole

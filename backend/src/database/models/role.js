@@ -56,6 +56,7 @@ module.exports = (sequelize, DataTypes) => {
         }
       }
     },
+    description: DataTypes.STRING,
     organizationUuid: {
       type: DataTypes.UUID,
     },

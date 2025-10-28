@@ -1,31 +1,127 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { RoleSettingDummy, RoleSettingHeaders, tabsUserAndRoles, userSettingDummy, userSettingHeaders } from "../../../../../data/dummy";
+import { RoleSettingHeaders, tabsUserAndRoles, userSettingHeaders } from "../../../../../data/dummy";
 import HeaderReusable from "../../../component/setting/headerReusable";
 import TableReusable from "../../../component/setting/tableReusable";
-import zohoStore from "../../../../store/zohoStoreManagement";
+import UsersAndRoleForm from "../../../component/setting/userAndRoles/usersAndRoleForm";
+import userAndRoleStoreManagements from "../../../../store/tdPayroll/setting/userAndRole";
+import PaginationPages from "../../../component/paginations";
+import { toast } from "react-toastify";
+import { CustomToast } from "../../../component/customToast";
 
 function UsersAndRoles() {
+    const { fetchData, roleList, loading, deleteData, getById, updateData } = userAndRoleStoreManagements();
     const [activeTab, setActiveTab] = useState(tabsUserAndRoles[0]);
-    const { fetchZohoUserAndRoles, dataUserAndRoles, loading } = zohoStore();
-    const {pathname} = useLocation();
+    const [showForm, setShowForm] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [tempData, setTempData] = useState({});
+    const [isUpdate, setIsUpdate] = useState(false);
 
     useEffect(() => {
-        if(!dataUserAndRoles){
-          const token = localStorage.getItem("zoho_access_token");
-          fetchZohoUserAndRoles(token);
+        if (!roleList) {
+            const params = {
+                limit: 10, 
+                page: currentPage,
+            };
+            const access_token = localStorage.getItem("accessToken");
+            fetchData(access_token, "role", params);
         }
-    }, [pathname]);
+    }, []); // only run once
+
+    const handleCancel = () => {
+        setShowForm(false);
+    };
+
+    const handleShowForm = () => {
+        setShowForm(true);
+        setTempData({});
+        setIsUpdate(false);
+    };
+
+    const handleEdit = async (uuid, isStatus) => {
+        const access_token = localStorage.getItem("accessToken");
+        if(isStatus){
+            const response = await updateData({}, access_token, activeTab === "Users" ? "user" : "role", uuid);
+            if(response){
+                const params = {
+                    limit: 10, 
+                    page: 1,
+                };
+                await fetchData(access_token, activeTab === "Users" ? "user" : "role", params);
+                toast(<CustomToast message={response} status="success" />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: "transparent",
+                        boxShadow: "none",
+                        padding: 0,
+                    },
+                });
+            }
+        }else{
+            const response = await getById(access_token, uuid, activeTab === "Users" ? "user" : "role");
+            if(response){
+                setTempData(response);
+                setIsUpdate(true);
+                setShowForm(true);
+            }
+        }
+    };
+
+    const handleDelete = async(uuid) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await deleteData(access_token, uuid, activeTab === "Users" ? "user" : "role");
+        if(response){
+            const params = {
+                limit: 10, 
+                page: 1,
+            };
+            await fetchData(access_token, activeTab === "Users" ? "user" : "role", params);
+            toast(<CustomToast message={response} status="success" />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: "transparent",
+                    boxShadow: "none",
+                    padding: 0,
+                },
+            });
+        }
+    };
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
-            <HeaderReusable title="Users & Roles" tabs={tabsUserAndRoles} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle="Invite User" />
-            {activeTab === "Users" ? (
-                <TableReusable dataHeaders={userSettingHeaders} dataTable={dataUserAndRoles?.users} tableFor="UserSettings" />
+        <>
+            {!showForm ? (
+                <div className="w-full h-full flex-col flex items-start justify-start">
+                    <HeaderReusable title="Users & Roles" tabs={tabsUserAndRoles} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle={`Add ${activeTab}`} handleShowModal={handleShowForm} />
+                    {activeTab === "Users" ? (
+                        <TableReusable dataHeaders={userSettingHeaders} dataTable={[]} tableFor="UserSettings" />
+                    ) : (
+                        <div className="w-full flex-1 flex items-start justify-start bg-white relative pb-10 rounded-2xl overflow-hidden">
+                            <TableReusable dataHeaders={RoleSettingHeaders} dataTable={roleList?.list} tableFor="RoleSettings" handleEdit={handleEdit} handleDelete={handleDelete} />
+                            <div className="w-full absolute bottom-5 flex items-center justify-end">
+                                <PaginationPages 
+                                    totalPages={roleList?.totalPage} 
+                                    currentPage={currentPage} 
+                                    setCurrentPage={setCurrentPage} 
+                                />
+                            </div>
+                        </div>
+                    )}
+                </div>
             ) : (
-                <TableReusable dataHeaders={RoleSettingHeaders} dataTable={dataUserAndRoles?.roles} tableFor="RoleSettings" />
+                <div className="w-full h-full flex-col flex items-start justify-start">
+                    {activeTab === "Users" ? (
+                        <UsersAndRoleForm handleCancel={handleCancel} />
+                    ) : (
+                        <UsersAndRoleForm handleCancel={handleCancel} isUpdate={isUpdate} tempData={tempData} />
+                    )}
+                </div>
             )}
-        </div>
+        </>
     );
 }
 
