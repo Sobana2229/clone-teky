@@ -180,6 +180,19 @@ const convertDecimalToHHMM = (decimalHours) => {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
 };
 
+const calculateUnexcusedAbsentDays = (attendanceData) => {
+  let unexcusedAbsentDays = 0;
+  
+  Object.entries(attendanceData).forEach(([date, dayData]) => {
+    // Count absent days yang bukan karena leave/holiday
+    if (dayData.status === 'absent' && !dayData.isLeave && !dayData.isHoliday) {
+      unexcusedAbsentDays += 1;
+    }
+  });
+  
+  return unexcusedAbsentDays;
+};
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -194,5 +207,6 @@ module.exports = {
     getEmployerContributionRate,
     createWeekendScheduleData,
     updateStepCompletion,
-    convertDecimalToHHMM
+    convertDecimalToHHMM,
+    calculateUnexcusedAbsentDays
 }

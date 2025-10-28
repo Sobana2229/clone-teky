@@ -242,7 +242,7 @@ function FormPayRuns({ handleBack }) {
           />
 
           {/* Main Content Grid */}
-          <div className="w-1/2 p-5 flex space-x-2">
+          <div className="w-[80%] p-5 flex space-x-2">
             {/* Payroll Summary */}
             <div className="p-5 rounded-md bg-gray-300">
               <div className="space-y-5">
@@ -281,18 +281,17 @@ function FormPayRuns({ handleBack }) {
             </div>
 
             {/* Taxes & Deductions */}
-            <div className="p-5 space-y-2">
-              <h3 className="font-medium text-gray-400">Taxes & Deductions</h3>
+            <div className="p-5 w-[23%] space-y-2">
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Taxes</span>
-                  <span className="font-normal">${currentPayrunData?.totalTaxesMonthly?.toLocaleString("en-US")}</span>
+                  <span className="text-gray-400">Total Reimbursement</span>
+                  <span className="font-normal">${currentPayrunData?.totalReimbursementsMonthly?.toLocaleString("en-US")}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Benefits</span>
+                  <span className="text-gray-400">Total Benefits</span>
                   <span className="font-normal">${currentPayrunData?.totalBenefitsMonthly?.toLocaleString("en-US")}</span>
                 </div>
-                <div className="w-[200px] flex justify-between">
+                <div className="flex justify-between">
                   <span className="font-normal">Total Deductions</span>
                   <span className="font-normal">${currentPayrunData?.totalDeductionsMonthly?.toLocaleString("en-US")}</span>
                 </div>

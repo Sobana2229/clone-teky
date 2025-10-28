@@ -1580,6 +1580,8 @@ class ServiceEmployee {
         if (checking?.stepComplated) {
           updateStepCompletion(checking.stepComplated, 2);
           await checking.save({ transaction });
+          await transaction.commit();
+          return "Success Update Employee Salary Detail";
         }
       }
     } catch (error) {
