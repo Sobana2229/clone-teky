@@ -77,15 +77,22 @@ function FormEarningDefault({formData, setFormData, handleInputChange, earningTy
                                 <div className="flex items-center">
                                     <input
                                         type="radio"
-                                        id="percentageOfCtc"
+                                        id={formData?.earningType === "Basic" ? "percentageOfCtc" : "percentageOfBasic"}
                                         name="calculationType"
-                                        value="Percentage of CTC"
-                                        checked={formData.calculationType === 'Percentage of CTC'}
+                                        value={formData?.earningType === "Basic" ? "Percentage of CTC" : "Percentage of Basic"}
+                                        checked={
+                                        formData?.earningType === "Basic"
+                                            ? formData.calculationType === "Percentage of CTC"
+                                            : formData.calculationType === "Percentage of Basic"
+                                        }
                                         onChange={handleInputChange}
                                         className="w-4 h-4 text-blue-td-600 border-gray-300 focus:ring-blue-td-500"
                                     />
-                                    <label htmlFor="percentageOfCtc" className="ml-3 text-sm text-gray-700">
-                                        Percentage of CTC
+                                    <label
+                                        htmlFor={formData?.earningType === "Basic" ? "percentageOfCtc" : "percentageOfBasic"}
+                                        className="ml-3 text-sm text-gray-700"
+                                    >
+                                        {formData?.earningType === "Basic" ? "Percentage of CTC" : "Percentage of Basic"}
                                     </label>
                                 </div>
                             </div>
