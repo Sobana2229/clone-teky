@@ -106,7 +106,7 @@ export const userSettingDummy = [
     }
 ]
 
-export const RoleSettingHeaders = ["Role Name", ""]
+export const RoleSettingHeaders = ["Role Name", "Description", ""]
 
 export const RoleSettingDummy = [
     {
@@ -749,4 +749,14 @@ export const flexibleBenefitComponents = [
     maxAmount: 500,
     isRestricted: true
   }
+];
+
+// Urutan permission yang diinginkan
+export const permissionOrder = [
+  "Full Access",
+  "View",
+  "Create",
+  "Edit",
+  "Delete"
+  // tambahkan nama permission lain, misal: "Approve", "Pay", "Upload"
 ];
