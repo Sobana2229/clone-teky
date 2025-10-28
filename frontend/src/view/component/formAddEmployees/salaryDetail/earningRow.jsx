@@ -11,7 +11,8 @@ const EarningRow = ({
   componentKey,
   formFieldPrefix,
   calculationMode,
-  isEditMode
+  isEditMode,
+  calculationKeyOverride
 }) => {
   useEffect(() => {
     const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
@@ -27,7 +28,7 @@ const EarningRow = ({
       setFormData(prev => ({
         ...prev,
         [`${formFieldPrefix}Amount`]: '',
-        [`${formFieldPrefix}Percentage`]: prev[`${formFieldPrefix}Percentage`] || '' // Keep existing value kalau ada
+        [`${formFieldPrefix}Percentage`]: prev[`${formFieldPrefix}Percentage`] || ''
       }));
     } else if (component?.calculationType === 'Percentage of Basic') {
       setFormData(prev => ({
@@ -39,7 +40,7 @@ const EarningRow = ({
       setFormData(prev => ({
         ...prev,
         [`${formFieldPrefix}Percentage`]: '',
-        [`${formFieldPrefix}Amount`]: prev[`${formFieldPrefix}Amount`] || '' // ✅ Keep existing value, JANGAN pakai component.amount!
+        [`${formFieldPrefix}Amount`]: prev[`${formFieldPrefix}Amount`] || ''
       }));
     }
   };
@@ -70,7 +71,7 @@ const EarningRow = ({
             ) : (
               <>
                 <div className="w-full text-lg text-gray-600 flex items-center justify-end pe-[7%]">
-                  $<span className="">{formData[`${formFieldPrefix}Percentage`] || 0}</span>
+                  <span className="">{formData[`${formFieldPrefix}Percentage`] || 0}%</span>
                 </div>
               </>
             )}
@@ -122,7 +123,7 @@ const EarningRow = ({
           ) : (
             <>
               <div className="w-full text-lg text-gray-600 flex items-center justify-end pe-[7%]">
-                $<span className="">{formData[`${formFieldPrefix}Percentage`] || 0}</span>
+                <span className="">{formData[`${formFieldPrefix}Percentage`] || 0}%</span>
               </div>
             </>
           )}
@@ -148,7 +149,7 @@ const EarningRow = ({
           ) : (
             <>
               <div className="w-full text-lg text-gray-600 flex items-center justify-end pe-[7%]">
-                $<span className="">{formData[`${formFieldPrefix}Percentage`] || 0}</span>
+                <span className="">{formData[`${formFieldPrefix}Percentage`] || 0}%</span>
               </div>
             </>
           )}
@@ -181,7 +182,8 @@ const EarningRow = ({
   };
   
   const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
-  const calculationValue = calculations[componentKey];
+  const calculationKey = calculationKeyOverride || componentKey;
+  const calculationValue = calculations[calculationKey];
   
   const monthlyFieldName = `${formFieldPrefix}Monthly`;
   

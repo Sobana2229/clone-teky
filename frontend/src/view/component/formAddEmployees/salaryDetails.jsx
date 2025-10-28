@@ -2135,6 +2135,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 formFieldPrefix="hra"
                                 calculationMode={calculationMode}
                                 isEditMode={isEditMode}
+                                calculationKeyOverride="hra"
                             />
 
                             <EarningRow
