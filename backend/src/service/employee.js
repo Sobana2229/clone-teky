@@ -218,7 +218,7 @@ class ServiceEmployee {
         await mailer.sendMail({
           from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
           to: `${formData?.email}`,
-          subject: "Tekydoct Payroll - OTP",
+          subject: "Tekydoct Payroll - Invite Employee",
           html: viewsTemplate
         });
       }
