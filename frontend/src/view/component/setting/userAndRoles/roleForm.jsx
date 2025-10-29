@@ -89,26 +89,34 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
     }));
   };
 
-  // Handle checkbox individual (tidak ngaruh ke toggle switch)
-  const handlePermissionChange = (permissionUuid, permissionName, category) => {
+  // Handle checkbox individual - FIXED: Full Access hanya check permission di path yang sama
+  const handlePermissionChange = (permissionUuid, permissionName, category, permissionPath) => {
     setFormData(prev => {
       const isSelected = prev.selectedPermissions.includes(permissionUuid);
       let newSelected = [...prev.selectedPermissions];
+
       if (permissionName === "Full Access") {
-        // Full Access: select/unselect semua di kategori
-        const categoryPermissions = category.permissions.map(perm => perm.permissionUuid);
+        // Full Access: hanya select/unselect permission yang punya permissionPath yang sama
+        const pathPermissions = category.permissions
+          .filter(perm => perm.permissionPath === permissionPath)
+          .map(perm => perm.permissionUuid);
+
         if (isSelected) {
-          newSelected = newSelected.filter(uuid => !categoryPermissions.includes(uuid));
+          // Uncheck: hapus semua permission di path ini
+          newSelected = newSelected.filter(uuid => !pathPermissions.includes(uuid));
         } else {
-          newSelected = Array.from(new Set([...newSelected, ...categoryPermissions]));
+          // Check: tambahkan semua permission di path ini
+          newSelected = Array.from(new Set([...newSelected, ...pathPermissions]));
         }
       } else {
+        // Normal toggle untuk checkbox individual
         if (isSelected) {
           newSelected = newSelected.filter(uuid => uuid !== permissionUuid);
         } else {
           newSelected.push(permissionUuid);
         }
       }
+
       return {
         ...prev,
         selectedPermissions: newSelected
@@ -122,6 +130,7 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
       roleName: e.target.value
     }));
   };
+
   const handleDescriptionChange = (e) => {
     setFormData(prev => ({
       ...prev,
@@ -295,7 +304,12 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
                                       <input
                                         type="checkbox"
                                         checked={isChecked}
-                                        onChange={() => handlePermissionChange(permission.permissionUuid, permission.permissionName, category)}
+                                        onChange={() => handlePermissionChange(
+                                          permission.permissionUuid,
+                                          permission.permissionName,
+                                          category,
+                                          permission.permissionPath
+                                        )}
                                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
                                       />
                                     ) : (

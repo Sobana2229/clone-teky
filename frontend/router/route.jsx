@@ -60,20 +60,22 @@ const ProtectedRoute = ({ element, requiresPortalAccess = false }) => {
             const access_token = localStorage.getItem("accessToken");
             if (access_token && !user) {
                 const response = await fetchMe(access_token);
+                const hasAdminAccess = response?.role?.permissions?.length > 0;
                 if (requiresPortalAccess && !response?.isEnablePortalAccess) {
                     navigate("/employees");
                     return;
                 }
-                if (response?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname)) {
+                if (response?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname) && !hasAdminAccess) {
                     navigate("/employee-portal");
                     return;
                 }
             } else if (user) {
+                const hasAdminAccess = user?.role?.permissions?.length > 0;
                 if (requiresPortalAccess && !user?.isEnablePortalAccess) {
                     navigate("/employees");
                     return;
                 }
-                if (user?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname)) {
+                if (user?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname) && !hasAdminAccess) {
                     navigate("/employee-portal");
                     return;
                 }

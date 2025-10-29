@@ -118,7 +118,7 @@ function Layout() {
 
     const hasPortalAccess = response?.isEnablePortalAccess;
     if (hasPortalAccess) {
-      if (!isEmployeePortalPath(currentPath)) {
+      if (user?.role?.permissions?.length == 0) {
         navigate("/employee-portal");
         return;
       }
