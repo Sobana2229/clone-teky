@@ -7,6 +7,8 @@ const userAndRoleStoreManagements = create((set, get) => ({
     error: null,
     permissionData: null,
     roleList: null,
+    roleData: null,
+    userList: null,
 
     fetchData: async (access_token, type, params) => {
         set({ loading: true, error: null });
@@ -19,15 +21,21 @@ const userAndRoleStoreManagements = create((set, get) => ({
             });
             switch (type) {
                 case "permission":
-                    set({ permissionData: response?.data });
+                        set({ permissionData: response?.data });
                     break;
                 case "role":
-                    set({ roleList: response?.data });
+                    if (params && Object.keys(params).length > 0) {
+                        set({ roleList: response?.data });
+                    } else {
+                        set({ roleData: response?.data });
+                    }
                     break;
-            
+                case "user":
+                        set({ userList: response?.data });
+                    break;
                 default:
                     break;
-            }
+                }
         } catch (error) {
             set({ error: error?.response?.data });
         } finally {
