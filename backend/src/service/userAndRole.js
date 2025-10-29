@@ -2,11 +2,11 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, CategoryPermission, Permission, Role, RolePermission } = require('../database/models')
+const { sequelize, CategoryPermission, Permission, Role, RolePermission, AdditionalUser } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 
 class ServiceUserAndRole {
-  static async get(organizationUuid, type, pagination) {
+  static async get(organizationUuid, type, pagination, params) {
     const transaction = await sequelize.transaction();
     try {
       if(type === "permission") {
@@ -43,6 +43,18 @@ class ServiceUserAndRole {
         await transaction.commit();
         return formattedData;
       } else if(type === "role") {
+        if(params && Object.keys(params).length === 0){
+          const data = await Role.findAll({
+              where: {
+                  organizationUuid,
+              },
+              order: [['createdAt', 'DESC']],
+              transaction
+          });
+
+          await transaction.commit();
+          return data;
+        }
         const { page, limit, offset } = pagination;
         const options = {
           where: {
@@ -57,6 +69,49 @@ class ServiceUserAndRole {
         });
         const totalPage = Math.ceil(limit ? totalData / limit : 1);
         const data = await Role.findAll({
+          ...options,
+          offset,
+          limit
+        });
+
+        await transaction.commit();
+        return new List(data)
+          .customPage(page)
+          .customTotalData(totalData)
+          .customTotalPage(totalPage)
+          .build();
+      } else if(type === "user") {
+        if(params && Object.keys(params).length === 0){
+          const data = await AdditionalUser.findAll({
+              where: {
+                organizationUuid,
+              },
+              order: [['createdAt', 'DESC']],
+              transaction
+          });
+
+          await transaction.commit();
+          return data;
+        }
+        const { page, limit, offset } = pagination;
+        const options = {
+          where: {
+            organizationUuid,
+          },
+          include: [
+            {
+              model: Role,
+            }
+          ],
+          order: [['createdAt', 'DESC']],
+          transaction
+        };
+        const totalData = await AdditionalUser.count({
+          where: options.where,
+          transaction
+        });
+        const totalPage = Math.ceil(limit ? totalData / limit : 1);
+        const data = await AdditionalUser.findAll({
           ...options,
           offset,
           limit
@@ -118,7 +173,7 @@ class ServiceUserAndRole {
       }
     } catch (error) {
       await transaction.rollback();
-      return Throw(error.message, 500);
+      throw new Error('Invalid type parameter');
     }
   }
 
@@ -151,6 +206,17 @@ class ServiceUserAndRole {
 
         await transaction.commit();
         return `Role "${roleName}" created successfully`;
+      } else if (type === "user") {
+        await AdditionalUser.create(
+          {
+            ...input,
+            organizationUuid: organizationsUuid
+          },
+          { transaction }
+        );
+
+        await transaction.commit();
+        return "User created successfully";
       }
     } catch (error) {
       await transaction.rollback();
@@ -221,9 +287,41 @@ class ServiceUserAndRole {
           await transaction.commit();
           return `Role "${roleName}" updated successfully`;
         }
-      } else {
-        await transaction.rollback();
-        throw new Error('Invalid type parameter');
+      } else if (type === "user") {
+        if (!input || Object.keys(input).length === 0) {
+          // Jika input kosong, toggle status active/inactive
+          const user = await AdditionalUser.findOne({
+            where: { uuid, organizationUuid: organizationsUuid },
+            transaction
+          });
+          if (!user) {
+            throw new Error('user not found');
+          }
+          const newStatus = user.status === 'active' ? 'inactive' : 'active';
+
+          await AdditionalUser.update({ status: newStatus }, {
+            where: { uuid, organizationUuid: organizationsUuid },
+            transaction
+          });
+
+          await transaction.commit();
+          return `User status updated to ${newStatus}`;
+        } else {
+          const { name, email, roleUuid } = input;
+          const user = await AdditionalUser.findOne({
+            where: { uuid, organizationUuid: organizationsUuid },
+            transaction
+          });
+
+          if (!user) {
+            await transaction.rollback();
+            return `User not found`;
+          }
+          await user.update({ name, email, roleUuid }, { transaction });
+
+          await transaction.commit();
+          return `User updated successfully`;
+        }
       }
     } catch (error) {
       await transaction.rollback();
@@ -252,9 +350,17 @@ class ServiceUserAndRole {
           throw new Error("Role not found or already deleted");
         }
         return "Role deleted successfully";
+      } else if (type === "user") {
+        const deleted = await AdditionalUser.destroy({
+          where: { uuid: uuid },
+          transaction
+        });
+        await transaction.commit();
+        if (deleted === 0) {
+          throw new Error("Role not found or already deleted");
+        }
+        return "User deleted successfully";
       }
-      await transaction.rollback();
-      throw new Error("Invalid type parameter");
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -294,9 +400,25 @@ class ServiceUserAndRole {
           return null;
         }
         return role;
-      } else {
-        await transaction.rollback();
-        return Throw('Invalid type parameter', 400);
+      } else if (type === "user") {
+        const user = await AdditionalUser.findOne({
+          where: {
+            uuid,
+            organizationUuid: organizationsUuid
+          },
+          include: [
+            {
+              model: Role,
+            }
+          ],
+          transaction
+        });
+
+        await transaction.commit();
+        if (!user) {
+          return null;
+        }
+        return user;
       }
     } catch (error) {
       await transaction.rollback();

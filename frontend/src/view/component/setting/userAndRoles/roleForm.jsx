@@ -4,7 +4,7 @@ import { permissionOrder } from '../../../../../data/dummy';
 import { toast } from "react-toastify";
 import { CustomToast } from '../../customToast';
 
-function UsersAndRoleForm({ handleCancel, isUpdate, tempData }) {
+function RoleForm({ handleCancel, isUpdate, tempData }) {
     const { fetchData, permissionData, loading, createData, updateData } = userAndRoleStoreManagements();
     const [formData, setFormData] = useState({
         roleName: '',
@@ -350,4 +350,4 @@ function UsersAndRoleForm({ handleCancel, isUpdate, tempData }) {
     );
 }
 
-export default UsersAndRoleForm;
+export default RoleForm;

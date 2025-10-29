@@ -14,7 +14,7 @@ class ControllerUserAndRole {
           page
         })
         .build()
-      const response = await ServiceUserAndRole.get(organizationsUuid, type, pagination);
+      const response = await ServiceUserAndRole.get(organizationsUuid, type, pagination, req.query);
       new Response(response)
         .customCode(200)
         .build(res)

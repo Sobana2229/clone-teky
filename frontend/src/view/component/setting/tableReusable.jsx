@@ -182,24 +182,59 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     {dataTable?.map((el, idx) => (
                         <tr key={idx} className="hover:bg-gray-50">
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px] flex items-center justify-start space-x-4">
-                                <div className="w-14 h-14 rounded-full object-cover overflow-hidden">
-                                    <img className="w-full h-full" src={el?.photo == "-1" ? "https://contacts.zoho.com/file?ID=839307310&fs=thumb" : `${baseUrl}/zoho/show-employee-photo/${el?.photo}?accessToken=${token}`} alt="user_profiles" />
+                                <div className="w-14 h-14 bg-blue-td-100 rounded-full flex items-center justify-center overflow-hidden">
+                                    <h1 className="text-[40px] -mt-[10%]">{el?.email?.[0]}</h1>
                                 </div>
                                 <div className="flex flex-col items-start justify-start space-y-2">
-                                    <h1 className="text-blue-500 text-lg font-normal">{el?.firstName}</h1>
+                                    <h1 className="text-blue-500 text-lg font-normal">{el?.name}</h1>
                                     <p className="text-black text-sm font-normal">{el?.email}</p>
                                 </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize">
-                                {el?.role}
+                                {el?.Role?.name}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-green-500 border-b-[1px] uppercase">
+                            <td className={`px-6 py-4 whitespace-nowrap text-left text-sm ${el?.status == "active" ? "text-green-500" : "text-gray-400"} border-b-[1px] uppercase`}>
                                 {el?.status}
                             </td>
-                            <td className="text-sm text-black border-b-[1px]">
-                                <button className="h-5 w-5 rounded-full border-[1px] flex items-center justify-center">
-                                    <DotsThree className="text-xl" />
-                                </button>
+                            {/* Actions */}
+                            <td className="text-black flex items-center justify-end pe-10 py-[10%] border-b-[1px]">
+                                <div className="relative" ref={openMenu === el?.uuid ? menuRef : null}>
+                                    <button 
+                                        onClick={() => setOpenMenu(openMenu === el?.uuid ? null : el?.uuid)}
+                                        className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                    >
+                                        <Pencil size={16} className="text-gray-600" />
+                                    </button>
+
+                                    {openMenu === el?.uuid && (
+                                        <div className="absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                                            <button
+                                                onClick={() => handleDelete(el?.uuid)}
+                                                className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                            >
+                                                Delete
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    handleEdit(el?.uuid);
+                                                    setOpenMenu(null);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    handleEdit(el?.uuid, true);
+                                                    setOpenMenu(null);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                            >
+                                                {el?.status == "active" ? "Inactive" : "Activate"}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                             </td>
                         </tr>
                     ))}
