@@ -15,7 +15,8 @@ const {
   WorkLocation, 
   Designation, 
   Departement, 
-  EmployeePortal 
+  EmployeePortal,
+  AdditionalUser
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
@@ -29,63 +30,72 @@ class ServiceAuth {
   static async login(input) {
     const transaction = await sequelize.transaction();
     try {
-      const { email, password, remember } = input
-      if(!email){
+      const { email, password, remember } = input;
+
+      if (!email) {
         throw new Throw()
-            .customCode(400)
-            .customMessage("Please enter a valid email address")
-            .build();
+          .customCode(400)
+          .customMessage("Please enter a valid email address")
+          .build();
       }
+
       if (email && (!password || password.trim() === '')) {
+        // Check any user found with this email and active status
         const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
-        const foundEmployee = await Employee.findOne({ 
-          where: { email, status: "active" }, 
+        const foundEmployee = await Employee.findOne({
+          where: { email, status: "active" },
           include: [
-            {model: WorkLocation},
-            {model: Designation},
-            {model: Departement},
+            { model: WorkLocation },
+            { model: Designation },
+            { model: Departement },
             { model: Role, as: 'role' },
             { model: Organizations, as: 'organizationDetail' }
           ],
-          transaction 
+          transaction
         });
-        
-        if (!foundUser && !foundEmployee) {
+        const foundAdditionalUser = await AdditionalUser.findOne({ where: { email, status: "active" }, transaction });
+
+        if (!foundUser && !foundEmployee && !foundAdditionalUser) {
           throw new Throw()
             .customCode(404)
-            .customMessage("user not found")
+            .customMessage("User not found")
             .build();
         }
         await transaction.commit();
         return "user found";
       }
+
       new ValidationUser(input)
         .withEmail()
         .withPassword()
         .withRemember()
-        .build()
+        .build();
 
+      // Find user in each model
       const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
-      const foundEmployee = await Employee.findOne({ 
-        where: { email, status: "active" }, 
+      const foundEmployee = await Employee.findOne({
+        where: { email, status: "active" },
         include: [
-          {model: WorkLocation},
-          {model: Designation},
-          {model: Departement},
+          { model: WorkLocation },
+          { model: Designation },
+          { model: Departement },
           { model: Role, as: 'role' },
           { model: Organizations, as: 'organizationDetail' }
         ],
-        transaction 
+        transaction
       });
-      if (!foundUser && !foundEmployee) {
+      const foundAdditionalUser = await AdditionalUser.findOne({ where: { email, status: "active" }, transaction });
+
+      if (!foundUser && !foundEmployee && !foundAdditionalUser) {
         throw new Throw()
           .customCode(400)
           .customMessage("Please check your email or password, try again.")
           .build();
       }
-      
+
       let user = null;
       let userType = null;
+
       if (foundUser) {
         const userPasswordCorrect = foundUser.comparePassword(password);
         if (userPasswordCorrect) {
@@ -93,26 +103,25 @@ class ServiceAuth {
           userType = "User";
         }
       }
-      
+
       if (foundEmployee && !user) {
         const employeePasswordCorrect = await foundEmployee.comparePassword(password);
         if (employeePasswordCorrect) {
           user = foundEmployee;
           userType = "Employee";
-        }        
-        const statusEmployeePortal = await EmployeePortal.findOne({ 
-          where: { 
+        }
+        // Employee portal access checks
+        const statusEmployeePortal = await EmployeePortal.findOne({
+          where: {
             organizationUuid: foundEmployee?.organizationDetail?.uuid,
-          }, 
-          transaction 
+          },
+          transaction
         });
 
         if (
           foundEmployee?.role?.name === "DEFAULT" ||
-          (
-            (!foundEmployee?.isEnablePortalAccess || !statusEmployeePortal?.isEnable) ||
-            (foundEmployee?.status !== "active" || foundEmployee?.role?.status !== "active")
-          )
+          ((!foundEmployee?.isEnablePortalAccess || !statusEmployeePortal?.isEnable) ||
+            (foundEmployee?.status !== "active" || foundEmployee?.role?.status !== "active"))
         ) {
           const err = new Error("Please contact your organization to enable Employee Portal access before proceeding");
           err.name = "Custom";
@@ -120,16 +129,25 @@ class ServiceAuth {
           throw err;
         }
       }
-      
+
+      if (foundAdditionalUser && !user) {
+        const additionalUserPasswordCorrect = await foundAdditionalUser.comparePassword(password);
+        if (additionalUserPasswordCorrect) {
+          user = foundAdditionalUser;
+          userType = "AdditionalUser";
+        }
+      }
+
       if (!user) {
         throw new Throw()
           .customCode(400)
           .customMessage("Please check your email or password, try again.")
           .build();
       }
-      
-      const token = user.generateToken(remember)
-      const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: user.uuid }, transaction })
+
+      const token = user.generateToken(remember);
+
+      const checkRefreshTokenUser = await UserToken.findOne({ where: { userUuid: user.uuid }, transaction });
       if (token.refreshToken) {
         if (!checkRefreshTokenUser) {
           await UserToken.create({ userUuid: user.uuid, refresh_token: token.refreshToken }, { transaction });
@@ -142,10 +160,11 @@ class ServiceAuth {
       }
 
       await transaction.commit();
-      return token
+      return token;
+
     } catch (error) {
       await transaction.rollback();
-      throw error
+      throw error;
     }
   }
 

@@ -1,22 +1,22 @@
 const message = require("../constants/message")
 const ADMIN_ROLE_NAME = require("../constants/role")
-const { User, Role, Permission, UserOrganizations, Employee, Organizations, EmployeeOrganizationInvitation, SenderEmailPreference, AdditionalUserInvitation } = require('../database/models')
+const { User, Role, Permission, UserOrganizations, Employee, Organizations, EmployeeOrganizationInvitation, SenderEmailPreference, AdditionalUserInvitation, AdditionalUser } = require('../database/models')
 const { verify } = require("../../helper/jwt")
 const { Throw } = require("../../helper/response")
 
 class MiddlewareAuth {
   static async authentication(req, _, next) {
     try {
-      const { authorization } = req.headers
-      const { uuid } = await verify(MiddlewareAuth.getToken(authorization))
-      if (!uuid) throw new Error()
+      const { authorization } = req.headers;
+      const { uuid } = await verify(MiddlewareAuth.getToken(authorization));
+      if (!uuid) throw new Error();
 
       let account = await User.findByPk(uuid, {
         include: [
           { model: Role, as: "role" },
           { model: UserOrganizations, as: "organization" }
         ]
-      })
+      });
 
       if (!account) {
         account = await Employee.findByPk(uuid, {
@@ -26,7 +26,17 @@ class MiddlewareAuth {
           ]
         });
       }
-      if (!account) throw new Error()
+
+      if (!account) {
+        account = await AdditionalUser.findByPk(uuid, {
+          include: [
+            { model: Role},
+            { model: Organizations, as: "organizationDetail" }
+          ]
+        });
+      }
+
+      if (!account) throw new Error();
 
       // if (!account || account?.otp || account?.status === "inactive" || account?.role?.status === "inactive") {
       //   throw new Error()
@@ -35,18 +45,24 @@ class MiddlewareAuth {
       req.auth = {
         uuid: account.uuid,
         roleUuid: account.roleUuid,
-        organizationsUuid: account instanceof User ? account?.organization?.organizationUuid : account?.organizationDetail?.uuid,
-        type: account instanceof User ? "user" : "employee"
-      }
+        organizationsUuid: (account instanceof User)
+          ? account?.organization?.organizationUuid
+          : account?.organizationDetail?.uuid,
+        type: account instanceof User
+          ? "user"
+          : account instanceof Employee
+            ? "employee"
+            : "additionalUser"
+      };
 
-      next()
+      next();
     } catch (error) {
       next(
         new Throw()
           .customCode(401)
           .customMessage(message.invalid_token)
           .build()
-      )
+      );
     }
   }
 
