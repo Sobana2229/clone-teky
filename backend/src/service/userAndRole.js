@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, CategoryPermission, Permission, Role, RolePermission, AdditionalUser, Organizations, AdditionalUserInvitation } = require('../database/models')
+const { sequelize, CategoryPermission, Permission, Role, RolePermission, AdditionalUser, Organizations, AdditionalUserInvitation, Employee } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const { generate8Chars } = require('../../helper/crypto');
 const { generateOtp } = require('../../helper/otp');
@@ -101,28 +101,65 @@ class ServiceUserAndRole {
           return data;
         }
         const { page, limit, offset } = pagination;
-        const options = {
-          where: {
-            organizationUuid,
-          },
-          include: [
-            {
-              model: Role,
-            }
-          ],
+        const baseWhere = {
+          organizationUuid,
+        };
+
+        const optionsAdditionalUser = {
+          where: baseWhere,
+          include: [{ model: Role }],
           order: [['createdAt', 'DESC']],
           transaction
         };
-        const totalData = await AdditionalUser.count({
-          where: options.where,
+
+        const excludedRoles = ['SUPER_ADMIN', 'ORGANIZATION_ADMIN', 'DEFAULT', 'STANDARD_EMPLOYEE'];
+        const optionsEmployee = {
+          where: baseWhere,
+          include: [{
+            model: Role,
+            as: 'role',
+            where: {
+              name: {
+                [sequelize.Sequelize.Op.notIn]: excludedRoles
+              }
+            }
+          }],
+          order: [['createdAt', 'DESC']],
           transaction
-        });
-        const totalPage = Math.ceil(limit ? totalData / limit : 1);
-        const data = await AdditionalUser.findAll({
-          ...options,
-          offset,
-          limit
-        });
+        };
+
+        const totalAdditionalUser = await AdditionalUser.count({ where: baseWhere, transaction });
+        const totalEmployee = await Employee.count({ where: baseWhere, transaction });
+        const totalData = totalAdditionalUser + totalEmployee;
+        const totalPage = Math.ceil(totalData / limit);
+
+        let data = [];
+        let remainingLimit = limit;
+        let additionalUserOffset = offset;
+        let employeeOffset = 0;
+        if (additionalUserOffset < totalAdditionalUser) {
+          const additionalUsers = await AdditionalUser.findAll({
+            ...optionsAdditionalUser,
+            offset: additionalUserOffset,
+            limit: remainingLimit
+          });
+          data = data.concat(additionalUsers);
+          remainingLimit -= additionalUsers.length;
+          if (remainingLimit > 0) {
+            employeeOffset = 0;
+          }
+        } else {
+          employeeOffset = additionalUserOffset - totalAdditionalUser;
+        }
+
+        if (remainingLimit > 0) {
+          const employees = await Employee.findAll({
+            ...optionsEmployee,
+            offset: employeeOffset,
+            limit: remainingLimit
+          });
+          data = data.concat(employees);
+        }
 
         await transaction.commit();
         return new List(data)
@@ -184,14 +221,37 @@ class ServiceUserAndRole {
   static async validationInvitation(auth) {
     const transaction = await sequelize.transaction();
     try {
-      const {uuid, additionalUserUuid} = auth; 
-      const findOneUser = await AdditionalUser.findByPk(additionalUserUuid, { transaction })
-      if(!findOneUser){
-        throw new Error('Email not invited');
+      const {uuid, additionalUserUuid, employeeUuid} = auth; 
+      let findOneUser;
+      if (additionalUserUuid) {
+        findOneUser = await AdditionalUser.findByPk(additionalUserUuid, { transaction });
+      } else if (employeeUuid) {
+        findOneUser = await AdditionalUser.findOne({
+          where: { employeeUuid },
+          transaction
+        });
+      } else {
+        findOneUser = null;
       }
-      findOneUser.status = 'active';
-      await findOneUser.save();
+      if(employeeUuid){
+        const employee = await Employee.findByPk(employeeUuid, { transaction });
+        if(!findOneUser){
+          throw new Error('Email not invited');
+        }
+        employee.roleUuid = findOneUser?.roleUuid;
+        await employee.save();
 
+        await findOneUser.destroy({
+          where: { uuid: additionalUserUuid },
+          transaction
+        });
+      }else{
+        if(!findOneUser){
+          throw new Error('Email not invited');
+        }
+        findOneUser.status = 'active';
+        await findOneUser.save();
+      }
       const checkInvitation = await AdditionalUserInvitation.findByPk(uuid, { transaction })
       if(checkInvitation){
         await AdditionalUserInvitation.destroy({
@@ -237,21 +297,44 @@ class ServiceUserAndRole {
         await transaction.commit();
         return `Role "${roleName}" created successfully`;
       } else if (type === "user") {
-        const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
-        const newUser = await AdditionalUser.create(
-          {
-            ...input,
-            status: "inactive",
-            password: code,
+        const checkEmployee = await Employee.findOne({
+          where: {
+            email: input.email,
             organizationUuid: organizationsUuid
           },
-          { transaction }
-        );
+          transaction
+        })
+
+        const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
+        let newUser;
+        if(!checkEmployee){
+          newUser = await AdditionalUser.create(
+            {
+              ...input,
+              status: "inactive",
+              password: code,
+              organizationUuid: organizationsUuid
+            },
+            { transaction }
+          ); 
+        }else{
+          await AdditionalUser.create(
+            {
+              ...input,
+              status: "inactive",
+              organizationUuid: organizationsUuid,
+              password: code,
+              employeeUuid: checkEmployee.uuid
+            },
+            { transaction }
+          ); 
+        }
 
         const organization = await Organizations.findByPk(organizationsUuid, { transaction });
         const invitaion = await AdditionalUserInvitation.create({
           organizationUuid: organizationsUuid,
-          additionalUserUuid: newUser?.uuid,
+          additionalUserUuid: newUser?.uuid || null,
+          employeeUuid: checkEmployee?.uuid || null,
         }, { transaction });
         
         const invitationCode = sign({ uuid: invitaion?.uuid }, '24h', process.env.JWT_SECRET)
@@ -261,10 +344,10 @@ class ServiceUserAndRole {
         viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
         viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
         viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
-        viewsTemplate = viewsTemplate.replace('{{password}}', code);
+        viewsTemplate = viewsTemplate.replace('{{password}}', newUser ? code : "same as password login employee");
         await mailer.sendMail({
           from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
-          to: `${newUser?.email}`,
+          to: `${input?.email}`,
           subject: "Tekydoct Payroll - Invite User",
           html: viewsTemplate
         });

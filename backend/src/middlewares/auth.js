@@ -109,6 +109,7 @@ class MiddlewareAuth {
         uuid: account.uuid,
         additionalUserUuid: account?.additionalUserUuid,
         organizationsUuid: account?.organization?.organizationUuid,
+        employeeUuid: account?.employeeUuid,
       }
 
       next()

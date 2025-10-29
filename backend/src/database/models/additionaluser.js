@@ -10,6 +10,7 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       AdditionalUser.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       AdditionalUser.belongsTo(models.Role, { foreignKey: 'roleUuid' });
+      AdditionalUser.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
     }
 
     comparePassword(password) {
@@ -39,6 +40,9 @@ module.exports = (sequelize, DataTypes) => {
         notNull: { msg: "organizationUuid is required" },
         isUUID: 4
       }
+    },
+    employeeUuid: {
+      type: DataTypes.UUID,
     },
     name: {
       type: DataTypes.STRING,
@@ -88,6 +92,10 @@ module.exports = (sequelize, DataTypes) => {
     status: {
       type: DataTypes.ENUM('active', 'inactive'),
       defaultValue: 'active',
+    },
+    isRegisterDone: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true
     },
   }, {
     sequelize,
