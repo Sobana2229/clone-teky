@@ -48,7 +48,7 @@ function Layout() {
     const { pathname } = location
     if (error == "access_token is not defined") {
       localStorage.clear();
-      if(pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) return;
+      if(pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email")) return;
       navigate("/login");
       return
     }
@@ -69,7 +69,7 @@ function Layout() {
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return;
+    if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return;
     if((error?.code === 400 || error?.code === 404)){
       toast(<CustomToast message={`${storeName}: ${msg}`} status={"warning"} />, {
         autoClose: 3000,
@@ -99,7 +99,7 @@ function Layout() {
 
   const isPublicPath = (pathname) => {
     const publicPaths = ["/login", "/register", "/forgot-password", "/register-organization"];
-    return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email");
+    return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email");
   };
 
   const isEmployeePortalPath = (pathname) => {
@@ -272,7 +272,7 @@ function Layout() {
     // "/leaves", 
     "/templates", 
     // "/los-leaves", 
-    "/register-organization", "/invite-employee", "/employee-portal", "/invite-sender-email"
+    "/register-organization", "/invite-employee", "/invite-user", "/employee-portal", "/invite-sender-email"
   ];
   
   const isValidPath = validPaths.includes(location.pathname) || 
@@ -280,6 +280,7 @@ function Layout() {
     matchPath("/employees/:id", location.pathname) || 
     matchPath("/templates/:id", location.pathname) || 
     matchPath("/invite-employee/:token", location.pathname) || 
+    matchPath("/invite-user/:token", location.pathname) || 
     matchPath("/invite-sender-email/:token", location.pathname) || 
     location.pathname.startsWith("/employee-portal");
 
@@ -307,6 +308,7 @@ function Layout() {
       {!location.pathname.includes("/templates") && 
        location.pathname !== "/register-organization" && 
        !location.pathname.includes("/invite-employee") &&
+       !location.pathname.includes("/invite-user") &&
        !location.pathname.includes("/invite-sender-email") && (
         <>
           {/* {!location.pathname.includes("/employee-portal") && (

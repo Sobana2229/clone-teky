@@ -38,6 +38,7 @@ import LoanEmployeePortal from "../src/view/pages/employee-portal/loanEmployeePo
 import LeaveAttendanceEmployeePortal from "../src/view/pages/employee-portal/leaveAttendanceEmployeePortal";
 import RegularizationAttendance from "../src/view/pages/adminPortal/regularizationAttendance";
 import LeaveApproval from "../src/view/pages/adminPortal/leaveApproval";
+import UserInvitationValidation from "../src/view/pages/auth/userInvitationValidation";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -93,7 +94,7 @@ const ProtectedRoute = ({ element, requiresPortalAccess = false }) => {
 
 const isPublicRoute = (pathname) => {
     const publicPaths = ["/login", "/register", "/register-organization", "/forgot-password"];
-    return publicPaths.some(path => pathname.includes(path)) || pathname.includes("/invite-employee") || pathname.includes("/invite-sender-email");
+    return publicPaths.some(path => pathname.includes(path)) || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email");
 };
 
 const publicRoutes = [
@@ -101,6 +102,7 @@ const publicRoutes = [
     { path: "register", element: <RegisterPage /> },
     { path: "forgot-password", element: <ForgotPassword /> },
     { path: "invite-employee/:token", element: <EmployeeInvitationValidation /> },
+    { path: "invite-user/:token", element: <UserInvitationValidation /> },
     { path: "invite-sender-email/:token", element: <SenderEmailnvitationValidation /> },
 ];
 

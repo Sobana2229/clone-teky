@@ -2,8 +2,15 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { sequelize, CategoryPermission, Permission, Role, RolePermission, AdditionalUser } = require('../database/models')
+const { sequelize, CategoryPermission, Permission, Role, RolePermission, AdditionalUser, Organizations, AdditionalUserInvitation } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
+const { generate8Chars } = require('../../helper/crypto');
+const { generateOtp } = require('../../helper/otp');
+const { sign } = require('../../helper/jwt');
+const baseUrl = process.env.BASE_URL
+const path = require('path')
+const fs = require('fs');
+const mailer = require('../config/nodemailer');
 
 class ServiceUserAndRole {
   static async get(organizationUuid, type, pagination, params) {
@@ -167,13 +174,36 @@ class ServiceUserAndRole {
         await transaction.commit();
         return List(formattedRoles, 'Role permissions retrieved successfully', 200);
 
-      } else {
-        await transaction.rollback();
-        return Throw('Invalid type parameter', 400);
       }
     } catch (error) {
       await transaction.rollback();
-      throw new Error('Invalid type parameter');
+      throw new Error(error);
+    }
+  }
+
+  static async validationInvitation(auth) {
+    const transaction = await sequelize.transaction();
+    try {
+      const {uuid, additionalUserUuid} = auth; 
+      const findOneUser = await AdditionalUser.findByPk(additionalUserUuid, { transaction })
+      if(!findOneUser){
+        throw new Error('Email not invited');
+      }
+      findOneUser.status = 'active';
+      await findOneUser.save();
+
+      const checkInvitation = await AdditionalUserInvitation.findByPk(uuid, { transaction })
+      if(checkInvitation){
+        await AdditionalUserInvitation.destroy({
+          where: { uuid },
+          transaction
+        });
+      }
+
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback();
+      throw(error)
     }
   }
 
@@ -207,13 +237,37 @@ class ServiceUserAndRole {
         await transaction.commit();
         return `Role "${roleName}" created successfully`;
       } else if (type === "user") {
-        await AdditionalUser.create(
+        const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
+        const newUser = await AdditionalUser.create(
           {
             ...input,
+            status: "inactive",
+            password: code,
             organizationUuid: organizationsUuid
           },
           { transaction }
         );
+
+        const organization = await Organizations.findByPk(organizationsUuid, { transaction });
+        const invitaion = await AdditionalUserInvitation.create({
+          organizationUuid: organizationsUuid,
+          additionalUserUuid: newUser?.uuid,
+        }, { transaction });
+        
+        const invitationCode = sign({ uuid: invitaion?.uuid }, '24h', process.env.JWT_SECRET)
+        const linkFormat = `${baseUrl}/invite-user/${invitationCode}`
+        const viewsPath = path.join(__dirname, '../views/inviteUser.html');
+        let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+        viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
+        viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+        viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+        viewsTemplate = viewsTemplate.replace('{{password}}', code);
+        await mailer.sendMail({
+          from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+          to: `${newUser?.email}`,
+          subject: "Tekydoct Payroll - Invite User",
+          html: viewsTemplate
+        });
 
         await transaction.commit();
         return "User created successfully";

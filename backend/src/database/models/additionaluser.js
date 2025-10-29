@@ -2,18 +2,30 @@
 const {
   Model
 } = require('sequelize');
+const { encode, compare } = require('../../../helper/crypto');
+const { sign } = require('../../../helper/jwt');
+
 module.exports = (sequelize, DataTypes) => {
   class AdditionalUser extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
     static associate(models) {
       AdditionalUser.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       AdditionalUser.belongsTo(models.Role, { foreignKey: 'roleUuid' });
     }
+
+    comparePassword(password) {
+      return compare(password, this.password);
+    }
+
+    generateToken(remember = false) {
+      const accessToken = sign({ uuid: this.uuid }, "8h");
+      const refreshToken = sign({ uuid: this.uuid }, '72h', process.env.JWT_REFRESH_SECRET);
+      return {
+        accessToken,
+        ...(remember && { refreshToken })
+      };
+    }
   }
+
   AdditionalUser.init({
     uuid: {
       type: DataTypes.UUID,
@@ -34,6 +46,42 @@ module.exports = (sequelize, DataTypes) => {
     email: {
       type: DataTypes.STRING,
     },
+    password: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      validate: {
+        notNull: {
+          msg: "Please enter your password"
+        },
+        notEmpty: {
+          msg: "Please enter your password"
+        },
+        len: {
+          args: [8],
+          msg: "Password must contain at least 8 characters"
+        },
+        hasLowerCase(password) {
+          if(!/[a-z]/.test(password)) {
+            throw new Error("Password must contain at least one lowercase letter");
+          }
+        },
+        hasUpperCase(password) {
+          if(!/[A-Z]/.test(password)) {
+            throw new Error("Password must contain at least one uppercase letter");
+          }
+        },
+        hasNumber(password) {
+          if(!/\d/.test(password)) {
+            throw new Error("Password must contain at least one number");
+          }
+        },
+        hasSpecialCharacter(password) {
+          if(!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+            throw new Error("Password must contain at least one special character");
+          }
+        }
+      }
+    },
     roleUuid: {
       type: DataTypes.UUID,
     },
@@ -45,5 +93,63 @@ module.exports = (sequelize, DataTypes) => {
     sequelize,
     modelName: 'AdditionalUser',
   });
+
+  // Hooks for password encoding before save
+  AdditionalUser.addHook('beforeCreate', async (user, _options) => {
+    user.password = encode(user.password);
+  });
+
+  AdditionalUser.addHook('beforeUpdate', async (user, _options) => {
+    if (user.changed('password') && user.password) {
+      user.password = encode(user.password);
+    }
+    _options.validate = false;
+  });
+
+  // Example unique email validation on create
+  AdditionalUser.addHook('beforeCreate', async (user) => {
+    const { ValidationError } = require('sequelize');
+    const existsEmail = await AdditionalUser.findOne({
+      where: {
+        organizationUuid: user.organizationUuid,
+        email: user.email,
+      }
+    });
+    if (existsEmail) {
+      throw new ValidationError(`Email '${user.email}' already exists in this organization`, [
+        {
+          message: `Email '${user.email}' already exists in this organization`,
+          type: 'unique violation',
+          path: 'email',
+          value: user.email
+        }
+      ]);
+    }
+  });
+
+  // Unique email validation on update
+  AdditionalUser.addHook('beforeUpdate', async (user) => {
+    const { ValidationError } = require('sequelize');
+    if (user.changed('email')) {
+      const existsEmail = await AdditionalUser.findOne({
+        where: {
+          organizationUuid: user.organizationUuid,
+          email: user.email,
+          uuid: { [sequelize.Sequelize.Op.ne]: user.uuid }
+        }
+      });
+      if (existsEmail) {
+        throw new ValidationError(`Email '${user.email}' already exists in this organization`, [
+          {
+            message: `Email '${user.email}' already exists in this organization`,
+            type: 'unique violation',
+            path: 'email',
+            value: user.email
+          }
+        ]);
+      }
+    }
+  });
+
   return AdditionalUser;
 };

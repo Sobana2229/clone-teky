@@ -110,6 +110,22 @@ const userAndRoleStoreManagements = create((set, get) => ({
         }
     },
 
+    checkValidationToken: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/invitation-validation-user", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                }
+            });
+            return response;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

@@ -23,6 +23,17 @@ class ControllerUserAndRole {
     }
   }
 
+  static async validationInvitation(req, res, next) {
+    try {
+      const response = await ServiceUserAndRole.validationInvitation(req.auth);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async create(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
