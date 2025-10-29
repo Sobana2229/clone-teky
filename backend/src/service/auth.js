@@ -16,7 +16,8 @@ const {
   Designation, 
   Departement, 
   EmployeePortal,
-  AdditionalUser
+  AdditionalUser,
+  Permission
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw } = require('../../helper/response')
@@ -185,13 +186,19 @@ class ServiceAuth {
   static async fetchMe(uuid) {
     const transaction = await sequelize.transaction();
     try {
-      let user = await User.findByPk(uuid,{
-        attributes: ['name', 'isRegisterDone','uuid', 'email'],
+      let user = await User.findByPk(uuid, {
+        attributes: ['name', 'isRegisterDone', 'uuid', 'email'],
         include: [
           {
             model: Role,
             as: "role",
             attributes: ['name'],
+            include: [
+              {
+                model: Permission,
+                as: "permissions",
+              }
+            ]
           },
           {
             model: UserOrganizations,
@@ -202,29 +209,60 @@ class ServiceAuth {
                 model: Organizations,
                 as: "organizationDetail",
                 attributes: ['countryId', 'name'],
-              },
+              }
             ]
           }
-        ]
+        ],
+        transaction
       });
 
-      if(!user){
-        user = await Employee.findByPk(uuid,{
+      if (!user) {
+        user = await Employee.findByPk(uuid, {
           attributes: { exclude: ['password', 'workLocationUuid', 'designationUuid', 'departementUuid', 'roleUuid'] },
           include: [
-            {model: WorkLocation},
-            {model: Designation},
-            {model: Departement},
-            { model: Role, as: 'role' },
+            { model: WorkLocation },
+            { model: Designation },
+            { model: Departement },
+            {
+              model: Role,
+              as: 'role',
+              include: [
+                {
+                  model: Permission,
+                  as: "permissions",
+                }
+              ]
+            },
             { model: Organizations, as: 'organizationDetail' }
-          ]
-        })
+          ],
+          transaction
+        });
+      }
+
+      if (!user) {
+        // AdditionalUser fetch, exclude password and sensitive fields as needed
+        user = await AdditionalUser.findByPk(uuid, {
+          attributes: { exclude: ['password'] },
+          include: [
+            {
+              model: Role,
+              include: [
+                {
+                  model: Permission,
+                  as: "permissions",
+                }
+              ]
+            },
+            { model: Organizations, as: "organizationDetail" }
+          ],
+          transaction
+        });
       }
       await transaction.commit();
-      return user
+      return user;
     } catch (error) {
       await transaction.rollback();
-      return false
+      return false;
     }
   }
 

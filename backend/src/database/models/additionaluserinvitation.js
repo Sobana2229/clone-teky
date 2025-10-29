@@ -12,7 +12,7 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       AdditionalUserInvitation.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
       AdditionalUserInvitation.belongsTo(models.AdditionalUser, { foreignKey: 'additionalUserUuid' });
-      
+      AdditionalUserInvitation.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
     }
   }
   AdditionalUserInvitation.init({
@@ -31,11 +31,9 @@ module.exports = (sequelize, DataTypes) => {
     },
     additionalUserUuid: {
       type: DataTypes.UUID,
-      allowNull: false,
-      validate: {
-        notNull: { msg: "additionalUserUuid is required" },
-        isUUID: 4
-      }
+    },
+    employeeUuid: {
+      type: DataTypes.UUID,
     },
   }, {
     sequelize,
