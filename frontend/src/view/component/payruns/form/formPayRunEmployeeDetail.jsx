@@ -6,8 +6,6 @@ import { toast } from "react-toastify";
 import dayjs from "dayjs";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
-    console.log(data, "<");
-    
     const { createDetailEmployeePayrun } = payrunStoreManagements();
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
@@ -258,7 +256,6 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                         placeholder="0"
                                         value={lopDays}
                                         onChange={(e) => setLopDays(Math.max(0, parseFloat(e.target.value) || 0))}
-                                        min="0"
                                     />
                                     <button
                                         onClick={() => {
@@ -475,35 +472,45 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         <h5 className="font-medium text-gray-800">Benefits</h5>
                         
                         <div className="space-y-2 ml-4">
-                            <div className="space-y-1">
-                                <div className="flex justify-between">
-                                    <span className="text-sm">SPK - Employee Contribution</span>
-                                    <span className="font-medium">${data?.benefitDetails?.totalEmployeeMonthly?.toLocaleString("en-US")}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-xs text-gray-500 ml-4">Employee's contribution to Employee Provident Fund</span>
-                                </div>
+                        <div className="space-y-1">
+                            <div className="flex justify-between">
+                            <span className="text-sm">{data?.benefitDetails?.employee?.name}</span>
+                            <span className="font-medium">${data?.benefitDetails?.employee?.monthly?.toLocaleString("en-US")}</span>
                             </div>
-                            
-                            <div className="space-y-1">
-                                <div className="flex justify-between">
-                                    <span className="text-sm">SPK - Employer Contribution</span>
-                                    <span className="font-medium">${data?.benefitDetails?.totalEmployerMonthly?.toLocaleString("en-US")}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-xs text-gray-500 ml-4">Employer's contribution to Employee Provident Fund</span>
-                                </div>
+                            <div className="flex justify-between">
+                            <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.employee?.description}</span>
                             </div>
+                            {data?.benefitDetails?.employee?.percentage && (
+                            <div className="flex justify-between">
+                                <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employee?.percentage} Basic of Wages</span>
+                            </div>
+                            )}
+                        </div>
+                        
+                        <div className="space-y-1">
+                            <div className="flex justify-between">
+                            <span className="text-sm">{data?.benefitDetails?.employer?.name}</span>
+                            <span className="font-medium">${data?.benefitDetails?.employer?.monthly?.toLocaleString("en-US")}</span>
+                            </div>
+                            <div className="flex justify-between">
+                            <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.employer?.description}</span>
+                            </div>
+                            {data?.benefitDetails?.employer?.percentage && (
+                            <div className="flex justify-between">
+                                <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employer?.percentage} Basic of Wages</span>
+                            </div>
+                            )}
+                        </div>
 
-                            <div className="space-y-1">
-                                <div className="flex justify-between">
-                                    <span className="text-sm">SPK Admin Charges</span>
-                                    <span className="font-medium">${data?.benefitDetails?.admin?.toLocaleString("en-US")}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-xs text-gray-500 ml-4">Administrative charges for SPK management</span>
-                                </div>
+                        <div className="space-y-1">
+                            <div className="flex justify-between">
+                            <span className="text-sm">{data?.benefitDetails?.admin?.name}</span>
+                            <span className="font-medium">${data?.benefitDetails?.admin?.monthly?.toLocaleString("en-US")}</span>
                             </div>
+                            <div className="flex justify-between">
+                            <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.admin?.description}</span>
+                            </div>
+                        </div>
                         </div>
                     </div>
 
@@ -537,7 +544,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     </div>
 
                     {/* Taxes Subsection */}
-                    <div className="space-y-3 pt-4">
+                    {/* <div className="space-y-3 pt-4">
                         <h5 className="font-medium text-gray-800">Taxes</h5>
                         
                         <div className="space-y-2 ml-4">
@@ -556,7 +563,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 <span className="font-medium pe-[6%]">$0.00</span>
                             </div>
                         </div>
-                    </div>
+                    </div> */}
                 </div>
 
                 {/* Net Pay Section */}

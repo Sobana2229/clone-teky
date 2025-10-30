@@ -92,7 +92,7 @@ function FormPayRuns({ handleBack }) {
     if(currentPayrunData?.checkPayrun?.status == "paymentDue"){
       setShowModalRecord(true);
     }else if(currentPayrunData?.checkPayrun?.status == "paid"){
-      console.log("send paylip");
+      // console.log("send paylip");
     }else{
       setShowModalApproval(true);
     }
@@ -249,7 +249,7 @@ function FormPayRuns({ handleBack }) {
                 <div className="text-sm flex space-x-3">
                   <p>Period: <span className="font-medium">{dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")}</span></p>
                   <div className="border-s ps-3 border-gray-500">
-                    <p>30 Base Days</p>
+                    <p>{currentPayrunData?.dataPaySchedule?.payDay} Base Days</p>
                   </div>
                 </div>
                 <div className="flex space-x-5">
@@ -304,7 +304,8 @@ function FormPayRuns({ handleBack }) {
             {/* Tabs */}
             <div className="border-b ">
               <nav className="flex space-x-8 px-6">
-                {["Employee Summary", "Taxes & Deductions", "Overall Insights"].map((tab) => (
+                {/* {["Employee Summary", "Taxes & Deductions", "Overall Insights"].map((tab) => ( */}
+                {["Employee Summary"].map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}

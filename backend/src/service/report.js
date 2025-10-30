@@ -465,7 +465,7 @@ class ServiceReport {
       const groupAttendanceByDate = (attendanceRecords) => {
         const grouped = {};
         attendanceRecords.forEach(record => {
-          const date = dayjs(record.createdAt).format('YYYY-MM-DD');
+          const date = dayjs(record.checkIn).format('YYYY-MM-DD');
           if (!grouped[date]) {
             grouped[date] = [];
           }
@@ -1182,7 +1182,7 @@ class ServiceReport {
       const groupAttendanceByDate = (attendanceRecords) => {
           const grouped = {};
           attendanceRecords.forEach(record => {
-              const date = dayjs(record.createdAt).format('YYYY-MM-DD');
+              const date = dayjs(record.checkIn).format('YYYY-MM-DD');
               if (!grouped[date]) {
                   grouped[date] = [];
               }
