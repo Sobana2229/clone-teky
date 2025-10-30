@@ -55,7 +55,6 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         dataShiftAllowanceComponent,
         dataCommissionComponent, 
         dataGiftCouponsComponent,
-        dataEmployeePersonalDetail,
         resetSalaryDetailData 
     } = employeeStoreManagements();
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
@@ -246,7 +245,6 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         fbpSelections,
         statutoryComponentSpk,
         salaryComponent,
-        dataEmployeePersonalDetail
     });
 
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded, calculationMode);
@@ -2533,7 +2531,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 benefits={benefits}
                                 setBenefits={setBenefits}
                                 basicAmount={calculations?.basic?.monthly || 0}
-                                dataEmployeePersonalDetail={dataEmployeePersonalDetail}
+                                citizenCategory={statutoryComponentSpk?.citizenCategory}
                                 isEditMode={isEditMode}
                             />
 
@@ -2636,7 +2634,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     benefits={benefits}
                                     setBenefits={setBenefits}
                                     basicAmount={calculations?.basic?.monthly || 0}
-                                    dataEmployeePersonalDetail={dataEmployeePersonalDetail}
+                                    citizenCategory={statutoryComponentSpk?.citizenCategory}
                                     isEditMode={isEditMode}
                                     isOtherDeductions={true}
                                 />

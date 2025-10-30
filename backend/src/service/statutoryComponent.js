@@ -35,6 +35,11 @@ class ServiceStatutoryComponent {
                 .customMessage("SPK not found for this organization")
                 .build();
             }
+
+            data = {
+              ...data.toJSON(),
+              citizenCategory: checkEmployee.citizenCategory
+            };
           }
         } else {
           data = await StatutoryComponentSpk.findOne({

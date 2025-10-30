@@ -22,9 +22,8 @@ function DetailEmployeePages() {
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
-  const [loading, setLoading] = useState(true);
   const { id } = useParams();
-  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
+  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail, loading } = employeeStoreManagements();
 
   useEffect(() => {
     if(activeTabPayrun){
@@ -33,13 +32,12 @@ function DetailEmployeePages() {
     }
   }, [activeTabPayrun]);
 
-
   useEffect(() => {
-    const access_token = localStorage.getItem("accessToken");
-    setLoading(true);
-    fetchEmployeePersonalDetail(access_token, id)
-      .finally(() => setLoading(false));
-  }, [id]);
+    if (activeTab === "Personal Info") {
+      const access_token = localStorage.getItem("accessToken");
+      fetchEmployeePersonalDetail(access_token, id);
+    }
+  }, [id, activeTab]);
 
   const tabOverviewEmployeesIcons = {
     "Overview": PresentationChart,
