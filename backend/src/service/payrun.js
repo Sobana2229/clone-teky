@@ -615,7 +615,7 @@ class ServicePayrun {
                 });
               }
               
-              let grossMonthly = basicMonthly + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + reimbursementsMonthly;
+              let grossMonthly = basicMonthly + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + totalApprovedReimbursement;
               
               const dataSpk = await StatutoryComponentSpk.findOne({
                 where: { organizationUuid },
@@ -870,7 +870,7 @@ class ServicePayrun {
             }
 
             const fixedAllowanceMonthly = parseFloat(item.fixedAllowanceMonthly) || 0;
-            const grossPay = attendanceAdjustedSalaryWithLop + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + reimbursementsMonthly;
+            const grossPay = attendanceAdjustedSalaryWithLop + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + totalApprovedReimbursement;
 
             // ✅ CALCULATE LOANS
             const loansForEmployee = await Loan.findAll({
