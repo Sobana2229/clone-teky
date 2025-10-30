@@ -561,6 +561,23 @@ class ServicePayrun {
             });
 
             if (!payrunEmployeeSummary) {
+              const startOfMonth = dayjs().startOf("month").toDate();
+              const endOfMonth = dayjs().endOf("month").toDate();
+              const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+                where: {
+                  employeeUuid: item.employeeUuid,
+                  organizationUuid,
+                  status: 'approve',
+                  claimDate: {
+                    [Op.between]: [startOfMonth, endOfMonth]
+                  }
+                },
+                transaction
+              });
+
+              const totalApprovedReimbursement = dataReimbursement.reduce((sum, r) => 
+                sum + (parseFloat(r.approvedAmount) || 0), 0
+              );
               // Fallback to basic calculation jika belum ada payrun summary
               const basicMonthly = parseFloat(item.basicMonthly) || 0;
               const fixedAllowanceMonthly = parseFloat(item.fixedAllowanceMonthly) || 0;
@@ -653,7 +670,7 @@ class ServicePayrun {
                 deductions: totalLoanDeduction,
                 taxes: 0,
                 benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0),
-                reimbursements: reimbursementsMonthly,
+                reimbursements: totalApprovedReimbursement,  // ✅ USE INI
                 monthlyCtc: Number(item.totalAnnual) / 12,
                 netPay: netMonthly,
                 lopDays: 0,
@@ -663,6 +680,23 @@ class ServicePayrun {
 
             // ✅ USE PAYRUN SUMMARY DATA (sudah ada attendance + LOP)
             const plainData = payrunEmployeeSummary.toJSON();
+            const startOfMonth = dayjs().startOf("month").toDate();
+            const endOfMonth = dayjs().endOf("month").toDate();
+
+            const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+              where: {
+                employeeUuid: item.employeeUuid,
+                organizationUuid,
+                status: 'approve',
+                claimDate: {
+                  [Op.between]: [startOfMonth, endOfMonth]
+                }
+              },
+              transaction
+            });
+            const totalApprovedReimbursement = dataReimbursement.reduce((sum, r) => 
+              sum + (parseFloat(r.approvedAmount) || 0), 0
+            );
             
             // ✅ CALCULATE ATTENDANCE ADJUSTMENT (sama seperti detail view)
             const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule) => {
@@ -892,8 +926,8 @@ class ServicePayrun {
               grossPay: grossPay,  // ✅ UPDATED - attendance adjusted
               deductions: totalLoanDeduction,
               taxes: 0,
-              benefits: spkEmployeeContribution + (employeerSpk?.monthly || 0),
-              reimbursements: reimbursementsMonthly,
+              benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0),
+              reimbursements: totalApprovedReimbursement,
               netPay: netPay,  // ✅ UPDATED - correct formula
               monthlyCtc: Number(item.totalAnnual) / 12,
               lopDays: effectiveLopDays,  // ✅ NEW
