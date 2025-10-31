@@ -43,6 +43,7 @@ const { sign } = require('../../helper/jwt')
 const { Op } = require('sequelize');
 const { updateStepCompletion } = require('../../helper/globalHalper');
 const ValidationEmpoyee = require('../validations/employee');
+const MiddlewareAuth = require('../middlewares/auth');
 const baseUrl = process.env.BASE_URL
 
 class ServiceEmployee {
@@ -231,7 +232,7 @@ class ServiceEmployee {
     }
   }
 
-  static async update(input, organizationsUuid, uuid) {
+  static async update(input, organizationsUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (input?.isEnablePortalAccess !== undefined) {
@@ -330,9 +331,31 @@ class ServiceEmployee {
 
       let employeePersonalDetail;
       if (checking) {
+        const hasEditPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid, 
+          "Basic And Personal Details", 
+          "Edit"
+        )
+        if (!hasEditPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build()
+        }
         await checking.update(employeeData, { transaction });
         employeePersonalDetail = checking;
       } else {
+        const hasCreatePermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid, 
+          "Basic And Personal Details", 
+          "Create"
+        )
+        if (!hasCreatePermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to create`)
+            .build()
+        }
         employeePersonalDetail = await EmployeePersonalDetail.create(employeeData, { transaction });
       }
 
