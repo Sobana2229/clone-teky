@@ -2516,7 +2516,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 isEditMode={isEditMode}
                             />
 
-                            <ReimbursementFbpRows 
+                            {/* <ReimbursementFbpRows 
                                 salaryComponent={salaryComponent}
                                 reimbursements={reimbursements}
                                 setReimbursements={setReimbursements}
@@ -2524,7 +2524,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 setFbpSelections={setFbpSelections}
                                 dataReimbursementComponent={dataReimbursementComponent}
                                 isEditMode={isEditMode}
-                            />
+                            /> */}
 
                             <BenefitRows
                                 statutoryComponentSpk={statutoryComponentSpk}
