@@ -17,7 +17,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
         nameInPayslip: '',
         includeFlexibleBenefit: false,
         restrictFBPOverride: false,
-        isCarryForward: false,
+        isCarryForward: true,
         amount: 0,
         markAsActive: false
     });
@@ -180,7 +180,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
 
                     {/* Include as Flexible Benefit Plan */}
                     <div className="space-y-3">
-                        <div className="flex items-start space-x-3">
+                        {/* <div className="flex items-start space-x-3">
                             <input
                                 type="checkbox"
                                 name="includeFlexibleBenefit"
@@ -196,7 +196,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
                                     FBP allows your employees to personalise their salary structure by choosing how much they want to receive under each FBP component.
                                 </p>
                             </div>
-                        </div>
+                        </div> */}
 
                         {/* Conditional FBP Restriction Option */}
                         {formData.includeFlexibleBenefit && (
@@ -223,7 +223,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
                             How do you want to handle unclaimed reimbursement?
                         </label>
                         <div className="space-y-2">
-                            <div className="flex items-center space-x-3">
+                            {/* <div className="flex items-center space-x-3">
                                 <input
                                     type="radio"
                                     name="isCarryForward"
@@ -234,7 +234,7 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
                                 <label className="text-sm text-gray-700">
                                     Carry forward and encash at the end of the fiscal year
                                 </label>
-                            </div>
+                            </div> */}
                             <div className="flex items-center space-x-3">
                                 <input
                                     type="radio"

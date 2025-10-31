@@ -911,13 +911,14 @@ class ServicePayrun {
               transaction,
             });
 
-            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(plainData.basicMonthly)));            
+            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(plainData.basicMonthly)));
             const employeeSpk = benefitDetails.find(bd => bd.uuid === 'spk-employee');
             const employeerSpk = benefitDetails.find(bd => bd.uuid === 'spk-employer');
+            const adminSpk = benefitDetails.find(bd => bd.uuid === 'spk-admin');
             
             // ✅ CORRECT NET PAY CALCULATION (Gross - SPK Employee Contribution + Reimbursements)
             const spkEmployeeContribution = parseFloat(plainData.totalEmployeeMonthly) || 0;
-            const netPay = grossPay - employeeSpk?.monthly;
+            const netPay = grossPay - employeeSpk?.monthly - totalLoanDeduction;
 
             return {
               employeeUuid: item.employeeUuid,
@@ -2416,11 +2417,22 @@ class ServicePayrun {
             for (const lp of loanPayments) {
               const loan = await Loan.findByPk(lp.loanUuid, { transaction });
               if (loan) {
-                loan.paidOffInstalment = Math.max((loan.paidOffInstalment || 0) - 1, 0);
                 loan.amountRepaid = Math.max(
                   (Number(loan.amountRepaid) || 0) - Number(lp.amount || 0),
                   0
                 );
+                
+                const loanAmount = parseFloat(loan.loanAmount) || 0;
+                const instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
+                
+                const maxPaidOffInstalment = loanAmount && instalmentAmount && instalmentAmount > 0
+                  ? Math.ceil(loanAmount / instalmentAmount)
+                  : 1;
+                
+                if (loan.paidOffInstalment <= maxPaidOffInstalment) {
+                  loan.paidOffInstalment = (loan.paidOffInstalment || 0) + 1;
+                }
+                
                 await loan.save({ transaction });
               }
             }
