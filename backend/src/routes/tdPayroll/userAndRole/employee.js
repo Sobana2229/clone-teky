@@ -1,5 +1,6 @@
 const route = require('express').Router()
 const ControllerEmployee = require('../../../controllers/employee');
+const MiddlewareAuth = require('../../../middlewares/auth');
 
 route.get('/', ControllerEmployee.getData);
 route.post('/create', ControllerEmployee.create);
@@ -12,7 +13,7 @@ route.get('/salary-detail/:uuid', ControllerEmployee.getSalaryDetail);
 route.put('/salary-detail-revise/:uuid', ControllerEmployee.updateSalaryDetailRevise);
 route.get('/salary-detail-revise/:uuid', ControllerEmployee.getSalaryDetailRevise);
 route.put('/personal-detail/:uuid', ControllerEmployee.update);
-route.get('/personal-detail/:uuid', ControllerEmployee.getPersonalDetail);
+route.get('/personal-detail/:uuid', MiddlewareAuth.casl("Basic And Personal Details", "View"), ControllerEmployee.getPersonalDetail);
 route.get('/work-shift/:uuid', ControllerEmployee.getWorkShift);
 route.get('/:type/:uuid', ControllerEmployee.get);
 route.post('/:type/:uuid', ControllerEmployee.create);

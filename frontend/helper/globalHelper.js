@@ -256,7 +256,7 @@ export const getEmployerContributionRate = (monthlySalary) => {
   }
 };
 
-export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEmployeePersonalDetail ) => {
+export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, citizenCategory ) => {
   const roundToTwo = (num) => Math.round(num * 100) / 100;
   
   if (!statutoryComponentSpk || !basicMonthly) {
@@ -264,12 +264,7 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, dataEm
   }
   const component = statutoryComponentSpk;
   const benefitItems = [];
-  const isStatutoryComponents = 
-    dataEmployeePersonalDetail?.Employee?.isStatutoryComponents || 
-    dataEmployeePersonalDetail?.employeeData?.isStatutoryComponents ||
-    dataEmployeePersonalDetail?.employeeData?.citizenCategory ||
-    false;
-
+  const isStatutoryComponents = citizenCategory ||false;
   if (!isStatutoryComponents) {
     return benefitItems;
   }

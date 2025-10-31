@@ -175,7 +175,7 @@ class MiddlewareAuth {
           ]
         })
         if(!role) throw new Error()
-        if(role.name === ADMIN_ROLE_NAME) return next()
+        if(role.name === SUPER_ADMIN || role.name === ORGANIZATION_ADMIN) return next()
 
         const hasFullAccess = role.permissions.some(
           (permission) => permission.name === "Full Access" && permission.path === inputPath
@@ -193,7 +193,7 @@ class MiddlewareAuth {
         next(
           new Throw()
             .customCode(403)
-            .customMessage(message.forbidden)
+            .customMessage(`${message.forbidden} on ${inputPath}`)
             .build()
         )
       }

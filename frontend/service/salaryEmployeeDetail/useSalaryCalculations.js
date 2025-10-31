@@ -73,7 +73,6 @@ export const useSalaryCalculations = ({
     fbpSelections,
     statutoryComponentSpk,
     salaryComponent,
-    dataEmployeePersonalDetail
 }) => {
     return useMemo(() => {
         const roundToTwo = (num) => Math.round(num * 100) / 100;
@@ -132,7 +131,7 @@ export const useSalaryCalculations = ({
             const { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual } = calculateStatutoryComponents(
                 statutoryComponentSpk, 
                 basicMonthly,
-                dataEmployeePersonalDetail
+                statutoryComponentSpk?.citizenCategory
             );
             
             const basic = { 
@@ -253,7 +252,7 @@ export const useSalaryCalculations = ({
                 annual: 0 
             };
             
-            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
+            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, statutoryComponentSpk?.citizenCategory);
             const totalSpkMonthly = spk
                 .filter(item => item.type === 'employer_cost')
                 .reduce((acc, item) => acc + item.monthly, 0);
@@ -466,9 +465,9 @@ export const useSalaryCalculations = ({
             const { totalEmployerBenefitsAnnual, totalEmployeeDeductionsAnnual } = calculateStatutoryComponents(
                 statutoryComponentSpk, 
                 basic.monthly,
-                dataEmployeePersonalDetail
+                statutoryComponentSpk?.citizenCategory
             );
-            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, dataEmployeePersonalDetail);
+            const spk = calculateEPFBenefits(basic.monthly, statutoryComponentSpk, statutoryComponentSpk?.citizenCategory);
             const totalSpkMonthly = spk
                 .filter(item => item.type === 'employer_cost')
                 .reduce((acc, item) => acc + item.monthly, 0);
@@ -672,6 +671,5 @@ export const useSalaryCalculations = ({
         fbpSelections,
         statutoryComponentSpk,
         salaryComponent,
-        dataEmployeePersonalDetail
     ]);
 };
