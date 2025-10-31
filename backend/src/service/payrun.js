@@ -927,7 +927,7 @@ class ServicePayrun {
               grossPay: grossPay,  // ✅ UPDATED - attendance adjusted
               deductions: totalLoanDeduction,
               taxes: 0,
-              benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0),
+              benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
               reimbursements: totalApprovedReimbursement,
               netPay: netPay,  // ✅ UPDATED - correct formula
               monthlyCtc: Number(item.totalAnnual) / 12,
@@ -2417,6 +2417,16 @@ class ServicePayrun {
             for (const lp of loanPayments) {
               const loan = await Loan.findByPk(lp.loanUuid, { transaction });
               if (loan) {
+                // Fetch LoanPayment yang sudah tercatat untuk payrun ini
+                const existingLoanPayment = await LoanPayment.findOne({
+                  where: {
+                    loanUuid: loan.uuid,
+                    employeeUuid: loan.employeeUuid
+                  }
+                });
+                const totalPyamentInstalmentUser = existingLoanPayment?.length || 0;
+
+                // Baru deduct kalau belum pernah tercatat
                 loan.amountRepaid = Math.max(
                   (Number(loan.amountRepaid) || 0) - Number(lp.amount || 0),
                   0
@@ -2429,7 +2439,7 @@ class ServicePayrun {
                   ? Math.ceil(loanAmount / instalmentAmount)
                   : 1;
                 
-                if (loan.paidOffInstalment <= maxPaidOffInstalment) {
+                if (loan.paidOffInstalment <= maxPaidOffInstalment - totalPyamentInstalmentUser) {
                   loan.paidOffInstalment = (loan.paidOffInstalment || 0) + 1;
                 }
                 
