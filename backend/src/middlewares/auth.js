@@ -163,37 +163,47 @@ class MiddlewareAuth {
     }
   }
 
+  static async checkPermission(roleUuid, inputPath, inputPermission) {
+    try {
+      const role = await Role.findByPk(roleUuid, {
+        include: [{
+          model: Permission,
+          as: "permissions"
+        }],
+        where: {
+          status: "active"
+        }
+      })
+
+      if(!role) return false
+      if(role.name === "SUPER_ADMIN" || role.name === "ORGANIZATION_ADMIN") return true
+      
+      return role.permissions.some(
+        (permission) => 
+          (permission.name === "Full Access" || permission.name === inputPermission) && 
+          permission.path === inputPath
+      )
+    } catch (error) {
+      return false
+    }
+  }
+
   static casl(inputPath, inputPermission) {
     return async (req, _, next) => {
       try {
-        const role = await Role.findByPk(req.auth.roleUuid, {
-          include: [
-            {
-              model: Permission,
-              as: "permissions"
-            }
-          ]
-        })
-        if(!role) throw new Error()
-        if(role.name === ADMIN_ROLE_NAME) return next()
-
-        const hasFullAccess = role.permissions.some(
-          (permission) => permission.name === "Full Access" && permission.path === inputPath
-        )
-        if(hasFullAccess) return next()
-
-        const hasPermission = role.permissions.some(
-          (permission) => permission.name === inputPermission && permission.path === inputPath
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          inputPath,
+          inputPermission
         )
 
         if(!hasPermission) throw new Error()
-        
         next()
       } catch (error) {
         next(
           new Throw()
             .customCode(403)
-            .customMessage(message.forbidden)
+            .customMessage(`${message.forbidden} on ${inputPath}`)
             .build()
         )
       }

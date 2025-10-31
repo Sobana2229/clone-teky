@@ -193,6 +193,8 @@ class ServiceAuth {
             model: Role,
             as: "role",
             attributes: ['name'],
+            where: { status: 'active' },
+            required: false,
             include: [
               {
                 model: Permission,
@@ -226,6 +228,8 @@ class ServiceAuth {
             {
               model: Role,
               as: 'role',
+              where: { status: 'active' },
+              required: false,
               include: [
                 {
                   model: Permission,
@@ -240,12 +244,13 @@ class ServiceAuth {
       }
 
       if (!user) {
-        // AdditionalUser fetch, exclude password and sensitive fields as needed
         user = await AdditionalUser.findByPk(uuid, {
           attributes: { exclude: ['password'] },
           include: [
             {
               model: Role,
+              where: { status: 'active' },
+              required: false,
               include: [
                 {
                   model: Permission,

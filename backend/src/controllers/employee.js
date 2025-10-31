@@ -71,7 +71,7 @@ class ControllerEmployee {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid)
+      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)

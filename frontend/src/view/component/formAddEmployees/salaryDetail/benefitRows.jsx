@@ -6,12 +6,12 @@ const BenefitRows = ({
   benefits, 
   setBenefits,
   basicAmount,
-  dataEmployeePersonalDetail,
+  citizenCategory,
   isEditMode,
   isOtherDeductions 
 }) => {
   const roundToTwo = (num) => Math.round(num * 100) / 100;
-  const benefitItems = calculateEPFBenefits(basicAmount, statutoryComponentSpk, dataEmployeePersonalDetail);
+  const benefitItems = calculateEPFBenefits(basicAmount, statutoryComponentSpk, citizenCategory);
 
   useEffect(() => {
     const employerCosts = benefitItems.filter(item => item.type === 'employer_cost');

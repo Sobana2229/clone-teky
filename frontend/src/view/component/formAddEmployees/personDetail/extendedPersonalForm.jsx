@@ -950,23 +950,23 @@ function ExtendedPersonalForm({
                       />
 
                       <Select
-                        options={dataCityPresent?.map(c => ({
-                          value: c.id,
+                        options={dataCountryPresent?.map(c => ({
+                          value: c.value,
                           label: c.name,
                         }))}
                         value={
-                          formData.presentCityUuid 
+                          formData.presentCountryUuid 
                             ? { 
-                                value: formData.presentCityUuid, 
-                                label: dataCityPresent?.find(c => c.id === formData.presentCityUuid)?.name || ''
+                                value: formData.presentCountryUuid, 
+                                label: dataCountryPresent?.find(c => c.value === formData.presentCountryUuid)?.name || ''
                               }
                             : null
                         }
-                        onChange={handlePresentCitySelect}
-                        placeholder="Select City"
+                        onChange={handlePresentCountrySelect}
                         className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                         classNames={{
-                          control: () => "!rounded-md !bg-white !h-full",
+                          control: () =>
+                            "!rounded-md !bg-white !h-full",
                           valueContainer: () => "!px-2 !py-1.5",
                           indicatorsContainer: () => "!px-1",
                         }}
@@ -1027,25 +1027,24 @@ function ExtendedPersonalForm({
                           }}
                           menuPortalTarget={document.body}
                         />
-
                         <Select
-                          options={dataCountryPresent?.map(c => ({
-                            value: c.value,
+                          options={dataCityPresent?.map(c => ({
+                            value: c.id,
                             label: c.name,
                           }))}
                           value={
-                            formData.presentCountryUuid 
+                            formData.presentCityUuid 
                               ? { 
-                                  value: formData.presentCountryUuid, 
-                                  label: dataCountryPresent?.find(c => c.value === formData.presentCountryUuid)?.name || ''
+                                  value: formData.presentCityUuid, 
+                                  label: dataCityPresent?.find(c => c.id === formData.presentCityUuid)?.name || ''
                                 }
                               : null
                           }
-                          onChange={handlePresentCountrySelect}
+                          onChange={handlePresentCitySelect}
+                          placeholder="Select City"
                           className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                           classNames={{
-                            control: () =>
-                              "!rounded-md !bg-white !h-full",
+                            control: () => "!rounded-md !bg-white !h-full",
                             valueContainer: () => "!px-2 !py-1.5",
                             indicatorsContainer: () => "!px-1",
                           }}
@@ -1126,23 +1125,23 @@ function ExtendedPersonalForm({
                       />
 
                       <Select
-                        options={dataCityPermanent?.map(c => ({
-                          value: c.id,
+                        options={dataCountryPermanent?.map(c => ({
+                          value: c.value,
                           label: c.name,
                         }))}
                         value={
-                          formData.permanentCityUuid 
+                          formData.permanentCountryUuid 
                             ? { 
-                                value: formData.permanentCityUuid, 
-                                label: dataCityPermanent?.find(c => c.id === formData.permanentCityUuid)?.name || ''
+                                value: formData.permanentCountryUuid, 
+                                label: dataCountryPermanent?.find(c => c.value === formData.permanentCountryUuid)?.name || ''
                               }
                             : null
                         }
-                        onChange={handlePermanentCitySelect}
-                        placeholder="Select City"
+                        onChange={handlePermanentCountrySelect}
                         className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                         classNames={{
-                          control: () => "!rounded-md !bg-white !h-full",
+                          control: () =>
+                            "!rounded-md !bg-white !h-full",
                           valueContainer: () => "!px-2 !py-1.5",
                           indicatorsContainer: () => "!px-1",
                         }}
@@ -1205,23 +1204,23 @@ function ExtendedPersonalForm({
                         />
 
                         <Select
-                          options={dataCountryPermanent?.map(c => ({
-                            value: c.value,
+                          options={dataCityPermanent?.map(c => ({
+                            value: c.id,
                             label: c.name,
                           }))}
                           value={
-                            formData.permanentCountryUuid 
+                            formData.permanentCityUuid 
                               ? { 
-                                  value: formData.permanentCountryUuid, 
-                                  label: dataCountryPermanent?.find(c => c.value === formData.permanentCountryUuid)?.name || ''
+                                  value: formData.permanentCityUuid, 
+                                  label: dataCityPermanent?.find(c => c.id === formData.permanentCityUuid)?.name || ''
                                 }
                               : null
                           }
-                          onChange={handlePermanentCountrySelect}
+                          onChange={handlePermanentCitySelect}
+                          placeholder="Select City"
                           className='w-full bg-transparent focus:ring-0 outline-none text-sm'
                           classNames={{
-                            control: () =>
-                              "!rounded-md !bg-white !h-full",
+                            control: () => "!rounded-md !bg-white !h-full",
                             valueContainer: () => "!px-2 !py-1.5",
                             indicatorsContainer: () => "!px-1",
                           }}

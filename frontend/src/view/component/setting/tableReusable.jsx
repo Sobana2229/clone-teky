@@ -267,7 +267,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-black border-b-[1px] capitalize">
                                 <div className="flex items-center gap-2">
                                     <span className="text-blue-500">{el?.name}</span>
-                                    <Lock className="text-lg" weight="fill" />
                                 </div>
                             </td>
                             {/* Description */}
