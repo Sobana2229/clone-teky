@@ -127,7 +127,11 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       <div className={`w-full flex flex-col items-center justify-center`}>
         {user?.role?.permissions?.length > 0 && (
           <button onClick={() => {
-            navigate("/")
+            if(location.pathname.includes("/employee-portal")){
+              navigate("/")
+            }else{
+              navigate("/employee-portal")
+            }
           }} className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md bg-gray-900 hover:bg-gray-950">
             {isSidebarOpen && <h1 className="text-lg font-medium">Access Portal</h1>}
           </button>
