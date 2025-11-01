@@ -2087,6 +2087,7 @@ class ServicePayrun {
             amount: el.instalmentAmount
           }, { transaction });
           dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+          dataLoan.paidOffInstalment = dataLoan?.paidOffInstalment - 1;
           await dataLoan.save({ transaction });
         }
       }
