@@ -1,5 +1,6 @@
 const { Request } = require("../../helper/request");
-const { Response } = require("../../helper/response")
+const { Response, Throw } = require("../../helper/response");
+const MiddlewareAuth = require("../middlewares/auth");
 const Serviceloan = require("../service/loan")
 
 class ControllerLoan {
@@ -43,6 +44,18 @@ class ControllerLoan {
         if(type == "loan-payment"){
           response = await Serviceloan.getDetailLoan(organizationsUuid, uuid)
         }else if(type == "employee-portal-loan"){
+          response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid)
+        }else if(type == "employee-portal"){
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            req.auth.roleUuid,
+            'Loan Summary',
+            'View'
+          )
+
+          if(!hasPermission) throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to update`)
+              .build();
           response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid)
         }
       }
