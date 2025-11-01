@@ -9,7 +9,7 @@ route.get('/lastest-employee/:uuid', ControllerEmployee.getData);
 route.post('/attendance/:type', ControllerEmployee.createAttendanceEmployee);
 route.get('/today-data/:type', ControllerEmployee.getTodayData);
 route.put('/salary-detail/:uuid', ControllerEmployee.updateSalaryDetail);
-route.get('/salary-detail/:uuid', ControllerEmployee.getSalaryDetail);
+route.get('/salary-detail/:uuid', MiddlewareAuth.casl("Salary Details", "View"), ControllerEmployee.getSalaryDetail);
 route.put('/salary-detail-revise/:uuid', ControllerEmployee.updateSalaryDetailRevise);
 route.get('/salary-detail-revise/:uuid', ControllerEmployee.getSalaryDetailRevise);
 route.put('/personal-detail/:uuid', ControllerEmployee.update);
