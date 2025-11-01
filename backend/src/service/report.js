@@ -659,10 +659,10 @@ class ServiceReport {
   
       const attendanceRecords = await AttendanceEmployee.findAll({
           where: {
-              employeeUuid: uuid,
-              createdAt: {
-                  [Op.between]: [parsedStartDate, parsedEndDate],
-              },
+            employeeUuid: uuid,
+            checkIn: {
+              [Op.between]: [parsedStartDate, parsedEndDate],
+            },
           },
           order: [['createdAt', 'ASC']],
           transaction,

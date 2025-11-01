@@ -22,10 +22,14 @@ import { toast } from "react-toastify";
 import { CustomToast } from '../../../component/customToast';
 import ToggleAction from '../../../component/toggle';
 
-const PersonDetailPages = ({dataEmployeePersonalDetail}) => {
-  const { updateEmployee, fetchEmployeePersonalDetail } = employeeStoreManagements();
+const PersonDetailPages = ({}) => {
+  const { updateEmployee, fetchEmployeePersonalDetail, loading, dataEmployeePersonalDetail } = employeeStoreManagements();
   const [editingSection, setEditingSection] = useState(null);
   const { id } = useParams();
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    fetchEmployeePersonalDetail(access_token, id);
+  }, [id]);
 
   // Extract employeeData from response
   const employeeData = dataEmployeePersonalDetail?.employeeData || dataEmployeePersonalDetail?.Employee || {};

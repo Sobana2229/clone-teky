@@ -4,13 +4,24 @@ import LeaveAttendanceEmployeePortal from "../../employee-portal/leaveAttendance
 import AttendanceEmployeeDetail from "./attendanceEmployeeDetail";
 import HeaderEmployeeDetail from "../../../component/employee/headerEmployeeDetail";
 import ShiftEmployeeDetail from "./shiftEmployeeDetail";
+import employeeStoreManagements from "../../../../store/tdPayroll/employee";
+import { useParams } from "react-router-dom";
+import { useEffect } from "react";
 
-function ShiftAttendanceEmployeeDetail({dataEmployeePersonalDetail}) {
+function ShiftAttendanceEmployeeDetail({}) {
   const [activeTab, setActiveTab] = useState("Shift");
+  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
+  const { id } = useParams();
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    fetchEmployeePersonalDetail(access_token, id);
+  }, [id]);
   return (
     <div className="w-full h-full flex flex-col items-start justify-start p-5">
       <div className="w-full bg-white p-5 px-10 rounded-xl space-y-10">
-        <HeaderEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />
+        {dataEmployeePersonalDetail && (
+          <HeaderEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />
+        )}
 
         {/* Menu Tabs */}
         <div className="flex items-center justify-between space-x-5 mt-4">

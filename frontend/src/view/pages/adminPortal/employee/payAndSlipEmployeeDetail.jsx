@@ -1,12 +1,24 @@
 import { Dot, Info } from "@phosphor-icons/react";
 import DocumentPayslipEmployeePortal from "../../../component/employeePortal/document/documentPayslipEmployeePortal";
 import HeaderEmployeeDetail from "../../../component/employee/headerEmployeeDetail";
+import employeeStoreManagements from "../../../../store/tdPayroll/employee";
+import { useEffect } from "react";
+import { useParams } from "react-router-dom";
 
-function PayAndSlipEmployeeDetail({dataEmployeePersonalDetail}) {
+function PayAndSlipEmployeeDetail({}) {
+  const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
+  const { id } = useParams();
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    fetchEmployeePersonalDetail(access_token, id);
+  }, [id]);
+
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start p-5`}>
       <div className="w-full bg-white p-5 px-10 rounded-xl space-y-10">
-        <HeaderEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />
+        {dataEmployeePersonalDetail && (
+          <HeaderEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />
+        )}
         <div className="w-full flex flex-col px-10 py-5 bg-[#FFF3E0] space-y-4">
           <div className="flex items-center justify-start space-x-2">
             <Info weight="fill" size={20} className="text-[#FF8800]" />
