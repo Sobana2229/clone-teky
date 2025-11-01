@@ -1288,6 +1288,20 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
                                     {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.earnings?.toLocaleString("en-US")}</p>
+                                    )}
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    {el?.status?.status != "skipped" && (
+                                        <p className="text-black text-sm font-normal">${el?.reimbursements?.toLocaleString("en-US")}</p>
+                                    )}
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
+                                    {el?.status?.status != "skipped" && (
                                         <p className="text-black text-sm font-normal">${el?.grossPay?.toLocaleString("en-US")}</p>
                                     )}
                                 </div>
@@ -1303,13 +1317,6 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 <div className="flex flex-col items-start justify-start space-y-2">
                                     {el?.status?.status != "skipped" && (
                                         <p className="text-black text-sm font-normal">${el?.benefits?.toLocaleString("en-US")}</p>
-                                    )}
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    {el?.status?.status != "skipped" && (
-                                        <p className="text-black text-sm font-normal">${el?.reimbursements?.toLocaleString("en-US")}</p>
                                     )}
                                 </div>
                             </td>

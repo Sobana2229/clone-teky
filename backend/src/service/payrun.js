@@ -870,6 +870,7 @@ class ServicePayrun {
             }
 
             const fixedAllowanceMonthly = parseFloat(item.fixedAllowanceMonthly) || 0;
+            const totalEarnings = attendanceAdjustedSalaryWithLop + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly
             const grossPay = attendanceAdjustedSalaryWithLop + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + totalApprovedReimbursement;
 
             // ✅ CALCULATE LOANS
@@ -929,6 +930,7 @@ class ServicePayrun {
               taxes: 0,
               benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
               reimbursements: totalApprovedReimbursement,
+              earnings: totalEarnings,
               netPay: netPay,  // ✅ UPDATED - correct formula
               monthlyCtc: Number(item.totalAnnual) / 12,
               lopDays: effectiveLopDays,  // ✅ NEW
