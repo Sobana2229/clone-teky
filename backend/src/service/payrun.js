@@ -441,7 +441,6 @@ class ServicePayrun {
             isCurrentMonthReady: !checkPayrun,
             currentMonthName: dayjs().format('MMMM YYYY')
           };
-          
         }
 
         const currentMonthEnd = dayjs().endOf('month').toDate();
@@ -471,7 +470,6 @@ class ServicePayrun {
               },
               {
                 model: SalaryDetailComponent,
-                // ✅ REMOVE WHERE CLAUSE - FETCH SEMUA COMPONENTS
                 required: false
               }
             ],
@@ -492,7 +490,6 @@ class ServicePayrun {
               },
               {
                 model: SalaryDetailComponent,
-                // ✅ REMOVE WHERE CLAUSE - FETCH SEMUA COMPONENTS
                 required: false
               }
             ],
@@ -541,7 +538,7 @@ class ServicePayrun {
           return !!loanPause;
         };
 
-        // ✅ AFTER - BENAR (dengan attendance adjustment & LOP)
+        // ✅ MAIN EMPLOYEE PROCESSING LOOP
         const allEmployees = await Promise.all(
           dataSalaryDetailEmployee.map(async (item) => {
             const employeeName = `${item.Employee.firstName} ${item.Employee.middleName || ""} ${item.Employee.lastName || ""}`.trim();
@@ -560,29 +557,30 @@ class ServicePayrun {
               transaction
             });
 
-            if (!payrunEmployeeSummary) {
-              const startOfMonth = dayjs().startOf("month").toDate();
-              const endOfMonth = dayjs().endOf("month").toDate();
-              const dataReimbursement = await ReimbursementEmployeePortal.findAll({
-                where: {
-                  employeeUuid: item.employeeUuid,
-                  organizationUuid,
-                  status: 'approve',
-                  claimDate: {
-                    [Op.between]: [startOfMonth, endOfMonth]
-                  }
-                },
-                transaction
-              });
+            const startOfMonth = dayjs().startOf("month").toDate();
+            const endOfMonth = dayjs().endOf("month").toDate();
+            
+            const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+              where: {
+                employeeUuid: item.employeeUuid,
+                organizationUuid,
+                status: 'approve',
+                claimDate: {
+                  [Op.between]: [startOfMonth, endOfMonth]
+                }
+              },
+              transaction
+            });
+            
+            const totalApprovedReimbursement = dataReimbursement.reduce((sum, r) => 
+              sum + (parseFloat(r.approvedAmount) || 0), 0
+            );
 
-              const totalApprovedReimbursement = dataReimbursement.reduce((sum, r) => 
-                sum + (parseFloat(r.approvedAmount) || 0), 0
-              );
-              // Fallback to basic calculation jika belum ada payrun summary
+            if (!payrunEmployeeSummary) {
+              // ✅ FALLBACK - jika belum ada payrun summary
               const basicMonthly = parseFloat(item.basicMonthly) || 0;
               const fixedAllowanceMonthly = parseFloat(item.fixedAllowanceMonthly) || 0;
               let componentEarningsMonthly = 0;
-              let reimbursementsMonthly = 0;
               let bonusesMonthly = 0;
               let commissionsMonthly = 0;
               let customAllowancesMonthly = 0;
@@ -592,9 +590,6 @@ class ServicePayrun {
                 item.SalaryDetailComponents.forEach((component) => {
                   const amount = parseFloat(component.amount) || 0;
                   switch(component.type) {
-                    case "Reimbursements":
-                      reimbursementsMonthly += amount;
-                      break;
                     case "Bonus":
                       bonusesMonthly += amount;
                       break;
@@ -615,17 +610,12 @@ class ServicePayrun {
                 });
               }
               
-              let grossMonthly = basicMonthly + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + totalApprovedReimbursement;
+              const grossMonthly = basicMonthly + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + totalApprovedReimbursement;
               
-              const dataSpk = await StatutoryComponentSpk.findOne({
-                where: { organizationUuid },
-                transaction,
-              });
-
               const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(item.basicMonthly)));            
               const employeeSpk = benefitDetails.find(bd => bd.uuid === 'spk-employee');
               const employeerSpk = benefitDetails.find(bd => bd.uuid === 'spk-employer');
-              const netMonthly = grossMonthly - employeeSpk?.monthly;
+              const netMonthly = grossMonthly - (employeeSpk?.monthly || 0);
 
               // Query loans
               const loansForEmployee = await Loan.findAll({
@@ -638,8 +628,6 @@ class ServicePayrun {
               });
 
               const currentDate = dayjs();
-              const currentMonthStart = dayjs().startOf('month').toDate();
-              const currentMonthEnd = dayjs().endOf('month').toDate();
               let totalLoanDeduction = 0;
 
               for (const loan of loansForEmployee) {
@@ -670,35 +658,95 @@ class ServicePayrun {
                 deductions: totalLoanDeduction,
                 taxes: 0,
                 benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0),
-                reimbursements: totalApprovedReimbursement,  // ✅ USE INI
+                reimbursements: totalApprovedReimbursement,
+                earnings: grossMonthly - totalApprovedReimbursement,
+                netPay: netMonthly - totalLoanDeduction,
                 monthlyCtc: Number(item.totalAnnual) / 12,
-                netPay: netMonthly,
                 lopDays: 0,
+                attendanceMetrics: null,
                 status: checkStatusPayrun
               };
             }
 
             // ✅ USE PAYRUN SUMMARY DATA (sudah ada attendance + LOP)
             const plainData = payrunEmployeeSummary.toJSON();
-            const startOfMonth = dayjs().startOf("month").toDate();
-            const endOfMonth = dayjs().endOf("month").toDate();
 
-            const dataReimbursement = await ReimbursementEmployeePortal.findAll({
-              where: {
-                employeeUuid: item.employeeUuid,
-                organizationUuid,
-                status: 'approve',
-                claimDate: {
-                  [Op.between]: [startOfMonth, endOfMonth]
-                }
-              },
+            // ✅ FETCH ALLOWANCES DARI SALARYDETAIL
+            const dataSalaryDetailForAllowances = await SalaryDetail.findOne({
+              where: { employeeUuid: item.employeeUuid, organizationUuid },
+              attributes: [
+                'fixedAllowanceMonthly',
+                'hraMonthly',
+                'dearnessAllowanceMonthly',
+                'conveyanceAllowanceMonthly',
+                'childrenEducationAllowanceMonthly',
+                'hostelExpenditureAllowanceMonthly',
+                'transportAllowanceMonthly',
+                'helperAllowanceMonthly',
+                'travellingAllowanceMonthly',
+                'uniformAllowanceMonthly',
+                'dailyAllowanceMonthly',
+                'cityCompensatoryAllowanceMonthly',
+                'overtimeAllowanceMonthly',
+                'telephoneAllowanceMonthly',
+                'fixedMedicalAllowanceMonthly',
+                'projectAllowanceMonthly',
+                'foodAllowanceMonthly',
+                'holidayAllowanceMonthly',
+                'entertainmentAllowanceMonthly',
+                'foodCouponMonthly',
+                'researchAllowanceMonthly',
+                'booksAndPeriodicalsAllowanceMonthly',
+                'fuelAllowanceMonthly',
+                'driverAllowanceMonthly',
+                'leaveTravelAllowanceMonthly',
+                'vehicleMaintenanceAllowanceMonthly',
+                'telephoneAndInternetAllowanceMonthly',
+                'shiftAllowanceMonthly'
+              ],
               transaction
             });
-            const totalApprovedReimbursement = dataReimbursement.reduce((sum, r) => 
-              sum + (parseFloat(r.approvedAmount) || 0), 0
-            );
-            
-            // ✅ CALCULATE ATTENDANCE ADJUSTMENT (sama seperti detail view)
+
+            // ✅ MERGE ALLOWANCES
+            if (dataSalaryDetailForAllowances) {
+              const salaryDetailData = dataSalaryDetailForAllowances.toJSON();
+              const monthlyAttributesSalaryComponent = [
+                'fixedAllowanceMonthly',
+                'hraMonthly',
+                'dearnessAllowanceMonthly',
+                'conveyanceAllowanceMonthly',
+                'childrenEducationAllowanceMonthly',
+                'hostelExpenditureAllowanceMonthly',
+                'transportAllowanceMonthly',
+                'helperAllowanceMonthly',
+                'travellingAllowanceMonthly',
+                'uniformAllowanceMonthly',
+                'dailyAllowanceMonthly',
+                'cityCompensatoryAllowanceMonthly',
+                'overtimeAllowanceMonthly',
+                'telephoneAllowanceMonthly',
+                'fixedMedicalAllowanceMonthly',
+                'projectAllowanceMonthly',
+                'foodAllowanceMonthly',
+                'holidayAllowanceMonthly',
+                'entertainmentAllowanceMonthly',
+                'foodCouponMonthly',
+                'researchAllowanceMonthly',
+                'booksAndPeriodicalsAllowanceMonthly',
+                'fuelAllowanceMonthly',
+                'driverAllowanceMonthly',
+                'leaveTravelAllowanceMonthly',
+                'vehicleMaintenanceAllowanceMonthly',
+                'telephoneAndInternetAllowanceMonthly',
+                'shiftAllowanceMonthly'
+              ];
+              
+              monthlyAttributesSalaryComponent.forEach(field => {
+                plainData[field] = parseFloat(salaryDetailData[field]) || parseFloat(plainData[field]) || 0;
+              });
+            }
+
+            // ✅ CALCULATE ATTENDANCE ADJUSTMENT
             const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule) => {
               try {
                 let startDate, endDate, totalBaseDays, weekendTreatment;
@@ -751,7 +799,7 @@ class ServicePayrun {
                   weekendTreatment: weekendTreatment
                 };
 
-                Object.entries(attendanceData).forEach(([date, status]) => {
+                Object.entries(attendanceData || {}).forEach(([date, status]) => {
                   attendanceMetrics.totalDays++;
                   
                   switch (status.status) {
@@ -814,7 +862,7 @@ class ServicePayrun {
               }
             };
 
-            // ✅ CALCULATE ATTENDANCE ADJUSTMENT
+            // ✅ RUN ATTENDANCE CALCULATION
             const attendanceAdjustment = await calculateAttendanceAdjustment(
               plainData.employeeUuid, 
               organizationUuid, 
@@ -832,11 +880,10 @@ class ServicePayrun {
             );
 
             const dailyRate = attendanceAdjustment.dailyRate;
-            const attendanceAdjustedSalaryWithLop = dailyRate * paidDaysWithLop;
+            const basicAdjustedWithLop = dailyRate * paidDaysWithLop;
 
-            // ✅ CALCULATE GROSS PAY WITH ATTENDANCE ADJUSTMENT
+            // ✅ CALCULATE COMPONENTS FROM SALARY DETAIL
             let componentEarningsMonthly = 0;
-            let reimbursementsMonthly = 0;
             let bonusesMonthly = 0;
             let commissionsMonthly = 0;
             let customAllowancesMonthly = 0;
@@ -846,9 +893,6 @@ class ServicePayrun {
               item.SalaryDetailComponents.forEach((component) => {
                 const amount = parseFloat(component.amount) || 0;
                 switch(component.type) {
-                  case "Reimbursements":
-                    reimbursementsMonthly += amount;
-                    break;
                   case "Bonus":
                     bonusesMonthly += amount;
                     break;
@@ -869,9 +913,51 @@ class ServicePayrun {
               });
             }
 
-            const fixedAllowanceMonthly = parseFloat(item.fixedAllowanceMonthly) || 0;
-            const totalEarnings = attendanceAdjustedSalaryWithLop + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly
-            const grossPay = attendanceAdjustedSalaryWithLop + fixedAllowanceMonthly + customAllowancesMonthly + bonusesMonthly + commissionsMonthly + giftCouponsMonthly + componentEarningsMonthly + totalApprovedReimbursement;
+            // ✅ BUILD EARNINGS BREAKDOWN
+            const fixedAllowanceMonthly = parseFloat(plainData.fixedAllowanceMonthly) || 0;
+            const hraMonthly = parseFloat(plainData.hraMonthly) || 0;
+            const dearnessAllowanceMonthly = parseFloat(plainData.dearnessAllowanceMonthly) || 0;
+            const conveyanceAllowanceMonthly = parseFloat(plainData.conveyanceAllowanceMonthly) || 0;
+            const childrenEducationAllowanceMonthly = parseFloat(plainData.childrenEducationAllowanceMonthly) || 0;
+            const hostelExpenditureAllowanceMonthly = parseFloat(plainData.hostelExpenditureAllowanceMonthly) || 0;
+            const transportAllowanceMonthly = parseFloat(plainData.transportAllowanceMonthly) || 0;
+            const helperAllowanceMonthly = parseFloat(plainData.helperAllowanceMonthly) || 0;
+            const travellingAllowanceMonthly = parseFloat(plainData.travellingAllowanceMonthly) || 0;
+            const uniformAllowanceMonthly = parseFloat(plainData.uniformAllowanceMonthly) || 0;
+            const dailyAllowanceMonthly = parseFloat(plainData.dailyAllowanceMonthly) || 0;
+            const cityCompensatoryAllowanceMonthly = parseFloat(plainData.cityCompensatoryAllowanceMonthly) || 0;
+            const overtimeAllowanceMonthly = parseFloat(plainData.overtimeAllowanceMonthly) || 0;
+            const telephoneAllowanceMonthly = parseFloat(plainData.telephoneAllowanceMonthly) || 0;
+            const fixedMedicalAllowanceMonthly = parseFloat(plainData.fixedMedicalAllowanceMonthly) || 0;
+            const projectAllowanceMonthly = parseFloat(plainData.projectAllowanceMonthly) || 0;
+            const foodAllowanceMonthly = parseFloat(plainData.foodAllowanceMonthly) || 0;
+            const holidayAllowanceMonthly = parseFloat(plainData.holidayAllowanceMonthly) || 0;
+            const entertainmentAllowanceMonthly = parseFloat(plainData.entertainmentAllowanceMonthly) || 0;
+            const foodCouponMonthly = parseFloat(plainData.foodCouponMonthly) || 0;
+            const researchAllowanceMonthly = parseFloat(plainData.researchAllowanceMonthly) || 0;
+            const booksAndPeriodicalsAllowanceMonthly = parseFloat(plainData.booksAndPeriodicalsAllowanceMonthly) || 0;
+            const fuelAllowanceMonthly = parseFloat(plainData.fuelAllowanceMonthly) || 0;
+            const driverAllowanceMonthly = parseFloat(plainData.driverAllowanceMonthly) || 0;
+            const leaveTravelAllowanceMonthly = parseFloat(plainData.leaveTravelAllowanceMonthly) || 0;
+            const vehicleMaintenanceAllowanceMonthly = parseFloat(plainData.vehicleMaintenanceAllowanceMonthly) || 0;
+            const telephoneAndInternetAllowanceMonthly = parseFloat(plainData.telephoneAndInternetAllowanceMonthly) || 0;
+            const shiftAllowanceMonthly = parseFloat(plainData.shiftAllowanceMonthly) || 0;
+
+            const totalAllowances = fixedAllowanceMonthly + hraMonthly + dearnessAllowanceMonthly + 
+                                  conveyanceAllowanceMonthly + childrenEducationAllowanceMonthly + 
+                                  hostelExpenditureAllowanceMonthly + transportAllowanceMonthly + 
+                                  helperAllowanceMonthly + travellingAllowanceMonthly + uniformAllowanceMonthly + 
+                                  dailyAllowanceMonthly + cityCompensatoryAllowanceMonthly + overtimeAllowanceMonthly + 
+                                  telephoneAllowanceMonthly + fixedMedicalAllowanceMonthly + projectAllowanceMonthly + 
+                                  foodAllowanceMonthly + holidayAllowanceMonthly + entertainmentAllowanceMonthly + 
+                                  foodCouponMonthly + researchAllowanceMonthly + booksAndPeriodicalsAllowanceMonthly + 
+                                  fuelAllowanceMonthly + driverAllowanceMonthly + leaveTravelAllowanceMonthly + 
+                                  vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly + 
+                                  shiftAllowanceMonthly;
+
+            const additionalEarnings = bonusesMonthly + commissionsMonthly + customAllowancesMonthly + giftCouponsMonthly + componentEarningsMonthly;
+            const totalEarnings = basicAdjustedWithLop + totalAllowances + additionalEarnings;
+            const grossPay = totalEarnings + totalApprovedReimbursement;
 
             // ✅ CALCULATE LOANS
             const loansForEmployee = await Loan.findAll({
@@ -907,47 +993,41 @@ class ServicePayrun {
             }
 
             // ✅ CALCULATE SPK
-            const dataSpk = await StatutoryComponentSpk.findOne({
-              where: { organizationUuid },
-              transaction,
-            });
-
-            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(plainData.basicMonthly)));
+            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(basicAdjustedWithLop)));
             const employeeSpk = benefitDetails.find(bd => bd.uuid === 'spk-employee');
             const employeerSpk = benefitDetails.find(bd => bd.uuid === 'spk-employer');
             const adminSpk = benefitDetails.find(bd => bd.uuid === 'spk-admin');
-            
-            // ✅ CORRECT NET PAY CALCULATION (Gross - SPK Employee Contribution + Reimbursements)
-            const spkEmployeeContribution = parseFloat(plainData.totalEmployeeMonthly) || 0;
-            const netPay = grossPay - employeeSpk?.monthly - totalLoanDeduction;
+
+            // ✅ CALCULATE NET PAY (Gross - SPK Employee - Loans) 
+            const netPay = grossPay - (employeeSpk?.monthly || 0) - totalLoanDeduction;
 
             return {
               employeeUuid: item.employeeUuid,
               employeeName: employeeName,
-              paidDays: paidDaysWithLop,  // ✅ UPDATED - termasuk LOP deduction
-              grossPay: grossPay,  // ✅ UPDATED - attendance adjusted
+              paidDays: paidDaysWithLop,
+              grossPay: grossPay,
               deductions: totalLoanDeduction,
               taxes: 0,
               benefits: (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
               reimbursements: totalApprovedReimbursement,
               earnings: totalEarnings,
-              netPay: netPay,  // ✅ UPDATED - correct formula
+              netPay: netPay,
               monthlyCtc: Number(item.totalAnnual) / 12,
-              lopDays: effectiveLopDays,  // ✅ NEW
-              attendanceMetrics: attendanceAdjustment.attendanceMetrics,  // ✅ NEW
+              lopDays: effectiveLopDays,
+              attendanceMetrics: attendanceAdjustment.attendanceMetrics,
               status: checkStatusPayrun
             };
           })
         );
 
-        // ✅ SESUAI REQUEST KAMU - grossMonthly = item.netPay
+        // ✅ AGGREGATE PAYROLL DATA
         const fullPayroll = allEmployees.map(item => ({
           employeeUuid: item.employeeUuid,
-          grossMonthly: item.grossPay,        // ✅ 2443.5 - Ambil dari netPay
+          grossMonthly: item.grossPay,
           deductionsMonthly: item.deductions,
-          netMonthly: item.netPay,          // ✅ 2443.5
+          netMonthly: item.netPay,
           taxesMonthly: item.taxes
-        }));        
+        }));
 
         const totalNetMonthly = fullPayroll.reduce((acc, cur) => acc + cur.netMonthly, 0);
         const totalGrossMonthly = fullPayroll.reduce((acc, cur) => acc + cur.grossMonthly, 0);
@@ -955,6 +1035,7 @@ class ServicePayrun {
         const totalDeductionsMonthly = fullPayroll.reduce((acc, cur) => acc + cur.deductionsMonthly, 0);
         const totalBenefitsMonthly = allEmployees.reduce((acc, cur) => acc + cur.benefits, 0);
         const totalReimbursementsMonthly = allEmployees.reduce((acc, cur) => acc + cur.reimbursements, 0);
+        
         const countEmployees = dataSalaryDetailEmployee.length;
         const totalData = countEmployees;
         const totalPage = Math.ceil(limit ? totalData / limit : 1);
@@ -964,6 +1045,7 @@ class ServicePayrun {
         const payroll = fullPayroll.slice(startIndex, endIndex);
 
         await transaction.commit();
+        
         const result = {
           dataPaySchedule: enhancedPaySchedule,
           payroll,
@@ -1626,8 +1708,6 @@ class ServicePayrun {
           shiftAllowanceMonthly: parseFloat(plainData.shiftAllowanceMonthly) || 0
         };
 
-        console.log(earningsBreakdown);
-        
         const grossPay = Object.values(earningsBreakdown).reduce((sum, val) => sum + val, 0);
 
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 

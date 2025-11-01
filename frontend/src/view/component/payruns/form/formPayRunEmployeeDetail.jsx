@@ -4,9 +4,10 @@ import { useState, useEffect } from "react";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import { toast } from "react-toastify";
 import dayjs from "dayjs";
+import { CustomToast } from "../../customToast";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
-    const { createDetailEmployeePayrun } = payrunStoreManagements();
+    const { createDetailEmployeePayrun, getPayrunData } = payrunStoreManagements();
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
     const [lopDays, setLopDays] = useState(0);
@@ -114,14 +115,14 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         const access_token = localStorage.getItem("accessToken");
         const response = await createDetailEmployeePayrun(formData, access_token, data?.Employee?.uuid);
         if(response){
-            toast.success(response, {
+            toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
-                closeButton: false,
+                position: 'top-center',
                 hideProgressBar: true,
-                position: "top-center",
-                theme: "colored"
-            })
+                closeButton: false
+            });
             handleView();
+            getPayrunData(access_token);
         }
     };
 
