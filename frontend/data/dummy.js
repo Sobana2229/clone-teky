@@ -643,10 +643,11 @@ export const payRunEmployeeHeaders = [
     "Employee Name",
     "Paid Days",
     "Monthly CTC",
+    "Earnings",
+    "Reimbursements",
     "Gross Pay",
     "Deductions",
     "Benefits",
-    "Reimbursements",
     "Net Pay",
     ""
 ]
