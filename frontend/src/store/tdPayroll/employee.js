@@ -282,14 +282,6 @@ const employeeStoreManagements = create((set, get) => ({
     },
 
     getSalaryDetailEmployee: async (access_token, uuid, isRevise=false) => {
-        const state = get();
-        
-        // ✅ SKIP jika UUID sama & data sudah ada
-        if (state.lastFetchedUuid === uuid && state.dataEmployeeSalaryDetail) {
-            console.log('✅ Skipping duplicate fetch for UUID:', uuid);
-            return;
-        }
-        
         set({ loading: true, error: null });
         try {
             const url = isRevise ? "/td-payroll/employee/salary-detail-revise/" + uuid : "/td-payroll/employee/salary-detail/" + uuid

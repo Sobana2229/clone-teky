@@ -430,8 +430,6 @@ class ServiceEmployee {
   static async updateSalaryDetail(input, organizationsUuid, uuid, isRevise=false, auth) {
     const transaction = await sequelize.transaction();
     try {
-      const isRevise = input?.isRevise === true;
-
       // ✅ DEFINE HELPER FUNCTION FIRST (untuk kedua flow)
       const getAmountOrPercentage = (amount, percentage) => {
         if (amount !== null && amount !== undefined && amount !== "") {
@@ -466,6 +464,7 @@ class ServiceEmployee {
           effectiveDate: input.revisedSalaryEffectiveFrom,
           revisePercetage: input.revisePercetage,
           revisionType: input.revisionType,
+          payoutMonth: input.payoutMonth ? new Date(input.payoutMonth) : null,  
         };
 
         let existingRevision = await SalaryDetailRevise.findOne({
@@ -476,6 +475,17 @@ class ServiceEmployee {
         let salaryDetailReviseUuid;
 
         if (existingRevision) {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Salary Revision", 
+            "Edit"
+          );
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to create`)
+              .build();
+          }
           await existingRevision.update(body, { transaction });
           salaryDetailReviseUuid = existingRevision.uuid;
 
@@ -484,6 +494,17 @@ class ServiceEmployee {
             transaction
           });
         } else {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Salary Revision", 
+            "Create"
+          );
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to create`)
+              .build();
+          }
           const salaryDetailRevise = await SalaryDetailRevise.create(body, { transaction });
           salaryDetailReviseUuid = salaryDetailRevise.uuid;
         }

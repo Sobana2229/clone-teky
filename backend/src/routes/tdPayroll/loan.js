@@ -1,5 +1,5 @@
 const ControllerLoan = require('../../controllers/loan');
-
+const MiddlewareAuth = require('../../middlewares/auth');
 const route = require('express').Router()
 
 route.get('/:type', ControllerLoan.getLoan);
