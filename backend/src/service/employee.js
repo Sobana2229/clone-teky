@@ -31,7 +31,8 @@ const {
   SalaryComponentReimbursement,
   AttendanceBreak,
   AttendanceBreakApplicableShift,
-  BreakEmployee
+  BreakEmployee,
+  ReimbursementEmployeePortalBill
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -429,8 +430,23 @@ class ServiceEmployee {
   static async updateSalaryDetail(input, organizationsUuid, uuid, isRevise=false, auth) {
     const transaction = await sequelize.transaction();
     try {
+      const isRevise = input?.isRevise === true;
+
+      // ✅ DEFINE HELPER FUNCTION FIRST (untuk kedua flow)
+      const getAmountOrPercentage = (amount, percentage) => {
+        if (amount !== null && amount !== undefined && amount !== "") {
+          const parsedAmount = parseFloat(amount);
+          return !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount.toString() : "0";
+        }
+        if (percentage !== null && percentage !== undefined && percentage !== "") {
+          const parsedPercentage = parseFloat(percentage);
+          return !isNaN(parsedPercentage) && parsedPercentage > 0 ? parsedPercentage.toString() : "0";
+        }
+        return "0";
+      };
+
       if (isRevise) {
-        // ===== FLOW REVISE (FIXED) =====
+        // ===== FLOW REVISE =====
         const checking = await Employee.findOne({
           where: { uuid: uuid, organizationUuid: organizationsUuid },
           transaction
@@ -457,24 +473,21 @@ class ServiceEmployee {
           transaction
         });
 
-        let salaryDetailRevise;
         let salaryDetailReviseUuid;
 
         if (existingRevision) {
-          salaryDetailRevise = await existingRevision.update(body, { transaction });
+          await existingRevision.update(body, { transaction });
           salaryDetailReviseUuid = existingRevision.uuid;
 
-          // Delete existing SalaryDetailComponent for this revision
           await SalaryDetailComponent.destroy({
             where: { salaryDetailReviseUuid: salaryDetailReviseUuid },
             transaction
           });
         } else {
-          salaryDetailRevise = await SalaryDetailRevise.create(body, { transaction });
+          const salaryDetailRevise = await SalaryDetailRevise.create(body, { transaction });
           salaryDetailReviseUuid = salaryDetailRevise.uuid;
         }
 
-        // Get existing SalaryDetail for reference
         const existingSalaryDetail = await SalaryDetail.findOne({
           where: { employeeUuid: uuid, organizationUuid: organizationsUuid },
           transaction
@@ -489,21 +502,6 @@ class ServiceEmployee {
 
         const salaryDetailUuid = existingSalaryDetail.uuid;
 
-        // Helper function
-        const getAmountOrPercentage = (amount, percentage) => {
-          if (amount !== null && amount !== undefined && amount !== "") {
-            const parsedAmount = parseFloat(amount);
-            return !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount.toString() : "0";
-          }
-          if (percentage !== null && percentage !== undefined && percentage !== "") {
-            const parsedPercentage = parseFloat(percentage);
-            return !isNaN(parsedPercentage) && parsedPercentage > 0 ? parsedPercentage.toString() : "0";
-          }
-          return "0";
-        };
-
-        // ===== RECREATE ALL COMPONENTS =====
-
         // Handle Basic Component
         if (input?.selectedBasicComponent) {
           const amount = getAmountOrPercentage(input?.basicAmount, input?.basicPercentage);
@@ -515,7 +513,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedBasicComponent,
               amount: amount,
               type: "Basic"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -530,7 +528,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
               amount: amount,
               type: "House Rent Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -545,7 +543,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedDearnessAllowanceComponent,
               amount: amount,
               type: "Dearness Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -560,7 +558,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedConveyanceAllowanceComponent,
               amount: amount,
               type: "Conveyance Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -575,7 +573,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedChildrenEducationAllowanceComponent,
               amount: amount,
               type: "Children Education Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -590,7 +588,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHostelExpenditureAllowanceComponent,
               amount: amount,
               type: "Hostel Expenditure Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -605,7 +603,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTransportAllowanceComponent,
               amount: amount,
               type: "Transport Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -620,7 +618,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHelperAllowanceComponent,
               amount: amount,
               type: "Helper Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -635,7 +633,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
               amount: amount,
               type: "Travelling Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -650,7 +648,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedUniformAllowanceComponent,
               amount: amount,
               type: "Uniform Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -665,7 +663,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedDailyAllowanceComponent,
               amount: amount,
               type: "Daily Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -680,7 +678,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedCityCompensatoryAllowanceComponent,
               amount: amount,
               type: "City Compensatory Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -695,7 +693,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedOvertimeAllowanceComponent,
               amount: amount,
               type: "Overtime Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -710,7 +708,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTelephoneAllowanceComponent,
               amount: amount,
               type: "Telephone Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -725,7 +723,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
               amount: amount,
               type: "Fixed Medical Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -740,7 +738,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedProjectAllowanceComponent,
               amount: amount,
               type: "Project Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -755,7 +753,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
               amount: amount,
               type: "Food Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -770,7 +768,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
               amount: amount,
               type: "Holiday Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -785,7 +783,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedEntertainmentAllowanceComponent,
               amount: amount,
               type: "Entertainment Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -800,7 +798,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFoodCouponComponent,
               amount: amount,
               type: "Food Coupon"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -815,7 +813,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedResearchAllowanceComponent,
               amount: amount,
               type: "Research Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -830,7 +828,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedBooksAndPeriodicalsAllowanceComponent,
               amount: amount,
               type: "Books And Periodicals Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -845,7 +843,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFuelAllowanceComponent,
               amount: amount,
               type: "Fuel Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -860,7 +858,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedDriverAllowanceComponent,
               amount: amount,
               type: "Driver Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -875,7 +873,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedLeaveTravelAllowanceComponent,
               amount: amount,
               type: "Leave Travel Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -890,7 +888,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedVehicleMaintenanceAllowanceComponent,
               amount: amount,
               type: "Vehicle Maintenance Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -905,7 +903,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTelephoneAndInternetAllowanceComponent,
               amount: amount,
               type: "Telephone And Internet Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -920,7 +918,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedShiftAllowanceComponent,
               amount: amount,
               type: "Shift Allowance"
-            }, { transaction });  // ✅ WRAP dengan {}
+            }, { transaction });
           }
         }
 
@@ -937,7 +935,7 @@ class ServiceEmployee {
                   salaryComponentEarningUuid: componentUuid,
                   amount: parsedAmount,
                   type: "Custom Allowance"
-                }, { transaction });  // ✅ WRAP dengan {}
+                }, { transaction });
               }
             }
           }
@@ -957,7 +955,7 @@ class ServiceEmployee {
                   amount: parsedAmount,
                   type: "Bonus",
                   payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
-                }, { transaction });  // ✅ WRAP dengan {}
+                }, { transaction });
               }
             }
           }
@@ -977,7 +975,7 @@ class ServiceEmployee {
                   amount: parsedAmount,
                   type: "Commission",
                   payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
-                }, { transaction });  // ✅ WRAP dengan {}
+                }, { transaction });
               }
             }
           }
@@ -997,7 +995,7 @@ class ServiceEmployee {
                   amount: parsedAmount,
                   type: "Gift Coupon",
                   payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
-                }, { transaction });  // ✅ WRAP dengan {}
+                }, { transaction });
               }
             }
           }
@@ -1027,7 +1025,7 @@ class ServiceEmployee {
                     amount: parsedAmount,
                     type: "Reimbursements",
                     isChecked: isFBP ? isSelected : null
-                  }, { transaction });  // ✅ WRAP dengan {}
+                  }, { transaction });
                 }
               }
             }
@@ -1037,7 +1035,7 @@ class ServiceEmployee {
         await transaction.commit();
         return existingRevision ? "Success Update Salary Revision" : "Success Create Salary Revision";
       } else {
-        // ===== FLOW NON-REVISE (FIXED VERSION) =====
+        // ===== FLOW NON-REVISE =====
         const checking = await Employee.findOne({
           where: { uuid: uuid, organizationUuid: organizationsUuid },
           transaction
@@ -1066,32 +1064,54 @@ class ServiceEmployee {
             auth.roleUuid, 
             "Salary Details", 
             "Edit"
-          )
+          );
           if (!hasPermission) {
             throw new Throw()
               .customCode(401)
               .customMessage(`Unauthorized to update`)
-              .build()
+              .build();
           }
-          await existingSalary.update(body, transaction);
+          await existingSalary.update(body, { transaction });
         } else {
           const hasPermission = await MiddlewareAuth.checkPermission(
             auth.roleUuid, 
             "Salary Details", 
             "Create"
-          )
+          );
           if (!hasPermission) {
             throw new Throw()
               .customCode(401)
               .customMessage(`Unauthorized to create`)
-              .build()
+              .build();
           }
-          existingSalary = await SalaryDetail.create(body, transaction);
+          existingSalary = await SalaryDetail.create(body, { transaction });
         }
 
         const salaryDetailUuid = existingSalary.uuid;
 
-        // ===== DELETE ALL EXISTING COMPONENTS =====
+        // DELETE ALL EXISTING COMPONENTS
+        const componentsToDelete = await SalaryDetailComponent.findAll({
+          where: {
+            salaryDetailUuid: salaryDetailUuid,
+            organizationUuid: organizationsUuid
+          },
+          attributes: ['uuid'],
+          transaction
+        });
+
+        if (componentsToDelete.length > 0) {
+          const componentUuids = componentsToDelete.map(c => c.uuid);
+          
+          await ReimbursementEmployeePortalBill.destroy({
+            where: {
+              salaryDetailComponentUuid: {
+                [Op.in]: componentUuids
+              }
+            },
+            transaction
+          });
+        }
+
         await SalaryDetailComponent.destroy({
           where: {
             salaryDetailUuid: salaryDetailUuid,
@@ -1099,21 +1119,6 @@ class ServiceEmployee {
           },
           transaction
         });
-
-        // Helper function with validation
-        const getAmountOrPercentage = (amount, percentage) => {
-          if (amount !== null && amount !== undefined && amount !== "") {
-            const parsedAmount = parseFloat(amount);
-            return !isNaN(parsedAmount) ? parsedAmount.toString() : "0";
-          }
-          if (percentage !== null && percentage !== undefined && percentage !== "") {
-            const parsedPercentage = parseFloat(percentage);
-            return !isNaN(parsedPercentage) ? parsedPercentage.toString() : "0";
-          }
-          return "0";
-        };
-
-        // ===== RECREATE ALL COMPONENTS =====
 
         // Handle Basic Component
         if (input?.selectedBasicComponent) {
@@ -1125,7 +1130,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedBasicComponent,
               amount: amount,
               type: "Basic"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1139,7 +1144,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHouseRentAllowanceComponent,
               amount: amount,
               type: "House Rent Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1153,7 +1158,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedDearnessAllowanceComponent,
               amount: amount,
               type: "Dearness Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1167,7 +1172,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedConveyanceAllowanceComponent,
               amount: amount,
               type: "Conveyance Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1181,7 +1186,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedChildrenEducationAllowanceComponent,
               amount: amount,
               type: "Children Education Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1195,7 +1200,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHostelExpenditureAllowanceComponent,
               amount: amount,
               type: "Hostel Expenditure Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1209,7 +1214,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTransportAllowanceComponent,
               amount: amount,
               type: "Transport Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1223,7 +1228,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHelperAllowanceComponent,
               amount: amount,
               type: "Helper Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1237,7 +1242,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
               amount: amount,
               type: "Travelling Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1251,7 +1256,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedUniformAllowanceComponent,
               amount: amount,
               type: "Uniform Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1265,7 +1270,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedDailyAllowanceComponent,
               amount: amount,
               type: "Daily Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1279,7 +1284,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedCityCompensatoryAllowanceComponent,
               amount: amount,
               type: "City Compensatory Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1293,7 +1298,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedOvertimeAllowanceComponent,
               amount: amount,
               type: "Overtime Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1307,7 +1312,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTelephoneAllowanceComponent,
               amount: amount,
               type: "Telephone Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1321,7 +1326,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFixedMedicalAllowanceComponent,
               amount: amount,
               type: "Fixed Medical Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1335,7 +1340,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedProjectAllowanceComponent,
               amount: amount,
               type: "Project Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1349,7 +1354,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFoodAllowanceComponent,
               amount: amount,
               type: "Food Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1363,7 +1368,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
               amount: amount,
               type: "Holiday Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1377,7 +1382,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedEntertainmentAllowanceComponent,
               amount: amount,
               type: "Entertainment Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1391,7 +1396,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFoodCouponComponent,
               amount: amount,
               type: "Food Coupon"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1405,7 +1410,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedResearchAllowanceComponent,
               amount: amount,
               type: "Research Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1419,7 +1424,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedBooksAndPeriodicalsAllowanceComponent,
               amount: amount,
               type: "Books And Periodicals Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1433,7 +1438,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedFuelAllowanceComponent,
               amount: amount,
               type: "Fuel Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1447,7 +1452,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedDriverAllowanceComponent,
               amount: amount,
               type: "Driver Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1461,7 +1466,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedLeaveTravelAllowanceComponent,
               amount: amount,
               type: "Leave Travel Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1475,7 +1480,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedVehicleMaintenanceAllowanceComponent,
               amount: amount,
               type: "Vehicle Maintenance Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1489,7 +1494,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedTelephoneAndInternetAllowanceComponent,
               amount: amount,
               type: "Telephone And Internet Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1503,7 +1508,7 @@ class ServiceEmployee {
               salaryComponentEarningUuid: input?.selectedShiftAllowanceComponent,
               amount: amount,
               type: "Shift Allowance"
-            }, transaction);
+            }, { transaction });
           }
         }
 
@@ -1519,7 +1524,7 @@ class ServiceEmployee {
                   salaryComponentEarningUuid: componentUuid,
                   amount: parsedAmount.toString(),
                   type: "Custom Allowance"
-                }, transaction);
+                }, { transaction });
               }
             }
           }
@@ -1538,7 +1543,7 @@ class ServiceEmployee {
                   amount: parsedAmount.toString(),
                   type: "Bonus",
                   payoutDate: bonus.payoutDate ? new Date(bonus.payoutDate) : null
-                }, transaction);
+                }, { transaction });
               }
             }
           }
@@ -1557,7 +1562,7 @@ class ServiceEmployee {
                   amount: parsedAmount.toString(),
                   type: "Commission",
                   payoutDate: commission.payoutDate ? new Date(commission.payoutDate) : null
-                }, transaction);
+                }, { transaction });
               }
             }
           }
@@ -1576,7 +1581,7 @@ class ServiceEmployee {
                   amount: parsedAmount.toString(),
                   type: "Gift Coupon",
                   payoutDate: giftCoupon.payoutDate ? new Date(giftCoupon.payoutDate) : null
-                }, transaction);
+                }, { transaction });
               }
             }
           }
@@ -1595,7 +1600,6 @@ class ServiceEmployee {
               const isSelected = input?.fbpSelections?.[componentUuid] === true;
               const shouldProcess = isFBP ? isSelected : true;
 
-
               if (shouldProcess && (amount === null || amount === undefined || amount === '')) {
                 continue;
               }
@@ -1609,25 +1613,26 @@ class ServiceEmployee {
                 continue;
               }
 
-              // ✅ FIX: Wrap transaction dengan object
               await SalaryDetailComponent.create({
                 organizationUuid: organizationsUuid,
                 salaryDetailUuid: salaryDetailUuid,
                 salaryComponentReimbursementUuid: componentUuid,
-                amount: parsedAmount,  // Langsung kirim number
+                amount: parsedAmount,
                 type: "Reimbursements",
                 isChecked: isFBP ? isSelected : null
-              }, { transaction });  // ✅ PENTING: Wrap dengan {} 
+              }, { transaction });
             }
           }
         }
+
         // Update step completion
         if (checking?.stepComplated) {
           updateStepCompletion(checking.stepComplated, 2);
           await checking.save({ transaction });
-          await transaction.commit();
-          return "Success Update Employee Salary Detail";
         }
+
+        await transaction.commit();
+        return "Success Update Employee Salary Detail";
       }
     } catch (error) {
       await transaction.rollback();
