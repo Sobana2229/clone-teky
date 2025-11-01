@@ -955,7 +955,9 @@ class ServicePayrun {
                                   vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly + 
                                   shiftAllowanceMonthly;
 
-            const additionalEarnings = bonusesMonthly + commissionsMonthly + customAllowancesMonthly + giftCouponsMonthly + componentEarningsMonthly;
+            const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
+                          (parseFloat(plainData.commission) || 0) + 
+                          (parseFloat(plainData.leaveEncashment) || 0);
             const totalEarnings = basicAdjustedWithLop + totalAllowances + additionalEarnings;
             const grossPay = totalEarnings + totalApprovedReimbursement;
 
