@@ -343,8 +343,13 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, citize
 }; 
 
 export const checkPermission = (user, permissionPath, permissionName) => {
-  const permission = user?.role?.permissions?.find(
+  // ✅ Cek role admin dulu
+  const isAdmin = user?.role?.name === "SUPER_ADMIN" || user?.role?.name === "ORGANIZATION_ADMIN";
+  if (isAdmin) return true;
+
+  // ✅ Kalau bukan admin, cek permission
+  const hasPermission = user?.role?.permissions?.find(
     perm => perm.path === permissionPath && perm.name === permissionName
   );
-  return !!permission;
+  return !!hasPermission;
 };

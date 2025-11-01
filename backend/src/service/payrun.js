@@ -928,7 +928,7 @@ class ServicePayrun {
               grossPay: grossPay,  // ✅ UPDATED - attendance adjusted
               deductions: totalLoanDeduction,
               taxes: 0,
-              benefits: (employeeSpk?.monthly || 0) + (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
+              benefits: (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
               reimbursements: totalApprovedReimbursement,
               earnings: totalEarnings,
               netPay: netPay,  // ✅ UPDATED - correct formula
@@ -1354,8 +1354,54 @@ class ServicePayrun {
       if (dataPayrunEmployeeSummary) {
         const plainData = dataPayrunEmployeeSummary.toJSON();
         
+        // ✅ NEW: Fetch allowance details dari SalaryDetail
+        const dataSalaryDetailForAllowances = await SalaryDetail.findOne({
+          where: { employeeUuid: uuid, organizationUuid },
+          attributes: [
+            'fixedAllowanceMonthly',
+            'hraMonthly',
+            'dearnessAllowanceMonthly',
+            'conveyanceAllowanceMonthly',
+            'childrenEducationAllowanceMonthly',
+            'hostelExpenditureAllowanceMonthly',
+            'transportAllowanceMonthly',
+            'helperAllowanceMonthly',
+            'travellingAllowanceMonthly',
+            'uniformAllowanceMonthly',
+            'dailyAllowanceMonthly',
+            'cityCompensatoryAllowanceMonthly',
+            'overtimeAllowanceMonthly',
+            'telephoneAllowanceMonthly',
+            'fixedMedicalAllowanceMonthly',
+            'projectAllowanceMonthly',
+            'foodAllowanceMonthly',
+            'holidayAllowanceMonthly',
+            'entertainmentAllowanceMonthly',
+            'foodCouponMonthly',
+            'researchAllowanceMonthly',
+            'booksAndPeriodicalsAllowanceMonthly',
+            'fuelAllowanceMonthly',
+            'driverAllowanceMonthly',
+            'leaveTravelAllowanceMonthly',
+            'vehicleMaintenanceAllowanceMonthly',
+            'telephoneAndInternetAllowanceMonthly',
+            'shiftAllowanceMonthly'
+          ],
+          transaction
+        });
+
+        // ✅ Merge allowances dari SalaryDetail ke plainData
+        if (dataSalaryDetailForAllowances) {
+          const salaryDetailData = dataSalaryDetailForAllowances.toJSON();
+          monthlyAttributesSalaryComponent.forEach(field => {
+            if (field !== 'basicMonthly') {
+              plainData[field] = parseFloat(salaryDetailData[field]) || parseFloat(plainData[field]) || 0;
+            }
+          });
+        }
+
         // **NEW: Enhanced attendance-based salary adjustment calculation with PaySchedule and Holiday support**
-        const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule) => {
+        const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, lopDays) => {
           try {
             // Determine date range and calculation basis based on salaryCalculation
             let startDate, endDate, totalBaseDays, weekendTreatment;
@@ -1444,12 +1490,10 @@ class ServicePayrun {
                   attendanceMetrics.holidayDays++;
                   attendanceMetrics.paidDaysEquivalent += 1.0; // Holidays are always paid
                   break;
-                // **NEW: Paid leave cases**
                 case 'paid-leave':
                   attendanceMetrics.paidLeaveDays++;
                   attendanceMetrics.paidDaysEquivalent += 1.0; // Paid leave = full day pay
                   break;
-                // **NEW: Unpaid leave cases**  
                 case 'unpaid-leave':
                   attendanceMetrics.unpaidLeaveDays++;
                   attendanceMetrics.paidDaysEquivalent += 0.0; // Unpaid leave = no pay
@@ -1462,12 +1506,10 @@ class ServicePayrun {
                   attendanceMetrics.absentDays++;
                   attendanceMetrics.paidDaysEquivalent += 0.0;
                   break;
-                // **NEW: No shift assigned - should be unpaid**
                 case 'no-shift-assigned':
                   attendanceMetrics.noShiftDays = (attendanceMetrics.noShiftDays || 0) + 1;
                   attendanceMetrics.paidDaysEquivalent += 0.0; // No shift = no pay
                   break;
-                // **NEW: Default case for any unknown status**
                 default:
                   attendanceMetrics.unknownStatusDays = (attendanceMetrics.unknownStatusDays || 0) + 1;
                   attendanceMetrics.paidDaysEquivalent += 0.0; // Unknown status = no pay (safe default)
@@ -1482,8 +1524,14 @@ class ServicePayrun {
             const attendanceAdjustedSalary = dailyRate * attendanceMetrics.paidDaysEquivalent;
             const salaryDeduction = parseFloat(basicMonthly) - attendanceAdjustedSalary;
             
+            // NEW: Calculate LOP HERE (inside function)
+            const effectiveLopDays = (lopDays && lopDays > 0) ? lopDays : 0;
+            const paidDaysWithLop = attendanceMetrics.paidDaysEquivalent - effectiveLopDays;
+            const adjustedBasicSalary = dailyRate * paidDaysWithLop;
+            
             return {
-              originalBasicSalary: parseFloat(basicMonthly),
+              originalBasicSalary: parseFloat(basicMonthly),  // Original basic (1,300)
+              adjustedBasicSalary: adjustedBasicSalary,       // Adjusted (1,300 - LOP)
               dailyRate: dailyRate,
               totalDaysInMonth: totalBaseDays,
               attendanceMetrics: attendanceMetrics,
@@ -1518,14 +1566,15 @@ class ServicePayrun {
           plainData.employeeUuid, 
           organizationUuid, 
           plainData.basicMonthly,
-          dataPaySchedule
+          dataPaySchedule,
+          plainData.lopDays
         );
 
         // ✅ NEW: Calculate unexcused absent days dari attendance calendar
         const calculateUnexcusedAbsentDays = (attendanceData) => {
           let unexcusedAbsentDays = 0;
           
-          Object.entries(attendanceData).forEach(([date, dayData]) => {
+          Object.entries(attendanceData || {}).forEach(([date, dayData]) => {
             // Count absent days yang bukan karena leave/holiday
             if (dayData.status === 'absent' && !dayData.isLeave && !dayData.isHoliday) {
               unexcusedAbsentDays += 1;
@@ -1537,31 +1586,49 @@ class ServicePayrun {
 
         // ✅ Calculate unexcused absent days
         const unexcusedAbsentDays = calculateUnexcusedAbsentDays(attendanceAdjustment.attendanceData);
-
-        // ✅ Determine effective LOP
         const effectiveLopDays = (plainData?.lopDays && plainData.lopDays > 0) 
           ? plainData.lopDays 
           : 0;
 
-        // ✅ PENTING: Hitung paid days dengan LOP
-        // paidDaysEquivalent sudah ada dari attendance calculation
-        // Tambah LOP untuk ganti absent days
-        // ✅ BENAR - LOP sebagai deduction
-        const paidDaysWithLop = Math.max(0, attendanceAdjustment.attendanceMetrics.paidDaysEquivalent - effectiveLopDays);
+        // ✅ FIXED: Calculate HRA dengan proper percentage
+        const basicAdjusted = attendanceAdjustment.adjustedBasicSalary;
 
-        // ✅ Recalculate basic salary dengan new paid days
-        const dailyRate = attendanceAdjustment.dailyRate;
-        const attendanceAdjustedSalaryWithLop = dailyRate * paidDaysWithLop;
+        // ✅ Calculate gross pay dengan earnings breakdown yang benar
+        const earningsBreakdown = {
+          basicMonthly: basicAdjusted,
+          fixedAllowanceMonthly: parseFloat(plainData.fixedAllowanceMonthly) || 0,
+          hraMonthly: parseFloat(plainData.hraMonthly) || 0,
+          dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,
+          conveyanceAllowanceMonthly: parseFloat(plainData.conveyanceAllowanceMonthly) || 0,
+          childrenEducationAllowanceMonthly: parseFloat(plainData.childrenEducationAllowanceMonthly) || 0,
+          hostelExpenditureAllowanceMonthly: parseFloat(plainData.hostelExpenditureAllowanceMonthly) || 0,
+          transportAllowanceMonthly: parseFloat(plainData.transportAllowanceMonthly) || 0,
+          helperAllowanceMonthly: parseFloat(plainData.helperAllowanceMonthly) || 0,
+          travellingAllowanceMonthly: parseFloat(plainData.travellingAllowanceMonthly) || 0,
+          uniformAllowanceMonthly: parseFloat(plainData.uniformAllowanceMonthly) || 0,
+          dailyAllowanceMonthly: parseFloat(plainData.dailyAllowanceMonthly) || 0,
+          cityCompensatoryAllowanceMonthly: parseFloat(plainData.cityCompensatoryAllowanceMonthly) || 0,
+          overtimeAllowanceMonthly: parseFloat(plainData.overtimeAllowanceMonthly) || 0,
+          telephoneAllowanceMonthly: parseFloat(plainData.telephoneAllowanceMonthly) || 0,
+          fixedMedicalAllowanceMonthly: parseFloat(plainData.fixedMedicalAllowanceMonthly) || 0,
+          projectAllowanceMonthly: parseFloat(plainData.projectAllowanceMonthly) || 0,
+          foodAllowanceMonthly: parseFloat(plainData.foodAllowanceMonthly) || 0,
+          holidayAllowanceMonthly: parseFloat(plainData.holidayAllowanceMonthly) || 0,
+          entertainmentAllowanceMonthly: parseFloat(plainData.entertainmentAllowanceMonthly) || 0,
+          foodCouponMonthly: parseFloat(plainData.foodCouponMonthly) || 0,
+          researchAllowanceMonthly: parseFloat(plainData.researchAllowanceMonthly) || 0,
+          booksAndPeriodicalsAllowanceMonthly: parseFloat(plainData.booksAndPeriodicalsAllowanceMonthly) || 0,
+          fuelAllowanceMonthly: parseFloat(plainData.fuelAllowanceMonthly) || 0,
+          driverAllowanceMonthly: parseFloat(plainData.driverAllowanceMonthly) || 0,
+          leaveTravelAllowanceMonthly: parseFloat(plainData.leaveTravelAllowanceMonthly) || 0,
+          vehicleMaintenanceAllowanceMonthly: parseFloat(plainData.vehicleMaintenanceAllowanceMonthly) || 0,
+          telephoneAndInternetAllowanceMonthly: parseFloat(plainData.telephoneAndInternetAllowanceMonthly) || 0,
+          shiftAllowanceMonthly: parseFloat(plainData.shiftAllowanceMonthly) || 0
+        };
 
-        const grossPay = monthlyAttributesSalaryComponent.reduce((sum, field) => {
-          let fieldValue = parseFloat(plainData[field]) || 0;
-          
-          if (field === 'basicMonthly') {
-            fieldValue = attendanceAdjustedSalaryWithLop; // ✅ Updated dengan LOP
-          }
-          
-          return sum + fieldValue;
-        }, 0);
+        console.log(earningsBreakdown);
+        
+        const grossPay = Object.values(earningsBreakdown).reduce((sum, val) => sum + val, 0);
 
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
                                   (parseFloat(plainData.commission) || 0) + 
@@ -1572,7 +1639,7 @@ class ServicePayrun {
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
 
-        // ✅ HARUSNYA - calculate actual breakdown
+        // ✅ Fetch SPK for benefit calculations
         const dataSpk = await StatutoryComponentSpk.findOne({
           where: { organizationUuid },
           transaction,
@@ -1580,35 +1647,79 @@ class ServicePayrun {
 
         const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(
           dataSpk, 
-          Math.round(Number(attendanceAdjustment.originalBasicSalary))  // ✅ Use adjusted basic
+          Math.round(Number(attendanceAdjustment.adjustedBasicSalary))
         );
 
         const employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
         const employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
         const adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
-        const netPay = totalGrossPay - employeeContribution?.monthly;
+        
+        // ✅ FIXED: NetPay calculation
+        const netPay = totalGrossPay - (employeeContribution?.monthly || 0) - totalLoanDeduction;
+
         return {
           ...plainData,
           payrollCalculation: {
             employeeUuid: plainData.employeeUuid,
             employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
             paidDays: attendanceAdjustment.attendanceMetrics?.paidDaysEquivalent || plainData.paidDay || 30,
+            
+            // ✅ NEW: Add detailed earnings breakdown
+            earnings: {
+              basicMonthly: basicAdjusted,
+              fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,  // ✅ dari SalaryDetail
+              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,  // ✅ sama dengan fixed
+              otherAllowances: {
+                hraMonthly: parseFloat(plainData.hraMonthly) || 0,
+                dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,
+                conveyanceAllowanceMonthly: parseFloat(plainData.conveyanceAllowanceMonthly) || 0,
+                childrenEducationAllowanceMonthly: parseFloat(plainData.childrenEducationAllowanceMonthly) || 0,
+                hostelExpenditureAllowanceMonthly: parseFloat(plainData.hostelExpenditureAllowanceMonthly) || 0,
+                transportAllowanceMonthly: parseFloat(plainData.transportAllowanceMonthly) || 0,
+                helperAllowanceMonthly: parseFloat(plainData.helperAllowanceMonthly) || 0,
+                travellingAllowanceMonthly: parseFloat(plainData.travellingAllowanceMonthly) || 0,
+                uniformAllowanceMonthly: parseFloat(plainData.uniformAllowanceMonthly) || 0,
+                dailyAllowanceMonthly: parseFloat(plainData.dailyAllowanceMonthly) || 0,
+                cityCompensatoryAllowanceMonthly: parseFloat(plainData.cityCompensatoryAllowanceMonthly) || 0,
+                overtimeAllowanceMonthly: parseFloat(plainData.overtimeAllowanceMonthly) || 0,
+                telephoneAllowanceMonthly: parseFloat(plainData.telephoneAllowanceMonthly) || 0,
+                fixedMedicalAllowanceMonthly: parseFloat(plainData.fixedMedicalAllowanceMonthly) || 0,
+                projectAllowanceMonthly: parseFloat(plainData.projectAllowanceMonthly) || 0,
+                foodAllowanceMonthly: parseFloat(plainData.foodAllowanceMonthly) || 0,
+                holidayAllowanceMonthly: parseFloat(plainData.holidayAllowanceMonthly) || 0,
+                entertainmentAllowanceMonthly: parseFloat(plainData.entertainmentAllowanceMonthly) || 0,
+                foodCouponMonthly: parseFloat(plainData.foodCouponMonthly) || 0,
+                researchAllowanceMonthly: parseFloat(plainData.researchAllowanceMonthly) || 0,
+                booksAndPeriodicalsAllowanceMonthly: parseFloat(plainData.booksAndPeriodicalsAllowanceMonthly) || 0,
+                fuelAllowanceMonthly: parseFloat(plainData.fuelAllowanceMonthly) || 0,
+                driverAllowanceMonthly: parseFloat(plainData.driverAllowanceMonthly) || 0,
+                leaveTravelAllowanceMonthly: parseFloat(plainData.leaveTravelAllowanceMonthly) || 0,
+                vehicleMaintenanceAllowanceMonthly: parseFloat(plainData.vehicleMaintenanceAllowanceMonthly) || 0,
+                telephoneAndInternetAllowanceMonthly: parseFloat(plainData.telephoneAndInternetAllowanceMonthly) || 0,
+                shiftAllowanceMonthly: parseFloat(plainData.shiftAllowanceMonthly) || 0
+              },
+              bonus: parseFloat(plainData.bonus) || 0,
+              commission: parseFloat(plainData.commission) || 0,
+              leaveEncashment: parseFloat(plainData.leaveEncashment) || 0,
+            },
+            
             grossPay: totalGrossPay,
             deductions: totalDeductions,
             taxes: 0,
             benefits: benefits,
             reimbursements: reimbursementDetails.totalAmount,
-            netPay: netPay,  // ✅ Now includes LOP deduction
-            // ✅ NEW: LOP details
+            netPay: netPay,
+            
+            // ✅ LOP & Attendance details
             lopDays: effectiveLopDays,
             unexcusedAbsentDays: unexcusedAbsentDays,
             originalBasicSalary: attendanceAdjustment.originalBasicSalary,
-            attendanceAdjustedBasicSalary: attendanceAdjustment.attendanceAdjustedSalary,
+            attendanceAdjustedBasicSalary: attendanceAdjustment.adjustedBasicSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
             dailyRate: attendanceAdjustment.dailyRate
           },
           benefitDetails: {
-            components: calculatedBenefitDetails,  // ✅ Full array
+            components: calculatedBenefitDetails,
             employee: {
               name: employeeContribution?.name || 'SPK - Employee Contribution',
               percentage: employeeContribution?.percentage,
