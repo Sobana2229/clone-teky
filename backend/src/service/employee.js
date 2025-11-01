@@ -426,7 +426,7 @@ class ServiceEmployee {
     }
   }
 
-  static async updateSalaryDetail(input, organizationsUuid, uuid, isRevise=false) {
+  static async updateSalaryDetail(input, organizationsUuid, uuid, isRevise=false, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (isRevise) {
@@ -1062,8 +1062,30 @@ class ServiceEmployee {
         });
 
         if (existingSalary) {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Salary Details", 
+            "Edit"
+          )
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to update`)
+              .build()
+          }
           await existingSalary.update(body, transaction);
         } else {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Salary Details", 
+            "Create"
+          )
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to create`)
+              .build()
+          }
           existingSalary = await SalaryDetail.create(body, transaction);
         }
 

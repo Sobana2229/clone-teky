@@ -341,3 +341,10 @@ export const calculateEPFBenefits = (basicMonthly, statutoryComponentSpk, citize
   
   return benefitItems;
 }; 
+
+export const checkPermission = (user, permissionPath, permissionName) => {
+  const permission = user?.role?.permissions?.find(
+    perm => perm.path === permissionPath && perm.name === permissionName
+  );
+  return !!permission;
+};
