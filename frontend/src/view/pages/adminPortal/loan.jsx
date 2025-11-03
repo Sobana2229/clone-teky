@@ -8,13 +8,16 @@ import loanStoreManagements from '../../../store/tdPayroll/loan';
 import LoanList from '../../component/loan/loanList';
 import HeaderReusable from '../../component/setting/headerReusable';
 import LoanForm from '../../component/loan/loanForm';
+import authStoreManagements from '../../../store/tdPayroll/auth';
+import { checkPermission } from '../../../../helper/globalHelper';
 
 function LoanPages() {
-  const { getLoan, loanCard } = loanStoreManagements();
-  const [activeSection, setActiveSection] = useState('loans');
+  const { getLoan, loanCard, loanAdvanceSalary } = loanStoreManagements();
+  const [activeSection, setActiveSection] = useState(loanCard ? 'loans' : 'advance-salary');
   const [selectedLoanData, setSelectedLoanData] = useState(null);
   const [showFormLoans, setShowFormLoans] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+  const { user } = authStoreManagements();
 
   useEffect(() => {
     if(!loanCard){
@@ -23,95 +26,77 @@ function LoanPages() {
     }
   }, []);
 
-  const sidebarItems = [
-    {
-      id: 'loans',
-      title: 'Loans',
-      icon: <CreditCard size={20} />
-    },
-    {
-      id: 'advance-salary',
-      title: 'Advance Salary',
-      icon: <Money size={20} />
+  useEffect(() => {
+    if(!loanAdvanceSalary){
+      const access_token = localStorage.getItem("accessToken");
+      getLoan(access_token, "card-advance-salary");
     }
-  ];
+  }, []);
 
-  // Get filtered summary cards - UPDATED LOGIC
-  const getFilteredSummaryCards = () => {
-    if (!loanCard?.summaryCards) return [];
-    
-    if (activeSection === 'loans') {
-      // Show "All Loans" aggregate + individual cards with regular loans
-      return loanCard.summaryCards.filter(card => 
-        card.id === 'all-loans' || // Show "All Loans" aggregate
-        (card.hasRegular && !card.isAggregate) // Show individual cards with regular loans
-      );
-    } else if (activeSection === 'advance-salary') {
-      // Show "All Advance Salary" aggregate + individual cards with advance salary
-      return loanCard.summaryCards.filter(card => 
-        card.id === 'all-advance' || // Show "All Advance Salary" aggregate  
-        (card.hasAdvance && !card.isAggregate) // Show individual cards with advance salary
-      );
-    }
-    
-    // Default: show all cards
-    return loanCard.summaryCards;
+  const getSidebarItems = () => {
+    const items = [
+      {
+        id: 'loans',
+        title: 'Loans',
+        icon: <CreditCard size={20} />,
+        permission: { module: 'Loan', action: 'View' }
+      },
+      {
+        id: 'advance-salary',
+        title: 'Advance Salary',
+        icon: <Money size={20} />,
+        permission: { module: 'Advance Salary', action: 'View' }
+      }
+    ];
+
+    return items.filter(item => 
+      checkPermission(user, item.permission.module, item.permission.action)
+    );
   };
 
-  // Handle card click - navigate to LoanList
+  const sidebarItems = getSidebarItems();
+
+  const getCurrentData = () => {
+    return activeSection === 'loans' ? loanCard : loanAdvanceSalary;
+  };
+
+  const getFilteredSummaryCards = () => {
+    const currentData = getCurrentData();
+    if (!currentData?.summaryCards) return [];
+    return currentData.summaryCards;
+  };
+
   const handleCardClick = (card) => {
-    // Determine context dari activeSection dan card type
-    let isAdvance;
-    let loanNameUuid;
-    
-    if (card.isAggregate) {
-      // Untuk aggregate cards
-      if (card.id === 'all-loans') {
-        isAdvance = false; // All regular loans
-        loanNameUuid = null;
-      } else if (card.id === 'all-advance') {
-        isAdvance = true; // All advance salary
-        loanNameUuid = null;
-      }
-    } else {
-      // Untuk individual cards, isAdvance berdasarkan activeSection
-      isAdvance = activeSection === 'advance-salary';
-      loanNameUuid = getLoanNameUuid(card.id);
-    }
+    const currentData = getCurrentData();
     
     setSelectedLoanData({
-      isAdvance,
-      loanNameUuid,
+      isSalaryAdvance: currentData.isSalaryAdvance,
+      loanNameUuid: card.isAggregate ? null : getLoanNameUuid(card.id),
       loanName: card.name,
       cardData: card
     });
   };
 
-
-  // Get loanNameUuid from grouped data
   const getLoanNameUuid = (loanType) => {
-    if (!loanCard?.groupedData || !loanCard.groupedData[loanType]) return null;
+    const currentData = getCurrentData();
+    if (!currentData?.groupedData || !currentData.groupedData[loanType]) return null;
     
-    const sampleLoan = loanCard.groupedData[loanType].loans[0];
+    const sampleLoan = currentData.groupedData[loanType].loans[0];
     return sampleLoan?.loanNameUuid || null;
   };
 
-  // Handle back to summary
   const handleBackToSummary = () => {
     setSelectedLoanData(null);
-    setShowFormLoans(false); // Reset form state when going back
+    setShowFormLoans(false);
   };
 
-  // Handle add loan form dengan parameter
-  const addLoans = (isAdvanceSalary = false) => {
-    if (isAdvanceSalary) {
-      setSelectedLoanData({
-        isAdvance: true,
-        loanNameUuid: null,
-        loanName: "Advance Salary",
-        cardData: null
-      });
-    }
+  const addLoans = () => {
+    setSelectedLoanData({
+      isSalaryAdvance: activeSection === 'advance-salary',
+      loanNameUuid: null,
+      loanName: activeSection === 'advance-salary' ? "Advance Salary" : "Loan",
+      cardData: null
+    });
     
     setShowFormLoans(!showFormLoans);
   }
@@ -120,7 +105,6 @@ function LoanPages() {
     setShowFormLoans(!showFormLoans);
   }
 
-  // Get dynamic header props
   const getHeaderProps = () => {
     if (showFormLoans) {
       return {
@@ -137,7 +121,7 @@ function LoanPages() {
         title: selectedLoanData.loanName,
         isAddData: true,
         addDataTitle: `Create ${activeSection === 'advance-salary' ? 'Advance Salary' : 'Loan'}`,
-        handleShowModal: () => addLoans(selectedLoanData.isAdvance),
+        handleShowModal: addLoans,
         handleBack: handleBackToSummary
       };
     }
@@ -146,17 +130,15 @@ function LoanPages() {
       title: `${activeSection === 'loans' ? 'All Loans' : 'All Advance Salary'}`,
       isAddData: true,
       addDataTitle: activeSection === "loans" ? "Create Loan" : "Create Advance Salary",
-      handleShowModal: () => addLoans(activeSection === "advance-salary")
+      handleShowModal: addLoans
     };
   };
 
-  // Render summary cards (grouping view)
   const renderSummaryCards = (cards) => {
     if (!cards.length) {
       return (
         <div className="text-center text-gray-500 py-8">
-          No {activeSection === 'advance-salary' ? 'advance salary' : 
-              activeSection === 'loans' ? 'loan' : ''} data found
+          No {activeSection === 'advance-salary' ? 'advance salary' : 'loan'} data found
         </div>
       );
     }
@@ -182,7 +164,6 @@ function LoanPages() {
               {card.name}
             </h3>
 
-            {/* Employee avatars */}
             <div className="flex items-center space-x-2">
               <div className="flex -space-x-2">
                 <div className="w-10 h-10 bg-blue-500 rounded-full border-2 border-white flex items-center justify-center">
@@ -199,38 +180,35 @@ function LoanPages() {
                 +{card.employeeCount}
               </span>
             </div>
-        </div>
+          </div>
         </div>
       </div>
     ));
   };
 
+  const currentData = getCurrentData();
   const headerProps = getHeaderProps();
 
   return (
     <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-12">
-      {/* Header always visible */}
       {!showDetail && (
         <HeaderReusable {...headerProps} />
       )}
       
-      {/* Content area */}
       {showFormLoans ? (
-        // Form view
         <div className="w-full flex-1 bg-gray-td-100">
           <div className="w-full p-5">
             <LoanForm 
               setShowForm={handleShowForm} 
-              isAdvance={selectedLoanData?.isAdvance || (activeSection === "advance-salary")}
+              isSalaryAdvance={selectedLoanData?.isSalaryAdvance}
               loanType={activeSection}
               setSelectedLoanData={setSelectedLoanData}
             />
           </div>
         </div>
       ) : selectedLoanData ? (
-        // List view - LoanList handles its own layout now
         <LoanList 
-          isAdvance={selectedLoanData.isAdvance}
+          isSalaryAdvance={selectedLoanData.isSalaryAdvance}
           loanNameUuid={selectedLoanData.loanNameUuid}
           loanName={selectedLoanData.loanName}
           setSelectedLoanData={setSelectedLoanData}
@@ -239,9 +217,7 @@ function LoanPages() {
           setShowDetail={setShowDetail}
         />
       ) : (
-        // Summary cards view
         <div className="flex w-full flex-1 items-start justify-start bg-gray-td-100">
-          {/* Sidebar */}
           <div className="w-64 flex flex-col p-5 h-full">
             <div className="">
               <h2 className="text-xl font-semibold text-gray-800 mb-6">Benefits</h2>
@@ -256,8 +232,8 @@ function LoanPages() {
                     }`}
                     onClick={() => {
                       setActiveSection(item.id);
-                      setSelectedLoanData(null); // Reset selection
-                      setShowFormLoans(false); // Reset form state
+                      setSelectedLoanData(null);
+                      setShowFormLoans(false);
                     }}
                   >
                     {item.icon}
@@ -268,16 +244,19 @@ function LoanPages() {
             </div>
           </div>
 
-          {/* Main Content */}
           <div className="flex-1 h-full p-8 bg-gray-td-50 overflow-auto">
-            {!loanCard ? (
-              <div className="text-center text-gray-500">Loading...</div>
+            {checkPermission(user, "Payslips", "View") ? (
+              !currentData ? (
+                <div className="text-center text-gray-500">Loading...</div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-6">
+                    {renderSummaryCards(getFilteredSummaryCards())}
+                  </div>
+                </>
+              )
             ) : (
-              <>
-                <div className="grid grid-cols-3 gap-6">
-                  {renderSummaryCards(getFilteredSummaryCards())}
-                </div>
-              </>
+              <p>No data available</p>
             )}
           </div>
         </div>
