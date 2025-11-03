@@ -249,6 +249,7 @@ class ServiceAuth {
           include: [
             {
               model: Role,
+              as: "role",
               where: { status: 'active' },
               required: false,
               include: [

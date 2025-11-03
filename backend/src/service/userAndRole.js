@@ -107,7 +107,7 @@ class ServiceUserAndRole {
 
         const optionsAdditionalUser = {
           where: baseWhere,
-          include: [{ model: Role }],
+          include: [{ model: Role, as: "role" }],
           order: [['createdAt', 'DESC']],
           transaction
         };
@@ -544,9 +544,7 @@ class ServiceUserAndRole {
             organizationUuid: organizationsUuid
           },
           include: [
-            {
-              model: Role,
-            }
+            { model: Role, as: "role" },
           ],
           transaction
         });

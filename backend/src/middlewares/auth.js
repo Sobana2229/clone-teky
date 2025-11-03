@@ -30,7 +30,7 @@ class MiddlewareAuth {
       if (!account) {
         account = await AdditionalUser.findByPk(uuid, {
           include: [
-            { model: Role},
+            { model: Role, as: "role" },
             { model: Organizations, as: "organizationDetail" }
           ]
         });
