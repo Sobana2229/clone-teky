@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import ReuseableInput from '../reuseableInput';
+import { checkPermission } from '../../../../helper/globalHelper';
 
 const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList, getOneLeave, dataEmployeeLeaveLimit } = employeePortalStoreManagements();
@@ -149,133 +150,136 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
 
     return (
         <div className="w-full h-full flex items-start justify-start p-4 relative overflow-x-hidden">
-            <div className=" rounded-lg shadow-lg w-full">
-                <div className="flex items-center justify-between p-6 border-b">
-                    <h1 className="text-xl font-semibold">
-                        Leaves
-                        {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
-                    </h1>
-                    <button 
-                        onClick={() => {
-                            if (showForm) {
-                                resetForm();
-                            } else {
-                                setShowForm(true);
-                                setIsEditMode(false);
-                                setEditingUuid(null);
-                            }
-                        }}
-                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                    >
-                        {showForm ? 'Cancel' : 'Add Leaves'}
-                    </button>
-                </div>
+            {checkPermission(user, "Leave", "View") ? (
+                <div className=" rounded-lg shadow-lg w-full">
+                    <div className="flex items-center justify-between p-6 border-b">
+                        <h1 className="text-xl font-semibold">
+                            Leaves
+                            {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
+                        </h1>
+                        <button 
+                            onClick={() => {
+                                if (showForm) {
+                                    resetForm();
+                                } else {
+                                    setShowForm(true);
+                                    setIsEditMode(false);
+                                    setEditingUuid(null);
+                                }
+                            }}
+                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                        >
+                            {showForm ? 'Cancel' : 'Add Leaves'}
+                        </button>
+                    </div>
 
-                <div className="h-fit w-full overflow-y-auto relative">
-                    {!showForm && (
-                        <>
-                            <TableReusable 
-                                dataHeaders={leaveEmployeeHeaders} 
-                                dataTable={dataEmployeeLeaveList?.list} 
-                                tableFor="employeePortalLeave" 
-                                handleEdit={handleEdit} 
-                                role={user?.role?.name} 
-                            />
-                            <div className="w-full absolute bottom-5 flex items-center justify-end">
-                                <PaginationPages 
-                                    totalPages={dataEmployeeLeaveList?.totalPages} 
-                                    currentPage={currentPage} 
-                                    setCurrentPage={setCurrentPage} 
+                    <div className="h-fit w-full overflow-y-auto relative">
+                        {!showForm && (
+                            <>
+                                <TableReusable 
+                                    dataHeaders={leaveEmployeeHeaders} 
+                                    dataTable={dataEmployeeLeaveList?.list} 
+                                    tableFor="employeePortalLeave" 
+                                    handleEdit={handleEdit} 
                                 />
-                            </div>
-                        </>
-                    )}
-                    
-                    {showForm && (
-                        <div className="max-w-full p-6">
-                            <div className="space-y-6">
-                                <div className="w-1/4">
-                                    <ReuseableInput
-                                        id="leaveUuid"
-                                        name="leaveUuid"
-                                        value={formData.leaveUuid}
-                                        onChange={handleInputChange}
-                                        as="select"
-                                        isFocusRing={false}
-                                        isBorderLeft={true}
-                                        borderColor={"red-td-500"}
-                                    >
-                                        <option value="" hidden>Select</option>
-                                        {dataEmployeeLeave?.map((el, idx) => (
-                                            <option key={idx} value={el?.uuid} className="capitalize">
-                                                {el?.leaveName}
-                                            </option>
-                                        ))}
-                                    </ReuseableInput>
-                                </div>
-                                {dataEmployeeLeaveLimit && (
-                                    <div className="w-full flex items-center justify-start space-x-5">
-                                        <h1>remaining Days: {dataEmployeeLeaveLimit?.balance?.remainingDays}</h1>
-                                        <h1>used Days: {dataEmployeeLeaveLimit?.balance?.usedDays}</h1>
-                                        <h1>total: {dataEmployeeLeaveLimit?.balance?.allocatedDays}</h1>
-                                    </div>
-                                )}
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Date Range <span className="text-red-500">*</span>
-                                    </label>
-                                    <div className="grid grid-cols-2 gap-4 max-w-md">
-                                        <input
-                                            type="date"
-                                            value={formData.dateFrom}
-                                            name="dateFrom"
-                                            onChange={handleInputChange}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        />
-                                        <input
-                                            type="date"
-                                            value={formData.dateTo}
-                                            name="dateTo"
-                                            onChange={handleInputChange}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Reason <span className="text-red-500">*</span>
-                                    </label>
-                                    <textarea
-                                        value={formData.reason}
-                                        name="reason"
-                                        onChange={handleInputChange}
-                                        rows={4}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        placeholder="Enter reason for regulation..."
+                                <div className="w-full absolute bottom-5 flex items-center justify-end">
+                                    <PaginationPages 
+                                        totalPages={dataEmployeeLeaveList?.totalPages} 
+                                        currentPage={currentPage} 
+                                        setCurrentPage={setCurrentPage} 
                                     />
                                 </div>
+                            </>
+                        )}
+                        
+                        {showForm && (
+                            <div className="max-w-full p-6">
+                                <div className="space-y-6">
+                                    <div className="w-1/4">
+                                        <ReuseableInput
+                                            id="leaveUuid"
+                                            name="leaveUuid"
+                                            value={formData.leaveUuid}
+                                            onChange={handleInputChange}
+                                            as="select"
+                                            isFocusRing={false}
+                                            isBorderLeft={true}
+                                            borderColor={"red-td-500"}
+                                        >
+                                            <option value="" hidden>Select</option>
+                                            {dataEmployeeLeave?.map((el, idx) => (
+                                                <option key={idx} value={el?.uuid} className="capitalize">
+                                                    {el?.leaveName}
+                                                </option>
+                                            ))}
+                                        </ReuseableInput>
+                                    </div>
+                                    {dataEmployeeLeaveLimit && (
+                                        <div className="w-full flex items-center justify-start space-x-5">
+                                            <h1>remaining Days: {dataEmployeeLeaveLimit?.balance?.remainingDays}</h1>
+                                            <h1>used Days: {dataEmployeeLeaveLimit?.balance?.usedDays}</h1>
+                                            <h1>total: {dataEmployeeLeaveLimit?.balance?.allocatedDays}</h1>
+                                        </div>
+                                    )}
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Date Range <span className="text-red-500">*</span>
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-4 max-w-md">
+                                            <input
+                                                type="date"
+                                                value={formData.dateFrom}
+                                                name="dateFrom"
+                                                onChange={handleInputChange}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            />
+                                            <input
+                                                type="date"
+                                                value={formData.dateTo}
+                                                name="dateTo"
+                                                onChange={handleInputChange}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            />
+                                        </div>
+                                    </div>
 
-                                <div className="flex justify-start space-x-4 pt-4 border-t border-gray-200">
-                                    <button
-                                        onClick={handleSubmit}
-                                        disabled={!formData.dateFrom || !formData.dateTo || !formData.reason.trim()}
-                                        className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-                                    >
-                                        {isEditMode ? 'Update Regulation' : 'Submit Regulation'}
-                                    </button>
-                                    <button
-                                        onClick={resetForm}
-                                        className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
-                                    >
-                                        Cancel
-                                    </button>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            Reason <span className="text-red-500">*</span>
+                                        </label>
+                                        <textarea
+                                            value={formData.reason}
+                                            name="reason"
+                                            onChange={handleInputChange}
+                                            rows={4}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            placeholder="Enter reason for regulation..."
+                                        />
+                                    </div>
+
+                                    <div className="flex justify-start space-x-4 pt-4 border-t border-gray-200">
+                                        <button
+                                            onClick={handleSubmit}
+                                            disabled={!formData.dateFrom || !formData.dateTo || !formData.reason.trim()}
+                                            className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+                                        >
+                                            {isEditMode ? 'Update Regulation' : 'Submit Regulation'}
+                                        </button>
+                                        <button
+                                            onClick={resetForm}
+                                            className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
-            </div>
+            ) : (
+                <p>No data available</p>
+            ) }
         </div>
     );
 };

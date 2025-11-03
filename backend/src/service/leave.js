@@ -6,9 +6,10 @@ const { Throw, List } = require('../../helper/response');
 const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypes, LeaveEmployee, LeaveTypeHoliday, PaySchedule  } = require('../database/models');
 const { v4: uuidv4 } = require('uuid');
 const dayjs = require('dayjs');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceLeave {
-  static async create(input, organizationUuid, type, uuid, employeeUuid) {
+  static async create(input, organizationUuid, type, uuid, employeeUuid, auth) {
     const transaction = await LeaveEmployee.sequelize.transaction();
     try {
       const { dateFrom, dateTo, reason, leaveUuid } = input;
@@ -194,7 +195,17 @@ class ServiceLeave {
           .build();
       }
 
-      const newLeaveRequest = await LeaveEmployee.create({
+      const hasPermission = await MiddlewareAuth.checkPermission(
+        auth.roleUuid,
+        'Leave',
+        'Create'
+      )
+      if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to create leave request`)
+          .build();
+
+      await LeaveEmployee.create({
         uuid: uuid || uuidv4(),
         organizationUuid,
         employeeUuid,
@@ -339,7 +350,7 @@ class ServiceLeave {
     }
   }
 
-  static async update(input, organizationUuid, uuid, type, employeeUuid) {
+  static async update(input, organizationUuid, uuid, type, employeeUuid, auth) {
     const transaction = await LeaveEmployee.sequelize.transaction();
     try {
       const leaveRecord = await LeaveEmployee.findOne({
@@ -358,11 +369,34 @@ class ServiceLeave {
       }
 
       if (input.status && !input.dateFrom && !input.dateTo && !input.reason && !input.leaveUuid) {   
-        await leaveRecord.update({
-          status: input.status,
-        }, { 
-          transaction,
-        });
+        if (input.status === "canceled") {
+          // Canceled: siapa aja bisa cancel request sendiri
+          await leaveRecord.update({
+            status: input.status,
+          }, { 
+            transaction,
+          });
+        } else {
+          // Status lain (approve/reject): butuh permission
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Leave',
+            'Edit'
+          );
+          
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to edit leave status`)
+              .build();
+          }
+          
+          await leaveRecord.update({
+            status: input.status,
+          }, { 
+            transaction,
+          });
+        }
 
         await transaction.commit();
         return "Leave request status updated successfully";
@@ -585,6 +619,20 @@ class ServiceLeave {
         throw new Throw()
           .customCode(400)
           .customMessage(`Not enough leave days. You need ${dayCount} days but only have ${available} days available (Total: ${totalDays}, Used: ${usedDays})`)
+          .build();
+      }
+
+      // Status lain (approve/reject): butuh permission
+      const hasPermission = await MiddlewareAuth.checkPermission(
+        auth.roleUuid,
+        'Leave',
+        'Edit'
+      );
+      
+      if (!hasPermission) {
+        throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to edit leave request`)
           .build();
       }
 
