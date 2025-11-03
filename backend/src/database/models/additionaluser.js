@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) => {
   class AdditionalUser extends Model {
     static associate(models) {
       AdditionalUser.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
-      AdditionalUser.belongsTo(models.Role, { foreignKey: 'roleUuid' });
+      AdditionalUser.belongsTo(models.Role, { foreignKey: 'roleUuid', as: 'role' });
       AdditionalUser.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
     }
 

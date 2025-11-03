@@ -43,9 +43,7 @@ class ControllerLoan {
       if(uuid){
         if(type == "loan-payment"){
           response = await Serviceloan.getDetailLoan(organizationsUuid, uuid)
-        }else if(type == "employee-portal-loan"){
-          response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid)
-        }else if(type == "employee-portal"){
+        }else if(type == "admin-portal"){
           const hasPermission = await MiddlewareAuth.checkPermission(
             req.auth.roleUuid,
             'Loan Summary',
@@ -54,7 +52,7 @@ class ControllerLoan {
 
           if(!hasPermission) throw new Throw()
               .customCode(401)
-              .customMessage(`Unauthorized to update`)
+              .customMessage(`Unauthorized to view`)
               .build();
           response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid)
         }

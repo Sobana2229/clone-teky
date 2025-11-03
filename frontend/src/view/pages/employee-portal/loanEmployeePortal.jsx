@@ -10,7 +10,7 @@ function LoanEmployeePortal({employeeUuid=null}) {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        getLoanByUuid(access_token, employeeUuid, "employee-portal");
+        getLoanByUuid(access_token, employeeUuid, employeeUuid ? "admin-portal" : "employee-portal-loan");
     }, [employeeUuid]);
 
     // Process loan data from API or use dummy data
