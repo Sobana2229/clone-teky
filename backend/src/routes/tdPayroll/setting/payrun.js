@@ -1,9 +1,10 @@
 const route = require("express").Router();
 const ControllerPayrun = require("../../../controllers/payrun");
+const MiddlewareAuth = require("../../../middlewares/auth");
 
 route.get('/', ControllerPayrun.getData);
 route.post('/', ControllerPayrun.create);
-route.put('/', ControllerPayrun.update);
+route.put('/', MiddlewareAuth.casl("Payroll Run", "Edit"), ControllerPayrun.update);
 route.get('/poi-exit', ControllerPayrun.getPoiExit);
 route.get('/download-payrun', ControllerPayrun.downloadPayrun);
 route.get('/download-payrun-history', ControllerPayrun.getDownloadPayrunHistory);

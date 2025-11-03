@@ -22,6 +22,7 @@ import employeePortalStoreManagements from "../store/tdPayroll/employeePortal";
 import documentStoreManagements from "../store/tdPayroll/document";
 import userAndRoleStoreManagements from "../store/tdPayroll/setting/userAndRole";
 import reimbursementStoreManagements from "../store/tdPayroll/approval/reimbursement";
+import payrunStoreManagements from "../store/tdPayroll/payrun";
 
 function Layout() {
   const navigate = useNavigate();
@@ -40,6 +41,7 @@ function Layout() {
   const { error: document, clearError: clearErrorDocument } = documentStoreManagements();
   const { error: userAndRole, clearError: clearErrorUserAndRole } = userAndRoleStoreManagements();
   const { error: reimbursement, clearError: clearErrorReimbursement } = reimbursementStoreManagements();
+  const { error: payrun, clearError: clearErrorPayrun } = payrunStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
@@ -265,6 +267,13 @@ function Layout() {
       clearErrorReimbursement();
     }
   }, [reimbursement]);
+
+  useEffect(() => {
+    if (payrun) {
+      errorHandlers(payrun, 'payrun');
+      clearErrorPayrun();
+    }
+  }, [payrun]);
 
   if (isRootPath) {
     return <Navigate to="/employees" replace />;

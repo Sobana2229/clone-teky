@@ -1,5 +1,6 @@
 const { Request } = require("../../helper/request");
-const { Response } = require("../../helper/response");
+const { Response, Throw } = require("../../helper/response");
+const MiddlewareAuth = require("../middlewares/auth");
 const ServicePayrun = require("../service/payrun");
 
 class ControllerPayrun {
@@ -26,6 +27,18 @@ class ControllerPayrun {
       } else if(type === "first-payroll"){
         response = await ServicePayrun.getPayrunList(organizationsUuid, pagination, true);
       } else{
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Payroll Run',
+          'View'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+        }
         response = await ServicePayrun.getNextMonth(organizationsUuid, pagination);
       }
       new Response(response)
@@ -184,8 +197,32 @@ class ControllerPayrun {
       const { uuid } = req.params;
       let response;
       if(uuid){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Payroll Run',
+          'Edit'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit`)
+            .build();
+        }
         response = await ServicePayrun.modifyPayrun(req.body, organizationsUuid, uuid);
       }else{
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Payroll Run',
+          'Create'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
+        }
         response = await ServicePayrun.createPayrun(req.body, organizationsUuid);
       }
       new Response(response)
