@@ -7,7 +7,7 @@ class ControllerDocument {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceDocument.modify(req.body, organizationsUuid, type, uuid);
+      let response = await ServiceDocument.modify(req.body, organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -20,7 +20,7 @@ class ControllerDocument {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type } = req.params;
-      let response = await ServiceDocument.get(organizationsUuid, type);
+      let response = await ServiceDocument.get(organizationsUuid, type, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -33,7 +33,7 @@ class ControllerDocument {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceDocument.delete(organizationsUuid, type, uuid);
+      let response = await ServiceDocument.delete(organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -59,7 +59,7 @@ class ControllerDocument {
     try {
       const { organizationsUuid } = req.auth;
       const { type, uuid } = req.params;
-      let response = await ServiceDocument.getDocumentList(organizationsUuid, type, uuid);
+      let response = await ServiceDocument.getDocumentList(organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res);
@@ -73,7 +73,7 @@ class ControllerDocument {
       const { organizationsUuid } = req.auth;
       const { type, uuid, fileName } = req.params;
       
-      let response = await ServiceDocument.deleteDocument(organizationsUuid, type, uuid, fileName);
+      let response = await ServiceDocument.deleteDocument(organizationsUuid, type, uuid, fileName, req.auth);
       
       new Response(response)
         .customCode(200)
@@ -88,7 +88,7 @@ class ControllerDocument {
       const { organizationsUuid } = req.auth;
       const { type } = req.params;
       
-      let response = await ServiceDocument.getAllDocuments(organizationsUuid, type);
+      let response = await ServiceDocument.getAllDocuments(organizationsUuid, type, req.auth);
       
       new Response(response)
         .customCode(200)
