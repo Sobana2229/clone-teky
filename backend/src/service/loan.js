@@ -4,6 +4,7 @@ const ValidationLoan = require('../validations/loan');
 const { generateLoanNumber } = require('../../helper/globalHalper');
 const dayjs = require('dayjs');
 const { Op } = require('sequelize');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class Serviceloan {
   static async get(organizationUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid) {
@@ -50,89 +51,81 @@ class Serviceloan {
     }
   }
 
-  static async getCardLoan(organizationUuid) {
+  static async getCardLoan(organizationUuid, type) {
     const transaction = await sequelize.transaction();
     try {
-      const data = await Loan.findAll({
-        where: { organizationUuid },
-        include: [
-          { model: LoanName },
-          {
-            model: Employee,
-            attributes: ['firstName', 'middleName', 'lastName']
-          },
-        ],
-        order: [['createdAt', 'DESC']],
-        transaction
-      });
+      let data;
+      let regularData = [];
+      let advanceData = [];
+
+      if (type === "card-loan") {
+        // Ambil semua regular loans (bukan salary advance)
+        data = await Loan.findAll({
+          where: { organizationUuid, isSalaryAdvance: false },
+          include: [
+            { model: LoanName },
+            {
+              model: Employee,
+              attributes: ['firstName', 'middleName', 'lastName']
+            },
+          ],
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        regularData = data;
+
+      } else if (type === "card-advance-salary") {
+        // Ambil semua advance salary loans
+        data = await Loan.findAll({
+          where: { organizationUuid, isSalaryAdvance: true },
+          include: [
+            { model: LoanName },
+            {
+              model: Employee,
+              attributes: ['firstName', 'middleName', 'lastName']
+            },
+          ],
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
+        advanceData = data;
+      }
 
       await transaction.commit();
 
-      // Group by loan type for summary cards
+      // Group by loan type untuk summary cards
       const groupedSummary = data.reduce((acc, loan) => {
-        // Skip invalid loans tanpa LoanName
         if (!loan.LoanName?.name) {
           return acc;
         }
 
-        let category;
-        let displayName;
-        
-        // Use loan name sebagai category untuk semua case
-        category = loan.LoanName.name.toLowerCase();
-        displayName = `${loan.LoanName.name.charAt(0).toUpperCase()}${loan.LoanName.name.slice(1)} Loan`;
+        const category = loan.LoanName.name.toLowerCase();
+        const displayName = `${loan.LoanName.name.charAt(0).toUpperCase()}${loan.LoanName.name.slice(1)} Loan`;
 
         if (!acc[category]) {
           acc[category] = {
             name: displayName,
-            loanTypeName: loan.LoanName.name, // Store original loan name
+            loanTypeName: loan.LoanName.name,
             employees: new Set(),
             loans: [],
-            regularLoans: [], // Track regular loans
-            advanceLoans: []  // Track advance salary loans
+            isSalaryAdvance: type === "card-advance-salary"
           };
         }
         
-        // Add unique employee
         const employeeName = `${loan.Employee.firstName} ${loan.Employee.lastName}`;
         acc[category].employees.add(employeeName);
         acc[category].loans.push(loan);
         
-        // Separate by loan type
-        if (loan.isSalaryAdvance === true) {
-          acc[category].advanceLoans.push(loan);
-        } else {
-          acc[category].regularLoans.push(loan);
-        }
-        
         return acc;
       }, {});
 
-      // Calculate aggregated totals
-      const regularEmployees = new Set();
-      const advanceEmployees = new Set();
-      let totalRegularLoans = 0;
-      let totalAdvanceLoans = 0;
-      let allRegularLoans = [];
-      let allAdvanceLoans = [];
+      // Calculate totals
+      let totalEmployees = 0;
+      let totalLoans = 0;
 
       Object.values(groupedSummary).forEach(group => {
-        // Track employees by loan type
-        group.regularLoans.forEach(loan => {
-          const empName = `${loan.Employee.firstName} ${loan.Employee.lastName}`;
-          regularEmployees.add(empName);
-        });
-        
-        group.advanceLoans.forEach(loan => {
-          const empName = `${loan.Employee.firstName} ${loan.Employee.lastName}`;
-          advanceEmployees.add(empName);
-        });
-        
-        // Sum loans by type
-        totalRegularLoans += group.regularLoans.length;
-        totalAdvanceLoans += group.advanceLoans.length;
-        allRegularLoans = allRegularLoans.concat(group.regularLoans);
-        allAdvanceLoans = allAdvanceLoans.concat(group.advanceLoans);
+        totalEmployees += group.employees.size;
+        totalLoans += group.loans.length;
       });
 
       // Convert to summary cards
@@ -142,89 +135,60 @@ class Serviceloan {
         loanTypeName: groupedSummary[key].loanTypeName,
         employeeCount: groupedSummary[key].employees.size,
         totalLoans: groupedSummary[key].loans.length,
-        regularCount: groupedSummary[key].regularLoans.length,
-        advanceCount: groupedSummary[key].advanceLoans.length,
-        // Add flags untuk frontend
-        hasRegular: groupedSummary[key].regularLoans.length > 0,
-        hasAdvance: groupedSummary[key].advanceLoans.length > 0
+        isSalaryAdvance: groupedSummary[key].isSalaryAdvance
       }));
 
-      // CREATE 2 AGGREGATE CARDS
+      // Create aggregate card
       const aggregateCards = [];
-
-      // 1. "All Loans" aggregate card (untuk Loans section)
-      if (totalRegularLoans > 0) {
+      if (totalLoans > 0) {
+        const aggregateName = type === "card-advance-salary" 
+          ? 'All Advance Salary' 
+          : 'All Loans';
+        
         aggregateCards.push({
-          id: 'all-loans',
-          name: 'All Loans',
-          loanTypeName: 'All Loans',
-          employeeCount: regularEmployees.size,
-          totalLoans: totalRegularLoans,
-          regularCount: totalRegularLoans,
-          advanceCount: 0,
-          hasRegular: true,
-          hasAdvance: false,
-          isAggregate: true,
-          aggregateType: 'loans' // For filtering
+          id: type === "card-advance-salary" ? 'all-advance' : 'all-loans',
+          name: aggregateName,
+          loanTypeName: aggregateName,
+          employeeCount: totalEmployees,
+          totalLoans: totalLoans,
+          isSalaryAdvance: type === "card-advance-salary",
+          isAggregate: true
         });
       }
 
-      // 2. "All Advance Salary" aggregate card (untuk Advance Salary section)  
-      if (totalAdvanceLoans > 0) {
-        aggregateCards.push({
-          id: 'all-advance',
-          name: 'All Advance Salary',
-          loanTypeName: 'All Advance Salary',
-          employeeCount: advanceEmployees.size,
-          totalLoans: totalAdvanceLoans,
-          regularCount: 0,
-          advanceCount: totalAdvanceLoans,
-          hasRegular: false,
-          hasAdvance: true,
-          isAggregate: true,
-          aggregateType: 'advance' // For filtering
-        });
-      }
-
-      // Combine: Aggregate cards first, then individual cards
       const finalSummaryCards = [...aggregateCards, ...summaryCards];
 
-      // Add aggregate categories ke groupedData
       const finalGroupedData = {
         ...groupedSummary
       };
 
-      // Add aggregate groups
-      if (totalRegularLoans > 0) {
-        finalGroupedData['all-loans'] = {
-          name: 'All Loans',
-          loanTypeName: 'All Loans',
-          employees: regularEmployees,
-          loans: allRegularLoans,
-          regularLoans: allRegularLoans,
-          advanceLoans: [],
-          isAggregate: true,
-          aggregateType: 'loans'
-        };
-      }
+      // Add aggregate group
+      if (totalLoans > 0) {
+        const aggregateKey = type === "card-advance-salary" ? 'all-advance' : 'all-loans';
+        const aggregateName = type === "card-advance-salary" 
+          ? 'All Advance Salary' 
+          : 'All Loans';
 
-      if (totalAdvanceLoans > 0) {
-        finalGroupedData['all-advance'] = {
-          name: 'All Advance Salary',
-          loanTypeName: 'All Advance Salary',
-          employees: advanceEmployees,
-          loans: allAdvanceLoans,
-          regularLoans: [],
-          advanceLoans: allAdvanceLoans,
-          isAggregate: true,
-          aggregateType: 'advance'
+        finalGroupedData[aggregateKey] = {
+          name: aggregateName,
+          loanTypeName: aggregateName,
+          employees: new Set(
+            Object.values(groupedSummary).flatMap(g => Array.from(g.employees))
+          ),
+          loans: data,
+          isSalaryAdvance: type === "card-advance-salary",
+          isAggregate: true
         };
       }
       
       return {
-        loans: data,
+        data: data,
+        type: type,
+        isSalaryAdvance: type === "card-advance-salary",
         summaryCards: finalSummaryCards,
-        groupedData: finalGroupedData
+        groupedData: finalGroupedData,
+        regularData: regularData,
+        advanceData: advanceData
       };
 
     } catch (error) {
@@ -457,7 +421,7 @@ class Serviceloan {
     }
   }
 
-  static async modifyLoan(input, organizationUuid, uuid) {
+  static async modifyLoan(input, organizationUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationLoan(input)
@@ -522,14 +486,48 @@ class Serviceloan {
           }
         }
 
-        // **Update the loan record**
-        await Loan.update(updateData, {
-          where: { 
-            uuid: uuid, 
-            organizationUuid 
-          },
-          transaction
-        });
+        if(input?.isSalaryAdvance){
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Advance Salary',
+            'Edit'
+          );
+          
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to Edit`)
+              .build();
+          }
+          await Loan.update(updateData, {
+            where: { 
+              uuid: uuid, 
+              organizationUuid 
+            },
+            transaction
+          });
+        }else{
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Loan',
+            'Edit'
+          );
+          
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to Edit`)
+              .build();
+          }
+          // **Update the loan record**
+          await Loan.update(updateData, {
+            where: { 
+              uuid: uuid, 
+              organizationUuid 
+            },
+            transaction
+          });
+        }
 
         // **Check if loan payments need to be recalculated**
         if (hasPayments && (
@@ -544,18 +542,58 @@ class Serviceloan {
         return "Loan updated successfully";
 
       } else {
-        // **CREATE MODE: Create new loan**
-        const newLoanData = {
-          ...input,
-          organizationUuid,
-          loanNumber: generateLoanNumber(),
-          amountRepaid: 0,
-          // **Calculate paidOffInstalment**
-          paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
-            Math.ceil(parseFloat(input.loanAmount) / parseFloat(input.instalmentAmount)) : 1
-        };
+        if(input?.isSalaryAdvance){
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Advance Salary',
+            'Create'
+          );
+          
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to Create`)
+              .build();
+          }
+          // **CREATE MODE: Create new loan**
+          const newLoanData = {
+            ...input,
+            organizationUuid,
+            loanNumber: generateLoanNumber(),
+            amountRepaid: 0,
+            // **Calculate paidOffInstalment**
+            paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
+              Math.ceil(parseFloat(input.loanAmount) / parseFloat(input.instalmentAmount)) : 1
+          };
 
-        await Loan.create(newLoanData, { transaction });
+          await Loan.create(newLoanData, { transaction });
+        }else{
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Loan',
+            'Create'
+          );
+          
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to Create`)
+              .build();
+          }
+          // **CREATE MODE: Create new loan**
+          const newLoanData = {
+            ...input,
+            organizationUuid,
+            loanNumber: generateLoanNumber(),
+            amountRepaid: 0,
+            // **Calculate paidOffInstalment**
+            paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
+              Math.ceil(parseFloat(input.loanAmount) / parseFloat(input.instalmentAmount)) : 1
+          };
+
+          await Loan.create(newLoanData, { transaction });
+        }
+
         await transaction.commit();
         return "Loan created successfully";
       }
@@ -670,7 +708,7 @@ class Serviceloan {
     }
   }
 
-  static async createPayment(input, organizationUuid) {
+  static async createPayment(input, organizationUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       // Validasi input required
@@ -800,22 +838,61 @@ class Serviceloan {
           .build();
       }
 
-      // Create payment
-      const newPayment = await LoanPayment.create({
-        organizationUuid: organizationUuid,
-        loanUuid: input.loanUuid,
-        employeeUuid: input.employeeUuid,
-        payDate: input.repaymentDate,
-        instalment: nextInstalment,
-        amount: parseFloat(input.repaymentAmount)
-      }, { transaction });
+      if(dataLoan?.isSalaryAdvance){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Advance Salary',
+          'Record Disbursement'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Record Disbursement`)
+            .build();
+        }
+        // Create payment
+        await LoanPayment.create({
+          organizationUuid: organizationUuid,
+          loanUuid: input.loanUuid,
+          employeeUuid: input.employeeUuid,
+          payDate: input.repaymentDate,
+          instalment: nextInstalment,
+          amount: parseFloat(input.repaymentAmount)
+        }, { transaction });
 
-      // Update loan
-      dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + parseFloat(input.repaymentAmount);
-      await dataLoan.save({ transaction });
+        // Update loan
+        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + parseFloat(input.repaymentAmount);
+        await dataLoan.save({ transaction });
+      }else{
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Loan',
+          'Record Disbursement'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Record Disbursement`)
+            .build();
+        }
+        // Create payment
+        await LoanPayment.create({
+          organizationUuid: organizationUuid,
+          loanUuid: input.loanUuid,
+          employeeUuid: input.employeeUuid,
+          payDate: input.repaymentDate,
+          instalment: nextInstalment,
+          amount: parseFloat(input.repaymentAmount)
+        }, { transaction });
+
+        // Update loan
+        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + parseFloat(input.repaymentAmount);
+        await dataLoan.save({ transaction });
+      }
       
       await transaction.commit();
-      
       return "Success create loan payment";
     } catch (error) {
       await transaction.rollback();

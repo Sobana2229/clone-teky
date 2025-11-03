@@ -21,7 +21,33 @@ class ControllerLoan {
       }else if(type == "loan"){
         response = await Serviceloan.get(organizationsUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid)
       }else if(type == "card-loan"){
-        response = await Serviceloan.getCardLoan(organizationsUuid)
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Loan',
+          'View'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+        }
+        response = await Serviceloan.getCardLoan(organizationsUuid, type)
+      }else if(type == "card-advance-salary"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Advance Salary',
+          'View'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+        }
+        response = await Serviceloan.getCardLoan(organizationsUuid, type)
       }else if(type == "employee-portal-loan"){
         response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin)
       }else{
@@ -88,9 +114,9 @@ class ControllerLoan {
       }else if(type == "name"){
         response = await Serviceloan.createLoanName(req.body, organizationsUuid)
       }else if(type == "loan-payment"){
-        response = await Serviceloan.createPayment(req.body, organizationsUuid)
+        response = await Serviceloan.createPayment(req.body, organizationsUuid, req.auth)
       }else{
-        response = await Serviceloan.modifyLoan(req.body, organizationsUuid)
+        response = await Serviceloan.modifyLoan(req.body, organizationsUuid, null, req.auth)
       }
       new Response(response)
         .customCode(200)
@@ -107,7 +133,7 @@ class ControllerLoan {
       let response;
       if(uuid){
         if(type == "loans"){
-          response = await Serviceloan.modifyLoan(req.body, organizationsUuid, uuid)
+          response = await Serviceloan.modifyLoan(req.body, organizationsUuid, uuid, req.auth)
         }
       }
       new Response(response)

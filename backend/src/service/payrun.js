@@ -9,6 +9,7 @@ const XLSX = require('xlsx');
 const { getEmployerContributionRate } = require('../../helper/globalHalper');
 const {PayrollHelper, monthlyAttributesSalaryComponent} = require('../../helper/payrunHelper');
 const ServiceReport = require('./report');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServicePayrun {
   static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid) {
@@ -226,6 +227,18 @@ class ServicePayrun {
           employeeName
         };
       } else if (uuid) {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Payslips',
+          'View'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+        }
         const filterYear = year ? parseInt(year) : dayjs().year();
         const dateFilter = {
           paymentDate: {
