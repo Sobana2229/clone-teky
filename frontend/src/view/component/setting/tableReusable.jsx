@@ -1549,8 +1549,8 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                     <p className="text-black text-sm font-normal">${el?.approvedAmount}</p>
                                 </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                {el?.status != "approve" && (
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm border-b-[1px]">
+                                {(el?.status != "approve" && el?.status != "reject") && (
                                     <ReuseableInput
                                         id={`approveAmount-${el.uuid}`}
                                         name="approveAmount"
@@ -1562,7 +1562,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 )}
                             </td>
                             <td className="text-black flex items-center justify-center border-b-[1px] py-2.5 space-x-2">
-                                {el?.status != "approve" && (
+                                {(el?.status != "approve" && el?.status != "reject") ? (
                                     <>
                                         <button
                                             onClick={() => handleEdit(el.uuid, "approve", approveAmount[el.uuid]?.approveAmount || "")}
@@ -1577,6 +1577,15 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                             <X  size={16} className="text-gray-600" />
                                         </button>
                                     </>
+                                ) : (
+                                    <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                                        <button
+                                            onClick={() => handleEdit(el.uuid, "edit")}
+                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                                        >
+                                            <PenIcon size={16} className="text-gray-600" />
+                                        </button>
+                                    </div>
                                 )}
                             </td>
                         </tr>
@@ -1624,7 +1633,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
 
-                            {role?.includes("ADMIN") ? (
+                            {!pathname?.includes("employee-portal") ? (
                                 <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
                                     <>
                                         {(el?.status === "pending" || el?.status === "draft") ? (

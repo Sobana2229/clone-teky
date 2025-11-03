@@ -6,10 +6,13 @@ import HeaderReusable from "../../component/setting/headerReusable";
 import { reimbursementEmployeeApprovalHeaders } from "../../../../data/dummy";
 import { toast } from "react-toastify";
 import { CustomToast } from "../../component/customToast";
+import authStoreManagements from "../../../store/tdPayroll/auth";
+import { checkPermission } from "../../../../helper/globalHelper";
 
 function Reimbursement() {
   const { getReimbursementEmployeeList, reimbursementEmployeeList, loading, modifyReimbursementEmployee } = reimbursementStoreManagements();
   const [currentPage, setCurrentPage] = useState(1);
+  const { user } = authStoreManagements();
 
   useEffect(() => {
     if(!reimbursementEmployeeList){
@@ -42,8 +45,9 @@ function Reimbursement() {
   
   return (
     <div className="w-full h-full flex-col flex items-start justify-start">
-      <HeaderReusable title={'Reimbursement Approval'} />
+      {checkPermission(user, "Reimbursements", "View") ? (
         <>
+          <HeaderReusable title={'Reimbursement Approval'} />
           <TableReusable 
             dataHeaders={reimbursementEmployeeApprovalHeaders} 
             dataTable={reimbursementEmployeeList?.list}
@@ -58,6 +62,9 @@ function Reimbursement() {
             />
           </div>
         </>
+      ) : (
+        <p>No data available</p>
+      )}
     </div>
   );
 }

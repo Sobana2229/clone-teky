@@ -379,7 +379,20 @@ class ServiceRegulation {
       }
 
       if (input.status && !input.dateFrom && !input.dateTo && !input.reason) {   
-        await regulation.update({
+          // Status lain (approve/reject): butuh permission
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Attendance Regularization Requests',
+            'Approve'
+          );
+          
+          if (!hasPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to Apporve Regularization Request`)
+              .build();
+          }
+          await regulation.update({
           status: input.status,
         }, { 
           transaction,

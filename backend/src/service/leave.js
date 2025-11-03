@@ -380,14 +380,14 @@ class ServiceLeave {
           // Status lain (approve/reject): butuh permission
           const hasPermission = await MiddlewareAuth.checkPermission(
             auth.roleUuid,
-            'Leave',
-            'Edit'
+            'Leave Requests',
+            'Approve'
           );
           
           if (!hasPermission) {
             throw new Throw()
               .customCode(401)
-              .customMessage(`Unauthorized to edit leave status`)
+              .customMessage(`Unauthorized to Apporve leave`)
               .build();
           }
           

@@ -9,15 +9,28 @@ const {
 const { List, Throw } = require('../../helper/response')
 const path = require("path");
 const fs = require("fs");
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceApproval {
-  static async get(organizationUuid, pagination, type) {
+  static async get(organizationUuid, pagination, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       const { page = 1, limit = 10, offset = 0 } = pagination;
       const where = { organizationUuid };
       let data;
       if (type === "reimbursement") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Reimbursements',
+          'View'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Apporve leave`)
+            .build();
+        }
         // where.status = "submitted";
         data = await ReimbursementEmployeePortal.findAll({
           where,
@@ -94,7 +107,7 @@ class ServiceApproval {
     return attachments;
   }
 
-  static async modify(input, organizationsUuid, type, uuid) {
+  static async modify(input, organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       const {amountApproved} = input;
@@ -107,9 +120,25 @@ class ServiceApproval {
           .customMessage(`Reimbursement claim not found`)
           .build();
       }
+
+      const hasPermission = await MiddlewareAuth.checkPermission(
+        auth.roleUuid,
+        'Reimbursements',
+        'Edit'
+      );
+      
+      if (!hasPermission) {
+        throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to Edit Reimbursements`)
+          .build();
+      }
+      
       if(type == 'approve'){
         recordToUpdateStatus.status = "approve";
         recordToUpdateStatus.approvedAmount = amountApproved || 0;
+      }else if(type == 'edit'){
+        recordToUpdateStatus.status = "submitted";
       }else{
         recordToUpdateStatus.status = "reject";
       }
