@@ -6,6 +6,8 @@ import HolidayEmployee from "../../../component/employee/holidayEmployee";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import { useParams } from "react-router-dom";
 import { useEffect } from "react";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
+import { checkPermission } from "../../../../../helper/globalHelper";
 
 const leaveSummaryData = [
   {
@@ -60,6 +62,7 @@ const leaveSummaryData = [
 
 function LeaveEmployeeDetail({}) {
   const [activeTab, setActiveTab] = useState("Leave Summary");
+  const { user } = authStoreManagements();
   const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
   const { id } = useParams();
   useEffect(() => {
@@ -119,22 +122,26 @@ function LeaveEmployeeDetail({}) {
         {activeTab === "Leave Summary" && (
           <>
             {/* Leave Cards */}
-            <div className="w-full">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-                {leaveSummaryData.map((leave, idx) => (
-                  <div key={idx} className={`rounded-xl shadow-sm p-6 flex flex-col ${leave.bg}`}>
-                    <div className="text-3xl mb-3">{leave.icon}</div>
-                    <div className="font-semibold mb-2">{leave.type}</div>
-                    <div className="text-sm space-y-1">
-                      <div><span className="text-gray-500">Available</span>: {leave.available}</div>
-                      <div><span className="text-gray-500">Booked</span>: {leave.booked}</div>
-                      <div><span className="text-gray-500">Total</span>: {leave.total}</div>
+            {checkPermission(user, "Leave", "View") ? (
+              <div className="w-full">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                  {leaveSummaryData.map((leave, idx) => (
+                    <div key={idx} className={`rounded-xl shadow-sm p-6 flex flex-col ${leave.bg}`}>
+                      <div className="text-3xl mb-3">{leave.icon}</div>
+                      <div className="font-semibold mb-2">{leave.type}</div>
+                      <div className="text-sm space-y-1">
+                        <div><span className="text-gray-500">Available</span>: {leave.available}</div>
+                        <div><span className="text-gray-500">Booked</span>: {leave.booked}</div>
+                        <div><span className="text-gray-500">Total</span>: {leave.total}</div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <LeaveHistorySection />
               </div>
-              <LeaveHistorySection />
-            </div>
+            ) : (
+              <p>No data available</p>
+            )}
           </>
         )}
 

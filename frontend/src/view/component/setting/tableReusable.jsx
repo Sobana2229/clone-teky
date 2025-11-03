@@ -5,10 +5,12 @@ const token = localStorage.getItem("zoho_access_token");
 import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
 import ReuseableInput from "../reuseableInput";
+import { useLocation } from "react-router-dom";
 
 function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit, handleDelete, handleChangeActiveStatus, handleView, resened, loading, role }) {    
     const [openMenu, setOpenMenu] = useState(null);
     const menuRef = useRef(null);
+    const {pathname} = useLocation();
     const [approveAmount, setApproveAmount] = useState({});
     const [hoveredRow, setHoveredRow] = useState(null);
     const [hoveredColumn, setHoveredColumn] = useState(null);
@@ -1719,7 +1721,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                                 </div>
                             </td>
 
-                            {role?.includes("ADMIN") ? (
+                            {!pathname?.includes("employee-portal") ? (
                                 <td className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") && "border-b-[1px]"} py-2.5 space-x-2`}>
                                     <>
                                         {(el?.status === "pending" || el?.status === "draft") ? (

@@ -1,5 +1,6 @@
 const { Request } = require("../../helper/request");
 const { Response } = require("../../helper/response");
+const MiddlewareAuth = require("../middlewares/auth");
 const ServiceLeave = require("../service/leave");
 
 class ControllerLeave {
@@ -7,7 +8,7 @@ class ControllerLeave {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceLeave.create(req.body, organizationsUuid, type, uuid, userLogin);
+      let response = await ServiceLeave.create(req.body, organizationsUuid, type, uuid, userLogin, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -20,7 +21,7 @@ class ControllerLeave {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      const response = await ServiceLeave.update(req.body, organizationsUuid, uuid);
+      const response = await ServiceLeave.update(req.body, organizationsUuid, uuid, null, null, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -43,7 +44,17 @@ class ControllerLeave {
       let response;
       if(type !== "all" && type !== "list"){
         response = await ServiceLeave.get(organizationsUuid, type, userLogin);
-      }else{        
+      }else{
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave',
+          'View'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         response = await ServiceLeave.getList(organizationsUuid, pagination, userLogin, type);
       } 
       new Response(response)
