@@ -2,8 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Folder, File, Plus, Trash, DotsThree, FunnelSimple, PencilSimple, X, DownloadSimple } from '@phosphor-icons/react';
 import { toast } from 'react-toastify';
 import documentStoreManagements from '../../../store/tdPayroll/document';
+import { checkPermission } from '../../../../helper/globalHelper';
+import authStoreManagements from '../../../store/tdPayroll/auth';
 
 function DocumentPages() {
+    const { user } = authStoreManagements();
     const { 
         createFolder, 
         getFolderList, 
@@ -276,217 +279,223 @@ function DocumentPages() {
 
     return (
         <div className="w-full flex h-screen bg-gray-50">
-            {/* Left Sidebar */}
-            <div className="w-64 bg-white border-r border-gray-200 p-4">
-                <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-gray-800 mb-3">Documents</h2>
-                    
-                    {/* All Documents Button */}
-                    <button
-                        onClick={() => setSelectedFolder(null)}
-                        className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg mb-2 transition-colors ${
-                            !selectedFolder 
-                                ? 'bg-purple-600 text-white' 
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        }`}
-                    >
-                        <File size={20} weight="duotone" />
-                        <span>All Documents</span>
-                    </button>
-                </div>
-
-                {/* Org Folder Section */}
-                <div>
-                    <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2 text-gray-700">
-                            <Folder size={20} weight="duotone" />
-                            <span className="font-medium">Org Folder</span>
-                        </div>
-                        <button
-                            onClick={() => {
-                                setEditingFolder(null);
-                                setNewFolderName('');
-                                setShowFolderModal(true);
-                            }}
-                            className="p-1 hover:bg-purple-100 rounded-lg transition-colors"
-                            disabled={loading}
-                        >
-                            <Plus size={20} weight="bold" className="text-purple-600" />
-                        </button>
-                    </div>
-
-                    {/* Folder List */}
-                    <div className="space-y-1 ml-2">
-                        {folderListOrg?.map(folder => (
-                            <div
-                                key={folder.uuid}
-                                className={`flex items-center justify-between group px-3 py-2 rounded-lg cursor-pointer transition-colors relative ${
-                                    selectedFolder?.uuid === folder.uuid
-                                        ? 'bg-purple-50 text-purple-600'
-                                        : 'hover:bg-gray-100 text-gray-700'
+            {checkPermission(user, "Document", "View") ? (
+                <>
+                    {/* Left Sidebar */}
+                    <div className="w-64 bg-white border-r border-gray-200 p-4">
+                        <div className="mb-4">
+                            <h2 className="text-lg font-semibold text-gray-800 mb-3">Documents</h2>
+                            
+                            {/* All Documents Button */}
+                            <button
+                                onClick={() => setSelectedFolder(null)}
+                                className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg mb-2 transition-colors ${
+                                    !selectedFolder 
+                                        ? 'bg-purple-600 text-white' 
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                 }`}
                             >
-                                <span onClick={() => setSelectedFolder(folder)} className="flex-1">
-                                    {folder.name}
-                                </span>
-                                <button
-                                    onClick={() => setShowFolderMenu(showFolderMenu === folder.uuid ? null : folder.uuid)}
-                                    className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
-                                >
-                                    <DotsThree size={16} weight="bold" />
-                                </button>
+                                <File size={20} weight="duotone" />
+                                <span>All Documents</span>
+                            </button>
+                        </div>
 
-                                {/* Folder Menu Popup */}
-                                {showFolderMenu === folder.uuid && (
-                                    <div 
-                                        ref={menuRef}
-                                        className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1 min-w-[120px]"
+                        {/* Org Folder Section */}
+                        <div>
+                            <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2 text-gray-700">
+                                    <Folder size={20} weight="duotone" />
+                                    <span className="font-medium">Org Folder</span>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setEditingFolder(null);
+                                        setNewFolderName('');
+                                        setShowFolderModal(true);
+                                    }}
+                                    className="p-1 hover:bg-purple-100 rounded-lg transition-colors"
+                                    disabled={loading}
+                                >
+                                    <Plus size={20} weight="bold" className="text-purple-600" />
+                                </button>
+                            </div>
+
+                            {/* Folder List */}
+                            <div className="space-y-1 ml-2">
+                                {folderListOrg?.map(folder => (
+                                    <div
+                                        key={folder.uuid}
+                                        className={`flex items-center justify-between group px-3 py-2 rounded-lg cursor-pointer transition-colors relative ${
+                                            selectedFolder?.uuid === folder.uuid
+                                                ? 'bg-purple-50 text-purple-600'
+                                                : 'hover:bg-gray-100 text-gray-700'
+                                        }`}
                                     >
+                                        <span onClick={() => setSelectedFolder(folder)} className="flex-1">
+                                            {folder.name}
+                                        </span>
                                         <button
-                                            onClick={() => handleEditFolder(folder)}
-                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                            onClick={() => setShowFolderMenu(showFolderMenu === folder.uuid ? null : folder.uuid)}
+                                            className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
                                         >
-                                            <PencilSimple size={16} />
-                                            <span>Edit</span>
+                                            <DotsThree size={16} weight="bold" />
                                         </button>
-                                        <button
-                                            onClick={() => handleDeleteFolder(folder.uuid)}
-                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                                        >
-                                            <Trash size={16} />
-                                            <span>Delete</span>
-                                        </button>
+
+                                        {/* Folder Menu Popup */}
+                                        {showFolderMenu === folder.uuid && (
+                                            <div 
+                                                ref={menuRef}
+                                                className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1 min-w-[120px]"
+                                            >
+                                                <button
+                                                    onClick={() => handleEditFolder(folder)}
+                                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                                >
+                                                    <PencilSimple size={16} />
+                                                    <span>Edit</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteFolder(folder.uuid)}
+                                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                                >
+                                                    <Trash size={16} />
+                                                    <span>Delete</span>
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 p-6">
+                        <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
+                            {/* Header */}
+                            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+                                <div>
+                                    <h1 className="text-2xl font-semibold text-gray-800">
+                                        {selectedFolder ? selectedFolder.name : 'All Documents'}
+                                    </h1>
+                                    <p className="text-sm text-gray-500 mt-1">
+                                        {documents.length} document(s)
+                                    </p>
+                                </div>
+                                {selectedFolder && (
+                                    <button
+                                        onClick={() => setShowUploadModal(true)}
+                                        className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                                    >
+                                        <Plus size={20} weight="bold" />
+                                        Add Documents
+                                    </button>
                                 )}
                             </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* Main Content */}
-            <div className="flex-1 p-6">
-                <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
-                    {/* Header */}
-                    <div className="flex items-center justify-between p-4 border-b border-gray-200">
-                        <div>
-                            <h1 className="text-2xl font-semibold text-gray-800">
-                                {selectedFolder ? selectedFolder.name : 'All Documents'}
-                            </h1>
-                            <p className="text-sm text-gray-500 mt-1">
-                                {documents.length} document(s)
-                            </p>
-                        </div>
-                        {selectedFolder && (
-                            <button
-                                onClick={() => setShowUploadModal(true)}
-                                className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                            >
-                                <Plus size={20} weight="bold" />
-                                Add Documents
-                            </button>
-                        )}
-                    </div>
-                    
-                    {/* Table */}
-                    <div className="flex-1 overflow-auto">
-                        <table className="w-full">
-                            <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
-                                <tr>
-                                    <th className="px-4 py-3 text-left">
-                                        <input type="checkbox" className="rounded" />
-                                    </th>
-                                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
-                                        File Name
-                                    </th>
-                                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
-                                        Folder Name
-                                    </th>
-                                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
-                                        Name
-                                    </th>
-                                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
-                                        Uploaded On
-                                    </th>
-                                    <th className="px-4 py-3"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {documents.length === 0 ? (
-                                    <tr>
-                                        <td colSpan="6" className="px-4 py-8 text-center text-gray-500">
-                                            {selectedFolder ? 'No documents in this folder' : 'No documents available'}
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    documents?.map(doc => (
-                                        <tr key={doc.id} className="border-b border-gray-200 hover:bg-gray-50">
-                                            <td className="px-4 py-3">
+                            
+                            {/* Table */}
+                            <div className="flex-1 overflow-auto">
+                                <table className="w-full">
+                                    <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
+                                        <tr>
+                                            <th className="px-4 py-3 text-left">
                                                 <input type="checkbox" className="rounded" />
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div 
-                                                    onClick={() => handlePreviewFile(doc)}
-                                                    className="flex items-center gap-2 text-sm text-blue-600 hover:underline cursor-pointer"
-                                                >
-                                                    <File size={18} />
-                                                    {doc.fileName}
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3 text-sm text-gray-700">{doc.folderName}</td>
-                                            <td className="px-4 py-3 text-sm text-gray-700">{doc.name}</td>
-                                            <td className="px-4 py-3 text-sm text-gray-700">{doc.uploadedOn}</td>
-                                            <td className="px-4 py-3 relative">
-                                                <button 
-                                                    onClick={() => setShowDocumentMenu(showDocumentMenu === doc.id ? null : doc.id)}
-                                                    className="text-gray-400 hover:text-gray-600"
-                                                >
-                                                    <DotsThree size={20} weight="bold" />
-                                                </button>
-
-                                                {/* Document Menu Popup */}
-                                                {showDocumentMenu === doc.id && (
-                                                    <div 
-                                                        ref={docMenuRef}
-                                                        className="absolute right-8 top-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1 min-w-[140px]"
-                                                    >
-                                                        <button
-                                                            onClick={() => {
-                                                                handlePreviewFile(doc);
-                                                                setShowDocumentMenu(null);
-                                                            }}
-                                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                                                        >
-                                                            <File size={16} />
-                                                            <span>Preview</span>
-                                                        </button>
-                                                        <a
-                                                            href={`${baseUrl}${doc.filePath}`}
-                                                            download={doc.fileName}
-                                                            onClick={() => setShowDocumentMenu(null)}
-                                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                                                        >
-                                                            <DownloadSimple size={16} />
-                                                            <span>Download</span>
-                                                        </a>
-                                                        <button
-                                                            onClick={() => handleDeleteDocument(doc)}
-                                                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                                                        >
-                                                            <Trash size={16} />
-                                                            <span>Delete</span>
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </td>
+                                            </th>
+                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                                                File Name
+                                            </th>
+                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                                                Folder Name
+                                            </th>
+                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                                                Name
+                                            </th>
+                                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                                                Uploaded On
+                                            </th>
+                                            <th className="px-4 py-3"></th>
                                         </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
+                                    </thead>
+                                    <tbody>
+                                        {documents.length === 0 ? (
+                                            <tr>
+                                                <td colSpan="6" className="px-4 py-8 text-center text-gray-500">
+                                                    {selectedFolder ? 'No documents in this folder' : 'No documents available'}
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            documents?.map(doc => (
+                                                <tr key={doc.id} className="border-b border-gray-200 hover:bg-gray-50">
+                                                    <td className="px-4 py-3">
+                                                        <input type="checkbox" className="rounded" />
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <div 
+                                                            onClick={() => handlePreviewFile(doc)}
+                                                            className="flex items-center gap-2 text-sm text-blue-600 hover:underline cursor-pointer"
+                                                        >
+                                                            <File size={18} />
+                                                            {doc.fileName}
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-sm text-gray-700">{doc.folderName}</td>
+                                                    <td className="px-4 py-3 text-sm text-gray-700">{doc.name}</td>
+                                                    <td className="px-4 py-3 text-sm text-gray-700">{doc.uploadedOn}</td>
+                                                    <td className="px-4 py-3 relative">
+                                                        <button 
+                                                            onClick={() => setShowDocumentMenu(showDocumentMenu === doc.id ? null : doc.id)}
+                                                            className="text-gray-400 hover:text-gray-600"
+                                                        >
+                                                            <DotsThree size={20} weight="bold" />
+                                                        </button>
+
+                                                        {/* Document Menu Popup */}
+                                                        {showDocumentMenu === doc.id && (
+                                                            <div 
+                                                                ref={docMenuRef}
+                                                                className="absolute right-8 top-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1 min-w-[140px]"
+                                                            >
+                                                                <button
+                                                                    onClick={() => {
+                                                                        handlePreviewFile(doc);
+                                                                        setShowDocumentMenu(null);
+                                                                    }}
+                                                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                                                >
+                                                                    <File size={16} />
+                                                                    <span>Preview</span>
+                                                                </button>
+                                                                <a
+                                                                    href={`${baseUrl}${doc.filePath}`}
+                                                                    download={doc.fileName}
+                                                                    onClick={() => setShowDocumentMenu(null)}
+                                                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                                                >
+                                                                    <DownloadSimple size={16} />
+                                                                    <span>Download</span>
+                                                                </a>
+                                                                <button
+                                                                    onClick={() => handleDeleteDocument(doc)}
+                                                                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                                                >
+                                                                    <Trash size={16} />
+                                                                    <span>Delete</span>
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
+                </>
+            ) : (
+                <p>No data available</p>
+            )}
 
             {/* Add/Edit Folder Modal */}
             {showFolderModal && (

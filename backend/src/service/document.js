@@ -8,9 +8,10 @@ const { v4: uuidv4 } = require('uuid');
 const dayjs = require('dayjs');
 const fs = require("fs");
 const path = require("path");
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceDocument {
-  static async modify(input, organizationUuid, type, uuid) {
+  static async modify(input, organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       const { name } = input;
@@ -18,6 +19,17 @@ class ServiceDocument {
       if (uuid) {
         // Update flow
         if (type === 'org') {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Document',
+            'Edit'
+          )
+
+          if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit`)
+            .build();
+
           const folderName = name.toLowerCase();
           
           // Find folder
@@ -60,6 +72,17 @@ class ServiceDocument {
       } else {
         // Create flow
         if (type === 'org') {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Document',
+            'Create'
+          )
+
+          if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
+
           const folderName = name.toLowerCase();
           const existingFolder = await DocumentOrg.findOne({
             where: {
@@ -93,9 +116,20 @@ class ServiceDocument {
     }
   }
 
-  static async get(organizationUuid, type) {
+  static async get(organizationUuid, type, auth) {
     try {
       if (type === 'org') {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Document',
+          'View'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+
         const folders = await DocumentOrg.findAll({
           where: { organizationUuid },
           attributes: ['uuid', 'name', 'createdAt'],
@@ -114,10 +148,21 @@ class ServiceDocument {
     }
   }
 
-  static async delete(organizationUuid, type, uuid) {
+  static async delete(organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (type === 'org') {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Document',
+          'Delete'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to Delete`)
+          .build();
+
         // Find folder
         const folder = await DocumentOrg.findOne({
           where: {
@@ -164,9 +209,20 @@ class ServiceDocument {
     }
   }
 
-  static async getDocumentList(organizationUuid, type, uuid) {
+  static async getDocumentList(organizationUuid, type, uuid, auth) {
     try {
       if (type === 'org') {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Document',
+          'View'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+
         // Validate folder exists
         const folder = await DocumentOrg.findOne({
           where: {
@@ -221,9 +277,20 @@ class ServiceDocument {
     }
   }
 
-  static async getAllDocuments(organizationUuid, type) {
+  static async getAllDocuments(organizationUuid, type, auth) {
     try {
       if (type === 'org') {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Document',
+          'View'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+
         // Get all folders for organization
         const folders = await DocumentOrg.findAll({
           where: {
@@ -273,10 +340,21 @@ class ServiceDocument {
     }
   }
 
-  static async deleteDocument(organizationUuid, type, uuid, fileName) {
+  static async deleteDocument(organizationUuid, type, uuid, fileName, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (type === 'org') {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Document',
+          'Delete'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+          
         // Validate folder exists
         const folder = await DocumentOrg.findOne({
           where: {

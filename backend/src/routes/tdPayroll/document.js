@@ -1,6 +1,7 @@
 const route = require("express").Router();
 const uploadHelper = require("../../../helper/uploadFile");
 const ControllerDocument = require("../../controllers/document");
+const MiddlewareAuth = require("../../middlewares/auth");
 const uploadDocument = uploadHelper("", "uploads", null, false, false, true);
 
 route.post('/:type', ControllerDocument.modify);
@@ -13,6 +14,7 @@ route.put('/:type/:uuid', ControllerDocument.modify);
 route.delete('/:type/:uuid', ControllerDocument.delete);
 route.post(
   "/:type/:uuid/upload",
+  MiddlewareAuth.casl("Document", "Upload"),
   uploadDocument.single("file"),
   ControllerDocument.modifyDocument
 );
