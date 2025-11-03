@@ -14,7 +14,7 @@ class ControllerApproval {
           page
         })
         .build()
-      let response = await ServiceApproval.get(organizationsUuid, pagination, type)
+      let response = await ServiceApproval.get(organizationsUuid, pagination, type, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -27,7 +27,7 @@ class ControllerApproval {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceApproval.modify(req.body, organizationsUuid, type, uuid)
+      let response = await ServiceApproval.modify(req.body, organizationsUuid, type, uuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)

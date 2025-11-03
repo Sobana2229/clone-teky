@@ -292,7 +292,6 @@ class ServiceEmployeePortal {
       await transaction.commit();
       return 'Reimbursement claim created successfully';
     } catch (error) {
-      console.error('=== CREATE ERROR ===', error);
       await transaction.rollback();
       throw error;
     }
