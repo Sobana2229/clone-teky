@@ -52,6 +52,7 @@ const employeeStoreManagements = create((set, get) => ({
     employeeTodayShiftData: null,
     employeeTodayBreakData: null,
     lastestEmployeeTodayBreak: null,
+    dataEmployeePaymentInformation: null,
 
     resetSalaryDetailData: () => set({ 
         lastFetchedUuid: null, // ✅ TAMBAH INI
@@ -88,12 +89,13 @@ const employeeStoreManagements = create((set, get) => ({
         dataShiftAllowanceComponent: null,
         dataCommissionComponent: null,
         dataGiftCouponsComponent: null,
-        dataReimbursementComponent: null,
+        dataEmployeePaymentInformation: null,
     }),
     
     resetTempData: () => set({ 
         tempDataNewEmployee: null,
         dataEmployeePersonalDetail: null,
+        dataEmployeePaymentInformation: null,
     }),
     
     fetchEmployeeList: async (access_token, params) => {
@@ -248,13 +250,14 @@ const employeeStoreManagements = create((set, get) => ({
         }
     },
 
-    updateEmployee: async (formData, access_token, uuid) => {
+    updateEmployee: async (formData, access_token, uuid, params) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.put(baseUrl + "/td-payroll/employee/personal-detail/" + uuid, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params,
             });
             return response?.data;
         } catch (error) {
@@ -349,7 +352,11 @@ const employeeStoreManagements = create((set, get) => ({
         try {
             let url;
             if(uuid){
-                url = `/td-payroll/employee/personal-detail/${uuid}`
+                if(type == "payment-information"){
+                    url = `/td-payroll/employee/payment-information/${uuid}`
+                }else{
+                    url = `/td-payroll/employee/personal-detail/${uuid}`
+                }
             }else if(type === "employee-portal"){
                 url = `/td-payroll/employee-portal/personal-detail/${type}`
             }
@@ -358,7 +365,14 @@ const employeeStoreManagements = create((set, get) => ({
                     Authorization: `Bearer ${access_token}`
                 },
             });
-            set({ dataEmployeePersonalDetail: response?.data || null });
+            switch (type) {
+                case "payment-information":
+                    set({ dataEmployeePaymentInformation: response?.data || null });
+                    break;
+                default:
+                    set({ dataEmployeePersonalDetail: response?.data || null });
+                    break;
+            }
         } catch (error) {
             set({ error: error?.response?.data });
         } finally {

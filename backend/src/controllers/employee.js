@@ -71,7 +71,8 @@ class ControllerEmployee {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth)
+      const { isPaymentInformation } = req.query;
+      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth, isPaymentInformation)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -168,6 +169,19 @@ class ControllerEmployee {
       }else if(type === "employee-portal"){
         response = await ServiceEmployee.getPersonalDetail(organizationsUuid, loginUser)
       }
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  static async getPaymentInformation(req, res, next) {
+    try {
+      const { organizationsUuid} = req.auth
+      const { uuid } = req.params;
+      const response = await ServiceEmployee.getPersonalDetail(organizationsUuid, uuid, "payment-information", req.auth)
       new Response(response)
         .customCode(200)
         .build(res)

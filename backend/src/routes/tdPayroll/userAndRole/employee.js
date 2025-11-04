@@ -14,6 +14,7 @@ route.put('/salary-detail-revise/:uuid', ControllerEmployee.updateSalaryDetailRe
 route.get('/salary-detail-revise/:uuid', MiddlewareAuth.casl("Salary Revision", "View"), ControllerEmployee.getSalaryDetailRevise);
 route.put('/personal-detail/:uuid', ControllerEmployee.update);
 route.get('/personal-detail/:uuid', MiddlewareAuth.casl("Basic And Personal Details", "View"), ControllerEmployee.getPersonalDetail);
+route.get('/payment-information/:uuid', MiddlewareAuth.casl("Payment Information", "View"), ControllerEmployee.getPaymentInformation);
 route.get('/work-shift/:uuid', ControllerEmployee.getWorkShift);
 route.get('/:type/:uuid', ControllerEmployee.get);
 route.post('/:type/:uuid', ControllerEmployee.create);
