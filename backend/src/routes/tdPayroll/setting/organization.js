@@ -1,10 +1,11 @@
 const route = require("express").Router();
 const uploadHelper = require("../../../../helper/uploadFile");
 const ControllerOrganization = require("../../../controllers/organization");
+const MiddlewareAuth = require("../../../middlewares/auth");
 const uploadProfile = uploadHelper("", "uploads", "profiles");
 
 route.post('/', ControllerOrganization.create);
-route.get('/', ControllerOrganization.get);
+route.get('/', MiddlewareAuth.casl("Organization Profile", "Full Access"), ControllerOrganization.get);
 route.put(
   "/",
   uploadProfile.single("logo"),

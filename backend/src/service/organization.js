@@ -8,9 +8,10 @@ const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
 const { Op } = require('sequelize');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceOrganization {
-  static async createOrganization(input, userUuid) {
+  static async createOrganization(input, userUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationOrganization(input)
@@ -48,6 +49,17 @@ class ServiceOrganization {
       const isFinancial = hasRunPayroll.toLowerCase() === "yes" ? true : false
       
       if(organization) {  
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Organization Profile',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit`)
+            .build();
+
         organization.name = name;
         organization.addressLine1 = addressLine1;
         organization.countryId = businessLocation;
@@ -58,6 +70,16 @@ class ServiceOrganization {
         organization.isFinancial = isFinancial;
         await organization.save({ transaction });
       } else {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Organization Profile',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         await organization.create(
           { 
             name, 
@@ -255,7 +277,7 @@ class ServiceOrganization {
     }
   }
 
-  static async updateFillingLocation(input, organizationUuid, type) {
+  static async updateFillingLocation(input, organizationUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       const organization = await Organizations.findByPk(organizationUuid, { transaction });
@@ -265,6 +287,17 @@ class ServiceOrganization {
           .customMessage(`Organization not found`)
           .build();
       }
+      const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Organization Profile',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit`)
+            .build();
+
       await organization.update({ workLocationUuid: input?.workLocationUuid }, { transaction });
       await WorkLocation.update(
         { isAddressFilled: false },

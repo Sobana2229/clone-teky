@@ -53,7 +53,7 @@ class ControllerOrganization {
       const { type } = req.params;
       let response;
       if(type == "filling-address"){
-        response = await ServiceOrganization.updateFillingLocation(req.body, organizationsUuid, type);
+        response = await ServiceOrganization.updateFillingLocation(req.body, organizationsUuid, type, req.auth);
       }
       new Response(response)
         .customCode(200)
@@ -92,7 +92,7 @@ class ControllerOrganization {
       if(type){
         response = await ServiceOrganization.createOrganizationSetting(req.body, type, organizationsUuid)
       }else{
-        response = await ServiceOrganization.createOrganization(req.body, uuid)
+        response = await ServiceOrganization.createOrganization(req.body, uuid, req.auth)
       }
       new Response(response)
         .customCode(200)
