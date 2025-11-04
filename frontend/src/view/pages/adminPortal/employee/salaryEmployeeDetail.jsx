@@ -36,14 +36,16 @@ function SalaryEmployeeDetail() {
           </div>
         ) : (
           <div className="flex flex-col items-start justify-start w-full bg-white rounded-lg">
-            {!isRevise && (
-              <div className="w-full flex items-center justify-start px-10 pt-10 pb-4 space-x-2">
-                <p className="text-xl font-medium">Salary Details</p>
-                <button onClick={() => {
-                  setShowSalaryDetail(!showSalaryDetail)
-                  setIsEditMode(!isEditMode)
-                }}><PencilLineIcon className="text-2xl" /></button>
-              </div>
+            {checkPermission(user, "Salary Details", "Edit") && (
+              !isRevise && (
+                <div className="w-full flex items-center justify-start px-10 pt-10 pb-4 space-x-2">
+                  <p className="text-xl font-medium">Salary Details</p>
+                  <button onClick={() => {
+                    setShowSalaryDetail(!showSalaryDetail)
+                    setIsEditMode(!isEditMode)
+                  }}><PencilLineIcon className="text-2xl" /></button>
+                </div>
+              )
             )}
             <div className="w-full flex items-center justify-center">
               <SalaryDetails 

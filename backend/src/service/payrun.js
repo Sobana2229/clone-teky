@@ -2606,7 +2606,7 @@ class ServicePayrun {
     }
   }
 
-  static async modifyPayrun(input, organizationUuid, uuid) {
+  static async modifyPayrun(input, organizationUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (!uuid) {
@@ -2694,7 +2694,38 @@ class ServicePayrun {
           .customCode(404)
           .customMessage(`Payrun not found`)
           .build();
-      };
+      }
+
+      // Check permission berdasarkan status
+      if (checkPayrun.status === "paymentDue") {
+        // Untuk status paymentDue -> paid, butuh permission 'Pay'
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Payroll Run',
+          'Pay'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Pay Payrun`)
+            .build();
+        }
+      } else {
+        // Untuk status draft/reject -> paymentDue, butuh permission 'Edit'
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Payroll Run',
+          'Edit'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit Payrun`)
+            .build();
+        }
+      }
 
       if (checkPayrun.status === "draft" || checkPayrun.status === "paymentDue") {
         const payrunData = {
@@ -2739,12 +2770,10 @@ class ServicePayrun {
               },
               { transaction }
             );
-          } else {
           }
         } else {
           if (payrunRecordPaymentData) {
             await checkPayrunRecordPayment.update(payrunRecordPaymentData, { transaction });
-          } else {
           }
         }
       }
@@ -2756,12 +2785,17 @@ class ServicePayrun {
       if(oldStatusPayrun == "reject" && checkPayrun.status == "paymentDue"){
         checkPayrun.reason = ""
       }
-      
+
       await checkPayrun.save({ transaction });
       await transaction.commit();
-      return checkPayrun?.status === "draft"
-        ? "Payrun updated and payment record created successfully"
-        : "Payrun updated successfully";
+
+      const messages = {
+        "draft": "Payrun moved to payment due successfully",
+        "paymentDue": "Payrun marked as paid successfully",
+        "reject": "Payrun moved to payment due successfully"
+      };
+
+      return messages[oldStatusPayrun] || "Payrun updated successfully";
     } catch (error) {
       await transaction.rollback();
       throw error;

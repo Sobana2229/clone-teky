@@ -197,19 +197,7 @@ class ControllerPayrun {
       const { uuid } = req.params;
       let response;
       if(uuid){
-        const hasPermission = await MiddlewareAuth.checkPermission(
-          req.auth.roleUuid,
-          'Payroll Run',
-          'Edit'
-        );
-        
-        if (!hasPermission) {
-          throw new Throw()
-            .customCode(401)
-            .customMessage(`Unauthorized to Edit`)
-            .build();
-        }
-        response = await ServicePayrun.modifyPayrun(req.body, organizationsUuid, uuid);
+        response = await ServicePayrun.modifyPayrun(req.body, organizationsUuid, uuid, req.auth);
       }else{
         const hasPermission = await MiddlewareAuth.checkPermission(
           req.auth.roleUuid,
