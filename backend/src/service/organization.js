@@ -160,6 +160,16 @@ class ServiceOrganization {
         data = this.serviceWorkLocationName(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceEmployeePortal(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "self-input"){
@@ -224,6 +234,16 @@ class ServiceOrganization {
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceEmployeePortal(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "self-input"){
@@ -353,6 +373,16 @@ class ServiceOrganization {
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceEmployeePortal(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "self-input"){
@@ -805,6 +835,16 @@ class ServiceOrganization {
         data = this.getCity({organizationUuid, params});
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getEmployeePortal({organizationUuid});
       };
       if(type.toLowerCase() == "self-input"){
@@ -857,6 +897,16 @@ class ServiceOrganization {
         data = this.getDesignation({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getEmployeePortal({organizationUuid, isSetting: true});
       };
       if(type.toLowerCase() == "self-input"){
