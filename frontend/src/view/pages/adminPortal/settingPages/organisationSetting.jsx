@@ -14,6 +14,9 @@ import organizationStoreManagements from "../../../../store/tdPayroll/setting/or
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { CustomToast } from "../../../component/customToast";
+import { checkPermission } from "../../../../../helper/globalHelper";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
+import { useEffect } from "react";
 
 function OrganisationSetting() {
     const navigate = useNavigate();
@@ -26,6 +29,7 @@ function OrganisationSetting() {
     const [modalDepartement, setModalDepartement] = useState(false);
     const [modalDesignation, setModalDesignation] = useState(false);
     const [showUploadFile, setShowUploadFile] = useState(false);
+    const { user } = authStoreManagements();
 
     const handleShowForm = (formFor, isEdit) => {
         if(!isEdit){
@@ -86,6 +90,28 @@ function OrganisationSetting() {
         }
     }
 
+    // Helper function untuk filter berdasarkan permission
+    const getFilteredSettings = () => {
+        return OrganisationTopBarSettings.filter((setting) => {
+            if (setting === "Organisation Profile") {
+                return checkPermission(user, "Organization Profile", "Full Access");
+            }
+            if (setting === "Departments") {
+                return checkPermission(user, "Department", "Full Access");
+            }
+            return true;
+        });
+    };
+
+    const filteredSettings = getFilteredSettings();
+
+    // Validasi activeIdx setiap kali filteredSettings berubah
+    useEffect(() => {
+        if (activeIdx >= filteredSettings.length) {
+            setActiveIdx(0);
+        }
+    }, [filteredSettings]);
+
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
             <HeaderReusable title={"Organisation Profiles"}  handleBack={() => navigate(-1)} />
@@ -95,7 +121,7 @@ function OrganisationSetting() {
                         {/* Top bar buttons */}
                         <div className="w-full rounded-md bg-white p-3 flex items-center justify-between space-x-2 flex-shrink-0">
                             <div className="flex">
-                                {OrganisationTopBarSettings?.map((el, idx) => {
+                                {filteredSettings?.map((el, idx) => {
                                     const isActive = idx === activeIdx;
                                     return (
                                         <button
@@ -115,18 +141,19 @@ function OrganisationSetting() {
                             {activeIdx !== 0 && (
                                 <div className="flex items-center justify-center space-x-4">
                                     <button onClick={() => {
-                                        if(activeIdx == 2){
+                                        const currentSetting = filteredSettings[activeIdx];
+                                        if(currentSetting == "Departments"){
                                             setFormData({});
                                             setModalDepartement(true);
-                                        }else if(activeIdx == 3){
+                                        }else if(currentSetting == "Designations"){
                                             setFormData({});
                                             setModalDesignation(true);
                                         }else{
-                                            handleShowForm(OrganisationTopBarSettings[activeIdx]);
+                                            handleShowForm(currentSetting);
                                         }
-                                    }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
-                                        <PlusSquare className="text-lg" />
-                                        <p>add {OrganisationTopBarSettings[activeIdx]}</p>
+                                        }} className={`py-2 px-4 rounded-md transition-all bg-blue-td-500 text-white shadow-md shadow-blue-td-300 flex  items-center justify-center space-x-2 capitalize`}>
+                                            <PlusSquare className="text-lg" />
+                                            <p>add {filteredSettings[activeIdx]}</p>
                                     </button>
                                     <button onClick={() => setShowUploadFile(true)} className="p-2 rounded-md transition-all bg-blue-td-50 text-blue-td-600 shadow-md flex items-center justify-center space-x-2 capitalize">
                                         <BoxArrowUp className="text-xl" /> 
@@ -136,11 +163,42 @@ function OrganisationSetting() {
                         </div>
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
-                            {activeIdx === 0 && <OrganisationProfile handleShowForm={handleShowForm} />}
-                            {activeIdx === 1 && <WorkLocations handleShowFormWorkLocations={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} tempUuid={tempUuid} setShowUploadFile={setShowUploadFile} showUploadFile={showUploadFile} />}
-                            {activeIdx === 2 && <Departments handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} setShowUploadFile={setShowUploadFile} showUploadFile={showUploadFile} />}
-                            {activeIdx === 3 && <Designations handleShowFormDepartments={handleShowForm} setIsUpdate={setIsUpdate} setTempUuid={setTempUuid} setFormData={setFormData} setShowUploadFile={setShowUploadFile} showUploadFile={showUploadFile} />}
+                            {filteredSettings[activeIdx] === "Organisation Profile" && (
+                                <OrganisationProfile handleShowForm={handleShowForm} />
+                            )}
+                            {filteredSettings[activeIdx] === "Work Locations" && (
+                                <WorkLocations 
+                                    handleShowFormWorkLocations={handleShowForm} 
+                                    setIsUpdate={setIsUpdate} 
+                                    setTempUuid={setTempUuid} 
+                                    setFormData={setFormData} 
+                                    tempUuid={tempUuid} 
+                                    setShowUploadFile={setShowUploadFile} 
+                                    showUploadFile={showUploadFile} 
+                                />
+                            )}
+                            {filteredSettings[activeIdx] === "Departments" && (
+                                <Departments 
+                                    handleShowFormDepartments={handleShowForm} 
+                                    setIsUpdate={setIsUpdate} 
+                                    setTempUuid={setTempUuid} 
+                                    setFormData={setFormData} 
+                                    setShowUploadFile={setShowUploadFile} 
+                                    showUploadFile={showUploadFile} 
+                                />
+                            )}
+                            {filteredSettings[activeIdx] === "Designations" && (
+                                <Designations 
+                                    handleShowFormDepartments={handleShowForm} 
+                                    setIsUpdate={setIsUpdate} 
+                                    setTempUuid={setTempUuid} 
+                                    setFormData={setFormData} 
+                                    setShowUploadFile={setShowUploadFile} 
+                                    showUploadFile={showUploadFile} 
+                                />
+                            )}
                         </div>
+
                     </div>
                 </div>
             ) : (

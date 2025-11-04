@@ -116,11 +116,21 @@ class ServiceOrganization {
     }
   }
 
-  static async createOrganizationSetting(input, type, organizationUuid) {
+  static async createOrganizationSetting(input, type, organizationUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceDepartement(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "designation"){
@@ -150,11 +160,21 @@ class ServiceOrganization {
     }
   }
 
-  static async updateOrganizationSetting(input, type, organizationUuid, uuid) {
+  static async updateOrganizationSetting(input, type, organizationUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Update`)
+            .build();
         data = this.serviceDepartement(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "designation"){
@@ -249,11 +269,21 @@ class ServiceOrganization {
     }
   }
 
-  static async deleteOrganizationSetting(input, type, organizationUuid, uuid) {
+  static async deleteOrganizationSetting(input, type, organizationUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceDepartement(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "designation"){
@@ -659,11 +689,21 @@ class ServiceOrganization {
     }
   }
 
-  static async get(organizationUuid, {type}, params) {
+  static async get(organizationUuid, {type}, params, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getDepartement({organizationUuid, params});
       };
       if(type.toLowerCase() == "employee-type"){
@@ -705,11 +745,22 @@ class ServiceOrganization {
     }
   }
 
-  static async getSetting(organizationUuid, {type, pagination}, uuid) {  
+  static async getSetting(organizationUuid, {type, pagination}, uuid, auth) {  
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+
         data = this.getDepartement({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "designation"){
@@ -1234,7 +1285,7 @@ class ServiceOrganization {
     }
   }
 
-  static async uploadFile(req, type, organizationsUuid) {
+  static async uploadFile(req, type, organizationsUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       const { csvData, fileName } = await parseCSVFromRequest(req);
@@ -1272,6 +1323,17 @@ class ServiceOrganization {
         );
       }
       if (type === "departement") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+
         const firstRowKeys = Object.keys(csvData[0]);
         if (!firstRowKeys.includes("Department Name") || !firstRowKeys.includes("Department Code")) {
           throw new Throw()
