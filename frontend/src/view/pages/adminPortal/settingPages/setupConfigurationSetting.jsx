@@ -101,6 +101,9 @@ function SetupConfigurationSetting() {
             if (setting === "Statutory Components") {
                 return checkPermission(user, "Salary and Statutory Components", "Full Access");
             }
+            if (setting === "Pay Schedule") {
+                return checkPermission(user, "Pay Schedule", "Full Access");
+            }
             return true;
         });
     };
