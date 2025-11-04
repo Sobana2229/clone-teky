@@ -102,6 +102,9 @@ function OrganisationSetting() {
             if (setting === "Designations") {
                 return checkPermission(user, "Designation", "Full Access");
             }
+            if (setting === "Work Locations") {
+                return checkPermission(user, "Work Location", "Full Access");
+            }
             return true;
         });
     };

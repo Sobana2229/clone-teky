@@ -147,6 +147,16 @@ class ServiceOrganization {
         data = this.serviceDesignation(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceWorkLocationName(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "employee-portal"){
@@ -201,6 +211,16 @@ class ServiceOrganization {
         data = this.serviceDesignation(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "employee-portal"){
@@ -320,6 +340,16 @@ class ServiceOrganization {
         data = this.serviceDesignation(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "employee-portal"){
@@ -759,6 +789,16 @@ class ServiceOrganization {
         data = this.getDesignation({organizationUuid});
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getWorkLocation({organizationUuid});
       };
       if(type.toLowerCase() == "city"){
@@ -823,6 +863,16 @@ class ServiceOrganization {
         data = this.getEmployeeSelfServiceInput({organizationUuid, isSetting: true});
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getWorkLocation({organizationUuid, isSetting: true, pagination, uuid});
       };
 
@@ -1423,6 +1473,16 @@ class ServiceOrganization {
         await Departement.bulkCreate(departmentsToCreate, { transaction });
       }
       if (type === "work-location") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         const firstRowKeys = Object.keys(csvData[0]);
         const requiredColumns = ["Worklocation Name", "Worklocation City", "Worklocation StateCode"];
         const missingColumns = requiredColumns.filter(col => !firstRowKeys.includes(col));
