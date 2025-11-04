@@ -116,8 +116,6 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
 
     const getSelectedValue = () => {
         if (!formData?.reimbursementType || !Array.isArray(reimbursementTypeOptions)) return null;
-        console.log(reimbursementTypeOptions.find(option => option.value === formData.reimbursementType) || null, ">>>");
-        
         return reimbursementTypeOptions.find(option => option.value === formData.reimbursementType) || null;
     };
 

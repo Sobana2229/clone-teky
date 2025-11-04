@@ -288,7 +288,7 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
                           {Object.entries(groupedPermissions).map(([path, perms]) => (
                             <tr key={path} className="border-b border-gray-200 hover:bg-gray-50">
                               <td className="px-4 py-3 text-sm text-gray-700 font-medium">
-                                {path}
+                                {path == "Reimbursement And FBP Settings" ? "Reimbursement" : path}
                               </td>
                               {uniquePermissionNames.map(permName => {
                                 const permission = perms.find(p => p.permissionName === permName);

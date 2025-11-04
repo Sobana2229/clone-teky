@@ -1,6 +1,6 @@
 export const SideBarApprovals = [
     { title: "Reimbursement", to: "/reimbursement" },
-    { title: "Proof of investments", to: "/proof-of-investments" },
+    // { title: "Proof of investments", to: "/proof-of-investments" },
     { title: "Salary Revision", to: "/salary-revision" },
     { title: "Leave", to: "/leave-approval" },
     { title: "Attendance", to: "/regularization-attendance" },
