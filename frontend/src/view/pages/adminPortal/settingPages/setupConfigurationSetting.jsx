@@ -95,10 +95,12 @@ function SetupConfigurationSetting() {
     // Helper function untuk filter berdasarkan permission
     const getFilteredSettings = () => {
         return SetupConfigurationTopBarSettings.filter((setting) => {
-            // if (setting === "Tax Details") {
-            //     return checkPermission(user, "Taxes", "Full Access");
-            // }
-            // Tambah permission lain kalau perlu
+            if (setting === "Tax Details") {
+                return checkPermission(user, "Taxes", "Full Access");
+            }
+            if (setting === "Statutory Components") {
+                return checkPermission(user, "Salary and Statutory Components", "Full Access");
+            }
             return true;
         });
     };
