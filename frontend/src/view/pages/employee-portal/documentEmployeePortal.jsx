@@ -9,7 +9,8 @@ import DocumentPayslipEmployeePortal from "../../component/employeePortal/docume
 function DocumentEmployeePortal() {
     const [sectionActive, setSectionActive] = useState("Payslips");
     const [showTableList, setshowTableList] = useState(false); // ✅ Start with list view
-    const docsFile = ["Payslips", "Form 16"];
+    // const docsFile = ["Payslips", "Form 16"];
+    const docsFile = ["Payslips"];
     
     return (
         <div className="w-full flex-col h-screen bg-white flex items-start justify-start">

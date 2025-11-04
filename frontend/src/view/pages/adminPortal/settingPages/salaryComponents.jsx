@@ -6,6 +6,8 @@ import HeaderReusable from "../../../component/setting/headerReusable";
 import { tabsSalaryComponents } from "../../../../../data/dummy";
 import { ArrowDown, CaretDownIcon } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
+import { checkPermission } from "../../../../../helper/globalHelper";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
 
 function SalaryComponents() {
     const navigate = useNavigate();
@@ -14,8 +16,16 @@ function SalaryComponents() {
     const [isOpen, setIsOpen] = useState(false);
     const [isCreate, setIsCreate] = useState(false);
     const dropdownRef = useRef(null);
+    const { user } = authStoreManagements();
 
-     useEffect(() => {
+    const filteredTabs = tabsSalaryComponents.filter(tab => {
+        if (tab === "Reimbursements") {
+            return checkPermission(user, "Reimbursement And FBP Settings", "Full Access");
+        }
+        return true;
+    });
+
+    useEffect(() => {
         function handleClickOutside(event) {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
                 setIsOpen(false);
@@ -27,6 +37,7 @@ function SalaryComponents() {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, []);
+
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
             <HeaderReusable title={"Salary Components"}  handleBack={() => navigate(-1)} />
@@ -35,7 +46,7 @@ function SalaryComponents() {
                     {/* Top bar buttons */}
                     <div className="w-full rounded-md bg-white p-3 flex items-center justify-between space-x-2 flex-shrink-0">
                         <div className="flex">
-                            {tabsSalaryComponents?.map((el, idx) => {
+                            {filteredTabs?.map((el, idx) => {
                                 const isActive = idx === activeIdx;
                                 return (
                                     <button
@@ -76,11 +87,11 @@ function SalaryComponents() {
                                         {/* Dropdown content */}
                                         <div className="absolute top-full mt-2 left-0 w-full bg-white rounded-lg shadow-xl border border-gray-td-200 z-50 overflow-hidden">
                                             <div className="">
-                                                {tabsSalaryComponents?.map((component, idx) => (
+                                                {filteredTabs?.map((component, idx) => (
                                                     <button
                                                         key={idx}
                                                         onClick={() =>  {
-                                                            setShowForm(tabsSalaryComponents[idx]);
+                                                            setShowForm(component);
                                                             setIsOpen(false);
                                                             setIsCreate(true);
                                                         }}
@@ -115,4 +126,3 @@ function SalaryComponents() {
 }
 
 export default SalaryComponents;
-  

@@ -102,18 +102,6 @@ module.exports = (sequelize, DataTypes) => {
     spkNo: {
       type: DataTypes.STRING
     },
-    bankAccountHolder: {
-      type: DataTypes.STRING
-    },
-    bankName: {
-      type: DataTypes.STRING
-    },
-    bankBranch: {
-      type: DataTypes.STRING
-    },
-    accountNumber: {
-      type: DataTypes.STRING
-    },
 
     // Personal Info
     dateOfBirth: {

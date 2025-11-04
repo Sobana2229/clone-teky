@@ -10,8 +10,8 @@ import FormModal from "../formModal";
 import configurationStoreManagements from "../../../store/tdPayroll/configuration";
 import { CustomToast } from "../customToast";
 
-function PersonalDetails({cancel, uuid, isAdding}) {
-    const { updateEmployee, fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
+function PersonalDetails({cancel, uuid, isAdding, isPaymentInformation}) {
+    const { updateEmployee, fetchEmployeePersonalDetail, dataEmployeePersonalDetail, dataEmployeePaymentInformation } = employeeStoreManagements();
     const { 
         designationOptions, 
         departementOptions, 
@@ -37,6 +37,13 @@ function PersonalDetails({cancel, uuid, isAdding}) {
     const [dataStatePermanent, setDataStatePermanent] = useState([]);
     const [dataCountryPermanent, setDataCountryPermanent] = useState([]);
     const [formData, setFormData] = useState({
+        personalDetailPaymentInformation: {
+            paymentMethod: 'Bank Transfer', // 'Bank Transfer' | 'Cheque' | 'Cash'
+            bankName: '',
+            accountHolderName: '',
+            accountNumber: '',
+        },
+        
         nickname: '',
         probationEndDate: '',
         statutoryComponents: {
@@ -54,10 +61,6 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         tapNo: '',
         scpNo: '',
         spkNo: '',
-        bankAccountHolder: '',
-        bankName: '',
-        bankBranch: '',
-        accountNumber: '',
 
         // Personal Info
         dateOfBirth: '',
@@ -214,10 +217,6 @@ function PersonalDetails({cancel, uuid, isAdding}) {
                 tapNo: dataEmployeePersonalDetail?.tapNo,
                 scpNo: dataEmployeePersonalDetail?.scpNo,
                 spkNo: dataEmployeePersonalDetail?.spkNo,
-                bankAccountHolder: dataEmployeePersonalDetail?.bankAccountHolder,
-                bankName: dataEmployeePersonalDetail?.bankName,
-                bankBranch: dataEmployeePersonalDetail?.bankBranch,
-                accountNumber: dataEmployeePersonalDetail?.accountNumber,
 
                 // Personal Info
                 dateOfBirth: dataEmployeePersonalDetail?.dateOfBirth
@@ -335,6 +334,23 @@ function PersonalDetails({cancel, uuid, isAdding}) {
             fetchEmployeePersonalDetail(access_token, uuid);
         }
     }, [uuid, dataEmployeePersonalDetail]);
+
+    useEffect(() => {
+        if(dataEmployeePaymentInformation) {
+            setFormData(prev => ({
+                ...prev,
+                personalDetailPaymentInformation: {
+                    paymentMethod: dataEmployeePaymentInformation?.paymentMethod || 'Bank Transfer',
+                    bankName: dataEmployeePaymentInformation?.bankName || '',
+                    accountHolderName: dataEmployeePaymentInformation?.accountHolderName || '',
+                    accountNumber: dataEmployeePaymentInformation?.accountNumber || '',
+                },
+            }));
+        } else {    
+            const access_token = localStorage.getItem("accessToken");
+            fetchEmployeePersonalDetail(access_token, uuid, "payment-information");
+        }
+    }, [uuid, dataEmployeePaymentInformation]);
     
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -490,11 +506,17 @@ function PersonalDetails({cancel, uuid, isAdding}) {
         }
     };
 
-    const handleSubmit = async () => {
+    const handleSubmit = async () => { 
         const access_token = localStorage.getItem("accessToken");
-        const response = await updateEmployee(formData, access_token, uuid);
+        const params = {
+            isPaymentInformation
+        };
+        const response = await updateEmployee(formData, access_token, uuid, params);
         if(response){
             await fetchEmployeePersonalDetail(access_token, uuid);
+            if(isPaymentInformation){
+                await fetchEmployeePersonalDetail(access_token, uuid, "payment-information");
+            }
             toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -517,6 +539,7 @@ function PersonalDetails({cancel, uuid, isAdding}) {
             {/* <EmploymentDetails setFormData={setFormData} formData={formData} isAdding={isAdding} /> */}
             {/* disabled for now */}
             <ExtendedPersonalForm 
+                personalDetailPaymentInformation={formData.personalDetailPaymentInformation}
                 setFormData={setFormData} 
                 formData={formData}
                 departementOptions={departementOptions}

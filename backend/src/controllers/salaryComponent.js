@@ -46,7 +46,7 @@ class ControllerSalaryComponent {
     try {
       const { organizationsUuid } = req.auth;
       const { type } = req.params;
-      const response = await ServiceSalaryComponent.modify(req.body, organizationsUuid, type)
+      const response = await ServiceSalaryComponent.modify(req.body, organizationsUuid, type, null, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -59,7 +59,7 @@ class ControllerSalaryComponent {
     try {
       const { organizationsUuid } = req.auth;
       const { type } = req.params;
-      const response = await ServiceSalaryComponent.createOptions(req.body, organizationsUuid, type)
+      const response = await ServiceSalaryComponent.createOptions(req.body, organizationsUuid, type, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -72,7 +72,7 @@ class ControllerSalaryComponent {
     try {
       const { organizationsUuid } = req.auth;
       const { type } = req.params;
-      const response = await ServiceSalaryComponent.getOptions(organizationsUuid, type)
+      const response = await ServiceSalaryComponent.getOptions(organizationsUuid, type, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -85,7 +85,7 @@ class ControllerSalaryComponent {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceSalaryComponent.modify(req.body, organizationsUuid, type, uuid)
+      const response = await ServiceSalaryComponent.modify(req.body, organizationsUuid, type, uuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -98,7 +98,7 @@ class ControllerSalaryComponent {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceSalaryComponent.updateStatus(organizationsUuid, type, uuid)
+      const response = await ServiceSalaryComponent.updateStatus(organizationsUuid, type, uuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)

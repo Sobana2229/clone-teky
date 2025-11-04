@@ -4,6 +4,7 @@ if(!process.env.NODE_ENV) {
 
 const { Throw, List } = require('../../helper/response');
 const { sequelize, SalaryComponentEarning, ReimbursementType, SalaryComponentReimbursement, SalaryComponentDefault } = require('../database/models');
+const MiddlewareAuth = require('../middlewares/auth');
 const ValidationSalaryComponent = require('../validations/salaryComponent');
 
 class ServiceSalaryComponent {
@@ -427,7 +428,7 @@ class ServiceSalaryComponent {
     }
   }
 
-  static async modify(input, organizationUuid, type, uuid) {
+  static async modify(input, organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {  
       if(type === "earning"){
@@ -454,6 +455,17 @@ class ServiceSalaryComponent {
           )
         }
       }if(type === "reimbursement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Reimbursement And FBP Settings',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+          
         if(uuid){
           await SalaryComponentReimbursement.update(
             {
@@ -482,7 +494,7 @@ class ServiceSalaryComponent {
     }
   }
 
-  static async updateStatus(organizationUuid, type, uuid) {
+  static async updateStatus(organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {  
       if(type === "earning"){
@@ -502,6 +514,17 @@ class ServiceSalaryComponent {
           );
         }
       } else if (type === "reimbursement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Reimbursement And FBP Settings',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+
         if (uuid) {
           const component = await SalaryComponentReimbursement.findOne({
             where: { uuid, organizationUuid },
@@ -526,10 +549,21 @@ class ServiceSalaryComponent {
     }
   }
 
-  static async createOptions(input, organizationUuid, type, uuid) {
+  static async createOptions(input, organizationUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       if(type === "reimbursementType"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Reimbursement And FBP Settings',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+
         await ReimbursementType.create(
           {
             ...input,
@@ -546,10 +580,21 @@ class ServiceSalaryComponent {
     }
   }
 
-  static async getOptions(organizationUuid, type) {
+  static async getOptions(organizationUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       if(type === "reimbursementType"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Reimbursement And FBP Settings',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to view`)
+          .build();
+          
         const reimbursementTypeData = await ReimbursementType.findAll({
           where: { organizationUuid },
           order: [['createdAt', 'DESC']],

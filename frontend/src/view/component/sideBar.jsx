@@ -23,7 +23,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
     // { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
     { title: "Loan", to: "/loan", icon: <CurrencyDollar size={20} />},
-    { title: "Giving", to: "/giving", icon: <Heart size={20} />},
+    // { title: "Giving", to: "/giving", icon: <Heart size={20} />},
     { title: "Documents", to: "/documents", icon: <Folder size={20} />},
     { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
     { title: "Settings", to: "/setting", icon: <Gear size={20} />},
@@ -33,7 +33,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Salary Details", to: "/employee-portal/salary-Detail", icon: <MoneyIcon size={20} />},
     { title: "Leave & Attendance", to: "/employee-portal/leave-attendance", icon: <AddressBook size={20} />},
     { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
-    { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
+    // { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
     { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
     { title: "Loan", to: "/employee-portal/loan", icon: <File size={20} />},
   ];

@@ -1,0 +1,43 @@
+'use strict';
+const {
+  Model
+} = require('sequelize');
+module.exports = (sequelize, DataTypes) => {
+  class PersonalDetailPaymentInformation extends Model {
+    /**
+     * Helper method for defining associations.
+     * This method is not a part of Sequelize lifecycle.
+     * The `models/index` file will call this method automatically.
+     */
+    static associate(models) {
+      PersonalDetailPaymentInformation.belongsTo(models.Organizations, { foreignKey: 'organizationUuid', as: 'organizationDetail' });
+      PersonalDetailPaymentInformation.belongsTo(models.Employee, { foreignKey: 'employeeUuid' });
+    }
+  }
+  PersonalDetailPaymentInformation.init({
+    uuid: {
+      type: DataTypes.UUID,
+      primaryKey: true,
+      defaultValue: DataTypes.UUIDV4
+    },
+    organizationUuid: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      validate: {
+        notNull: { msg: "organizationUuid is required" },
+        isUUID: 4
+      }
+    },
+    employeeUuid: {
+      type: DataTypes.UUID,
+    },
+    paymentMethod: DataTypes.STRING,
+    bankName: DataTypes.STRING,
+    accountHolderName: DataTypes.STRING,
+    accountNumber: DataTypes.STRING
+  }, {
+    sequelize,
+    modelName: 'PersonalDetailPaymentInformation',
+  });
+  return PersonalDetailPaymentInformation;
+};

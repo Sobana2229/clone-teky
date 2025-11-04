@@ -32,7 +32,8 @@ const {
   AttendanceBreak,
   AttendanceBreakApplicableShift,
   BreakEmployee,
-  ReimbursementEmployeePortalBill
+  ReimbursementEmployeePortalBill,
+  PersonalDetailPaymentInformation
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -233,9 +234,64 @@ class ServiceEmployee {
     }
   }
 
-  static async update(input, organizationsUuid, uuid, auth) {
+  static async update(input, organizationsUuid, uuid, auth, isPaymentInformation) {
     const transaction = await sequelize.transaction();
     try {
+      if(isPaymentInformation){
+        const checking = await PersonalDetailPaymentInformation.findOne({
+          where: {
+            employeeUuid: uuid, 
+            organizationUuid: organizationsUuid 
+          },
+          transaction
+        });
+        
+        if (checking) {
+          const hasEditPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Payment Information", 
+            "Edit"
+          )
+          if (!hasEditPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to edit`)
+              .build()
+          }
+          // Update existing record
+          await checking.update({
+            paymentMethod: input.personalDetailPaymentInformation.paymentMethod,
+            bankName: input.personalDetailPaymentInformation.bankName,
+            accountHolderName: input.personalDetailPaymentInformation.accountHolderName,
+            accountNumber: input.personalDetailPaymentInformation.accountNumber
+          }, { transaction });
+          await transaction.commit();
+          return "Success Update Employee Payment Information";
+        } else {
+          const hasCreatePermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Payment Information", 
+            "Create"
+          )
+          if (!hasCreatePermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to create`)
+              .build()
+          }
+          // Create new record
+          await PersonalDetailPaymentInformation.create({
+            employeeUuid: uuid,
+            organizationUuid: organizationsUuid,
+            paymentMethod: input.personalDetailPaymentInformation.paymentMethod,
+            bankName: input.personalDetailPaymentInformation.bankName,
+            accountHolderName: input.personalDetailPaymentInformation.accountHolderName,
+            accountNumber: input.personalDetailPaymentInformation.accountNumber
+          }, { transaction });
+          await transaction.commit();
+          return "Success Create Employee Payment Information";
+        }
+      }
       if (input?.isEnablePortalAccess !== undefined) {
         const checking = await Employee.findOne({
           where: {
@@ -2249,9 +2305,30 @@ class ServiceEmployee {
     }
   }
 
-  static async getPersonalDetail(organizationsUuid, uuid) {
+  static async getPersonalDetail(organizationsUuid, uuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
+      if(type == "payment-information"){
+        const hasEditPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Payment Information", 
+            "View"
+          )
+          if (!hasEditPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to View`)
+              .build()
+          }
+        const data = await PersonalDetailPaymentInformation.findOne({
+          where: {
+            employeeUuid: uuid, 
+            organizationUuid: organizationsUuid 
+          },
+          transaction
+        });
+        return data;
+      }
       let data = await EmployeePersonalDetail.findOne({ 
         where: { 
           employeeUuid: uuid, 
