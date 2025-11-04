@@ -134,6 +134,16 @@ class ServiceOrganization {
         data = this.serviceDepartement(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceDesignation(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "work-location"){
@@ -173,11 +183,21 @@ class ServiceOrganization {
 
         if(!hasPermission) throw new Throw()
             .customCode(401)
-            .customMessage(`Unauthorized to Update`)
+            .customMessage(`Unauthorized to edit`)
             .build();
         data = this.serviceDepartement(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceDesignation(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "work-location"){
@@ -287,6 +307,16 @@ class ServiceOrganization {
         data = this.serviceDepartement(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceDesignation(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "work-location"){
@@ -716,6 +746,16 @@ class ServiceOrganization {
         data = this.getEmployee({organizationUuid});
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getDesignation({organizationUuid});
       };
       if(type.toLowerCase() == "work-location"){
@@ -764,6 +804,16 @@ class ServiceOrganization {
         data = this.getDepartement({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getDesignation({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "employee-portal"){
@@ -1296,6 +1346,16 @@ class ServiceOrganization {
           .build();
       }
       if (type === "designation") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         const firstRowKeys = Object.keys(csvData[0]);
         if (!firstRowKeys.includes("Designation Name")) {
           throw new Throw()
@@ -1331,7 +1391,7 @@ class ServiceOrganization {
 
         if(!hasPermission) throw new Throw()
             .customCode(401)
-            .customMessage(`Unauthorized to view`)
+            .customMessage(`Unauthorized to edit`)
             .build();
 
         const firstRowKeys = Object.keys(csvData[0]);

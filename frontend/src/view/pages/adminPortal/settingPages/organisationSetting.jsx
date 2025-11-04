@@ -99,6 +99,9 @@ function OrganisationSetting() {
             if (setting === "Departments") {
                 return checkPermission(user, "Department", "Full Access");
             }
+            if (setting === "Designations") {
+                return checkPermission(user, "Designation", "Full Access");
+            }
             return true;
         });
     };
