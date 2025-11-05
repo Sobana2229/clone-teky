@@ -28,6 +28,9 @@ function GuideLeaveAndAttendance({handleConfiguration}) {
             if (module.id === 'holiday') {
                 return checkPermission(user, "Holidays", "Full Access");
             }
+            if (module.id === 'attendance') {
+                return checkPermission(user, "Attendance Setting", "Full Access");
+            }
             return true;
         });
     };

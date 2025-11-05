@@ -96,6 +96,16 @@ class ServiceLeaveAndAttendance {
         data = await Shift.findAll({ ...options, offset, limit });
       }
       if (type === "attendance") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         totalData = await Attendance.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await Attendance.findAll({ ...options, offset, limit });
@@ -176,6 +186,16 @@ class ServiceLeaveAndAttendance {
           transaction
         });
       }else if(type == "attendance"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = await Attendance.findOne({
           where: {
             uuid,
