@@ -1006,7 +1006,7 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
-            ) : tableFor === "leaveTypeHoliday" ? (
+            ) : tableFor === "leave-type-holiday" ? (
                 <table className="w-full table-auto">
                     <thead>
                         <tr>

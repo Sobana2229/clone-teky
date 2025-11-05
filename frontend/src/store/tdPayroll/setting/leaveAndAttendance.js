@@ -125,7 +125,7 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
                 case 'attendance-break':
                     set({ attendanceBreakData: response?.data ?? null });
                     break;
-                case 'leaveTypeHoliday':
+                case 'leave-type-holiday':
                     set({ leaveTypesDataHoliday: response?.data ?? null });
                     break;
                 default:

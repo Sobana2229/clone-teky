@@ -58,7 +58,7 @@ function LeaveAndAttendance() {
         
         const getFetchType = () => {
             if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendance-break";
-            if(sectionActive === "holiday") return "leaveTypeHoliday";
+            if(sectionActive === "holiday") return "leave-type-holiday";
             return sectionActive;
         };
         
@@ -118,7 +118,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const getQueryType = () => {
             if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendance-break";
-            if(sectionActive === "holiday") return "leaveTypeHoliday";
+            if(sectionActive === "holiday") return "leave-type-holiday";
             return sectionActive;
         };
         const queryType = getQueryType();
@@ -320,7 +320,7 @@ function LeaveAndAttendance() {
         const access_token = localStorage.getItem("accessToken");
         const getDeleteType = () => {
             if(sectionActive === "attendance" && sideMenuActive === "Break") return "attendance-break";
-            if(sectionActive === "holiday") return "leaveTypeHoliday";
+            if(sectionActive === "holiday") return "leave-type-holiday";
             return sectionActive;
         };
         
@@ -397,7 +397,7 @@ function LeaveAndAttendance() {
                                     <TableReusable 
                                         dataHeaders={leaveTypeHolidayLeaveAndAttandanceHeaders}
                                         dataTable={leaveTypesDataHoliday?.list || []}
-                                        tableFor="leaveTypeHoliday"
+                                        tableFor="leave-type-holiday"
                                         handleEdit={handleEdit} 
                                         handleDelete={handleDelete} 
                                         handleChangeActiveStatus={handleChangeActiveStatus} 
