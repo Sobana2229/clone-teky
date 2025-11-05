@@ -8,9 +8,10 @@ const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
 const { Op } = require('sequelize');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceOrganization {
-  static async createOrganization(input, userUuid) {
+  static async createOrganization(input, userUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       new ValidationOrganization(input)
@@ -48,6 +49,17 @@ class ServiceOrganization {
       const isFinancial = hasRunPayroll.toLowerCase() === "yes" ? true : false
       
       if(organization) {  
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Organization Profile',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit`)
+            .build();
+
         organization.name = name;
         organization.addressLine1 = addressLine1;
         organization.countryId = businessLocation;
@@ -58,6 +70,16 @@ class ServiceOrganization {
         organization.isFinancial = isFinancial;
         await organization.save({ transaction });
       } else {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Organization Profile',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         await organization.create(
           { 
             name, 
@@ -94,20 +116,60 @@ class ServiceOrganization {
     }
   }
 
-  static async createOrganizationSetting(input, type, organizationUuid) {
+  static async createOrganizationSetting(input, type, organizationUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceDepartement(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceDesignation(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceWorkLocationName(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Create`)
+            .build();
         data = this.serviceEmployeePortal(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "self-input"){
@@ -128,20 +190,60 @@ class ServiceOrganization {
     }
   }
 
-  static async updateOrganizationSetting(input, type, organizationUuid, uuid) {
+  static async updateOrganizationSetting(input, type, organizationUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceDepartement(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceDesignation(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         data = this.serviceEmployeePortal(input, type, organizationUuid, uuid);
       };
       if(type.toLowerCase() == "self-input"){
@@ -227,20 +329,60 @@ class ServiceOrganization {
     }
   }
 
-  static async deleteOrganizationSetting(input, type, organizationUuid, uuid) {
+  static async deleteOrganizationSetting(input, type, organizationUuid, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceDepartement(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceDesignation(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceWorkLocationName(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Delete`)
+            .build();
         data = this.serviceEmployeePortal(input, type, organizationUuid, uuid, true);
       };
       if(type.toLowerCase() == "self-input"){
@@ -255,7 +397,7 @@ class ServiceOrganization {
     }
   }
 
-  static async updateFillingLocation(input, organizationUuid, type) {
+  static async updateFillingLocation(input, organizationUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       const organization = await Organizations.findByPk(organizationUuid, { transaction });
@@ -265,6 +407,17 @@ class ServiceOrganization {
           .customMessage(`Organization not found`)
           .build();
       }
+      const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Organization Profile',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Edit`)
+            .build();
+
       await organization.update({ workLocationUuid: input?.workLocationUuid }, { transaction });
       await WorkLocation.update(
         { isAddressFilled: false },
@@ -626,11 +779,21 @@ class ServiceOrganization {
     }
   }
 
-  static async get(organizationUuid, {type}, params) {
+  static async get(organizationUuid, {type}, params, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getDepartement({organizationUuid, params});
       };
       if(type.toLowerCase() == "employee-type"){
@@ -643,15 +806,45 @@ class ServiceOrganization {
         data = this.getEmployee({organizationUuid});
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getDesignation({organizationUuid});
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getWorkLocation({organizationUuid});
       };
       if(type.toLowerCase() == "city"){
         data = this.getCity({organizationUuid, params});
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getEmployeePortal({organizationUuid});
       };
       if(type.toLowerCase() == "self-input"){
@@ -672,23 +865,64 @@ class ServiceOrganization {
     }
   }
 
-  static async getSetting(organizationUuid, {type, pagination}, uuid) {  
+  static async getSetting(organizationUuid, {type, pagination}, uuid, auth) {  
     const transaction = await sequelize.transaction();
     try {
       let data;
       if(type.toLowerCase() == "departement"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+
         data = this.getDepartement({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "designation"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getDesignation({organizationUuid, isSetting: true, pagination, uuid});
       };
       if(type.toLowerCase() == "employee-portal"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Provide Access Protected',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getEmployeePortal({organizationUuid, isSetting: true});
       };
       if(type.toLowerCase() == "self-input"){
         data = this.getEmployeeSelfServiceInput({organizationUuid, isSetting: true});
       };
       if(type.toLowerCase() == "work-location"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = this.getWorkLocation({organizationUuid, isSetting: true, pagination, uuid});
       };
 
@@ -1201,7 +1435,7 @@ class ServiceOrganization {
     }
   }
 
-  static async uploadFile(req, type, organizationsUuid) {
+  static async uploadFile(req, type, organizationsUuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       const { csvData, fileName } = await parseCSVFromRequest(req);
@@ -1212,6 +1446,16 @@ class ServiceOrganization {
           .build();
       }
       if (type === "designation") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Designation',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         const firstRowKeys = Object.keys(csvData[0]);
         if (!firstRowKeys.includes("Designation Name")) {
           throw new Throw()
@@ -1239,6 +1483,17 @@ class ServiceOrganization {
         );
       }
       if (type === "departement") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Department',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
+
         const firstRowKeys = Object.keys(csvData[0]);
         if (!firstRowKeys.includes("Department Name") || !firstRowKeys.includes("Department Code")) {
           throw new Throw()
@@ -1268,6 +1523,16 @@ class ServiceOrganization {
         await Departement.bulkCreate(departmentsToCreate, { transaction });
       }
       if (type === "work-location") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Work Location',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         const firstRowKeys = Object.keys(csvData[0]);
         const requiredColumns = ["Worklocation Name", "Worklocation City", "Worklocation StateCode"];
         const missingColumns = requiredColumns.filter(col => !firstRowKeys.includes(col));

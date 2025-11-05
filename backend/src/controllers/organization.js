@@ -10,7 +10,7 @@ class ControllerOrganization {
       const { type } = req.params;
       let response;
       if(type){
-        response = await ServiceOrganization.get(organizationsUuid, {type}, req.query);
+        response = await ServiceOrganization.get(organizationsUuid, {type}, req.query, req.auth);
       }else{
         response = await ServiceOrganization.getDetail(organizationsUuid, uuid);  
       }
@@ -53,7 +53,7 @@ class ControllerOrganization {
       const { type } = req.params;
       let response;
       if(type == "filling-address"){
-        response = await ServiceOrganization.updateFillingLocation(req.body, organizationsUuid, type);
+        response = await ServiceOrganization.updateFillingLocation(req.body, organizationsUuid, type, req.auth);
       }
       new Response(response)
         .customCode(200)
@@ -75,7 +75,7 @@ class ControllerOrganization {
         })
         .build()
 
-      const response = await ServiceOrganization.getSetting(organizationsUuid, {type, pagination}, uuid);
+      const response = await ServiceOrganization.getSetting(organizationsUuid, {type, pagination}, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -90,9 +90,9 @@ class ControllerOrganization {
       const { type } = req.params;
       let response;
       if(type){
-        response = await ServiceOrganization.createOrganizationSetting(req.body, type, organizationsUuid)
+        response = await ServiceOrganization.createOrganizationSetting(req.body, type, organizationsUuid, req.auth)
       }else{
-        response = await ServiceOrganization.createOrganization(req.body, uuid)
+        response = await ServiceOrganization.createOrganization(req.body, uuid, req.auth)
       }
       new Response(response)
         .customCode(200)
@@ -106,7 +106,7 @@ class ControllerOrganization {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceOrganization.updateOrganizationSetting(req.body, type, organizationsUuid, uuid)
+      let response = await ServiceOrganization.updateOrganizationSetting(req.body, type, organizationsUuid, uuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -119,7 +119,7 @@ class ControllerOrganization {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceOrganization.deleteOrganizationSetting(req.body, type, organizationsUuid, uuid)
+      let response = await ServiceOrganization.deleteOrganizationSetting(req.body, type, organizationsUuid, uuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)
@@ -132,7 +132,7 @@ class ControllerOrganization {
     try {
       const { organizationsUuid } = req.auth
       const { type } = req.params;
-      let response = await ServiceOrganization.uploadFile(req, type, organizationsUuid)
+      let response = await ServiceOrganization.uploadFile(req, type, organizationsUuid, req.auth)
       new Response(response)
         .customCode(200)
         .build(res)

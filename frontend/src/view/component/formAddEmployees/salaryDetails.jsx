@@ -16,6 +16,8 @@ import { Info } from '@phosphor-icons/react';
 import ReimbursementFbpRows from './salaryDetail/reimbursementFbpRows';
 import ReuseableInput from '../reuseableInput';
 import { CustomToast } from '../customToast';
+import { checkPermission } from '../../../../helper/globalHelper';
+import authStoreManagements from '../../../store/tdPayroll/auth';
 
 function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevise, setIsEditMode, setShowSalaryDetail, showSalaryDetail}) {
     const { 
@@ -57,6 +59,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         dataGiftCouponsComponent,
         resetSalaryDetailData 
     } = employeeStoreManagements();
+    const { user } = authStoreManagements(); 
     const { fetchAllSalaryComponent , salaryComponent } = salaryComponentStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const [selectedBasicComponent, setSelectedBasicComponent] = useState(null);
@@ -1994,17 +1997,19 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     </div>
                                 </div>
                             )}
-                            {(!isRevise && !isEditMode) && (
-                                <div className="w-full flex items-center justify-end absolute bottom-7 right-7">
-                                    <ButtonReusable 
-                                        title={"Revise"} 
-                                        action={() => {
-                                            setIsRevise(!isRevise)
-                                            setShowSalaryDetail(!showSalaryDetail)
-                                            setIsEditMode(!isEditMode)
-                                        }} 
-                                    />
-                                </div>
+                            {checkPermission(user, "Salary Revision", "Edit") && (
+                                (!isRevise && !isEditMode) && (
+                                    <div className="w-full flex items-center justify-end absolute bottom-7 right-7">
+                                        <ButtonReusable 
+                                            title={"Revise"} 
+                                            action={() => {
+                                                setIsRevise(!isRevise)
+                                                setShowSalaryDetail(!showSalaryDetail)
+                                                setIsEditMode(!isEditMode)
+                                            }} 
+                                        />
+                                    </div>
+                                )
                             )}
                         </div>
                     ) : isRevise ? (

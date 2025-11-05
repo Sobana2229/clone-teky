@@ -9,9 +9,9 @@ class ControllerStatutoryComponent {
       const { type, uuid } = req.params;
       let response;
       if(uuid){
-        response = await ServiceStatutoryComponent.get(organizationsUuid, type, uuid);
+        response = await ServiceStatutoryComponent.get(organizationsUuid, type, uuid, req.auth);
       }else{
-        response = await ServiceStatutoryComponent.get(organizationsUuid, type);
+        response = await ServiceStatutoryComponent.get(organizationsUuid, type, null, req.auth);
       }
       new Response(response)
         .customCode(200)
@@ -27,7 +27,7 @@ class ControllerStatutoryComponent {
       const { type, uuid } = req.params;
       let response;
       if(type === "spk"){
-        response = await ServiceStatutoryComponent.modifySpk(req?.body, organizationsUuid, uuid);
+        response = await ServiceStatutoryComponent.modifySpk(req?.body, organizationsUuid, uuid, req.auth);
       }
       new Response(response)
         .customCode(200)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { OrganisationTopBarSettings, SetupConfigurationTopBarSettings } from "../../../../../data/subSidebar";
 import HeaderReusable from "../../../component/setting/headerReusable";
 import OrganisationProfile from "./organisationProfile";
@@ -17,9 +17,13 @@ import { CustomToast } from "../../../component/customToast";
 import Taxes from "./taxes";
 import StatutoryComponents from "./statutoryComponents";
 import PaySchedule from "./paySchedule";
+import { checkPermission } from "../../../../../helper/globalHelper";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
+
 
 function SetupConfigurationSetting() {
     const navigate = useNavigate();
+    const { user } = authStoreManagements();
     const { fetchOrganizationSetting, designationList, loading, deleteOrganizationSetting, createOrganizationSetting, updateOrganizationSetting } = organizationStoreManagements();
     const [activeIdx, setActiveIdx] = useState(0);
     const [showSetupConfiguration, setShowSetupConfiguration] = useState("");
@@ -88,6 +92,31 @@ function SetupConfigurationSetting() {
         }
     }
 
+    // Helper function untuk filter berdasarkan permission
+    const getFilteredSettings = () => {
+        return SetupConfigurationTopBarSettings.filter((setting) => {
+            if (setting === "Tax Details") {
+                return checkPermission(user, "Taxes", "Full Access");
+            }
+            if (setting === "Statutory Components") {
+                return checkPermission(user, "Salary and Statutory Components", "Full Access");
+            }
+            if (setting === "Pay Schedule") {
+                return checkPermission(user, "Pay Schedule", "Full Access");
+            }
+            return true;
+        });
+    };
+
+    const filteredSettings = getFilteredSettings();
+
+    // Validasi activeIdx setiap kali filteredSettings berubah
+    useEffect(() => {
+        if (activeIdx >= filteredSettings.length) {
+            setActiveIdx(0);
+        }
+    }, [filteredSettings]);
+
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
             <HeaderReusable title={"Setup & Configuration"}  handleBack={() => navigate(-1)} />
@@ -97,7 +126,7 @@ function SetupConfigurationSetting() {
                         {/* Top bar buttons */}
                         <div className="w-full rounded-md bg-white p-3 flex items-center justify-between space-x-2 flex-shrink-0">
                             <div className="flex">
-                                {SetupConfigurationTopBarSettings?.map((el, idx) => {
+                                {filteredSettings?.map((el, idx) => {
                                     const isActive = idx === activeIdx;
                                     return (
                                         <button
@@ -117,9 +146,9 @@ function SetupConfigurationSetting() {
                         </div>
                         {/* Content area */}
                         <div className="w-full flex-1 rounded-md min-h-0">
-                            {activeIdx === 0 && <PaySchedule />}
-                            {activeIdx === 1 && <Taxes />}
-                            {activeIdx === 2 && <StatutoryComponents />}
+                            {filteredSettings[activeIdx] === "Pay Schedule" && <PaySchedule />}
+                            {filteredSettings[activeIdx] === "Tax Details" && <Taxes />}
+                            {filteredSettings[activeIdx] === "Statutory Components" && <StatutoryComponents />}
                         </div>
                     </div>
                 </div>

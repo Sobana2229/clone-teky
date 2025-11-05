@@ -253,7 +253,7 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
                       <h3 className="text-sm font-semibold text-gray-900">
                         {category.categoryName}
                       </h3>
-                      <button
+                      {/* <button
                         onClick={() => handleCategoryToggle(category.categoryUuid)}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                           categoryToggle[category.categoryUuid] ? 'bg-blue-600' : 'bg-gray-300'
@@ -264,7 +264,7 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
                             categoryToggle[category.categoryUuid] ? 'translate-x-6' : 'translate-x-1'
                           }`}
                         />
-                      </button>
+                      </button> */}
                     </div>
                     {/* Permissions Table */}
                     <div className="overflow-x-auto">
@@ -285,41 +285,45 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
                           </tr>
                         </thead>
                         <tbody>
-                          {Object.entries(groupedPermissions).map(([path, perms]) => (
-                            <tr key={path} className="border-b border-gray-200 hover:bg-gray-50">
-                              <td className="px-4 py-3 text-sm text-gray-700 font-medium">
-                                {path == "Reimbursement And FBP Settings" ? "Reimbursement" : path}
-                              </td>
-                              {uniquePermissionNames.map(permName => {
-                                const permission = perms.find(p => p.permissionName === permName);
-                                const isChecked = permission
-                                  ? formData.selectedPermissions.includes(permission.permissionUuid)
-                                  : false;
-                                return (
-                                  <td
-                                    key={`${path}-${permName}`}
-                                    className="px-4 py-3 text-center"
-                                  >
-                                    {permission ? (
-                                      <input
-                                        type="checkbox"
-                                        checked={isChecked}
-                                        onChange={() => handlePermissionChange(
-                                          permission.permissionUuid,
-                                          permission.permissionName,
-                                          category,
-                                          permission.permissionPath
-                                        )}
-                                        className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-                                      />
-                                    ) : (
-                                      <span className="text-gray-300">-</span>
-                                    )}
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          ))}
+                          {Object.entries(groupedPermissions)
+                            .filter(([path]) => !(path === "Reimbursement Summary" || path === "Employee Organisation"))
+                            .map(([path, perms]) => (
+                              <tr key={path} className="border-b border-gray-200 hover:bg-gray-50">
+                                <td className="px-4 py-3 text-sm text-gray-700 font-medium">
+                                  {path === "Reimbursement And FBP Settings" ? "Reimbursement" :
+                                    path === "Attendance Setting" ? "Attendance" 
+                                    : path}
+                                </td>
+                                {uniquePermissionNames.map(permName => {
+                                  const permission = perms.find(p => p.permissionName === permName);
+                                  const isChecked = permission
+                                    ? formData.selectedPermissions.includes(permission.permissionUuid)
+                                    : false;
+                                  return (
+                                    <td
+                                      key={`${path}-${permName}`}
+                                      className="px-4 py-3 text-center"
+                                    >
+                                      {permission ? (
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={() => handlePermissionChange(
+                                            permission.permissionUuid,
+                                            permission.permissionName,
+                                            category,
+                                            permission.permissionPath
+                                          )}
+                                          className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                                        />
+                                      ) : (
+                                        <span className="text-gray-300">-</span>
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
                         </tbody>
                       </table>
                     </div>
