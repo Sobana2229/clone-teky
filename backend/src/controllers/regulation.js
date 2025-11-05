@@ -20,7 +20,7 @@ class ControllerRegulation {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceRegulation.update(req.body, organizationsUuid, uuid);
+      const response = await ServiceRegulation.update(req.body, organizationsUuid, uuid, null, null, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
