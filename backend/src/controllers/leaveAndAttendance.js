@@ -1,5 +1,6 @@
 const { Request } = require("../../helper/request");
 const { Response } = require("../../helper/response");
+const MiddlewareAuth = require("../middlewares/auth");
 const ServiceLeaveAndAttendance = require("../service/leaveAndAttendance");
 
 class ControllerLeaveAndAttendance {
@@ -14,7 +15,7 @@ class ControllerLeaveAndAttendance {
         })
         .build()
       const { type } = req.params;
-      const response = await ServiceLeaveAndAttendance.list(pagination, organizationsUuid, type);
+      const response = await ServiceLeaveAndAttendance.list(pagination, organizationsUuid, type, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -27,7 +28,7 @@ class ControllerLeaveAndAttendance {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceLeaveAndAttendance.findOne(uuid, organizationsUuid, type);
+      let response = await ServiceLeaveAndAttendance.findOne(uuid, organizationsUuid, type, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -46,14 +47,44 @@ class ControllerLeaveAndAttendance {
       } else if(type === "shift"){
         response = await ServiceLeaveAndAttendance.createShift(req?.body, organizationsUuid, type);
       } else if(type === "attendance"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to create`)
+            .build();
         response = await ServiceLeaveAndAttendance.createAttendance(req?.body, organizationsUuid, type);
       } else if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to create`)
+            .build();
         response = await ServiceLeaveAndAttendance.createLeaveTypes(req?.body, organizationsUuid, type);
       } else if(type === "attendance-policy"){
         response = await ServiceLeaveAndAttendance.createAttendancePolicy(req?.body, organizationsUuid, type);
       } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.createAttendanceBreak(req?.body, organizationsUuid, type);
-      } else if(type === "leaveTypeHoliday"){
+      } else if(type === "leave-type-holiday"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Holidays',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to create`)
+            .build();
         response = await ServiceLeaveAndAttendance.createLeaveTypeHoliday(req?.body, organizationsUuid, type);
       }
       new Response(response)
@@ -74,12 +105,42 @@ class ControllerLeaveAndAttendance {
       } else if(type === "shift"){
         response = await ServiceLeaveAndAttendance.updateShift(req?.body, organizationsUuid, type, uuid);
       } else if(type === "attendance"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         response = await ServiceLeaveAndAttendance.updateAttendance(req?.body, organizationsUuid, type, uuid);
       } else if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         response = await ServiceLeaveAndAttendance.updateLeaveTypes(req?.body, organizationsUuid, type, uuid);
       } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.updateAttendanceBreak(req?.body, organizationsUuid, type, uuid);
-      } else if(type === "leaveTypeHoliday"){
+      } else if(type === "leave-type-holiday"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Holidays',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         response = await ServiceLeaveAndAttendance.updateLeaveTypeHoliday(req?.body, organizationsUuid, type, uuid);
       }
       new Response(response)
@@ -100,12 +161,42 @@ class ControllerLeaveAndAttendance {
       } else if(type === "shift"){
         response = await ServiceLeaveAndAttendance.deleteShift(organizationsUuid, type, uuid);
       } else if(type === "attendance"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to delete`)
+            .build();
         response = await ServiceLeaveAndAttendance.deleteAttendance(organizationsUuid, type, uuid);
       } else if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to delete`)
+            .build();
         response = await ServiceLeaveAndAttendance.deleteLeaveTypes(organizationsUuid, type, uuid);
       } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.deleteAttendanceBreak(organizationsUuid, type, uuid);
-      } else if(type === "leaveTypeHoliday"){
+      } else if(type === "leave-type-holiday"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Holidays',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to delete`)
+            .build();
         response = await ServiceLeaveAndAttendance.deleteLeaveTypeHoliday(organizationsUuid, type, uuid);
       }
       new Response(response)
@@ -120,7 +211,7 @@ class ControllerLeaveAndAttendance {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid);
+      let response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)

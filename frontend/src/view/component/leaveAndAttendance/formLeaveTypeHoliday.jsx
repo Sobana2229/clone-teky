@@ -175,12 +175,12 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     const access_token = localStorage.getItem("accessToken");
     let response;
     if(isUpdate){
-      response = await updateLeaveAndAttendance(formData, access_token, "leaveTypeHoliday", tempUuid);
+      response = await updateLeaveAndAttendance(formData, access_token, "leave-type-holiday", tempUuid);
     }else{
-      response = await createLeaveAndAttendance(formData, access_token, "leaveTypeHoliday");
+      response = await createLeaveAndAttendance(formData, access_token, "leave-type-holiday");
     }
     if(response){
-      await fetchLeaveAndAttendance(access_token, "leaveTypeHoliday", 1);
+      await fetchLeaveAndAttendance(access_token, "leave-type-holiday", 1);
       toast.success(response, {
         autoClose: 3000,
         closeButton: false,

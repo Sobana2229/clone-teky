@@ -7,9 +7,10 @@ const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
 const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceLeaveAndAttendance {
-  static async list(pagination, organizationsUuid, type) {
+  static async list(pagination, organizationsUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
@@ -49,7 +50,7 @@ class ServiceLeaveAndAttendance {
           },
         ];
       }
-      if (type === "leaveTypeHoliday") {
+      if (type === "leave-type-holiday") {
         options.include = [
           { 
             model: LeaveTypeHolidayApplicableFor,
@@ -95,6 +96,16 @@ class ServiceLeaveAndAttendance {
         data = await Shift.findAll({ ...options, offset, limit });
       }
       if (type === "attendance") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         totalData = await Attendance.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await Attendance.findAll({ ...options, offset, limit });
@@ -103,6 +114,16 @@ class ServiceLeaveAndAttendance {
         return data = await AttendancePolicy.findOne({ ...options, offset, limit });
       }
       if (type === "leave-types") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         totalData = await LeaveTypes.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await LeaveTypes.findAll({
@@ -117,7 +138,17 @@ class ServiceLeaveAndAttendance {
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await AttendanceBreak.findAll({ ...options, offset, limit });
       }
-      if (type === "leaveTypeHoliday") {
+      if (type === "leave-type-holiday") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Holidays',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         totalData = await LeaveTypeHoliday.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await LeaveTypeHoliday.findAll({ ...options, offset, limit });
@@ -134,7 +165,7 @@ class ServiceLeaveAndAttendance {
     }
   }
 
-  static async findOne(uuid, organizationsUuid, type) {
+  static async findOne(uuid, organizationsUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       let data;
@@ -165,6 +196,16 @@ class ServiceLeaveAndAttendance {
           transaction
         });
       }else if(type == "attendance"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Attendance Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = await Attendance.findOne({
           where: {
             uuid,
@@ -205,6 +246,16 @@ class ServiceLeaveAndAttendance {
           transaction
         });
       }else if(type == "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = await LeaveTypes.findOne({
           where: {
             uuid: uuid,
@@ -252,7 +303,17 @@ class ServiceLeaveAndAttendance {
           ],
           transaction
         });
-      } else if(type == "leaveTypeHoliday"){
+      } else if(type == "leave-type-holiday"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Holidays',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = await LeaveTypeHoliday.findOne({
           where: {
             uuid: uuid,
@@ -1290,10 +1351,20 @@ class ServiceLeaveAndAttendance {
     }
   }
 
-  static async hendleStatus(organizationsUuid, type, uuid) {
+  static async hendleStatus(organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         const existingLeaveType = await LeaveTypes.findOne({
           where: {
             uuid,
