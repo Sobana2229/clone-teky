@@ -6,6 +6,7 @@ const { Throw, List } = require('../../helper/response');
 const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypeHoliday, LeaveEmployee, PaySchedule } = require('../database/models');
 const { v4: uuidv4 } = require('uuid');
 const dayjs = require('dayjs');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceRegulation {
   static async create(input, organizationUuid, type, uuid, employeeUuid) {
@@ -356,7 +357,7 @@ class ServiceRegulation {
     }
   }
 
-  static async update(input, organizationUuid, uuid, type, employeeUuid) {
+  static async update(input, organizationUuid, uuid, type, employeeUuid, auth) {
     const transaction = await EmployeeRegilastion.sequelize.transaction();
     try {
       const regulation = await EmployeeRegilastion.findOne({
@@ -400,6 +401,19 @@ class ServiceRegulation {
 
         await transaction.commit();
         return 'Employee regulation status updated successfully';
+      }
+
+      const hasPermission = await MiddlewareAuth.checkPermission(
+        auth.roleUuid,
+        'Attendance',
+        'Edit'
+      );
+      
+      if (!hasPermission) {
+        throw new Throw()
+          .customCode(401)
+          .customMessage(`Unauthorized to Edit`)
+          .build();
       }
 
       const { dateFrom, dateTo, reason, details } = input;
