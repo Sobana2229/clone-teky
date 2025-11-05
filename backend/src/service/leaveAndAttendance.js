@@ -114,6 +114,16 @@ class ServiceLeaveAndAttendance {
         return data = await AttendancePolicy.findOne({ ...options, offset, limit });
       }
       if (type === "leave-types") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         totalData = await LeaveTypes.count({ where: options.where, transaction });
         totalPage = Math.ceil(limit ? totalData / limit : 1);
         data = await LeaveTypes.findAll({
@@ -236,6 +246,16 @@ class ServiceLeaveAndAttendance {
           transaction
         });
       }else if(type == "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         data = await LeaveTypes.findOne({
           where: {
             uuid: uuid,
@@ -1331,10 +1351,20 @@ class ServiceLeaveAndAttendance {
     }
   }
 
-  static async hendleStatus(organizationsUuid, type, uuid) {
+  static async hendleStatus(organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         const existingLeaveType = await LeaveTypes.findOne({
           where: {
             uuid,

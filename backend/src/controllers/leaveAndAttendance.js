@@ -59,6 +59,16 @@ class ControllerLeaveAndAttendance {
             .build();
         response = await ServiceLeaveAndAttendance.createAttendance(req?.body, organizationsUuid, type);
       } else if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to create`)
+            .build();
         response = await ServiceLeaveAndAttendance.createLeaveTypes(req?.body, organizationsUuid, type);
       } else if(type === "attendance-policy"){
         response = await ServiceLeaveAndAttendance.createAttendancePolicy(req?.body, organizationsUuid, type);
@@ -107,6 +117,16 @@ class ControllerLeaveAndAttendance {
             .build();
         response = await ServiceLeaveAndAttendance.updateAttendance(req?.body, organizationsUuid, type, uuid);
       } else if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         response = await ServiceLeaveAndAttendance.updateLeaveTypes(req?.body, organizationsUuid, type, uuid);
       } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.updateAttendanceBreak(req?.body, organizationsUuid, type, uuid);
@@ -153,6 +173,16 @@ class ControllerLeaveAndAttendance {
             .build();
         response = await ServiceLeaveAndAttendance.deleteAttendance(organizationsUuid, type, uuid);
       } else if(type === "leave-types"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          req.auth.roleUuid,
+          'Leave Setting',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to delete`)
+            .build();
         response = await ServiceLeaveAndAttendance.deleteLeaveTypes(organizationsUuid, type, uuid);
       } else if(type === "attendance-break"){
         response = await ServiceLeaveAndAttendance.deleteAttendanceBreak(organizationsUuid, type, uuid);
@@ -181,7 +211,7 @@ class ControllerLeaveAndAttendance {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      let response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid);
+      let response = await ServiceLeaveAndAttendance.hendleStatus(organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
