@@ -33,6 +33,19 @@ class ControllerReport {
       next(error)
     }
   }
+
+  static async deleteAttendance(req, res, next) {
+    try {
+      const { organizationsUuid, uuid: loginUser} = req.auth
+      const { type, uuid: attendanceUuid } = req.params;
+      const response = await ServiceReport.deleteAttendance(req.body,organizationsUuid, loginUser, type, attendanceUuid, req.auth);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 
 module.exports = ControllerReport

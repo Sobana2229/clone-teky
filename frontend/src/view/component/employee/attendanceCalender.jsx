@@ -2,21 +2,29 @@ import { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import isoWeek from "dayjs/plugin/isoWeek";
 import weekday from "dayjs/plugin/weekday";
-import { X } from "@phosphor-icons/react";
+import { Trash, X } from "@phosphor-icons/react";
 import reportStoreManagements from '../../../store/tdPayroll/report';
 import MonthlyNavigator from '../monthlyNavigator';
 import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
+import { CustomToast } from '../customToast';
+import { toast } from "react-toastify";
+import { useLocation } from 'react-router-dom';
+import { checkPermission } from '../../../../helper/globalHelper';
+import authStoreManagements from '../../../store/tdPayroll/auth';
 
 dayjs.extend(isoWeek);
 dayjs.extend(weekday);
 
 const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
+    const {pathname} = useLocation();
+    const { user } = authStoreManagements();
     const [currentMonth, setCurrentMonth] = useState(dayjs());
-    const { dataAttandanceEmployee, fetchDataReport } = reportStoreManagements();
+    const { dataAttandanceEmployee, fetchDataReport, deleteDataReport } = reportStoreManagements();
     const { dataAttandanceEmployeePortal, fetchDataReportEmployeePortal } = employeePortalStoreManagements();
     const [search, setSearch] = useState("");
     const [selectedDate, setSelectedDate] = useState(null);
     const [showCheckInOutModal, setShowCheckInOutModal] = useState(false);
+    const [deleteConfirmUuid, setDeleteConfirmUuid] = useState(null);
 
     const startDate = currentMonth.startOf("month");
     const endDate = currentMonth.endOf("month");
@@ -122,6 +130,43 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const closeModal = () => {
         setShowCheckInOutModal(false);
         setSelectedDate(null);
+        setDeleteConfirmUuid(null);
+    };
+
+    const handleDeleteClick = (uuid) => {
+        setDeleteConfirmUuid(uuid);
+    };
+
+    const handleCancelDelete = () => {
+        setDeleteConfirmUuid(null);
+    };
+
+    const handleDeleteRecord = async (uuid) => {
+        const token = localStorage.getItem("accessToken");
+        let response;
+        if(!isEmployeePortal){
+            response = await deleteDataReport(token, "attendace", uuid, isEmployeePortal);
+        }
+        if(response){
+            await fetchDataReport(token, {
+                startDate: startDate.format("DD-MMM-YYYY"),
+                endDate: endDate.format("DD-MMM-YYYY"),
+            }, "attandance-employe", search, employeeUuid);
+            toast(<CustomToast message={response} status="success" />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: "transparent",
+                    boxShadow: "none",
+                    padding: 0,
+                },
+            });
+            setDeleteConfirmUuid(null);
+            setShowCheckInOutModal(false);
+            setSelectedDate(null);
+        }
     };
 
     const weekDays = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
@@ -260,9 +305,36 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                 <div key={record.uuid || idx} className="border border-gray-200 rounded-lg p-4">
                                     <div className="flex items-center justify-between">
                                         <div className="w-full">
-                                            <p className="text-sm font-medium text-gray-700 mb-3">
-                                                Record {idx + 1}
-                                            </p>
+                                            <div className="w-full flex items-center justify-between">
+                                                <p className="text-sm font-medium text-gray-700 mb-3">
+                                                    Record {idx + 1}
+                                                </p>
+                                                {deleteConfirmUuid === record.uuid ? (
+                                                    <div className="flex items-center justify-center space-x-2">
+                                                        <button 
+                                                            onClick={() => handleDeleteRecord(record.uuid)}
+                                                            className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600"
+                                                        >
+                                                            Confirm
+                                                        </button>
+                                                        <button 
+                                                            onClick={handleCancelDelete}
+                                                            className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
+                                                        <button 
+                                                            onClick={() => handleDeleteClick(record.uuid)}
+                                                            className="text-red-500 hover:text-red-600"
+                                                        >
+                                                            <Trash size={20} />
+                                                        </button>
+                                                    )
+                                                )}
+                                            </div>
                                             
                                             <div className="space-y-2">
                                                 {/* Check In */}

@@ -38,6 +38,7 @@ const isSameOrBefore = require('dayjs/plugin/isSameOrBefore');
 dayjs.extend(isSameOrAfter);
 dayjs.extend(isSameOrBefore);
 const { parseTimeToMinutes, formatMinutes, convertTimeStringToDays, compareNetTotalDays, convertDecimalToHHMM } = require('../../helper/globalHalper');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceReport {
   static async formatingAttendance(response) {
@@ -1446,6 +1447,54 @@ class ServiceReport {
   
       await transaction.commit();
       return attendanceData;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteAttendance(input, organizationUuid, uuid, type, attendanceUuid, auth) {
+    const transaction = await sequelize.transaction();
+    try {
+      if(type == "attendace"){
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Attendance',
+          'Edit'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
+        const data = await AttendanceEmployee.findOne({
+          where: {
+            uuid: attendanceUuid,
+            organizationUuid
+          },
+          transaction
+        });
+        
+        if (!data) {
+          await transaction.rollback();
+          throw new Error("Attendance record not found");
+        }
+        
+        await AttendanceEmployee.destroy({
+          where: {
+            uuid: attendanceUuid,
+            organizationUuid
+          },
+          transaction
+        });
+        
+        await transaction.commit();
+        return "Success delete attendance detail";
+      }
+      
+      await transaction.rollback();
+      throw new Error("Invalid type parameter");
+      
     } catch (error) {
       await transaction.rollback();
       throw error;

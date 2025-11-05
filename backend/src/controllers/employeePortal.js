@@ -26,7 +26,7 @@ class ControllerEmployeePortal {
       } else if (type === "salary-structure"){
         response = await ServiceEmployee.getSalaryDetail(organizationsUuid, employeeUuid, year)
       } else if (type === "payslip-employee"){
-        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, employeeUuid, year, uuid);
+        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, employeeUuid, year, uuid, req.auth);
       } else if (type?.toLowerCase().includes("list")) {
         response = await ServiceEmployeePortal.list(organizationsUuid, employeeUuid, pagination, type)
       }

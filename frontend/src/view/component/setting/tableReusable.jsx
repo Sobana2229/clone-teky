@@ -1546,6 +1546,11 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                                 <div className="flex flex-col items-start justify-start space-y-2">
+                                    <p className="text-black text-sm font-normal">${el?.totalAmount}</p>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                <div className="flex flex-col items-start justify-start space-y-2">
                                     <p className="text-black text-sm font-normal">${el?.approvedAmount}</p>
                                 </div>
                             </td>

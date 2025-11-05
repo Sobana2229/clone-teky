@@ -40,6 +40,26 @@ const reportStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
+    
+    deleteDataReport: async (access_token, type, uuid, isEmployeePortal) => {
+        set({ loading: true, error: null });
+        try {
+            const { data: response } = await axios.delete(
+                `${baseUrl}/td-payroll/report/${type}/${uuid}`, {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                    params: {isEmployeePortal}
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
 
     clearError: () => {
         set({ loading: false, error: null });

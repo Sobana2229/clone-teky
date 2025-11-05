@@ -12,7 +12,7 @@ const ServiceReport = require('./report');
 const MiddlewareAuth = require('../middlewares/auth');
 
 class ServicePayrun {
-  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid) {
+  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (employeeUuid && !uuid) {
@@ -1384,6 +1384,7 @@ class ServicePayrun {
             results.push({
               loanUuid: loan.uuid,
               loanName: loan.LoanName.name,
+              loanNumber: loan.loanNumber,
               instalmentAmount: instalmentAmount,
               remainingInstalments: loan.paidOffInstalment,
               totalLoanAmount: parseFloat(loan.loanAmount) || 0,
