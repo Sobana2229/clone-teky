@@ -13,16 +13,6 @@ class ServiceStatutoryComponent {
     try {
       let data;
       if(type == "spk"){
-        const hasPermission = await MiddlewareAuth.checkPermission(
-          auth.roleUuid,
-          'Salary and Statutory Components',
-          'Full Access'
-        )
-
-        if(!hasPermission) throw new Throw()
-            .customCode(401)
-            .customMessage(`Unauthorized to view`)
-            .build();
         if (uuid) {
           const checkEmployee = await Employee.findOne({
             where: {
@@ -53,6 +43,16 @@ class ServiceStatutoryComponent {
             };
           }
         } else {
+          const hasPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid,
+            'Salary and Statutory Components',
+            'Full Access'
+          )
+
+          if(!hasPermission) throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to view`)
+              .build();
           data = await StatutoryComponentSpk.findOne({
             where: { organizationUuid: organizationsUuid },
             transaction,

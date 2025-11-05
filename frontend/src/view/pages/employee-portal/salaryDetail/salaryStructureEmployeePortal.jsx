@@ -67,7 +67,7 @@ function SalaryStructureEmployeePortal() {
 
     // Filter only employer costs (admin charges and employer contribution) - exclude employee
     const benefitsData = spkBenefits
-        // .filter(item => item.type === 'employer_cost')
+        .filter(item => item.type === 'employer_cost')
         .map(item => ({
             name: item.name,
             amount: item.monthly
