@@ -291,7 +291,8 @@ function RoleForm({ handleCancel, isUpdate, tempData }) {
                               <tr key={path} className="border-b border-gray-200 hover:bg-gray-50">
                                 <td className="px-4 py-3 text-sm text-gray-700 font-medium">
                                   {path === "Reimbursement And FBP Settings" ? "Reimbursement" :
-                                    path === "Attendance Setting" ? "Attendance" 
+                                    path === "Attendance Setting" ? "Attendance" :
+                                    path === "Leave Setting" ? "Leave" 
                                     : path}
                                 </td>
                                 {uniquePermissionNames.map(permName => {

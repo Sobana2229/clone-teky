@@ -31,6 +31,9 @@ function GuideLeaveAndAttendance({handleConfiguration}) {
             if (module.id === 'attendance') {
                 return checkPermission(user, "Attendance Setting", "Full Access");
             }
+            if (module.id === 'leave-types') {
+                return checkPermission(user, "Leave Setting", "Full Access");
+            }
             return true;
         });
     };
