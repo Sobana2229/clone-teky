@@ -8,6 +8,8 @@ import { toast } from "react-toastify";
 import { CustomToast } from "../../../component/customToast";
 import RoleForm from "../../../component/setting/userAndRoles/roleForm";
 import UserForm from "../../../component/setting/userAndRoles/userForm";
+import { checkPermission } from "../../../../../helper/globalHelper";
+import authStoreManagements from "../../../../store/tdPayroll/auth";
 
 function UsersAndRoles() {
     const { fetchData, roleList, loading, deleteData, getById, updateData, userList } = userAndRoleStoreManagements();
@@ -16,6 +18,7 @@ function UsersAndRoles() {
     const [currentPage, setCurrentPage] = useState(1);
     const [tempData, setTempData] = useState({});
     const [isUpdate, setIsUpdate] = useState(false);
+    const { user } = authStoreManagements();
 
     useEffect(() => {
         if (!roleList) {
@@ -107,16 +110,20 @@ function UsersAndRoles() {
                 <div className="w-full h-full flex-col flex items-start justify-start">
                     <HeaderReusable title="Users & Roles" tabs={tabsUserAndRoles} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={true} addDataTitle={`Add ${activeTab}`} handleShowModal={handleShowForm} />
                     {activeTab === "Users" ? (
-                        <div className="w-full flex-1 flex items-start justify-start bg-white relative pb-10 rounded-2xl overflow-hidden">
-                            <TableReusable dataHeaders={userSettingHeaders} dataTable={userList?.list} tableFor="UserSettings" handleEdit={handleEdit} handleDelete={handleDelete} />
-                            <div className="w-full absolute bottom-5 flex items-center justify-end">
-                                <PaginationPages 
-                                    totalPages={userList?.totalPage} 
-                                    currentPage={currentPage} 
-                                    setCurrentPage={setCurrentPage} 
-                                />
+                        checkPermission(user, "Manage Users", "Full Access") ? (
+                            <div className="w-full flex-1 flex items-start justify-start bg-white relative pb-10 rounded-2xl overflow-hidden">
+                                <TableReusable dataHeaders={userSettingHeaders} dataTable={userList?.list} tableFor="UserSettings" handleEdit={handleEdit} handleDelete={handleDelete} />
+                                <div className="w-full absolute bottom-5 flex items-center justify-end">
+                                    <PaginationPages 
+                                        totalPages={userList?.totalPage} 
+                                        currentPage={currentPage} 
+                                        setCurrentPage={setCurrentPage} 
+                                    />
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <p>No data available</p>
+                        )
                     ) : (
                         <div className="w-full flex-1 flex items-start justify-start bg-white relative pb-10 rounded-2xl overflow-hidden">
                             <TableReusable dataHeaders={RoleSettingHeaders} dataTable={roleList?.list} tableFor="RoleSettings" handleEdit={handleEdit} handleDelete={handleDelete} />

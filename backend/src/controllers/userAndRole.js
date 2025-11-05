@@ -14,7 +14,7 @@ class ControllerUserAndRole {
           page
         })
         .build()
-      const response = await ServiceUserAndRole.get(organizationsUuid, type, pagination, req.query);
+      const response = await ServiceUserAndRole.get(organizationsUuid, type, pagination, req.query, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -38,7 +38,7 @@ class ControllerUserAndRole {
     try {
       const { organizationsUuid } = req.auth
       const { type } = req.params;
-      const response = await ServiceUserAndRole.create(req.body, organizationsUuid, type);
+      const response = await ServiceUserAndRole.create(req.body, organizationsUuid, type, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -51,7 +51,7 @@ class ControllerUserAndRole {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceUserAndRole.update(req.body, organizationsUuid, type, uuid);
+      const response = await ServiceUserAndRole.update(req.body, organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -65,7 +65,7 @@ class ControllerUserAndRole {
       const { organizationsUuid } = req.auth
       const { type } = req.params;
       const { uuid } = req.query;
-      const response = await ServiceUserAndRole.delete(organizationsUuid, type, uuid);
+      const response = await ServiceUserAndRole.delete(organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -78,7 +78,7 @@ class ControllerUserAndRole {
     try {
       const { organizationsUuid } = req.auth
       const { type, uuid } = req.params;
-      const response = await ServiceUserAndRole.getById(organizationsUuid, type, uuid);
+      const response = await ServiceUserAndRole.getById(organizationsUuid, type, uuid, req.auth);
       new Response(response)
         .customCode(200)
         .build(res)

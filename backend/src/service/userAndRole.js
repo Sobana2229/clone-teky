@@ -11,9 +11,10 @@ const baseUrl = process.env.BASE_URL
 const path = require('path')
 const fs = require('fs');
 const mailer = require('../config/nodemailer');
+const MiddlewareAuth = require('../middlewares/auth');
 
 class ServiceUserAndRole {
-  static async get(organizationUuid, type, pagination, params) {
+  static async get(organizationUuid, type, pagination, params, auth) {
     const transaction = await sequelize.transaction();
     try {
       if(type === "permission") {
@@ -88,6 +89,16 @@ class ServiceUserAndRole {
           .customTotalPage(totalPage)
           .build();
       } else if(type === "user") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Manage Users',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         if(params && Object.keys(params).length === 0){
           const data = await AdditionalUser.findAll({
               where: {
@@ -267,7 +278,7 @@ class ServiceUserAndRole {
     }
   }
 
-  static async create(input, organizationsUuid, type) {
+  static async create(input, organizationsUuid, type, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (type === "role") {
@@ -297,6 +308,16 @@ class ServiceUserAndRole {
         await transaction.commit();
         return `Role "${roleName}" created successfully`;
       } else if (type === "user") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Manage Users',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to create`)
+            .build();
         const checkEmployee = await Employee.findOne({
           where: {
             email: input.email,
@@ -361,7 +382,7 @@ class ServiceUserAndRole {
     }
   }
 
-  static async update(input, organizationsUuid, type, uuid) {
+  static async update(input, organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (type === "role") {
@@ -425,6 +446,16 @@ class ServiceUserAndRole {
           return `Role "${roleName}" updated successfully`;
         }
       } else if (type === "user") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Manage Users',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to edit`)
+            .build();
         if (!input || Object.keys(input).length === 0) {
           // Jika input kosong, toggle status active/inactive
           const user = await AdditionalUser.findOne({
@@ -466,7 +497,7 @@ class ServiceUserAndRole {
     }
   }
 
-  static async delete(organizationsUuid, type, uuid) {
+  static async delete(organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (type === "role") {
@@ -488,6 +519,16 @@ class ServiceUserAndRole {
         }
         return "Role deleted successfully";
       } else if (type === "user") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Manage Users',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to delete`)
+            .build();
         const deleted = await AdditionalUser.destroy({
           where: { uuid: uuid },
           transaction
@@ -504,7 +545,7 @@ class ServiceUserAndRole {
     }
   }
 
-  static async getById(organizationsUuid, type, uuid) {
+  static async getById(organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (type === "role") {
@@ -538,6 +579,16 @@ class ServiceUserAndRole {
         }
         return role;
       } else if (type === "user") {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Manage Users',
+          'Full Access'
+        )
+
+        if(!hasPermission) throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
         const user = await AdditionalUser.findOne({
           where: {
             uuid,

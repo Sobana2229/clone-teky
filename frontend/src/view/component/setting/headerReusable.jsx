@@ -3,11 +3,15 @@ import TabNavigation from "./tabNavigation";
 import React, { useEffect, useRef, useState } from "react";
 import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
 import dayjs from "dayjs";
+import { checkPermission } from "../../../../helper/globalHelper";
+import authStoreManagements from "../../../store/tdPayroll/auth";
 
 function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
+    const { user } = authStoreManagements();
+
     useEffect(() => {
         function handleClickOutside(event) {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -60,66 +64,112 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                         </div>
                         <div className="h-full flex items-center justify-center space-x-4">
                             {isAddData && (
-                                <div
-                                    ref={dropdownRef}
-                                    className={`relative capitalize py-2 px-4 min-w-32 w-fit 
-                                        ${ status != "paid" ? "bg-[#3F8DFB]  text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
-                                >
-                                <button
-                                    onClick={() => {
-                                        setShowDropdown((prev) => !prev);
-                                        handleShowModal ? handleShowModal() : "";
-                                    }}
-                                    className="flex items-center space-x-2 whitespace-nowrap"
-                                >
-                                    {needIconAddData && <Plus />}
-                                    <span>{addDataTitle}</span>
-                                </button>
-
-                                {title === "Salary Components" && showDropdown && (
-                                    <div className="absolute top-full right-0 z-10 mt-2 bg-white border rounded-md w-48 shadow-md">
-                                        {dropDownSalaryComponents?.map((item, index) => (
-                                            <button
-                                                key={index}
-                                                onClick={() => {
-                                                    setShowForm(item);
-                                                }}
-                                                className="w-full p-2 text-black text-left hover:bg-gray-100"
+                                <>
+                                    {title === "Users & Roles" ? (
+                                        // Khusus Users & Roles header
+                                        activeTab === "Users" ? (
+                                            // Users tab: butuh permission
+                                            checkPermission(user, "Manage Users", "Full Access") && (
+                                                <div
+                                                    ref={dropdownRef}
+                                                    className={`relative capitalize py-2 px-4 min-w-32 w-fit 
+                                                        ${ status != "paid" ? "bg-[#3F8DFB] text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
+                                                >
+                                                    <button
+                                                        onClick={() => {
+                                                            setShowDropdown((prev) => !prev);
+                                                            handleShowModal ? handleShowModal() : "";
+                                                        }}
+                                                        className="flex items-center space-x-2 whitespace-nowrap"
+                                                    >
+                                                        {needIconAddData && <Plus />}
+                                                        <span>{addDataTitle}</span>
+                                                    </button>
+                                                </div>
+                                            )
+                                        ) : (
+                                            // Roles tab: selalu show
+                                            <div
+                                                ref={dropdownRef}
+                                                className={`relative capitalize py-2 px-4 min-w-32 w-fit 
+                                                    ${ status != "paid" ? "bg-[#3F8DFB] text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
                                             >
-                                                {item}
+                                                <button
+                                                    onClick={() => {
+                                                        setShowDropdown((prev) => !prev);
+                                                        handleShowModal ? handleShowModal() : "";
+                                                    }}
+                                                    className="flex items-center space-x-2 whitespace-nowrap"
+                                                >
+                                                    {needIconAddData && <Plus />}
+                                                    <span>{addDataTitle}</span>
+                                                </button>
+                                            </div>
+                                        )
+                                    ) : (
+                                        // Title lain (Salary Components, dll)
+                                        <div
+                                            ref={dropdownRef}
+                                            className={`relative capitalize py-2 px-4 min-w-32 w-fit 
+                                                ${ status != "paid" ? "bg-[#3F8DFB] text-white" : "bg-white border"} text-base rounded-md flex space-x-2 items-center justify-center`}
+                                        >
+                                            <button
+                                                onClick={() => {
+                                                    setShowDropdown((prev) => !prev);
+                                                    handleShowModal ? handleShowModal() : "";
+                                                }}
+                                                className="flex items-center space-x-2 whitespace-nowrap"
+                                            >
+                                                {needIconAddData && <Plus />}
+                                                <span>{addDataTitle}</span>
                                             </button>
-                                        ))}
-                                    </div>
-                                )}
-                                </div>
+
+                                            {title === "Salary Components" && showDropdown && (
+                                                <div className="absolute top-full right-0 z-10 mt-2 bg-white border rounded-md w-48 shadow-md">
+                                                    {dropDownSalaryComponents?.map((item, index) => (
+                                                        <button
+                                                            key={index}
+                                                            onClick={() => {
+                                                                setShowForm(item);
+                                                            }}
+                                                            className="w-full p-2 text-black text-left hover:bg-gray-100"
+                                                        >
+                                                            {item}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </>
                             )}
-                            
+
                             {isOption && (
                                 <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
                                     <DotsThree className="text-xl" />
                                     {showOption && (
                                         <div className="w-[150px] mt-2 h-fit absolute right-0 top-full rounded-md border flex flex-col justify-start items-start bg-white p-1 z-50">
-                                        {fileOptions?.map((option, index) => (
-                                            <React.Fragment key={index}>
-                                                <button
-                                                    onClick={() => handleOption(option)}
-                                                    className="p-2 w-full text-sm font-light text-black hover:bg-gray-100 flex items-center justify-start"
-                                                >
-                                                    {index === 0 ? 
-                                                        status == "paymentDue" ? "reject approval" :
-                                                        status == "paid" ? "delete record payment" :  
-                                                        status == "reject" ? "edit pay un" :  
-                                                        status == "draft" ? "delete pay run" :
-                                                        ""
-                                                    : option}
-                                                </button>
-                                            </React.Fragment>
-                                        ))}
+                                            {fileOptions?.map((option, index) => (
+                                                <React.Fragment key={index}>
+                                                    <button
+                                                        onClick={() => handleOption(option)}
+                                                        className="p-2 w-full text-sm font-light text-black hover:bg-gray-100 flex items-center justify-start"
+                                                    >
+                                                        {index === 0 ? 
+                                                            status == "paymentDue" ? "reject approval" :
+                                                            status == "paid" ? "delete record payment" :  
+                                                            status == "reject" ? "edit pay un" :  
+                                                            status == "draft" ? "delete pay run" :
+                                                            ""
+                                                        : option}
+                                                    </button>
+                                                </React.Fragment>
+                                            ))}
                                         </div>
                                     )}
                                 </div>
                             )}
-                            
+
                             {(isDonwload && handleShowUploadForm) && (
                                 <button onClick={() => {
                                     handleShowUploadForm()
