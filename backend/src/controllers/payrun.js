@@ -39,7 +39,7 @@ class ControllerPayrun {
             .customMessage(`Unauthorized to view`)
             .build();
         }
-        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination);
+        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, null, null, null, req.auth);
       }
       new Response(response)
         .customCode(200)

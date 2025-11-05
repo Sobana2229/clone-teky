@@ -29,6 +29,7 @@ function ReuseableInput({
   rows = 3,
   cols,
   resize = "vertical",
+  isDays = false
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const iconHandler = (name) => {
@@ -234,14 +235,16 @@ function ReuseableInput({
             </div>
           )}
 
-          {(isDollar || isPercentage) && (
+          {(isDollar || isPercentage || isDays) && (
             <div 
               className={`absolute text-xl ${isDollar ? "rounded-l-md left-0" : "rounded-r-md right-0"} top-1/2 transform -translate-y-1/2 h-full px-2 flex items-center justify-center border ${isBorderLeft ? "border-l-4 text-gray-td-400" : "bg-gray-td-50"} ${getBorderLeftClass()}`}
             >
               {isDollar ? (
                 <CurrencyDollar size={15} />
-              ) : (
+              ) : isPercentage ? (
                 <Percent size={15} />
+              ) : (
+                <p className="text-sm">Days</p>
               )}
             </div>
           )}

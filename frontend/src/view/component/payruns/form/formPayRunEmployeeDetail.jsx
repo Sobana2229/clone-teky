@@ -5,6 +5,7 @@ import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 import { toast } from "react-toastify";
 import dayjs from "dayjs";
 import { CustomToast } from "../../customToast";
+import ReuseableInput from "../../reuseableInput";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
     const { createDetailEmployeePayrun, getPayrunData } = payrunStoreManagements();
@@ -129,7 +130,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     return (
         <div className="h-full flex flex-col overflow-hidden">
             {/* Header with Close Button */}
-            <div className="w-full flex justify-between items-center relative p-6 pe-10 bg-blue-50">
+            <div className="w-full flex justify-between items-center relative p-6 pe-10 bg-[#f9faff]">
                 {/* Employee Info */}
                 <div className="flex flex-col items-start justify-start space-y-1">
                     <h3 className="text-lg font-medium text-blue-600">
@@ -250,14 +251,15 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         {status === "draft" && showLopInput && (
                             <div className="w-full flex justify-between items-center gap-2">
                                 <label className="text-sm font-medium text-gray-700">LOP Days</label>
-                                <div className="flex items-center space-x-2">
-                                    <input
-                                        type="number"
-                                        className="border px-2 py-1 rounded w-20 text-center"
-                                        placeholder="0"
-                                        value={lopDays}
-                                        onChange={(e) => setLopDays(Math.max(0, parseFloat(e.target.value) || 0))}
-                                    />
+                                <div className="flex items-center justify-end space-x-2">
+                                    <div className="w-1/2">
+                                        <ReuseableInput
+                                            type="number"
+                                            value={lopDays}
+                                            onChange={(e) => setLopDays(Math.max(0, parseFloat(e.target.value) || 0))}
+                                            isDays={true}
+                                        />
+                                    </div>
                                     <button
                                         onClick={() => {
                                             setLopDays(0);
@@ -275,9 +277,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
 
                 {/* Earnings Section */}
                 <div className="w-full h-fit px-6 space-y-2">
-                    <div className="flex justify-between items-center border-y py-2">
-                        <h4 className="text-green-600 font-medium">(+) EARNINGS</h4>
-                        <span className="text-sm text-gray-500">AMOUNT</span>
+                    <div className="flex justify-between items-center border-y p-2 bg-[#FAFAFF]">
+                        <h4 className="text-green-600 font-medium text-xs">(+) EARNINGS</h4>
+                        <span className="text-xs text-gray-500">AMOUNT</span>
                     </div>
                     
                     <div className="space-y-3">
@@ -398,9 +400,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
 
                     {/* Reimbursement section */}
                     <div className="w-full h-fit space-y-2 mt-4">
-                        <div className="flex justify-between items-center border-y py-2">
-                            <h4 className="text-green-600 font-medium">(+) REIMBURSEMENTS</h4>
-                            <span className="text-sm text-gray-500">AMOUNT</span>
+                        <div className="flex justify-between items-center border-y p-2 bg-[#FAFAFF]">
+                            <h4 className="text-green-600 font-medium text-xs">(+) REIMBURSEMENTS</h4>
+                            <span className="text-xs text-gray-500">AMOUNT</span>
                         </div>
                         
                         <div className="space-y-2">
@@ -463,9 +465,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
 
                 {/* Deductions Section */}
                 <div className="w-full h-fit px-6 space-y-2">
-                    <div className="flex justify-between items-center border-y py-2">
-                        <h4 className="text-red-600 font-medium">(-) DEDUCTIONS</h4>
-                        <span className="text-sm text-gray-500">AMOUNT</span>
+                    <div className="flex justify-between items-center border-y p-2 bg-[#FAFAFF]">
+                        <h4 className="text-red-600 font-medium text-xs">(-) DEDUCTIONS</h4>
+                        <span className="text-xs text-gray-500">AMOUNT</span>
                     </div>
                     
                     {/* Benefits Subsection */}
@@ -473,7 +475,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         <h5 className="font-medium text-gray-800">Benefits</h5>
                         
                         <div className="space-y-2 ml-4">
-                        <div className="space-y-1">
+                        {/* <div className="space-y-1">
                             <div className="flex justify-between">
                             <span className="text-sm">{data?.benefitDetails?.employee?.name}</span>
                             <span className="font-medium">${data?.benefitDetails?.employee?.monthly?.toLocaleString("en-US")}</span>
@@ -486,7 +488,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employee?.percentage} Basic of Wages</span>
                             </div>
                             )}
-                        </div>
+                        </div> */}
                         
                         <div className="space-y-1">
                             <div className="flex justify-between">
@@ -517,17 +519,17 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
 
                     {/* Loan */}
                     <div className="space-y-3">
-                        <h5 className="font-medium text-gray-800">Loan</h5>
+                        <h5 className="font-medium text-gray-800 capitalize">deductions</h5>
                         
                         <div className="space-y-2 ml-4">
                             {data?.loanDetails && data.loanDetails.length > 0 ? (
                             data.loanDetails.map((loan, index) => (
                                 <div key={index} className="space-y-1">
                                 <div className="flex justify-between">
-                                    <span className="text-sm">{loan.loanName}</span>
+                                    <span className="text-sm">{loan.loanName} {`(${loan.loanNumber})`}</span>
                                     <span className="font-medium">${loan.instalmentAmount.toLocaleString("en-US")}</span>
                                 </div>
-                                {loan?.isPaused ? (
+                                {/* {loan?.isPaused ? (
                                     <div className="text-sm text-gray-500">Loan Pause for this month</div>
                                 ) : (
                                     <div className="flex justify-between">
@@ -535,7 +537,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                             Monthly instalment ({loan.remainingInstalments} instalments remaining)
                                         </span>
                                     </div>
-                                )}
+                                )} */}
                                 </div>
                             ))
                             ) : (
@@ -571,9 +573,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                 <div className="w-full h-fit space-y-2">
                     <div className={`px-6 py-3 ${netPayCalculation.hasChanged ? 'bg-blue-50 border-l-4 border-blue-400' : 'bg-gray-100'}`}>
                         <div className="flex justify-between items-center">
-                            <span className="font-bold text-lg">NET PAY</span>
+                            <span className="font-semibold text-sm">NET PAY</span>
                             <div className="flex items-center space-x-2">
-                                <span className={`text-xl font-bold ${netPayCalculation.hasChanged ? 'text-blue-600' : ''}`}>
+                                <span className={`text-sm font-semibold ${netPayCalculation.hasChanged ? 'text-blue-600' : ''}`}>
                                     ${netPayCalculation.netPay.toLocaleString("en-US")}
                                 </span>
                                 {netPayCalculation.hasChanged && (

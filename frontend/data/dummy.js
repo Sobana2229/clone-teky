@@ -579,7 +579,7 @@ export const salaryComponentMonthlyMap = {
   vehicleMaintenanceAllowanceMonthly: "Vehicle Maintenance Allowance",
   telephoneAndInternetAllowanceMonthly: "Telephone And Internet Allowance",
   shiftAllowanceMonthly: "Shift Allowance",
-  fixedAllowanceMonthly: "Custom Allowance" // ← ini aku mapping ke “Custom Allowance”
+  fixedAllowanceMonthly: "Fixed Allowance" // ← ini aku mapping ke “Custom Allowance”
 };
 
 export const statusShowGlobal = {
@@ -665,7 +665,8 @@ export const reimbursementEmployeeApprovalHeaders = [
     "claim Number",
     "claim Date",
     "Bill Number",
-    "total Amount",
+    "Requested Amount",
+    "Approve Amount",
     ''
 ]
 

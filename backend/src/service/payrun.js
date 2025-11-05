@@ -12,7 +12,7 @@ const ServiceReport = require('./report');
 const MiddlewareAuth = require('../middlewares/auth');
 
 class ServicePayrun {
-  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid) {
+  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
       if (employeeUuid && !uuid) {
@@ -98,8 +98,63 @@ class ServicePayrun {
               );
               
               const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
-              const deductions = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
               const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
+              
+              // ✅ CALCULATE LOANS DEDUCTION UNTUK BULAN INI
+              const loansForEmployee = await Loan.findAll({
+                where: { 
+                  employeeUuid, 
+                  organizationUuid 
+                },
+                transaction
+              });
+
+              const payrunDate = dayjs(payrun.paymentDate);
+              let totalLoanDeduction = 0;
+
+              for (const loan of loansForEmployee) {
+                const disbursementDate = dayjs(loan.disbursementDate);
+                const deductionStartDate = dayjs(loan.deductionStartDate);
+                let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
+
+                const isLoanDisbursed = payrunDate.isSameOrAfter(disbursementDate, 'day');
+                const hasRemainingInstalments = loan.paidOffInstalment > 0;
+
+                if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
+                  const isDeductionStarted = payrunDate.isSameOrAfter(deductionStartDate, 'day');
+                  
+                  // Check pause
+                  const payrunMonth = payrunDate.format('YYYY-MM');
+                  const loanPause = await LoanPause.findOne({
+                    where: {
+                      loanUuid: loan.uuid,
+                      organizationUuid,
+                      status: 'active',
+                      [Op.or]: [
+                        {
+                          pauseInstalment: 'immediately',
+                          resumeDate: {
+                            [Op.gte]: payrunDate.startOf('month').toDate(),
+                            [Op.lte]: payrunDate.endOf('month').toDate(),
+                          },
+                        },
+                        {
+                          pauseInstalment: 'scheduled',
+                          pauseDate: { [Op.lte]: payrunMonth },
+                          resumeDate: { [Op.gte]: payrunMonth },
+                        },
+                      ],
+                    },
+                    transaction,
+                  });
+
+                  if (loanPause || !isDeductionStarted) {
+                    instalmentAmount = 0;
+                  }
+
+                  totalLoanDeduction += instalmentAmount;
+                }
+              }
               
               const salaryDetail = await SalaryDetail.findOne({
                 where: { organizationUuid, employeeUuid },
@@ -136,9 +191,9 @@ class ServicePayrun {
                   ...historicalPayslips[monthIndex],
                   monthDate: payrun.paymentDate,
                   grossPay,
-                  deductions,
+                  deductions: totalLoanDeduction,  // ← FIX: pake loan deduction, bukan totalEmployeeMonthly
                   taxes,
-                  reimbursements: totalReimbursements,
+                  reimbursements: totalReimbursements,  // ← TETAP
                   netPay,
                   payrunUuid: payrun.uuid,
                   payrunStatus: payrun.status,
@@ -346,7 +401,7 @@ class ServicePayrun {
               if (monthIndex !== -1) {
                 historicalPayslips[monthIndex] = {
                   ...historicalPayslips[monthIndex],
-                  monthDate: payrun.paymentDate,
+                  monthDate: payrun.paymentDate, // idinis
                   grossPay,
                   deductions,
                   taxes,
@@ -1384,6 +1439,7 @@ class ServicePayrun {
             results.push({
               loanUuid: loan.uuid,
               loanName: loan.LoanName.name,
+              loanNumber: loan.loanNumber,
               instalmentAmount: instalmentAmount,
               remainingInstalments: loan.paidOffInstalment,
               totalLoanAmount: parseFloat(loan.loanAmount) || 0,
