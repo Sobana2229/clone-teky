@@ -1420,6 +1420,22 @@ class ServiceReport {
                           hoursWorked: convertDecimalToHHMM(hoursWorkedDecimal) // ✅ Format jadi HH:MM
                       };
                   });
+
+                  // ✅ BARU: Tambah break records ke response
+                  attendanceStatus.breakRecords = dayBreakRecords.map(record => {
+                      const breakDurationMinutes = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute');
+                      const breakDurationHours = breakDurationMinutes / 60;
+
+                      return {
+                          uuid: record.uuid,
+                          checkIn: record.checkIn,
+                          checkOut: record.checkOut,
+                          breakDuration: convertDecimalToHHMM(breakDurationHours),
+                          breakDurationMinutes: breakDurationMinutes,
+                          type: employeeBreakPolicy?.type || 'unpaid', // paid atau unpaid
+                          policyName: employeeBreakPolicy?.name
+                      };
+                  });
                   
                   attendanceData[dateStr] = attendanceStatus;
               }
