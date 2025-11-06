@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Throw } = require('../../helper/response');
-const { sequelize, PaySchedule, SetupPreference } = require('../database/models')
+const { sequelize, PaySchedule, SetupPreference, PayScheduleAndPriorPayrun } = require('../database/models')
 const ValidationPaySchedule = require('../validations/paySchedule');
 
 class ServicePaySchedule {
@@ -60,13 +60,18 @@ class ServicePaySchedule {
           .build();
       }
 
-      // Check SetupPreference (optional, bisa ada atau tidak)
+      // ✅ DELETE PAY SCHEDULE AND PRIOR PAYRUN FIRST (FK constraint)
+      await PayScheduleAndPriorPayrun.destroy({
+        where: { payscheduleUuid: payScheduleData.uuid },
+        transaction,
+      });
+
+      // Delete SetupPreference (optional, bisa ada atau tidak)
       const setupPreferenceData = await SetupPreference.findOne({
         where: { organizationUuid },
         transaction,
       });
 
-      // Delete SetupPreference terlebih dahulu (FK constraint)
       if (setupPreferenceData) {
         await setupPreferenceData.destroy({ transaction });
       }
@@ -179,6 +184,30 @@ class ServicePaySchedule {
         };
 
         await SetupPreference.create(setupPreferenceBody, { transaction });
+      }
+
+      // ✅ PRIOR PAYRUN - DELETE & CREATE
+      if (input?.priorPayrun?.applicableTo === "Prior Payrun") {
+        // Delete existing
+        await PayScheduleAndPriorPayrun.destroy({
+          where: { payscheduleUuid: payScheduleUuid },
+          transaction,
+        });
+
+        // Create new
+        if (input?.priorPayrun?.selectValue?.length) {
+          for (const element of input?.priorPayrun?.selectValue) {
+            await PayScheduleAndPriorPayrun.create(
+              {
+                organizationUuid,
+                payscheduleUuid: payScheduleUuid,
+                value: element,
+                year: new Date().getFullYear(),
+              },
+              { transaction }
+            );
+          }
+        }
       }
 
       await transaction.commit();
