@@ -2,11 +2,13 @@ import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc';
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
+import payScheduleStoreManagements from "../../../../store/tdPayroll/setting/paySchedule";
 
 dayjs.extend(utc);
 
 function PriorPayrun({ handleBack, setShowPrior }) {
   const { getPayrunData, firstPayrunData } = payrunStoreManagements();
+  const { fetchPaySchedule, payScheduleData } = payScheduleStoreManagements();
   const [periods, setPeriods] = useState([]);
 
   useEffect(() => {
@@ -17,40 +19,23 @@ function PriorPayrun({ handleBack, setShowPrior }) {
   }, [firstPayrunData]);
 
   useEffect(() => {
-    if (!firstPayrunData) return;
-
-    const firstPayrun = firstPayrunData?.firstPayroll;
-    const importDataPayroll = firstPayrunData?.importDataPayroll || [];
-
-    // Parse UTC timezone
-    const end = firstPayrun
-      ? dayjs.utc(firstPayrun.paymentDate).subtract(1, "month")
-      : dayjs().subtract(1, "month");
-
-    // Start date = April
-    const start = end.month() < 3
-      ? dayjs.utc(end).year(end.year() - 1).month(3).date(1)
-      : dayjs.utc(end).month(3).date(1);
-
-    // Generate list dari April sampai November
-    const list = [];
-    let cursor = dayjs(start);
-    while (cursor.isBefore(end) || cursor.isSame(end, "month")) {
-      list.push(cursor.format("MMMM, YYYY"));
-      cursor = cursor.add(1, "month");
+    const token = localStorage.getItem("accessToken");
+    if (!payScheduleData) {
+      fetchPaySchedule(token);
     }
+  }, [payScheduleData]);
 
-    // Extract imported months DENGAN UTC
-    const importedSet = new Set(
-      importDataPayroll.map(item =>
-        dayjs.utc(item.paymentDate).format("MMMM, YYYY")
-      )
+  // ✅ FILTER PERIODS DARI PAYSCHEDULEANDPRIORPAYRUN
+  useEffect(() => {
+    if (!payScheduleData?.PayScheduleAndPriorPayruns) return;
+
+    // Extract values dari PayScheduleAndPriorPayruns
+    const priorPayrunValues = payScheduleData.PayScheduleAndPriorPayruns.map(
+      item => item.value
     );
-    
-    // Filter
-    const filtered = list.filter(period => !importedSet.has(period));
-    setPeriods(filtered);
-  }, [firstPayrunData]);
+
+    setPeriods(priorPayrunValues);
+  }, [payScheduleData]);
 
   return (
     <div className="w-full h-full pt-12 px-8">
@@ -101,14 +86,13 @@ function PriorPayrun({ handleBack, setShowPrior }) {
         <p className="text-sm text-gray-500 mb-2">
           You need to enter these details for each of the following payroll periods
         </p>
-        <div className="flex flex-wrap gap-4 text-gray-700 font-medium">
+        {/* ✅ UPDATED DISPLAY */}
+        <div className="flex flex-wrap gap-2">
           {periods && periods.length > 0 ? (
-            periods.map((period, idx) => (
+            periods.map((period) => (
               <span
                 key={period}
-                className={`cursor-pointer hover:text-blue-600 ${
-                  idx < periods.length - 1 ? "border-r pr-2" : ""
-                }`}
+                className="px-3 py-1 text-gray-700 border-r-2"
               >
                 {period}
               </span>

@@ -16,6 +16,9 @@ class ServicePaySchedule {
         include: [
           {
             model: SetupPreference,
+          },
+          {
+            model: PayScheduleAndPriorPayrun,
           }
         ],
         transaction,

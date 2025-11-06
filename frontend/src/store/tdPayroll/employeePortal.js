@@ -427,10 +427,11 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getLeaveList: async (access_token, params, type) => {
+    getLeaveList: async (access_token, params, type, uuid) => {
         set({ loading: true, error: null });
         try {
-            const url = type ? `/td-payroll/leave-employee/list/${type}` : `/td-payroll/leave-employee/list`
+            const base = type ? `/td-payroll/leave-employee/list/${type}` : `/td-payroll/leave-employee/list`
+            const url = uuid ? base + `/${uuid}` : base
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`

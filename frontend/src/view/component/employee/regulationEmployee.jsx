@@ -7,9 +7,15 @@ import { regulationEmployeeHeaders } from '../../../../data/dummy';
 import { toast } from "react-toastify";
 import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
+import { useLocation, useParams } from 'react-router-dom';
+import employeeStoreManagements from '../../../store/tdPayroll/employee';
+import Select from "react-select";
 
 const RegulationEmployee = ({employeeUuid, fetchType}) => {
     const { createRegulation, getRegulation, dataEmployeeRegulationList, updateRegulation, getOneRegulation } = employeePortalStoreManagements();
+    const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    const {pathname} = useLocation();
+    const { id } = useParams();
     const { user } = authStoreManagements();
     const [showForm, setShowForm] = useState(false);
     const [attendanceData, setAttendanceData] = useState({});
@@ -22,6 +28,14 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         actualHours: {}
     });
+    const targetUuid = id ? id : employeeUuid;
+
+    useEffect(() => {
+        if (!dataEmployeesOptions) {
+            const access_token = localStorage.getItem("accessToken");
+            getEmployeeOverview(access_token, "employeeOptions");
+        }
+    }, []);
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -30,10 +44,22 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             page: currentPage,
         };
         const targetData = fetchType ? fetchType : 
-                            employeeUuid ? "admin-portal" : 
+                            targetUuid ? "admin-portal" : 
                             "employee-portal";
-        getRegulation(access_token, params, targetData, employeeUuid)
-    }, [employeeUuid, fetchType, currentPage]);
+        getRegulation(access_token, params, targetData, targetUuid)
+    }, [targetUuid, fetchType, currentPage]);
+
+    const handleEmployeeSelect = async (selectedOption) => {
+        setFormData(prev => ({
+            ...prev,
+            employeeUuid: selectedOption.value,
+        }))
+    };
+
+    const getSelectedValue = (options, valueKey) => {
+        if (!options || !Array.isArray(options)) return null;        
+        return options.find(option => option.value === formData[valueKey]) || null;
+    };
 
     const handleInputChange = (field, value) => {
         setFormData(prev => ({
@@ -104,7 +130,8 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             dateFrom: dateFrom,
             dateTo: dateTo,
             reason: response.reason || '',
-            actualHours: actualHours
+            actualHours: actualHours,
+            employeeUuid: response?.employeeUuid,
         });
     };
 
@@ -149,7 +176,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                 status: type
             }
             const targetData = fetchType ? fetchType : 
-                        employeeUuid ? "admin-portal" : 
+                        targetUuid ? "admin-portal" : 
                         "employee-portal";
             const response = await updateRegulation(access_token, payload, targetData, uuid);
             
@@ -158,7 +185,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     limit: 10, 
                     page: currentPage,
                 };
-                await getRegulation(access_token, params, targetData, employeeUuid)
+                await getRegulation(access_token, params, targetData, targetUuid)
                 toast(<CustomToast message={response} status="success" />, {
                     autoClose: 3000,
                     closeButton: false,
@@ -232,7 +259,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         };
         
         const targetData = fetchType ? fetchType : 
-                    employeeUuid ? "admin-portal" : 
+                    targetUuid ? "admin-portal" : 
                     "employee-portal";
         
         try {
@@ -240,7 +267,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             if (isEditMode && editingUuid) {
                 response = await updateRegulation(access_token, regulationData, targetData, editingUuid);
             } else {
-                response = await createRegulation(access_token, regulationData, targetData, employeeUuid);
+                response = await createRegulation(access_token, regulationData, targetData, formData?.employeeUuid || targetUuid);
             }
             
             if(response){
@@ -248,7 +275,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     limit: 10, 
                     page: currentPage,
                 };
-                await getRegulation(access_token, params, targetData, employeeUuid)
+                await getRegulation(access_token, params, targetData, targetUuid)
                 const successMessage = isEditMode ? 'Regulation updated successfully' : 'Regulation created successfully';
                 toast(<CustomToast message={response || successMessage} status="success" />, {
                     autoClose: 3000,
@@ -284,7 +311,8 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             dateFrom: '',
             dateTo: '',
             reason: '',
-            actualHours: {}
+            actualHours: {},
+            employeeUuid: ""
         });
         setShowForm(false);
         setIsEditMode(false);
@@ -325,22 +353,20 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                         Employee Regulation
                         {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
                     </h1>
-                    {!fetchType && (
-                        <button 
-                            onClick={() => {
-                                if (showForm) {
-                                    resetForm();
-                                } else {
-                                    setShowForm(true);
-                                    setIsEditMode(false);
-                                    setEditingUuid(null);
-                                }
-                            }}
-                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                        >
-                            {showForm ? 'Cancel' : 'Add Regulation'}
-                        </button>
-                    )}
+                    <button 
+                        onClick={() => {
+                            if (showForm) {
+                                resetForm();
+                            } else {
+                                setShowForm(true);
+                                setIsEditMode(false);
+                                setEditingUuid(null);
+                            }
+                        }}
+                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                    >
+                        {showForm ? 'Cancel' : 'Add Regulation'}
+                    </button>
                 </div>
 
                 <div className={`${isEditMode ? "h-fit" : "h-[800px]"} w-full overflow-y-auto relative`}>
@@ -366,6 +392,47 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     {showForm && (
                         <div className="max-w-full p-6">
                             <div className="space-y-6">
+                                {pathname == "/regularization-attendance" && (
+                                    <div className="w-1/4">
+                                        <Select
+                                            options={dataEmployeesOptions}
+                                            onChange={handleEmployeeSelect} // FIXED: Correct handler
+                                            value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select an Employee"
+                                            classNames={{
+                                                control: () => "!rounded-md !bg-white !h-full",
+                                                valueContainer: () => "!px-2 !py-1.5",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                                control: (base, state) => ({
+                                                ...base,
+                                                borderLeftWidth: '6px',
+                                                borderLeftColor: '#B91C1C',
+                                                borderRadius: '6px',
+                                                borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                                                boxShadow: 'none',
+                                                '&:hover': {
+                                                    borderColor: '#d1d5db',
+                                                    borderLeftColor: '#B91C1C',
+                                                }
+                                                }),
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                return true;
+                                                }
+                                                if (!option.label || typeof option.label !== 'string') {
+                                                return false;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+                                )}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Date Range <span className="text-red-500">*</span>

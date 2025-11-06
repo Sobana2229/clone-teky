@@ -33,7 +33,7 @@ class ControllerLeave {
   static async get(req, res, next) {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
-      const { type } = req.params;
+      const { type, uuid } = req.params;
       const {limit, page} = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
@@ -42,7 +42,7 @@ class ControllerLeave {
         })
         .build()
       let response;
-      if(type !== "all" && type !== "list"){
+      if(type !== "all" && type !== "list" && type !== "employee"){
         response = await ServiceLeave.get(organizationsUuid, type, userLogin);
       }else{
         const hasPermission = await MiddlewareAuth.checkPermission(
@@ -55,7 +55,7 @@ class ControllerLeave {
             .customCode(401)
             .customMessage(`Unauthorized to view`)
             .build();
-        response = await ServiceLeave.getList(organizationsUuid, pagination, userLogin, type);
+        response = await ServiceLeave.getList(organizationsUuid, pagination, uuid ? uuid : userLogin, type);
       } 
       new Response(response)
         .customCode(200)

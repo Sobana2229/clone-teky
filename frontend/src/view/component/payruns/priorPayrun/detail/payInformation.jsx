@@ -3,12 +3,14 @@ import React, { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import UploadFormFileMapping from '../../../uploadFormFileMapping';
 import salaryComponentStoreManagements from '../../../../../store/tdPayroll/setting/salaryComponent';
+import payScheduleStoreManagements from '../../../../../store/tdPayroll/setting/paySchedule';
 import payrunStoreManagements from '../../../../../store/tdPayroll/payrun';
 import { toast } from "react-toastify";
 import { CustomToast } from '../../../customToast';
 
 function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
   const { fetchSalaryComponent, salaryComponentAll } = salaryComponentStoreManagements();
+  const { fetchPaySchedule, payScheduleData } = payScheduleStoreManagements();
   const {
     createPriorPayrunDetail,
     getPayrunData,
@@ -28,24 +30,23 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
     }
   }, [salaryComponentAll, fetchSalaryComponent]);
 
+  // ✅ FETCH PAY SCHEDULE DATA
   useEffect(() => {
-    if (!priorPayrunPeriod) {
+    if (!payScheduleData) {
       const token = localStorage.getItem('accessToken');
-      getPayrunData(token, {}, 'prior-payrun-period');
+      fetchPaySchedule(token);
     }
-  }, [priorPayrunPeriod, getPayrunData]);
+  }, [payScheduleData, fetchPaySchedule]);
 
+  // ✅ EXTRACT PERIODS DARI PAYSCHEDULEANDPRIORPAYRUN
   useEffect(() => {
-    const end = dayjs();
-    const start = dayjs().year(end.year()).month(3).date(1);
-    const list = [];
-    let cursor = start;
-    while (cursor.isBefore(end) || cursor.isSame(end, 'month')) {
-      list.push(cursor.format('MMMM, YYYY'));
-      cursor = cursor.add(1, 'month');
-    }
-    setPeriods(list);
-  }, []);
+    if (!payScheduleData?.PayScheduleAndPriorPayruns) return;
+
+    const priorPayrunValues = payScheduleData.PayScheduleAndPriorPayruns.map(
+      item => item.value
+    );
+    setPeriods(priorPayrunValues);
+  }, [payScheduleData]);
 
   const handleUploadNow = period => {
     setIsUpdateMode(false);
@@ -66,14 +67,12 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
 
   const handleMappingChange = newArray => setFormDataArray(newArray);
 
-  const handleNext = async ({ file, savePrefs, data }) => { // ✅ data instead of transformedData
-    // Find the UUID for "employee number (mandatory)"
+  const handleNext = async ({ file, savePrefs, data }) => {
     const empComp = salaryComponentAll.find(
       item => item.label.toLowerCase().includes('employee number')
     );
     const empUuid = empComp?.value;
 
-    // Check if that UUID is present in data
     const hasEmpNo = data?.some(m => m.uuid === empUuid);
 
     if (!hasEmpNo) {
@@ -93,7 +92,7 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
     }
 
     const payload = { 
-      data: data, // ✅ Use data (yang sudah ada value)
+      data: data,
       savePrefs, 
       period: selectedPeriod 
     };
@@ -123,39 +122,30 @@ function PriorPayrunPayInformation({ setShowPrior, setActiveTab }) {
           </div>
           <p className="mb-6">Upload salary details for these periods:</p>
           <div className="flex flex-col gap-4 mb-8">
-            {periods.map(period => {
-              const isDone = priorPayrunPeriod?.includes(period);
-              return (
-                <div key={period} className="flex justify-between items-center bg-white border rounded px-6 py-4">
-                  <span>{period}</span>
-                  <button
-                    className={`flex items-center border rounded px-4 py-2 ${
-                      isDone ? 'text-green-600' : 'text-blue-600 hover:bg-blue-50'
-                    }`}
-                    onClick={() => isDone ? handleUpdate(period) : handleUploadNow(period)}
+            {/* ✅ UPDATED MAPPING */}
+            {periods && periods.length > 0 ? (
+              periods.map(period => {
+                const isDone = priorPayrunPeriod?.includes(period);
+                return (
+                  <div 
+                    key={period} 
+                    className="flex justify-between items-center bg-white border rounded px-6 py-4"
                   >
-                    {isDone ? 'Update' : 'Upload Now'}
-                  </button>
-                </div>
-                // <div
-                //   key={period}
-                //   className="flex justify-between items-center bg-white border rounded px-6 py-4"
-                // >
-                //   <span>{period}</span>
-                //   <button
-                //     className={`flex items-center border rounded px-4 py-2 ${
-                //       isDone
-                //         ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                //         : 'text-blue-600 hover:bg-blue-50'
-                //     }`}
-                //     onClick={() => !isDone && handleUploadNow(period)}
-                //     disabled={isDone}
-                //   >
-                //     {isDone ? 'Done' : 'Upload Now'}
-                //   </button>
-                // </div>
-              );
-            })}
+                    <span>{period}</span>
+                    <button
+                      className={`flex items-center border rounded px-4 py-2 ${
+                        isDone ? 'text-green-600' : 'text-blue-600 hover:bg-blue-50'
+                      }`}
+                      onClick={() => isDone ? handleUpdate(period) : handleUploadNow(period)}
+                    >
+                      {isDone ? 'Update' : 'Upload Now'}
+                    </button>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="text-gray-400">No periods configured</p>
+            )}
           </div>
           <div className="flex gap-4 mt-8">
             <button

@@ -9,10 +9,16 @@ import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import ReuseableInput from '../reuseableInput';
 import { checkPermission } from '../../../../helper/globalHelper';
+import { useLocation, useParams } from 'react-router-dom';
+import employeeStoreManagements from '../../../store/tdPayroll/employee';
+import Select from "react-select";
 
 const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList, getOneLeave, dataEmployeeLeaveLimit } = employeePortalStoreManagements();
+    const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    const {pathname} = useLocation();
     const { user } = authStoreManagements();
+    const { id } = useParams();
     const [showForm, setShowForm] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
     const [editingUuid, setEditingUuid] = useState(null);
@@ -24,13 +30,22 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         leaveUuid: null
     });
+    const targetUuid = id ? id : employeeUuid;
+    const targetFetch = id ? "employee" : fetchType;
+
+    useEffect(() => {
+        if (!dataEmployeesOptions) {
+            const access_token = localStorage.getItem("accessToken");
+            getEmployeeOverview(access_token, "employeeOptions");
+        }
+    }, []);
 
     useEffect(() => {
         if(!dataEmployeeLeave){
             const access_token = localStorage.getItem("accessToken");
             getLeave(access_token, "options")
         }
-    }, [employeeUuid, fetchType]);
+    }, [targetUuid, targetFetch]);
 
     useEffect(() => {
         // if(!dataEmployeeLeaveList){
@@ -39,16 +54,30 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                     limit: 10, 
                     page: currentPage,
                 };
-            getLeaveList(access_token, params, fetchType)
+            getLeaveList(access_token, params, targetFetch, targetUuid)
         // }
-    }, [employeeUuid, fetchType]);
+    }, [targetUuid, targetFetch]);
+
+    const handleEmployeeSelect = async (selectedOption) => {
+        setFormData(prev => ({
+            ...prev,
+            employeeUuid: selectedOption.value,
+            leaveUuid: ""  
+        }))
+        setTempUuid(selectedOption.value);
+    };
+
+    const getSelectedValue = (options, valueKey) => {
+        if (!options || !Array.isArray(options)) return null;        
+        return options.find(option => option.value === formData[valueKey]) || null;
+    };
 
     const handleInputChange = async (e) => {
         const { name, value } = e.target;
         if(name === "leaveUuid"){
             const access_token = localStorage.getItem("accessToken");
             const params = {
-                tempUuid
+                tempUuid: tempUuid ? tempUuid : targetUuid
             }
             await getLeaveLimit(access_token, value, params)
         }
@@ -74,11 +103,12 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                     dateFrom: dayjs(leaveData.dateFrom).format('YYYY-MM-DD'),
                     dateTo: dayjs(leaveData.dateTo).format('YYYY-MM-DD'),
                     reason: leaveData.reason || '',
-                    leaveUuid: leaveData.leaveUuid || null
+                    leaveUuid: leaveData.leaveUuid || null,
+                    employeeUuid: leaveData.employeeUuid || null
                 });
                 setEditingUuid(uuid);
                 setIsEditMode(true);
-                setTempUuid(leaveData?.employeeUuid || null);
+                setTempUuid(leaveData?.targetUuid || null);
             }
             return;
         }  
@@ -87,7 +117,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                 limit: 10, 
                 page: currentPage,
             };
-            await getLeaveList(access_token, params, fetchType)
+            await getLeaveList(access_token, params, targetFetch, targetUuid)
             const successMessage = isEditMode ? 'Regulation updated successfully' : 'Regulation created successfully';
             toast(<CustomToast message={response || successMessage} status="success" />, {
                 autoClose: 3000,
@@ -106,21 +136,21 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
 
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
-        const targetData = fetchType ? fetchType : 
-                            employeeUuid ? "admin-portal" : 
+        const targetData = targetFetch ? targetFetch : 
+                            targetUuid ? "admin-portal" : 
                             "employee-portal";
         let response;
         if(isEditMode && editingUuid){
             response = await updateLeave(access_token, formData, editingUuid);
         }else{
-            response = await createLeave(access_token, formData, targetData, employeeUuid);
+            response = await createLeave(access_token, formData, targetData, formData?.employeeUuid || targetUuid);
         }
         if(response){
             const params = {
                 limit: 10, 
                 page: currentPage,
             };
-            await getLeaveList(access_token, params, fetchType)
+            await getLeaveList(access_token, params, targetFetch, targetUuid)
             toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -141,11 +171,13 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
             dateFrom: '',
             dateTo: '',
             reason: '',
-            leaveUuid: null
+            leaveUuid: '',  // ✅ CHANGE FROM null TO ""
+            employeeUuid: '' // ✅ ADD INI
         });
         setShowForm(false);
         setIsEditMode(false);
         setEditingUuid(null);
+        setTempUuid(null);  // ✅ ADD INI
     };
 
     return (
@@ -195,6 +227,47 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                         {showForm && (
                             <div className="max-w-full p-6">
                                 <div className="space-y-6">
+                                    {pathname == "/leave-approval" && (
+                                        <div className="w-1/4">
+                                            <Select
+                                                options={dataEmployeesOptions}
+                                                onChange={handleEmployeeSelect} // FIXED: Correct handler
+                                                value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                                placeholder="Select an Employee"
+                                                classNames={{
+                                                    control: () => "!rounded-md !bg-white !h-full",
+                                                    valueContainer: () => "!px-2 !py-1.5",
+                                                    indicatorsContainer: () => "!px-1",
+                                                }}
+                                                styles={{
+                                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                                    control: (base, state) => ({
+                                                    ...base,
+                                                    borderLeftWidth: '6px',
+                                                    borderLeftColor: '#B91C1C',
+                                                    borderRadius: '6px',
+                                                    borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                                                    boxShadow: 'none',
+                                                    '&:hover': {
+                                                        borderColor: '#d1d5db',
+                                                        borderLeftColor: '#B91C1C',
+                                                    }
+                                                    }),
+                                                }}
+                                                menuPortalTarget={document.body}
+                                                filterOption={(option, rawInput) => {
+                                                    if (option.value === "create-new-data") {
+                                                    return true;
+                                                    }
+                                                    if (!option.label || typeof option.label !== 'string') {
+                                                    return false;
+                                                    }
+                                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                     <div className="w-1/4">
                                         <ReuseableInput
                                             id="leaveUuid"
@@ -214,7 +287,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                             ))}
                                         </ReuseableInput>
                                     </div>
-                                    {dataEmployeeLeaveLimit && (
+                                    {(dataEmployeeLeaveLimit && formData.leaveUuid) && (
                                         <div className="w-full flex items-center justify-start space-x-5">
                                             <h1>remaining Days: {dataEmployeeLeaveLimit?.balance?.remainingDays}</h1>
                                             <h1>used Days: {dataEmployeeLeaveLimit?.balance?.usedDays}</h1>
@@ -263,7 +336,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                             disabled={!formData.dateFrom || !formData.dateTo || !formData.reason.trim()}
                                             className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
                                         >
-                                            {isEditMode ? 'Update Regulation' : 'Submit Regulation'}
+                                            {isEditMode ? 'Update Leave' : 'Submit Leave'}
                                         </button>
                                         <button
                                             onClick={resetForm}
