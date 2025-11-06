@@ -207,9 +207,9 @@ class ServiceLeave {
           .build();
 
       await LeaveEmployee.create({
-        uuid: uuid || uuidv4(),
+        uuid: uuidv4(),
         organizationUuid,
-        employeeUuid: targetUuid,
+        employeeUuid: input?.employeeUuid || targetUuid,
         leaveUuid,
         dayCount,
         status: 'pending',
