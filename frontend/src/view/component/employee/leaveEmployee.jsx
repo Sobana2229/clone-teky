@@ -9,10 +9,12 @@ import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import ReuseableInput from '../reuseableInput';
 import { checkPermission } from '../../../../helper/globalHelper';
+import { useParams } from 'react-router-dom';
 
 const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList, getOneLeave, dataEmployeeLeaveLimit } = employeePortalStoreManagements();
     const { user } = authStoreManagements();
+    const { id } = useParams();
     const [showForm, setShowForm] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
     const [editingUuid, setEditingUuid] = useState(null);
@@ -24,13 +26,15 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         leaveUuid: null
     });
+    const targetUuid = id ? id : employeeUuid;
+    const targetFetch = id ? "employee" : fetchType;
 
     useEffect(() => {
         if(!dataEmployeeLeave){
             const access_token = localStorage.getItem("accessToken");
             getLeave(access_token, "options")
         }
-    }, [employeeUuid, fetchType]);
+    }, [targetUuid, targetFetch]);
 
     useEffect(() => {
         // if(!dataEmployeeLeaveList){
@@ -39,9 +43,9 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                     limit: 10, 
                     page: currentPage,
                 };
-            getLeaveList(access_token, params, fetchType)
+            getLeaveList(access_token, params, targetFetch, targetUuid)
         // }
-    }, [employeeUuid, fetchType]);
+    }, [targetUuid, targetFetch]);
 
     const handleInputChange = async (e) => {
         const { name, value } = e.target;
@@ -78,7 +82,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                 });
                 setEditingUuid(uuid);
                 setIsEditMode(true);
-                setTempUuid(leaveData?.employeeUuid || null);
+                setTempUuid(leaveData?.targetUuid || null);
             }
             return;
         }  
@@ -87,7 +91,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                 limit: 10, 
                 page: currentPage,
             };
-            await getLeaveList(access_token, params, fetchType)
+            await getLeaveList(access_token, params, targetFetch)
             const successMessage = isEditMode ? 'Regulation updated successfully' : 'Regulation created successfully';
             toast(<CustomToast message={response || successMessage} status="success" />, {
                 autoClose: 3000,
@@ -106,21 +110,21 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
 
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
-        const targetData = fetchType ? fetchType : 
-                            employeeUuid ? "admin-portal" : 
+        const targetData = targetFetch ? targetFetch : 
+                            targetUuid ? "admin-portal" : 
                             "employee-portal";
         let response;
         if(isEditMode && editingUuid){
             response = await updateLeave(access_token, formData, editingUuid);
         }else{
-            response = await createLeave(access_token, formData, targetData, employeeUuid);
+            response = await createLeave(access_token, formData, targetData, targetUuid);
         }
         if(response){
             const params = {
                 limit: 10, 
                 page: currentPage,
             };
-            await getLeaveList(access_token, params, fetchType)
+            await getLeaveList(access_token, params, targetFetch)
             toast(<CustomToast message={response} status="success" />, {
                 autoClose: 3000,
                 closeButton: false,
@@ -263,7 +267,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                             disabled={!formData.dateFrom || !formData.dateTo || !formData.reason.trim()}
                                             className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
                                         >
-                                            {isEditMode ? 'Update Regulation' : 'Submit Regulation'}
+                                            {isEditMode ? 'Update Leave' : 'Submit Leave'}
                                         </button>
                                         <button
                                             onClick={resetForm}

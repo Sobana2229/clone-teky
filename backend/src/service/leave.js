@@ -30,8 +30,9 @@ class ServiceLeave {
       const endDateObj = new Date(dateTo);
       const timeDifference = endDateObj.getTime() - startDateObj.getTime();
       const dayCount = Math.floor(timeDifference / (1000 * 3600 * 24)) + 1;
+      const targetUuid = uuid ? uuid : employeeUuid;
       const employee = await Employee.findOne({
-        where: { uuid: employeeUuid, organizationUuid },
+        where: { uuid: targetUuid, organizationUuid },
         transaction
       });
       if (!employee) {
@@ -121,7 +122,7 @@ class ServiceLeave {
       const existingRegulation = await EmployeeRegilastion.findOne({
         where: {
           organizationUuid,
-          employeeUuid,
+          employeeUuid: targetUuid,
           status: {
             [Op.in]: ['pending', 'approved', 'draft']  // Active regulation statuses
           },
@@ -146,7 +147,7 @@ class ServiceLeave {
       const existingLeave = await LeaveEmployee.findOne({
         where: {
           organizationUuid,
-          employeeUuid,
+          employeeUuid: targetUuid,
           status: {
             [Op.in]: ['pending', 'approved', 'draft']  // Active leave statuses
           },
@@ -171,7 +172,7 @@ class ServiceLeave {
       const approvedLeaves = await LeaveEmployee.findAll({
         where: { 
           organizationUuid,
-          employeeUuid,
+          employeeUuid: targetUuid,
           leaveUuid,
           status: 'approved'  // Only approved leaves count against balance
         },
@@ -208,7 +209,7 @@ class ServiceLeave {
       await LeaveEmployee.create({
         uuid: uuid || uuidv4(),
         organizationUuid,
-        employeeUuid,
+        employeeUuid: targetUuid,
         leaveUuid,
         dayCount,
         status: 'pending',

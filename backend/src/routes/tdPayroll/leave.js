@@ -8,4 +8,5 @@ route.get('/get-one/:uuid', ControllerLeave.getOne);
 route.get('/get-limit/:uuid', ControllerLeave.getLimit);
 route.get('/list/:type', ControllerLeave.get);
 route.post('/:type/:uuid', ControllerLeave.create);
+route.get('/list/:type/:uuid', ControllerLeave.get);
 module.exports = route;
