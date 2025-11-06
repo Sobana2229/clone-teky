@@ -353,3 +353,73 @@ export const checkPermission = (user, permissionPath, permissionName) => {
   );
   return !!hasPermission;
 };
+
+export const sumAllHours = (attendance) => {
+    if (!attendance) return '00:00';
+    
+    let totalMinutes = 0;
+
+    // Sum check-in/out hours
+    if (attendance.checkInOutRecords?.length > 0) {
+        attendance.checkInOutRecords.forEach(record => {
+            const [hours, minutes] = record.hoursWorked.split(':').map(Number);
+            totalMinutes += hours * 60 + minutes;
+        });
+    }
+
+    // Sum break hours
+    if (attendance.breakRecords?.length > 0) {
+        attendance.breakRecords.forEach(breakRecord => {
+            if (breakRecord.breakDuration) {
+                const [hours, minutes] = breakRecord.breakDuration.split(':').map(Number);
+                totalMinutes += hours * 60 + minutes;
+            }
+        });
+    }
+
+    // Sum regulation hours
+    if (attendance.regulationDetails?.length > 0) {
+        attendance.regulationDetails.forEach(regulation => {
+            totalMinutes += regulation.hoursWorked * 60;
+        });
+    }
+
+    const finalHours = Math.floor(totalMinutes / 60);
+    const finalMinutes = totalMinutes % 60;
+
+    return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+};
+
+
+// ✅ GENERATE MONTH OPTIONS - SAMPAI BULAN SEKARANG
+export const generateMonthOptions = (year = new Date().getFullYear()) => {
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  
+  const currentMonth = new Date().getMonth(); // 0-11
+  const currentYear = new Date().getFullYear();
+  
+  // Kalau year input sama dengan current year, filter sampai current month
+  if (year === currentYear) {
+    return months.slice(0, currentMonth + 1).map(month => `${month} ${year}`);
+  }
+  
+  // Kalau year berbeda, return semua 12 bulan
+  return months.map(month => `${month} ${year}`);
+};
+
+export const getWorkDatesInMonth = (workDays, monthIndex, year) => {
+  const weekDaysArr = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const workDayIndices = workDays.map(d => weekDaysArr.indexOf(d));
+  const dates = [];
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  for (let i = 1; i <= daysInMonth; i++) {
+      const d = new Date(year, monthIndex, i);
+      if (workDayIndices.includes(d.getDay())) {
+          dates.push(i);
+      }
+  }
+  return dates;
+}

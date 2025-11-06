@@ -849,38 +849,17 @@ export const reportSections = [
     },
 ];
 
-export const sumAllHours = (attendance) => {
-    if (!attendance) return '00:00';
-    
-    let totalMinutes = 0;
-
-    // Sum check-in/out hours
-    if (attendance.checkInOutRecords?.length > 0) {
-        attendance.checkInOutRecords.forEach(record => {
-            const [hours, minutes] = record.hoursWorked.split(':').map(Number);
-            totalMinutes += hours * 60 + minutes;
-        });
-    }
-
-    // Sum break hours
-    if (attendance.breakRecords?.length > 0) {
-        attendance.breakRecords.forEach(breakRecord => {
-            if (breakRecord.breakDuration) {
-                const [hours, minutes] = breakRecord.breakDuration.split(':').map(Number);
-                totalMinutes += hours * 60 + minutes;
-            }
-        });
-    }
-
-    // Sum regulation hours
-    if (attendance.regulationDetails?.length > 0) {
-        attendance.regulationDetails.forEach(regulation => {
-            totalMinutes += regulation.hoursWorked * 60;
-        });
-    }
-
-    const finalHours = Math.floor(totalMinutes / 60);
-    const finalMinutes = totalMinutes % 60;
-
-    return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+export const optionFiscal = {
+    'january-december': 'January – December',
+    'february-january': 'February – January',
+    'march-february': 'March – February',
+    'april-march': 'April – March',
+    'may-april': 'May – April',
+    'june-may': 'June – May',
+    'july-june': 'July – June',
+    'august-july': 'August – July',
+    'september-august': 'September – August',
+    'october-september': 'October – September',
+    'november-october': 'November – October',
+    'december-november': 'December – November',
 };

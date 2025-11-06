@@ -1,29 +1,27 @@
 import { useState, useEffect } from "react";
 import { CaretLeft, CaretRight, CaretDown, Info } from "@phosphor-icons/react";
 import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySchedule";
-import { monthNames, weekDays } from "../../../../data/dummy";
+import { monthNames, optionFiscal, weekDays } from "../../../../data/dummy";
 import { toast } from "react-toastify";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { CustomToast } from "../customToast";
+import { useRef } from "react";
+import Applicable from "../leaveAndAttendance/attendance/applicable";
+import { getWorkDatesInMonth } from "../../../../helper/globalHelper";
 dayjs.extend(customParseFormat);
-
-function getWorkDatesInMonth(workDays, monthIndex, year) {
-    const weekDaysArr = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
-    const workDayIndices = workDays.map(d => weekDaysArr.indexOf(d));
-    const dates = [];
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-    for (let i = 1; i <= daysInMonth; i++) {
-        const d = new Date(year, monthIndex, i);
-        if (workDayIndices.includes(d.getDay())) {
-            dates.push(i);
-        }
-    }
-    return dates;
-}
 
 function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     const { createPaySchedule, updatePaySchedule, fetchPaySchedule, loading } = payScheduleStoreManagements();
+    const [formData, setFormData] = useState({
+        fiscalYear: dataPaySchedule?.fiscalYear || "january-december",
+        applicableTo: dataPaySchedule?.applicableTo || "Prior Payrun",
+        selectValue: dataPaySchedule?.selectValue || [],
+    });
+    const dropdownRef = useRef(null);
+    const selectDropdownRef = useRef(null);
+    const [showDropdown, setShowDropdown] = useState(false);
+    const [showSelectDropdown, setShowSelectDropdown] = useState(false);
     const [workDays, setWorkDays] = useState([]);
     const [salaryCalculation, setSalaryCalculation] = useState("");
     const [orgWorkingDays, setOrgWorkingDays] = useState(null);
@@ -37,6 +35,37 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     const [isEditMode, setIsEditMode] = useState(false);
     const [attendanceCycle, setAttendanceCycle] = useState("Start Date - End Date");
     const [payrollReportDay, setPayrollReportDay] = useState("");
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setShowDropdown(false);
+            }
+            if (selectDropdownRef.current && !selectDropdownRef.current.contains(event.target)) {
+                setShowSelectDropdown(false);
+            }
+        };
+        
+        if (showDropdown || showSelectDropdown) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showDropdown, showSelectDropdown]);
+
+    const handleDropdownSelect = (field, value) => {
+        setFormData((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+        if (field === 'applicableTo') {
+            setShowDropdown(false);
+        } else if (field === 'selectValue') {
+            setShowSelectDropdown(false);
+        }
+    };
 
     const parseMonthString = (monthStr) => {
         if (!monthStr) return { monthIndex: 0, year: new Date().getFullYear() };
@@ -267,7 +296,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
 
     const handleSubmit = async () => {
         const postgresDate = dayjs(payDate, "DD/MM/YYYY").format("YYYY-MM-DD");
-        const formData = {
+        const payload = {
             workDays: workDays,
             salaryCalculation: salaryCalculation,
             orgWorkingDays: orgWorkingDays ? Number(orgWorkingDays) : null,
@@ -277,12 +306,17 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             payDate: postgresDate,
             attendanceCycle: attendanceCycle,
             reportGenerationDay: payrollReportDay,
+            priorPayrun: {
+                applicableTo: formData?.applicableTo,
+                selectValue: formData?.selectValue || [],
+            },
+            fiscalYear: formData?.fiscalYear
         };
 
         const access_token = localStorage.getItem("accessToken");
         const response = isEditMode 
-            ? await updatePaySchedule(formData, access_token)
-            : await createPaySchedule(formData, access_token);
+            ? await updatePaySchedule(payload, access_token)
+            : await createPaySchedule(payload, access_token);
         if(response){
             const message = isEditMode 
                 ? response || "Pay schedule updated successfully!"
@@ -331,6 +365,23 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             <div className="space-y-8">
                 {salaryCalculation !== "organization" && (
                     <>
+                        {/* Fiscal Year */}
+                        <div className="w-full flex items-center justify-start space-x-5">
+                            <label className="block text-base font-medium text-gray-700">
+                                Fiscal Year
+                            </label>
+                            <select
+                                value={formData.fiscalYear}
+                                onChange={(e) => setFormData(prev => ({ ...prev, fiscalYear: e.target.value }))}
+                                className="w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                            >
+                                <option value="">Select Fiscal Year</option>
+                                {Object.entries(optionFiscal).map(([key, value]) => (
+                                    <option key={key} value={key}>{value}</option>
+                                ))}
+                            </select>
+                        </div>
+
                         {/* Work Week Selection */}
                         <div className="">
                             <label className="block text-lg font-medium text-gray-700 mb-2">
@@ -837,6 +888,20 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                         )}
                     </div>
                 )}
+
+                {/* prior Payrun */}
+                <Applicable 
+                    formData={formData}
+                    setFormData={setFormData}
+                    showDropdown={showDropdown}
+                    setShowDropdown={setShowDropdown}
+                    handleDropdownSelect={handleDropdownSelect}
+                    showSelectDropdown={showSelectDropdown}
+                    setShowSelectDropdown={setShowSelectDropdown}
+                    selectDropdownRef={selectDropdownRef}
+                    dropdownRef={dropdownRef}
+                    isPriorPayrun={true}  // ← FLAG UNTUK PRIOR PAYRUN
+                />
 
                 {/* Action Buttons */}
                 {payDate && (

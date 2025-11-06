@@ -9,9 +9,8 @@ import employeePortalStoreManagements from '../../../store/tdPayroll/employeePor
 import { CustomToast } from '../customToast';
 import { toast } from "react-toastify";
 import { useLocation } from 'react-router-dom';
-import { checkPermission } from '../../../../helper/globalHelper';
+import { checkPermission, sumAllHours } from '../../../../helper/globalHelper';
 import authStoreManagements from '../../../store/tdPayroll/auth';
-import { sumAllHours } from '../../../../data/dummy';
 
 dayjs.extend(isoWeek);
 dayjs.extend(weekday);
