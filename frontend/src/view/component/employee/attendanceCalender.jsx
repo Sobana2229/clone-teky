@@ -11,6 +11,7 @@ import { toast } from "react-toastify";
 import { useLocation } from 'react-router-dom';
 import { checkPermission } from '../../../../helper/globalHelper';
 import authStoreManagements from '../../../store/tdPayroll/auth';
+import { sumAllHours } from '../../../../data/dummy';
 
 dayjs.extend(isoWeek);
 dayjs.extend(weekday);
@@ -118,7 +119,9 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     };
 
     const handleCheckInOutClick = (dateStr, attendance) => {
-        if (attendance?.checkInOutRecords && attendance.checkInOutRecords.length > 0) {
+        if (attendance?.checkInOutRecords?.length > 0 || 
+            attendance?.breakRecords?.length > 0 || 
+            attendance?.regulationDetails?.length > 0) {
             setSelectedDate({
                 dateStr,
                 attendance
@@ -243,12 +246,25 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                         </div>
                                     )}
 
-                                    {attendance?.checkInOutRecords && attendance.checkInOutRecords.length > 0 && (
+                                    {(attendance?.checkInOutRecords?.length > 0 || 
+                                        attendance?.breakRecords?.length > 0 || 
+                                        attendance?.regulationDetails?.length > 0) && (
                                         <button
                                             onClick={() => handleCheckInOutClick(dateStr, attendance)}
                                             className="text-xs text-blue-500 mt-1 font-medium hover:underline cursor-pointer"
                                         >
-                                            {sumHoursWorked(attendance.checkInOutRecords)} Hrs
+                                            {attendance?.checkInOutRecords?.length > 0 ? (
+                                                <>
+                                                    {sumHoursWorked(attendance.checkInOutRecords)} Hrs
+                                                    {attendance?.breakRecords?.length > 0 && ` + ${attendance.breakRecords.length}B`}
+                                                    {attendance?.regulationDetails?.length > 0 && ` + ${attendance.regulationDetails.length}R`}
+                                                </>
+                                            ) : (
+                                                <>
+                                                    {attendance?.breakRecords?.length > 0 && `${attendance.breakRecords.length} Break(s)`}
+                                                    {attendance?.regulationDetails?.length > 0 && ` + ${attendance.regulationDetails.length} Regulation(s)`}
+                                                </>
+                                            )}
                                         </button>
                                     )}
                                 </div>
@@ -417,15 +433,63 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                     </div>
                                 </div>
                             )}
+                            {/* ✅ BARU: Regulations Section */}
+                            {selectedDate.attendance.regulationDetails && selectedDate.attendance.regulationDetails.length > 0 && (
+                                <div className="mt-6 pt-4 border-t border-gray-200">
+                                    <h4 className="text-sm font-semibold text-gray-900 mb-3">Regulations Applied</h4>
+                                    <div className="space-y-3">
+                                        {selectedDate.attendance.regulationDetails.map((regulation, idx) => (
+                                            <div key={regulation.detailUuid || idx} className="border border-gray-200 rounded-lg p-4 bg-purple-50">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <p className="text-sm font-medium text-gray-700">
+                                                        Regulation {idx + 1}
+                                                    </p>
+                                                    <span className="px-2 py-1 text-xs rounded font-medium bg-purple-100 text-purple-800">
+                                                        Applied
+                                                    </span>
+                                                </div>
+                                                
+                                                <div className="space-y-2">
+                                                    {/* Check In */}
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-xs text-gray-500">Check In</span>
+                                                        <span className="text-sm font-medium text-gray-600">
+                                                            {formatTime(regulation.actualCheckIn)}
+                                                        </span>
+                                                    </div>
+                                                    
+                                                    {/* Check Out */}
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-xs text-gray-500">Check Out</span>
+                                                        <span className="text-sm font-medium text-gray-600">
+                                                            {formatTime(regulation.actualCheckOut)}
+                                                        </span>
+                                                    </div>
+                                                    
+                                                    {/* Hours Worked */}
+                                                    <div className="flex items-center justify-between pt-2 border-t border-purple-200">
+                                                        <span className="text-xs text-gray-500">Hours Worked</span>
+                                                        <span className="text-sm font-medium text-purple-600">
+                                                            {regulation.hoursWorked}:00
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
-                        {/* Total Hours */}
-                        {selectedDate.attendance.checkInOutRecords.length > 0 && (
+                        {/* Total Hours - Updated */}
+                        {(selectedDate?.attendance.checkInOutRecords?.length > 0 || 
+                            selectedDate?.attendance.breakRecords?.length > 0 || 
+                            selectedDate?.attendance.regulationDetails?.length > 0) && (
                             <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-medium text-gray-700">Total Hours</span>
                                     <span className="text-lg font-bold text-blue-600">
-                                        {sumHoursWorked(selectedDate.attendance.checkInOutRecords)}
+                                        {sumAllHours(selectedDate?.attendance)}
                                     </span>
                                 </div>
                             </div>
