@@ -762,3 +762,89 @@ export const permissionOrder = [
   "Delete"
   // tambahkan nama permission lain, misal: "Approve", "Pay", "Upload"
 ];
+
+
+export const reportSections = [
+    {
+        title: "Payroll Overview",
+        items: [
+        "Payroll Summary",
+        "Salary Register - Monthly",
+        "Salary Statement",
+        "Pay Summary",
+        "Payroll Liability Summary",
+        "Leave Encashment Summary",
+        "LOP Summary",
+        "Variable Pay Earnings Report",
+        ],
+    },
+    {
+        title: "Statutory Reports",
+        items: [
+        "EPF Summary",
+        "EPF-ECR Report",
+        "ESI Summary",
+        "ESIC Return Report",
+        "PT Summary",
+        "PT Monthly Statement",
+        "PT Annual Return Statement",
+        "LWF Summary",
+        ],
+    },
+    {
+        title: "Employee Reports",
+        items: [
+        "Compensation Details",
+        "Reimbursement Summary",
+        "Perquisite Summary",
+        "Full and Final Settlement",
+        "Salary Revision Report",
+        "Salary Revision History",
+        "Salary Withhold Report",
+        ],
+    },
+    {
+        title: "Declarations & Investments",
+        items: [
+        "FBP Declaration Report",
+        "Investment Declaration Report",
+        "Proof of Investment Report",
+        ],
+    },
+    {
+        title: "Deduction Reports",
+        items: [
+        "Benefits & Deductions Summary",
+        "Deductions Summary",
+        "Benefits Summary",
+        ],
+    },
+    {
+        title: "Taxes and Forms",
+        items: [
+        "TDS (Tax Deduction Summary)",
+        "Form 24Q",
+        ],
+    },
+    {
+        title: "Loan Reports",
+        items: [
+        "Loan Outstanding Summary",
+        "Loan Perquisite Summary",
+        "Loan Perquisite Projection",
+        "Loan Overall Summary",
+        ],
+    },
+    {
+        title: "Payroll Journal",
+        items: [
+        "Payroll Journal Summary",
+        ],
+    },
+    {
+        title: "Activity",
+        items: [
+        "Activity Logs",
+        ],
+    },
+];
