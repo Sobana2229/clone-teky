@@ -8,18 +8,49 @@ import { toast } from "react-toastify";
 import { CustomToast } from "../../component/customToast";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../helper/globalHelper";
+import FilterPage from "../../component/filterPage";
+import { useNavigate } from "react-router-dom";
+
+const styles = {
+  tableWrapper: {
+    width: "100%",
+    height: "100%",
+    padding: "0 40px 40px 40px",
+  }
+};
 
 function Reimbursement() {
-  const { getReimbursementEmployeeList, reimbursementEmployeeList, loading, modifyReimbursementEmployee } = reimbursementStoreManagements();
+  const navigate = useNavigate();
+  const {
+    getReimbursementEmployeeList,
+    reimbursementEmployeeList,
+    loading,
+    modifyReimbursementEmployee
+  } = reimbursementStoreManagements();
+
   const [currentPage, setCurrentPage] = useState(1);
   const { user } = authStoreManagements();
 
+  const [filter, setFilter] = useState({
+    period: "",
+    employeeUuid: "",
+  });
+
   useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+
     if(!reimbursementEmployeeList){
-      const access_token = localStorage.getItem("accessToken");
       getReimbursementEmployeeList(access_token, 'reimbursement');
     }
-  }, []);
+    else if (filter.employeeUuid || filter.period) {
+      const params = {
+        ...filter,
+        page: currentPage,
+      };
+
+      getReimbursementEmployeeList(access_token, 'reimbursement', params);
+    }
+  }, [filter, currentPage]);
 
   const handleEdit = async (uuid, type, amountApproved) => {
     const access_token = localStorage.getItem("accessToken");
@@ -43,17 +74,44 @@ function Reimbursement() {
     }
   }
   
+  const addReimbursement = () => {
+    navigate("/add-reimbursements");
+  }
+
   return (
-    <div className="w-full h-full flex-col flex items-start justify-start">
+    <div 
+      className="
+        w-full 
+        h-full 
+        flex-col 
+        flex 
+        items-start 
+        justify-start 
+        bg-gray-td-100"
+    >
       {checkPermission(user, "Reimbursements", "View") ? (
         <>
           <HeaderReusable title={'Reimbursement Approval'} />
-          <TableReusable 
-            dataHeaders={reimbursementEmployeeApprovalHeaders} 
-            dataTable={reimbursementEmployeeList?.list}
-            tableFor={"reimbursementEmployeeApproval"} 
-            handleEdit={handleEdit}
+          
+          {/* FILTER BAR */}
+          <FilterPage 
+            filterFor="claims" 
+            addData={addReimbursement} 
+            setFilter={setFilter} 
+            filter={filter} 
           />
+
+          {/* TABLE */}
+          <div style={styles.tableWrapper}>
+            <TableReusable
+              dataHeaders={reimbursementEmployeeApprovalHeaders}
+              dataTable={reimbursementEmployeeList?.list}
+              tableFor={"reimbursementEmployeeApproval"}
+              handleEdit={handleEdit}
+            />
+          </div>
+
+          {/* PAGINATION */}
           <div className="w-full absolute bottom-5 flex items-center justify-end">
             <PaginationPages 
               totalPages={reimbursementEmployeeList?.totalPage} 
@@ -68,5 +126,6 @@ function Reimbursement() {
     </div>
   );
 }
+
 
 export default Reimbursement;

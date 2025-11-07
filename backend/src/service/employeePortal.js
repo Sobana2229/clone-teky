@@ -10,6 +10,7 @@ const {
 const { List, Throw } = require('../../helper/response')
 const path = require("path");
 const fs = require("fs");
+const dayjs = require('dayjs');
 
 class ServiceEmployeePortal {
   static async get(organizationUuid, uuid, type) {
@@ -124,15 +125,26 @@ class ServiceEmployeePortal {
     return attachments;
   }
 
-  static async list(organizationUuid, uuid, pagination, type) {
+  static async list(organizationUuid, uuid, pagination, type, period = null) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
+      const whereClause = {
+        employeeUuid: uuid,
+        organizationUuid,
+      };
+
+      // Filter by period if provided (format: YYYY-MM)
+      if (period) {
+        const startDate = dayjs(period).startOf('month').format('YYYY-MM-DD');
+        const endDate = dayjs(period).endOf('month').format('YYYY-MM-DD');
+        whereClause.claimDate = {
+          [Op.between]: [startDate, endDate]
+        };
+      }
+
       const options = {
-        where: {
-          employeeUuid: uuid,
-          organizationUuid,
-        },
+        where: whereClause,
         include: [{
           model: ReimbursementEmployeePortalBill,
           as: 'bills',

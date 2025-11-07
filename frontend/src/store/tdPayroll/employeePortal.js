@@ -218,14 +218,22 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getReimbursementEmployee: async (access_token, type) => {
+    getReimbursementEmployee: async (access_token, type, period = null, page = 1, limit = 10) => {
         set({ loading: true, error: null });
         try {
             const url = `/td-payroll/employee-portal/${type}`
+            const params = {
+                page,
+                limit,
+            };
+            if (period) {
+                params.period = period;
+            }
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params,
             });
             switch (type) {
                 case 'reimbursement':

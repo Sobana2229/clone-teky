@@ -1,4 +1,4 @@
-import { ArrowDown, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, UserCircle, Users, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowDown, CalendarBlankIcon, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, User, UserCircle, Users, WarningCircle, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import organizationStoreManagements from "../../store/tdPayroll/setting/organization";
 import Select from "react-select";
@@ -7,14 +7,25 @@ import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/le
 import { EmployeeHeadersoptionFilter, employeeLoanEarningOptions, employeePageOptions } from "../../../data/dummy";
 import employeeStoreManagements from "../../store/tdPayroll/employee";
 
-function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll=false, isAll=false, isHeader=true}) {
-    const { designationOptions, departementOptions,  fetchOrganizationSetting, } = organizationStoreManagements();
+function FilterPage({
+    filterFor,
+    addData,
+    setFilter = undefined,
+    filter = {},
+    onlyAll = false,
+    isAll = false,
+    isHeader = true
+}) {
+    const { designationOptions, departementOptions, fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     const [isOpen, setIsOpen] = useState(false);
-    const options = filterFor === "employee" 
-        ? EmployeeHeadersoptionFilter 
-        : [];
+    const options =
+        filterFor === "employee" ? 
+            EmployeeHeadersoptionFilter : 
+            filterFor === "claims" ? 
+                EmployeeHeadersoptionFilter : 
+                [];
     const [isOpenOptions, setIsOpenOptions] = useState(false);
     const dropdownRef = useRef(null);
 
@@ -213,11 +224,15 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                 </div>
             )}
             {/* filter old */}
-            <div className="w-full my-5 px-10">
-                <div className="flex items-center w-full px-5 py-2 border-t border-gray-200 bg-white rounded-md">
+            <div className="w-full my-5 px-10"
+            >
+                <div 
+                className="flex items-center w-full px-5 py-2 border-t border-gray-200 bg-white rounded-md"
+                >
                     <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
                     
                     <div className="flex w-[60%] space-x-4">
+                        {/* FILTER EMPLOYEE */}
                         {filterFor == "employee" && (
                             <>
                                 <div className="relative text-gray-500 w-[30%] flex items-center">
@@ -333,6 +348,81 @@ function FilterPage({filterFor, addData, setFilter=undefined, filter={}, onlyAll
                             </>
                         )}
 
+                        {/* FILTER REIMBURSEMENT/CLAIMS */}
+                        {filterFor == "claims" && (
+                            <>  
+                                {/* period calendar date */}
+                                <div 
+                                    className="relative text-gray-500 w-[15%] flex items-center"
+                                >
+                                    <CalendarBlankIcon size={20} />
+                                    <input
+                                        placeholder="Select Period"
+                                        type="date"
+                                        value={filter.period}
+                                        name="dateFrom"
+                                        onChange={(e) => {
+                                            setFilter(prev => ({
+                                                ...prev,
+                                                period: e.target.value
+                                            }))
+                                        }}
+                                        onClick={(e) => e.target.showPicker?.()}
+                                        className="
+                                            w-full
+                                            px-2 
+                                            py-2
+                                            [&::-webkit-calendar-picker-indicator]:hidden"
+                                    />
+                                </div>
+                                
+                                {/* pipe or separator */}
+                                <div className="flex items-center">
+                                    <div className="h-10 border-l border-gray-400"></div>
+                                </div>
+                                
+                                {/* employee */}
+                                <div 
+                                    className="relative text-gray-500 w-[30%] flex items-center"
+                                >
+                                    <User size={20} />
+                                    <Select
+                                        options={dataEmployeesOptions}
+                                        onChange={handleEmployeeSelect}
+                                        value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Select an Employee"
+                                        classNames={{
+                                            control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{
+                                            Option: (props) => (
+                                                <CustomOption
+                                                    props={props}
+                                                    onCreateNew={() => setModalDesignation(true)}
+                                                    createNewLabel="New Designation"
+                                                />
+                                            )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (option.value === "create-new-data") {
+                                                return true;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
+                                    />
+                                </div>
+                            </>
+                        )}
+
+                        {/* FILTER LOANS */}
                         {filterFor == "Loans" && (
                             <>
                                 <div className="relative w-[30%] flex items-center">

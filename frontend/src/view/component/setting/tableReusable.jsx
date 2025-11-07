@@ -38,6 +38,12 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
         }));
     };
 
+    // Normalize headers for reimbursementEmployeePortal (remove last header which is action column)
+    const normalizedHeaders =
+        tableFor === "reimbursementEmployeePortal"
+            ? dataHeaders?.slice(0, -1)
+            : dataHeaders;
+
     return (
         <div className="w-full overflow-x-auto overflow-y-auto h-[85%]">
             {tableFor === "Departments" ? (
@@ -515,7 +521,9 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     ))}
                     </tbody>
                 </table>
-            ) : tableFor === "Reimbursements" ? (
+            ) : 
+            /* Reimbursements Claims Table */
+            tableFor === "Reimbursements" ? (
                 <table className="w-full table-auto">
                     <thead>
                         <tr>
@@ -1433,168 +1441,208 @@ function TableReusable({ dataHeaders = [], dataTable = [], tableFor, handleEdit,
                     </tbody>
                 </table>
             ) : tableFor === "reimbursementEmployeePortal" ? (
-                <table className="w-full table-auto">
-                    <thead>
+                <table className="min-w-full border-collapse">
+                    <thead className="bg-[#F5FAFF]">
                         <tr>
-                            {dataHeaders?.map((el, idx) => (
-                            <th
-                                key={idx}
-                                scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                            >
-                                {el}
-                            </th>
+                            {normalizedHeaders?.map((el, idx) => (
+                                <th
+                                    key={idx}
+                                    scope="col"
+                                    className={`py-4 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] ${idx === 0 ? 'pl-8 pr-6' : 'px-6'}`}
+                                >
+                                    {el}
+                                </th>
                             ))}
                         </tr>
                     </thead>
                     <tbody>
-                    {dataTable?.map((el, idx) => (
-                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.claimNumber}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.claimDate?.toLocaleString("en-US")}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.totalAmount?.toLocaleString("en-US")}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">
-                                        ${el?.status === "approve" ? el?.approvedAmount?.toLocaleString("en-US") : 0}
-                                    </p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.status}</p>
-                                </div>
-                            </td>
-                            <td className="text-black flex items-center justify-center border-b-[1px] py-2.5 space-x-2">
-                                {el?.status !== "approve" && (
-                                    el?.status == 'recalled' ? (
-                                        <>
-                                            <button 
-                                                onClick={() => handleEdit(el?.uuid)}
-                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                            >
-                                                <Pencil size={16} className="text-gray-600" />
-                                            </button>
+                        {dataTable && dataTable.length > 0 ? (
+                            dataTable.map((el, idx) => {
+                                const isLastRow = idx === (dataTable?.length || 0) - 1;
 
-                                            <button 
-                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                                onClick={() => handleDelete(el?.uuid)}
-                                            >
-                                                <TrashIcon size={16} className="text-gray-600" />
-                                            </button>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <button 
-                                                onClick={() => handleEdit(el?.uuid, 'status')}
-                                                className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                            >
-                                                <DoorOpen size={16} className="text-gray-600" />
-                                            </button>
-                                        </>
-                                    )
-                                )}
-                            </td>
-                        </tr>
-                    ))}
+                                // Helper function to get status badge styling
+                                const getStatusBadge = (status) => {
+                                    const statusLower = status?.toLowerCase();
+                                    let bgColor = "#F3F4F6";
+                                    let textColor = "#374151";
+                                    let displayText = status;
+
+                                    if (statusLower === "approve" || statusLower === "approved") {
+                                        bgColor = "#D5FAF2";
+                                        textColor = "#016558";
+                                        displayText = "Approved";
+                                    } else if (statusLower === "submitted" || statusLower === "pending") {
+                                        bgColor = "#FFF3E0";
+                                        textColor = "#DB6E00";
+                                        displayText = "Pending";
+                                    } else if (statusLower === "rejected" || statusLower === "reject") {
+                                        bgColor = "#FEE2E2";
+                                        textColor = "#991B1B";
+                                        displayText = "Rejected";
+                                    } else if (statusLower === "recalled") {
+                                        bgColor = "#FFEDD5";
+                                        textColor = "#9A3412";
+                                        displayText = "Recalled";
+                                    } else if (statusLower === "draft") {
+                                        bgColor = "#F3F4F6";
+                                        textColor = "#4B5563";
+                                        displayText = "Draft";
+                                    }
+
+                                    return (
+                                        <span
+                                            className="px-3 py-1 rounded-full text-xs font-semibold"
+                                            style={{ backgroundColor: bgColor, color: textColor }}
+                                        >
+                                            {displayText}
+                                        </span>
+                                    );
+                                };
+
+                                // Get reimbursement name from bills
+                                const reimbursementName =
+                                    el?.bills?.[0]?.SalaryDetailComponent?.SalaryComponentReimbursement?.nameInPayslip || "-";
+
+                                return (
+                                    <tr
+                                        key={idx}
+                                        className="cursor-pointer bg-white transition-colors hover:bg-[#F9FAFB]"
+                                    >
+                                        <td className={`pl-8 pr-6 py-5 text-left text-sm font-medium text-[#1F87FF] ${isLastRow ? "" : "border-b border-[#E5E7EB]"}`}>
+                                            <p className="truncate">{el?.claimNumber}</p>
+                                        </td>
+                                        <td className={`px-6 py-5 text-left text-sm text-[#374151] ${isLastRow ? "" : "border-b border-[#E5E7EB]"}`}>
+                                            <p className="truncate">{reimbursementName}</p>
+                                        </td>
+                                        <td className={`px-6 py-5 text-left text-sm text-[#374151] ${isLastRow ? "" : "border-b border-[#E5E7EB]"}`}>
+                                            <p>{el?.claimDate ? new Date(el.claimDate).toLocaleDateString("en-US") : "-"}</p>
+                                        </td>
+                                        <td className={`px-6 py-5 text-left text-sm text-[#374151] ${isLastRow ? "" : "border-b border-[#E5E7EB]"}`}>
+                                            <p>${Number(el?.totalAmount || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                        </td>
+                                        <td className={`px-6 py-5 text-left text-sm text-[#374151] ${isLastRow ? "" : "border-b border-[#E5E7EB]"}`}>
+                                            <p>${Number(el?.status === "approve" ? el?.approvedAmount || 0 : 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                        </td>
+                                        <td className={`px-6 py-5 text-left text-sm ${isLastRow ? "" : "border-b border-[#E5E7EB]"}`}>
+                                            {getStatusBadge(el?.status)}
+                                        </td>
+                                    </tr>
+                                );
+                            })
+                        ) : (
+                            <tr>
+                                <td colSpan={normalizedHeaders?.length || 6} className="pl-8 pr-6 py-16 text-center">
+                                    <div className="flex flex-col items-center justify-center space-y-3">
+                                        <div className="w-16 h-16 rounded-full bg-[#F5FAFF] flex items-center justify-center">
+                                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M9 2C9 1.44772 9.44772 1 10 1H14C14.5523 1 15 1.44772 15 2V3H19C19.5523 3 20 3.44772 20 4V6C20 6.55228 19.5523 7 19 7H5C4.44772 7 4 6.55228 4 6V4C4 3.44772 4.44772 3 5 3H9V2Z" fill="#1F87FF" opacity="0.3"/>
+                                                <path d="M5 8H19V20C19 21.1046 18.1046 22 17 22H7C5.89543 22 5 21.1046 5 20V8Z" stroke="#1F87FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                                <path d="M10 12V18M14 12V18" stroke="#1F87FF" strokeWidth="2" strokeLinecap="round"/>
+                                            </svg>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <p className="text-sm font-medium text-[#374151]">No claims yet</p>
+                                            <p className="text-xs text-[#6B7280]">Get started by creating your first reimbursement claim</p>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        )}
                     </tbody>
                 </table>
             ) : tableFor === "reimbursementEmployeeApproval" ? (
-                <table className="w-full table-auto">
+                /* TABLE REIMBURSEMENT */
+                // the table bg is blue bcs there is problem when trying to add bg on header
+                <table className="w-full table-fixed rounded-lg bg-blue-50">
                     <thead>
                         <tr>
                             {dataHeaders?.map((el, idx) => (
-                            <th
-                                key={idx}
-                                scope="col"
-                                className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                            >
-                                {el}
-                            </th>
+                                <th
+                                    key={idx}
+                                    scope="col"
+                                    className="px-6 py-4 text-left text-sm font-semibold text-blue-500 uppercase tracking-wide"
+                                >
+                                    {el}
+                                </th>
                             ))}
                         </tr>
                     </thead>
-                    <tbody>
-                    {dataTable?.map((el, idx) => (
-                        <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.claimNumber}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.claimDate?.toLocaleString("en-US")}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">{el?.status}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.totalAmount}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                                <div className="flex flex-col items-start justify-start space-y-2">
-                                    <p className="text-black text-sm font-normal">${el?.approvedAmount}</p>
-                                </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-left text-sm border-b-[1px]">
-                                {(el?.status != "approve" && el?.status != "reject") && (
-                                    <ReuseableInput
-                                        id={`approveAmount-${el.uuid}`}
-                                        name="approveAmount"
-                                        placeholder="Approve Amount..."
-                                        value={approveAmount[el.uuid]?.approveAmount || ""}
-                                        onChange={(e) => handleInputChange(e, el.uuid)}
-                                        type="number"
-                                    />
-                                )}
-                            </td>
-                            <td className="text-black flex items-center justify-center border-b-[1px] py-2.5 space-x-2">
-                                {(el?.status != "approve" && el?.status != "reject") ? (
-                                    <>
-                                        <button
-                                            onClick={() => handleEdit(el.uuid, "approve", approveAmount[el.uuid]?.approveAmount || "")}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <CheckFat  size={16} className="text-gray-600" />
-                                        </button>
-                                        <button
-                                            onClick={() => handleEdit(el.uuid, "reject")}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <X  size={16} className="text-gray-600" />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
-                                        <button
-                                            onClick={() => handleEdit(el.uuid, "edit")}
-                                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                                        >
-                                            <PenIcon size={16} className="text-gray-600" />
-                                        </button>
+                    <tbody className="bg-white">
+                        {dataTable?.map((el, idx) => (
+                            <tr key={idx} className="hover:bg-gray-100 cursor-pointer border-b border-gray-200">
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                                    <p className="text-gray-800 text-sm font-normal">{el?.claimNumber}</p>
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                                    <p className="text-blue-500 text-sm font-normal">{el?.employeeName}</p>
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                                    <p className="text-gray-800 text-sm font-normal">
+                                        {el?.claimDate?.toLocaleString("en-US")}
+                                    </p>
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                                    <div className="flex flex-col items-start justify-start space-y-2">
+                                        <p className="text-black text-sm font-normal">${el?.totalAmount}</p>
                                     </div>
-                                )}
-                            </td>
-                        </tr>
-                    ))}
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                                    <p className="text-gray-800 text-sm font-normal">
+                                        ${el?.claimAmount?.toLocaleString()}
+                                    </p>
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                                    {(el?.status !== "approve" && el?.status !== "reject") ? (
+                                        <ReuseableInput
+                                            id={`approveAmount-${el.uuid}`}
+                                            name="approveAmount"
+                                            placeholder="Approve Amount..."
+                                            value={approveAmount[el.uuid]?.approveAmount || ""}
+                                            onChange={(e) => handleInputChange(e, el.uuid)}
+                                            type="number"
+                                        />
+                                    ) : (
+                                        <p className="text-gray-800 text-sm font-normal">
+                                            ${el?.approvedAmount?.toLocaleString()}
+                                        </p>
+                                    )}
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                                    {(el?.status !== "approve" && el?.status !== "reject") ? (
+                                        <div className="flex items-center justify-start space-x-2">
+                                            <button
+                                                onClick={() => handleEdit(el.uuid, "approve", approveAmount[el.uuid]?.approveAmount || "")}
+                                                className="h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                                            >
+                                                <CheckFat size={16} className="text-gray-600" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleEdit(el.uuid, "reject")}
+                                                className="h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                                            >
+                                                <X size={16} className="text-gray-600" />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center justify-start">
+                                            <span className={`px-4 py-1.5 rounded-full text-sm font-medium ${
+                                                el?.status === "approve" 
+                                                    ? "bg-green-100 text-green-700" 
+                                                    : "bg-red-100 text-red-700"
+                                            }`}>
+                                                {el?.status === "approve" ? "Approved" : "Rejected"}
+                                            </span>
+                                            <button
+                                                onClick={() => handleEdit(el.uuid, "edit")}
+                                                className="ml-2 h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                                            >
+                                                <PenIcon size={16} className="text-gray-600" />
+                                            </button>
+                                        </div>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             ) : tableFor === "employeePortalRegulation" ? (

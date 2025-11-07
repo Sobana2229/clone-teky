@@ -39,6 +39,7 @@ import LeaveAttendanceEmployeePortal from "../src/view/pages/employee-portal/lea
 import RegularizationAttendance from "../src/view/pages/adminPortal/regularizationAttendance";
 import LeaveApproval from "../src/view/pages/adminPortal/leaveApproval";
 import UserInvitationValidation from "../src/view/pages/auth/userInvitationValidation";
+import FormReimbursements from "../src/view/pages/adminPortal/formAddReimbursements/formReimbursements";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -127,6 +128,7 @@ const adminRoutes = [
     { path: "reports", element: <ReportPages /> },
     { path: "setting", element: <SettingPages /> },
     { path: "add-employees", element: <FormEmployees /> },
+    { path: "add-reimbursements", element: <FormReimbursements /> },
     { path: "los-leaves", element: <LossOfPayDetails /> },
     { path: "employees/:id", element: <DetailEmployeePages /> },
     { path: "templates/:id", element: <EditTamplates /> },

@@ -135,7 +135,7 @@ function FormRecordPaymentLoan({setShowModal, data}) {
                             {new Intl.NumberFormat("en-US", {
                                 style: "currency",
                                 currency: "USD",
-                            }).format(data?.loanAmount - data?.amountRepaid ?? 0)}
+                            }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
                         </h1>
                     </div>
                 </div>

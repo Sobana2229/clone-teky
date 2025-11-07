@@ -10,13 +10,31 @@ const { List, Throw } = require('../../helper/response')
 const path = require("path");
 const fs = require("fs");
 const MiddlewareAuth = require('../middlewares/auth');
+const { Op } = require('sequelize');
 
 class ServiceApproval {
-  static async get(organizationUuid, pagination, type, auth) {
+  static async get(organizationUuid, pagination, type, auth, filter = {}) {
     const transaction = await sequelize.transaction();
     try {
       const { page = 1, limit = 10, offset = 0 } = pagination;
+      const { 
+        employeeUuid = "", 
+        period = "" 
+      } = filter;
+
       const where = { organizationUuid };
+      if (employeeUuid) where.employeeUuid = employeeUuid;
+      if (period) {
+        const startDate = new Date(period); // 2025-11-01T00:00:00.000Z
+        const endDate = new Date(period);
+        endDate.setDate(endDate.getDate() + 1); // 2025-11-02T00:00:00.000Z
+
+        where.claimDate = {
+          [Op.gte]: startDate,
+          [Op.lt]: endDate
+        };
+      }
+
       let data;
       if (type === "reimbursement") {
         const hasPermission = await MiddlewareAuth.checkPermission(

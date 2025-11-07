@@ -1,4 +1,10 @@
-import { Outlet, useLocation, matchPath, Navigate, useNavigate } from "react-router-dom";
+import {
+  Outlet,
+  useLocation,
+  matchPath,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
 import WildCard from "../view/wildCard";
 import HeaderBar from "./component/headerBar";
 import { useEffect, useState } from "react";
@@ -26,84 +32,178 @@ import payrunStoreManagements from "../store/tdPayroll/payrun";
 
 function Layout() {
   const navigate = useNavigate();
-  const { error: authError, clearError: clearAuthError, fetchMe, user } = authStoreManagements();
-  const { error: configurationError, clearError: clearconfigurationError } = configurationStoreManagements();
-  const { error: organizationError, clearError: clearOrganizationError } = organizationStoreManagements();
-  const { error: employeeError, clearError: clearEmployeeError } = employeeStoreManagements();
-  const { error: payScheduleError, clearError: clearPayScheduleError } = payScheduleStoreManagements();
-  const { error: leaveAndAttendanceError, clearError: clearLeaveAndAttendanceError } = leaveAndAttendanceStoreManagements();
-  const { error: salaryComponentceError, clearError: clearSalaryComponentceError } = salaryComponentStoreManagements();
-  const { error: statutoryComponentError, clearError: clearStatutoryComponentError } = statutoryComponentStoreManagements();
+  const {
+    error: authError,
+    clearError: clearAuthError,
+    fetchMe,
+    user,
+  } = authStoreManagements();
+  const { error: configurationError, clearError: clearconfigurationError } =
+    configurationStoreManagements();
+  const { error: organizationError, clearError: clearOrganizationError } =
+    organizationStoreManagements();
+  const { error: employeeError, clearError: clearEmployeeError } =
+    employeeStoreManagements();
+  const { error: payScheduleError, clearError: clearPayScheduleError } =
+    payScheduleStoreManagements();
+  const {
+    error: leaveAndAttendanceError,
+    clearError: clearLeaveAndAttendanceError,
+  } = leaveAndAttendanceStoreManagements();
+  const {
+    error: salaryComponentceError,
+    clearError: clearSalaryComponentceError,
+  } = salaryComponentStoreManagements();
+  const {
+    error: statutoryComponentError,
+    clearError: clearStatutoryComponentError,
+  } = statutoryComponentStoreManagements();
   const { error: taxError, clearError: clearTaxError } = taxStoreManagements();
-  const { error: loanError, clearError: clearLoanError } = loanStoreManagements();
-  const { error: senderEmailPreferenceError, clearError: clearSenderEmailPreferenceError } = senderEmailPreferenceStoreManagements();
-  const { error: employeePortal, clearError: clearErrorEmployeePortal } = employeePortalStoreManagements();
-  const { error: document, clearError: clearErrorDocument } = documentStoreManagements();
-  const { error: userAndRole, clearError: clearErrorUserAndRole } = userAndRoleStoreManagements();
-  const { error: reimbursement, clearError: clearErrorReimbursement } = reimbursementStoreManagements();
-  const { error: payrun, clearError: clearErrorPayrun } = payrunStoreManagements();
+  const { error: loanError, clearError: clearLoanError } =
+    loanStoreManagements();
+  const {
+    error: senderEmailPreferenceError,
+    clearError: clearSenderEmailPreferenceError,
+  } = senderEmailPreferenceStoreManagements();
+  const { error: employeePortal, clearError: clearErrorEmployeePortal } =
+    employeePortalStoreManagements();
+  const { error: document, clearError: clearErrorDocument } =
+    documentStoreManagements();
+  const { error: userAndRole, clearError: clearErrorUserAndRole } =
+    userAndRoleStoreManagements();
+  const { error: reimbursement, clearError: clearErrorReimbursement } =
+    reimbursementStoreManagements();
+  const { error: payrun, clearError: clearErrorPayrun } =
+    payrunStoreManagements();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const isRootPath = location.pathname === "/";
 
-  const errorHandlers = (error, storeName) => { 
-    const { pathname } = location
+  const errorHandlers = (error, storeName) => {
+    const { pathname } = location;
     if (error == "access_token is not defined") {
       localStorage.clear();
-      if(pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email")) return;
+      if (
+        pathname == "/register" ||
+        pathname == "/forgot-password" ||
+        pathname == "/login" ||
+        pathname == "/register-organization" ||
+        pathname.includes("/invite-employee") ||
+        pathname.includes("/invite-user") ||
+        pathname.includes("/invite-sender-email")
+      )
+        return;
       navigate("/login");
-      return
+      return;
     }
     let formatting = [];
-    
+
     if (Array.isArray(error)) {
-      error?.map(el => {
+      error?.map((el) => {
         formatting.push(el?.data.message || el?.data.user || el);
       });
-    } else if (error && typeof error === 'object') {
-      const errorMessage = error.message || error.user || error.error || error.msg;
+    } else if (error && typeof error === "object") {
+      const errorMessage =
+        error.message || error.user || error.error || error.msg;
       if (errorMessage) {
         formatting.push(errorMessage);
       }
     } else if (error) {
-      formatting.push(error == "access_token is not defined" ? "Please login again" : error);
+      formatting.push(
+        error == "access_token is not defined" ? "Please login again" : error
+      );
     }
 
     const msg = formatting.join(", ");
     if (!msg) return;
-    if((pathname == "/register" || pathname == "/forgot-password" || pathname == "/login" || pathname == "/register-organization" || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email")) && msg === "You must login again.") return;
-    if((error?.code === 400 || error?.code === 404)){
-      toast(<CustomToast message={`${storeName}: ${msg}`} status={"warning"} />, {
-        autoClose: 3000,
-        closeButton: false,
-        hideProgressBar: true,
-        position: "top-center",
-        style: {
-          background: 'transparent',
-          boxShadow: 'none',
-          padding: 0
-        }
-      });
-    }else{
+    if (
+      (pathname == "/register" ||
+        pathname == "/forgot-password" ||
+        pathname == "/login" ||
+        pathname == "/register-organization" ||
+        pathname.includes("/invite-employee") ||
+        pathname.includes("/invite-user") ||
+        pathname.includes("/invite-sender-email")) &&
+      msg === "You must login again."
+    )
+      return;
+
+    // Handle 403 Forbidden - redirect employee to employee portal if they don't have permission
+    const errorCode = error?.code;
+    const isForbiddenError =
+      errorCode === 403 ||
+      (typeof msg === "string" &&
+        (msg.toLowerCase().includes("not authorized") ||
+          msg.toLowerCase().includes("forbidden")));
+
+    if (isForbiddenError) {
+      const hasAdminAccess = user?.role?.permissions?.length > 0;
+      const isEmployeeOnly = user?.isEnablePortalAccess && !hasAdminAccess;
+
+      if (isEmployeeOnly && !pathname.includes("/employee-portal")) {
+        navigate("/employee-portal");
+        return;
+      }
+
       toast(<CustomToast message={`${storeName}: ${msg}`} status={"error"} />, {
         autoClose: 3000,
         closeButton: false,
         hideProgressBar: true,
         position: "top-center",
         style: {
-          background: 'transparent',
-          boxShadow: 'none',
-          padding: 0
+          background: "transparent",
+          boxShadow: "none",
+          padding: 0,
+        },
+      });
+      return;
+    }
+
+    if (error?.code === 400 || error?.code === 404) {
+      toast(
+        <CustomToast message={`${storeName}: ${msg}`} status={"warning"} />,
+        {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          style: {
+            background: "transparent",
+            boxShadow: "none",
+            padding: 0,
+          },
         }
+      );
+    } else {
+      toast(<CustomToast message={`${storeName}: ${msg}`} status={"error"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: "transparent",
+          boxShadow: "none",
+          padding: 0,
+        },
       });
     }
   };
 
   const isPublicPath = (pathname) => {
-    const publicPaths = ["/login", "/register", "/forgot-password", "/register-organization"];
-    return publicPaths.some(path => pathname === path) || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email");
+    const publicPaths = [
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/register-organization",
+    ];
+    return (
+      publicPaths.some((path) => pathname === path) ||
+      pathname.includes("/invite-employee") ||
+      pathname.includes("/invite-user") ||
+      pathname.includes("/invite-sender-email")
+    );
   };
 
   const isEmployeePortalPath = (pathname) => {
@@ -122,7 +222,10 @@ function Layout() {
 
     const hasPortalAccess = response?.isEnablePortalAccess;
     if (hasPortalAccess) {
-      if (user?.role?.permissions?.length == 0 && user?.role == "STANDARD_EMPLOYEE") {
+      if (
+        user?.role?.permissions?.length == 0 &&
+        user?.role == "STANDARD_EMPLOYEE"
+      ) {
         navigate("/employee-portal");
         return;
       }
@@ -135,23 +238,23 @@ function Layout() {
   };
 
   useEffect(() => {
-    if(!user && !userValidated){
+    if (!user && !userValidated) {
       fetchUserLogin();
     } else if (user) {
       validatePortalAccess(location.pathname);
     }
-  }, [location.pathname])
+  }, [location.pathname]);
 
   const fetchUserLogin = async () => {
     const access_token = localStorage.getItem("accessToken");
-    if(access_token){
+    if (access_token) {
       const response = await fetchMe(access_token);
       setUserValidated(true);
-      if(!response){
+      if (!response) {
         navigate("/login");
         return;
       }
-      
+
       if (response?.isEnablePortalAccess) {
         navigate("/employee-portal");
         return;
@@ -161,7 +264,7 @@ function Layout() {
         return;
       }
     }
-  }
+  };
 
   // useEffect(() => {
   //   if (authError) {
@@ -172,105 +275,105 @@ function Layout() {
 
   useEffect(() => {
     if (configurationError) {
-      errorHandlers(configurationError, 'Configuration');
+      errorHandlers(configurationError, "Configuration");
       clearconfigurationError();
     }
   }, [configurationError]);
 
   useEffect(() => {
     if (organizationError) {
-      errorHandlers(organizationError, 'Organization');
+      errorHandlers(organizationError, "Organization");
       clearOrganizationError();
     }
   }, [organizationError]);
 
   useEffect(() => {
     if (employeeError) {
-      errorHandlers(employeeError, 'Employee');
+      errorHandlers(employeeError, "Employee");
       clearEmployeeError();
     }
   }, [employeeError]);
 
   useEffect(() => {
     if (payScheduleError) {
-      errorHandlers(payScheduleError, 'PaySchedule');
+      errorHandlers(payScheduleError, "PaySchedule");
       clearPayScheduleError();
     }
   }, [payScheduleError]);
 
   useEffect(() => {
     if (leaveAndAttendanceError) {
-      errorHandlers(leaveAndAttendanceError, 'LeaveAndAttendance');
+      errorHandlers(leaveAndAttendanceError, "LeaveAndAttendance");
       clearLeaveAndAttendanceError();
     }
   }, [leaveAndAttendanceError]);
 
   useEffect(() => {
     if (salaryComponentceError) {
-      errorHandlers(salaryComponentceError, 'SalaryComponent');
+      errorHandlers(salaryComponentceError, "SalaryComponent");
       clearSalaryComponentceError();
     }
   }, [salaryComponentceError]);
 
   useEffect(() => {
     if (statutoryComponentError) {
-      errorHandlers(statutoryComponentError, 'StatutoryComponent');
+      errorHandlers(statutoryComponentError, "StatutoryComponent");
       clearStatutoryComponentError();
     }
   }, [statutoryComponentError]);
 
   useEffect(() => {
     if (loanError) {
-      errorHandlers(loanError, 'Loans');
+      errorHandlers(loanError, "Loans");
       clearLoanError();
     }
   }, [loanError]);
 
   useEffect(() => {
     if (taxError) {
-      errorHandlers(taxError, 'Tax');
+      errorHandlers(taxError, "Tax");
       clearTaxError();
     }
   }, [taxError]);
-  
+
   useEffect(() => {
     if (senderEmailPreferenceError) {
-      errorHandlers(senderEmailPreferenceError, 'senderEmailPreference');
+      errorHandlers(senderEmailPreferenceError, "senderEmailPreference");
       clearSenderEmailPreferenceError();
     }
   }, [senderEmailPreferenceError]);
 
   useEffect(() => {
     if (employeePortal) {
-      errorHandlers(employeePortal, 'employeePortal');
+      errorHandlers(employeePortal, "employeePortal");
       clearErrorEmployeePortal();
     }
   }, [employeePortal]);
 
   useEffect(() => {
     if (document) {
-      errorHandlers(document, 'document');
+      errorHandlers(document, "document");
       clearErrorDocument();
     }
   }, [document]);
 
   useEffect(() => {
     if (userAndRole) {
-      errorHandlers(userAndRole, 'userAndRole');
+      errorHandlers(userAndRole, "userAndRole");
       clearErrorUserAndRole();
     }
   }, [userAndRole]);
 
   useEffect(() => {
     if (reimbursement) {
-      errorHandlers(reimbursement, 'reimbursement');
+      errorHandlers(reimbursement, "reimbursement");
       clearErrorReimbursement();
     }
   }, [reimbursement]);
 
   useEffect(() => {
     if (payrun) {
-      errorHandlers(payrun, 'payrun');
+      errorHandlers(payrun, "payrun");
       clearErrorPayrun();
     }
   }, [payrun]);
@@ -280,29 +383,46 @@ function Layout() {
   }
 
   const validPaths = [
-    "/employees","/dashboard","/pay-runs","/reimbursement","/proof-of-investments", "/regularization-attendance", 
-    "/salary-revision", "/leave-approval", 
-    // "/form-six-teen", 
-    "/loan", "/giving", "/documents", "/reports", 
-    "/setting", "/add-employees", 
-    // "/timesheet", 
-    // "/attandance", 
-    // "/leaves", 
-    "/templates", 
-    // "/los-leaves", 
-    "/register-organization", "/invite-employee", "/invite-user", "/employee-portal", "/invite-sender-email"
+    "/employees",
+    "/dashboard",
+    "/pay-runs",
+    "/reimbursement",
+    "/proof-of-investments",
+    "/regularization-attendance",
+    "/salary-revision",
+    "/leave-approval",
+    // "/form-six-teen",
+    "/loan",
+    "/giving",
+    "/documents",
+    "/reports",
+    "/setting",
+    "/add-employees",
+    // "/timesheet",
+    // "/attandance",
+    // "/leaves",
+    "/templates",
+    // "/los-leaves",
+    "/register-organization",
+    "/invite-employee",
+    "/invite-user",
+    "/employee-portal",
+    "/invite-sender-email",
   ];
-  
-  const isValidPath = validPaths.includes(location.pathname) || 
-    matchPath("/add-employees/:id", location.pathname) || 
-    matchPath("/employees/:id", location.pathname) || 
-    matchPath("/templates/:id", location.pathname) || 
-    matchPath("/invite-employee/:token", location.pathname) || 
-    matchPath("/invite-user/:token", location.pathname) || 
-    matchPath("/invite-sender-email/:token", location.pathname) || 
+
+  const isValidPath =
+    validPaths.includes(location.pathname) ||
+    matchPath("/add-employees/:id", location.pathname) ||
+    matchPath("/employees/:id", location.pathname) ||
+    matchPath("/templates/:id", location.pathname) ||
+    matchPath("/invite-employee/:token", location.pathname) ||
+    matchPath("/invite-user/:token", location.pathname) ||
+    matchPath("/invite-sender-email/:token", location.pathname) ||
     location.pathname.startsWith("/employee-portal");
 
-  const isLoginPage = ["/login", "/register", "/forgot-password"].includes(location.pathname);
+  const isLoginPage = ["/login", "/register", "/forgot-password"].includes(
+    location.pathname
+  );
 
   if (isLoginPage) {
     return (
@@ -323,20 +443,23 @@ function Layout() {
   return (
     <div className="w-full h-screen flex relative overflow-hidden">
       <ScrollToTop />
-      {!location.pathname.includes("/templates") && 
-       location.pathname !== "/register-organization" && 
-       !location.pathname.includes("/invite-employee") &&
-       !location.pathname.includes("/invite-user") &&
-       !location.pathname.includes("/invite-sender-email") && (
-        <>
-          {/* {!location.pathname.includes("/employee-portal") && (
+      {!location.pathname.includes("/templates") &&
+        location.pathname !== "/register-organization" &&
+        !location.pathname.includes("/invite-employee") &&
+        !location.pathname.includes("/invite-user") &&
+        !location.pathname.includes("/invite-sender-email") && (
+          <>
+            {/* {!location.pathname.includes("/employee-portal") && (
             <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
           )} */}
-          {!location.pathname.includes("/setting") && (
-            <SideBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} />
-          )}
-        </>
-      )}
+            {!location.pathname.includes("/setting") && (
+              <SideBar
+                setIsSidebarOpen={setIsSidebarOpen}
+                isSidebarOpen={isSidebarOpen}
+              />
+            )}
+          </>
+        )}
       <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">
         {showCalculator && (
           <div className="absolute bottom-0 left-3 z-50">

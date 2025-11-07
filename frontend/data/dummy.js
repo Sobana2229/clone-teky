@@ -654,6 +654,7 @@ export const payRunEmployeeHeaders = [
 			 	
 export const reimbursementEmployeePortalHeaders = [
     "Claim Number",
+    "Reimbursement Name",
     "Claim Date",
     "Total Bill Amount",
     "Approved Amount",
@@ -662,12 +663,12 @@ export const reimbursementEmployeePortalHeaders = [
 ]
 
 export const reimbursementEmployeeApprovalHeaders = [
-    "claim Number",
-    "claim Date",
-    "Bill Number",
-    "Requested Amount",
-    "Approve Amount",
-    ''
+    "claim number",
+    "claim date",
+    "bill number",
+    "requested amount",
+    "approved amount",
+    "status",
 ]
 
 export const reimbursementEmployeeApprovalBillHeaders = [
