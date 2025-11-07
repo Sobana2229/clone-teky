@@ -6,7 +6,8 @@ class ControllerPaySchedule{
   static async get(req, res, next) {
     try {
       const { organizationsUuid } = req.auth
-      const response = await ServicePaySchedule.get(organizationsUuid)
+      const { type } = req.query
+      const response = await ServicePaySchedule.get(organizationsUuid, type)
       new Response(response)
         .customCode(200)
         .build(res)

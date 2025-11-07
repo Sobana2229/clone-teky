@@ -911,37 +911,26 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                             setShowSelectDropdown={setShowSelectDropdown}
                             selectDropdownRef={selectDropdownRef}
                             dropdownRef={dropdownRef}
-                            isPriorPayrun={true}  // ← FLAG UNTUK PRIOR PAYRUN
+                            isPriorPayrun={true}
+                            isToggle={true}
+                            handleToggle={handleTogglePriorPayrun}
                         />
-                    </div>
-                    <div className="flex items-center h-full pt-[3%]">
-                        <button
-                            onClick={handleTogglePriorPayrun}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          formData?.priorPayrunStatus ? 'bg-blue-600' : 'bg-gray-300'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            formData?.priorPayrunStatus ? 'translate-x-6' : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
                     </div>
                 </div>
 
                 {/* Action Buttons */}
-                {payDate && (
                     <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
                         <div className="flex gap-3">
-                            <button 
-                                type="button"
-                                onClick={handleSubmit}
-                                disabled={loading}
-                                className="px-4 py-2 text-base font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {isEditMode ? 'Update' : 'Save'}
-                            </button>
+                            {payDate && (
+                                <button 
+                                    type="button"
+                                    onClick={handleSubmit}
+                                    disabled={loading}
+                                    className="px-4 py-2 text-base font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {isEditMode ? 'Update' : 'Save'}
+                                </button>
+                            )}
                             <button 
                                 type="button"
                                 onClick={handleCancel}
@@ -949,10 +938,9 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                             >
                                 Cancel
                             </button>
-                        </div>
-                        <p className="text-base text-red-500">* indicates mandatory fields</p>
                     </div>
-                )}
+                    <p className="text-base text-red-500">* indicates mandatory fields</p>
+                </div>
             </div>
         </div>
     );

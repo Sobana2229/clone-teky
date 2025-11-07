@@ -23,13 +23,14 @@ const payScheduleStoreManagements = create((set, get) => ({
         }
     },
 
-    fetchPaySchedule: async (access_token) => {
+    fetchPaySchedule: async (access_token, params) => {
         set({ loading: true, error: null });
         try {
             const {data: response} = await axios.get(baseUrl + "/td-payroll/pay-schedule", {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params
             });
             set({ payScheduleData: response?.data ?? null });
         } catch (error) {
