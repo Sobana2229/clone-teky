@@ -127,7 +127,7 @@ function EmployeesPage() {
                     <tbody className="bg-white divide-y divide-gray-200">
                       {dataEmployees?.map((employee) => (
                         <tr key={employee["uuid"]} className={
-                          !employee["EmployeePersonalDetail"] && "bg-[#FFF9F2]"
+                          !employee["EmployeePersonalDetail"] ? "bg-[#FFF9F2]" : undefined
                         }>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />

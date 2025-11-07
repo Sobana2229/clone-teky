@@ -8,7 +8,7 @@ const reimbursementStoreManagements = create((set, get) => ({
     error: null,
     reimbursementEmployeeList: null,
     
-    getReimbursementEmployeeList: async (access_token, type) => {
+    getReimbursementEmployeeList: async (access_token, type, params) => {
         set({ loading: true, error: null });
         try {
             const url = `/td-payroll/approval/${type}`
@@ -16,6 +16,7 @@ const reimbursementStoreManagements = create((set, get) => ({
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params
             });
             switch (type) {
                 case 'reimbursement':

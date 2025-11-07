@@ -14,7 +14,14 @@ class ControllerApproval {
           page
         })
         .build()
-      let response = await ServiceApproval.get(organizationsUuid, pagination, type, req.auth)
+      let response = 
+        await ServiceApproval.get(
+          organizationsUuid, 
+          pagination, 
+          type, 
+          req.auth,
+          req.query
+        )
       new Response(response)
         .customCode(200)
         .build(res)

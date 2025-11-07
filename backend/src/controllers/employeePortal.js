@@ -9,7 +9,7 @@ class ControllerEmployeePortal {
     try {
       const { organizationsUuid, uuid: employeeUuid } = req.auth
       const { type, uuid } = req.params
-      const { limit, page, year } = req.query;
+      const { limit, page, year, period } = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
@@ -28,7 +28,7 @@ class ControllerEmployeePortal {
       } else if (type === "payslip-employee"){
         response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, employeeUuid, year, uuid, req.auth);
       } else if (type?.toLowerCase().includes("list")) {
-        response = await ServiceEmployeePortal.list(organizationsUuid, employeeUuid, pagination, type)
+        response = await ServiceEmployeePortal.list(organizationsUuid, employeeUuid, pagination, type, period)
       }
       new Response(response)
         .customCode(200)

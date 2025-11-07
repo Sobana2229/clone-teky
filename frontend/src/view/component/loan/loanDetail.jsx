@@ -378,7 +378,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                         {new Intl.NumberFormat("en-US", {
                                             style: "currency",
                                             currency: "USD",
-                                        }).format(data?.loanAmount - data?.amountRepaid ?? 0)}
+                                        }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
                                     </h2>
                                 </div>
                                 <div className="bg-gray-td-50 flex p-12 flex-col">
