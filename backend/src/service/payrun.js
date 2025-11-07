@@ -2140,7 +2140,7 @@ class ServicePayrun {
             organizationUuid,
             loanUuid: el.loanUuid,
             employeeUuid: dataLoan.Employee?.uuid,
-            payrunUuid: payrunUuid
+            payrunUuid: payrunUuid ? payrunUuid : data?.payrunUuid
           },
           transaction
         });
