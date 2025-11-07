@@ -17,6 +17,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         fiscalYear: dataPaySchedule?.fiscalYear || "january-december",
         applicableTo: dataPaySchedule?.applicableTo || "Prior Payrun",
         selectValue: dataPaySchedule?.selectValue || [],
+        priorPayrunStatus: dataPaySchedule?.priorPayrunStatus || false,
     });
     const dropdownRef = useRef(null);
     const selectDropdownRef = useRef(null);
@@ -65,6 +66,13 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         } else if (field === 'selectValue') {
             setShowSelectDropdown(false);
         }
+    };
+
+    const handleTogglePriorPayrun = () => {
+        setFormData((prev) => ({
+            ...prev,
+            priorPayrunStatus: !prev.priorPayrunStatus
+        }));
     };
 
     const parseMonthString = (monthStr) => {
@@ -310,7 +318,8 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                 applicableTo: formData?.applicableTo,
                 selectValue: formData?.selectValue || [],
             },
-            fiscalYear: formData?.fiscalYear
+            fiscalYear: formData?.fiscalYear,
+            priorPayrunStatus: formData?.priorPayrunStatus
         };
 
         const access_token = localStorage.getItem("accessToken");
@@ -890,18 +899,36 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                 )}
 
                 {/* prior Payrun */}
-                <Applicable 
-                    formData={formData}
-                    setFormData={setFormData}
-                    showDropdown={showDropdown}
-                    setShowDropdown={setShowDropdown}
-                    handleDropdownSelect={handleDropdownSelect}
-                    showSelectDropdown={showSelectDropdown}
-                    setShowSelectDropdown={setShowSelectDropdown}
-                    selectDropdownRef={selectDropdownRef}
-                    dropdownRef={dropdownRef}
-                    isPriorPayrun={true}  // ← FLAG UNTUK PRIOR PAYRUN
-                />
+                <div className="w-full flex items-center justify-between space-x-10 pe-20">
+                    <div className="w-full">
+                        <Applicable 
+                            formData={formData}
+                            setFormData={setFormData}
+                            showDropdown={showDropdown}
+                            setShowDropdown={setShowDropdown}
+                            handleDropdownSelect={handleDropdownSelect}
+                            showSelectDropdown={showSelectDropdown}
+                            setShowSelectDropdown={setShowSelectDropdown}
+                            selectDropdownRef={selectDropdownRef}
+                            dropdownRef={dropdownRef}
+                            isPriorPayrun={true}  // ← FLAG UNTUK PRIOR PAYRUN
+                        />
+                    </div>
+                    <div className="flex items-center h-full pt-[3%]">
+                        <button
+                            onClick={handleTogglePriorPayrun}
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                          formData?.priorPayrunStatus ? 'bg-blue-600' : 'bg-gray-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            formData?.priorPayrunStatus ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                </div>
 
                 {/* Action Buttons */}
                 {payDate && (

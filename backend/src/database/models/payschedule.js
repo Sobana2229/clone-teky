@@ -35,7 +35,11 @@ module.exports = (sequelize, DataTypes) => {
     payOn: DataTypes.STRING,
     salaryCalculation: DataTypes.STRING,
     startMonth: DataTypes.STRING,
-    workDays: DataTypes.JSON
+    workDays: DataTypes.JSON,
+    priorPayrunStatus: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
   }, {
     sequelize,
     modelName: 'PaySchedule',

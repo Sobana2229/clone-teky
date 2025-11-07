@@ -12,7 +12,10 @@ class ServicePaySchedule {
     try {
       // Get PaySchedule dengan include SetupPreference
       const payScheduleData = await PaySchedule.findOne({
-        where: { organizationUuid },
+        where: { 
+          priorPayrunStatus: true,
+          organizationUuid 
+        },
         include: [
           {
             model: SetupPreference,
@@ -138,6 +141,7 @@ class ServicePaySchedule {
           payDay: input.payDay || null,
           startMonth: input.startMonth,
           payDate: input.payDate,
+          priorPayrunStatus: input.priorPayrunStatus,
         };
 
         await PaySchedule.update(payScheduleBody, {
@@ -154,6 +158,7 @@ class ServicePaySchedule {
           payDay: input.payDay || null,
           startMonth: input.startMonth,
           payDate: input.payDate,
+          priorPayrunStatus: input.priorPayrunStatus,
         };
 
         const newPaySchedule = await PaySchedule.create(payScheduleBody, { transaction });
