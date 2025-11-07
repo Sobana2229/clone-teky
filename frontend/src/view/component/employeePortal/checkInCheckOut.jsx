@@ -36,10 +36,12 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   const isWeekend = () => {
     const today = dayjs();
     const dayOfWeek = today.day();
-    return dayOfWeek === 0 || dayOfWeek === 6;
+    // return dayOfWeek === 0 || dayOfWeek === 6; // weekends cant check in/out
+    return false; // every day
   };
   const shouldShowAttendance = () => {
-    return employeeTodayShiftData && !isWeekend();
+    // return employeeTodayShiftData && !isWeekend(); // weekends cant check in/out
+    return true; // every day
   };
 
   useEffect(() => {
