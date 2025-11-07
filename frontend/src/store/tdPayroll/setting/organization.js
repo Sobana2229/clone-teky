@@ -19,6 +19,7 @@ const organizationStoreManagements = create((set, get) => ({
     cityOptions: [],
     isEnabledWebPortal: false,
     isEnabledSelfInput: false,
+    isEnabledCheckInOut: false,
     organizationDetail: null,
     
     organizationRegister: async (formData, access_token) => {
@@ -86,6 +87,9 @@ const organizationStoreManagements = create((set, get) => ({
             switch(type) {
                 case 'employee-portal':
                     set({ isEnabledWebPortal: response?.data?.isEnable || false });
+                    break;
+                case 'check-in-out':
+                    set({ isEnabledCheckInOut: response?.data?.isEnable || false });
                     break;
                 case 'self-input':
                     set({ isEnabledSelfInput: response?.data?.isEnable || false });

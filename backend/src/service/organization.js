@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const path = require("path");
 const fs = require("fs");
-const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift, SenderEmailPreference, EligibilityCriteriaShift } = require('../database/models')
+const { Organizations, sequelize, UserOrganizations, User, Departement, Designation, WorkLocation, City, State, EmployeePortal, Employee, Country, Industry, NatureOfBusiness, BankName, EmployeePersonalDetail, EmployeeSelfInput, EmploymentType, Shift, SenderEmailPreference, EligibilityCriteriaShift, EmployeeCheckInOut } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationOrganization = require('../validations/organization');
 const { parseCSVFromRequest } = require('../../helper/globalHalper');
@@ -174,6 +174,9 @@ class ServiceOrganization {
       };
       if(type.toLowerCase() == "self-input"){
         data = this.serviceEmployeeSelfServiceInput(input, type, organizationUuid);
+      };
+      if(type.toLowerCase() == "check-in-out"){
+        data = this.serviceEmployeeCheckInOut(input, type, organizationUuid);
       };
       if(type.toLowerCase() == "nature-of-business"){
         data = this.serviceNatureOfBusiness(input, type, organizationUuid);
@@ -620,6 +623,44 @@ class ServiceOrganization {
     }
   }
 
+  static async serviceEmployeeCheckInOut(input, type, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employeeCheckInOut = await EmployeeCheckInOut.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      let action = "create";
+      if (employeeCheckInOut) {
+        await EmployeeCheckInOut.update(
+          {
+            isEnable: input.isEnable ?? false
+          },
+          {
+            where: { organizationUuid },
+            transaction
+          }
+        );
+        action = "update";
+      } else {
+        await EmployeeCheckInOut.create(
+          {
+            isEnable: input.isEnable ?? false,
+            organizationUuid
+          },
+          { transaction }
+        );
+      }
+
+      await transaction.commit();
+      return `success ${action} ${type?.toUpperCase()}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async serviceEmployeePortal(input, type, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -912,6 +953,9 @@ class ServiceOrganization {
       if(type.toLowerCase() == "self-input"){
         data = this.getEmployeeSelfServiceInput({organizationUuid, isSetting: true});
       };
+      if(type.toLowerCase() == "check-in-out"){
+        data = this.getEmployeeEmployeeCheckInOut({organizationUuid, isSetting: true});
+      };
       if(type.toLowerCase() == "work-location"){
         const hasPermission = await MiddlewareAuth.checkPermission(
           auth.roleUuid,
@@ -1202,6 +1246,24 @@ class ServiceOrganization {
 
       await transaction.commit();
       return employeeSelfInputStatus;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getEmployeeEmployeeCheckInOut({organizationUuid, isSetting = false}) {
+    const transaction = await sequelize.transaction();
+    try {
+      const employeeCheckInOut = await EmployeeCheckInOut.findOne({
+        where: {
+          organizationUuid
+        },
+        transaction
+      });
+
+      await transaction.commit();
+      return employeeCheckInOut;
     } catch (error) {
       await transaction.rollback();
       throw error;

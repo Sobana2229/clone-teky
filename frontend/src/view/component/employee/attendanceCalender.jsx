@@ -117,6 +117,41 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
         return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
     };
 
+    const getTotalHoursForModal = (attendance) => {
+        if (!attendance) return '00:00';
+        
+        let totalMinutes = 0;
+
+        // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
+        if (attendance.regulationDetails?.length > 0) {
+            // Jika ada regulation, pakai regulation hours (ini yang final setelah apply rule)
+            attendance.regulationDetails.forEach(regulation => {
+                totalMinutes += regulation.hoursWorked * 60;
+            });
+        } else if (attendance.checkInOutRecords?.length > 0) {
+            // Jika tidak ada regulation, pakai check-in/out hours
+            attendance.checkInOutRecords.forEach(record => {
+                const [hours, minutes] = record.hoursWorked.split(':').map(Number);
+                totalMinutes += hours * 60 + minutes;
+            });
+        }
+
+        // Break hours SELALU ditambah (paid break)
+        if (attendance.breakRecords?.length > 0) {
+            attendance.breakRecords.forEach(breakRecord => {
+                if (breakRecord.type === 'paid' && breakRecord.breakDuration) {
+                    const [hours, minutes] = breakRecord.breakDuration.split(':').map(Number);
+                    totalMinutes += hours * 60 + minutes;
+                }
+            });
+        }
+
+        const finalHours = Math.floor(totalMinutes / 60);
+        const finalMinutes = totalMinutes % 60;
+
+        return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+    };
+
     const handleCheckInOutClick = (dateStr, attendance) => {
         if (attendance?.checkInOutRecords?.length > 0 || 
             attendance?.breakRecords?.length > 0 || 
@@ -252,18 +287,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                             onClick={() => handleCheckInOutClick(dateStr, attendance)}
                                             className="text-xs text-blue-500 mt-1 font-medium hover:underline cursor-pointer"
                                         >
-                                            {attendance?.checkInOutRecords?.length > 0 ? (
-                                                <>
-                                                    {sumHoursWorked(attendance.checkInOutRecords)} Hrs
-                                                    {attendance?.breakRecords?.length > 0 && ` + ${attendance.breakRecords.length}B`}
-                                                    {attendance?.regulationDetails?.length > 0 && ` + ${attendance.regulationDetails.length}R`}
-                                                </>
-                                            ) : (
-                                                <>
-                                                    {attendance?.breakRecords?.length > 0 && `${attendance.breakRecords.length} Break(s)`}
-                                                    {attendance?.regulationDetails?.length > 0 && ` + ${attendance.regulationDetails.length} Regulation(s)`}
-                                                </>
-                                            )}
+                                            {sumAllHours(attendance)} Hrs
                                         </button>
                                     )}
                                 </div>
@@ -316,73 +340,79 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
 
                         {/* Check In/Out Records */}
                         <div className="space-y-3">
-                            {selectedDate.attendance.checkInOutRecords.map((record, idx) => (
-                                <div key={record.uuid || idx} className="border border-gray-200 rounded-lg p-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="w-full">
-                                            <div className="w-full flex items-center justify-between">
-                                                <p className="text-sm font-medium text-gray-700 mb-3">
-                                                    Record {idx + 1}
-                                                </p>
-                                                {deleteConfirmUuid === record.uuid ? (
-                                                    <div className="flex items-center justify-center space-x-2">
-                                                        <button 
-                                                            onClick={() => handleDeleteRecord(record.uuid)}
-                                                            className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600"
-                                                        >
-                                                            Confirm
-                                                        </button>
-                                                        <button 
-                                                            onClick={handleCancelDelete}
-                                                            className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400"
-                                                        >
-                                                            Cancel
-                                                        </button>
+                            {selectedDate.attendance.checkInOutRecords && selectedDate.attendance.checkInOutRecords.length > 0 && (
+                                <div>
+                                    {selectedDate.attendance.checkInOutRecords.map((record, idx) => (
+                                        <div key={record.uuid || idx} className="border border-gray-200 rounded-lg p-4 mb-3">
+                                            <div className="flex items-center justify-between">
+                                                <div className="w-full">
+                                                    <div className="w-full flex items-center justify-between">
+                                                        <p className="text-sm font-medium text-gray-700 mb-3">
+                                                            Record {idx + 1}
+                                                        </p>
+                                                        {deleteConfirmUuid === record.uuid ? (
+                                                            <div className="flex items-center justify-center space-x-2">
+                                                                <button 
+                                                                    onClick={() => handleDeleteRecord(record.uuid)}
+                                                                    className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600"
+                                                                >
+                                                                    Confirm
+                                                                </button>
+                                                                <button 
+                                                                    onClick={handleCancelDelete}
+                                                                    className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
+                                                                <button 
+                                                                    onClick={() => handleDeleteClick(record.uuid)}
+                                                                    className="text-red-500 hover:text-red-600"
+                                                                >
+                                                                    <Trash size={20} />
+                                                                </button>
+                                                            )
+                                                        )}
                                                     </div>
-                                                ) : (
-                                                    (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
-                                                        <button 
-                                                            onClick={() => handleDeleteClick(record.uuid)}
-                                                            className="text-red-500 hover:text-red-600"
-                                                        >
-                                                            <Trash size={20} />
-                                                        </button>
-                                                    )
-                                                )}
-                                            </div>
-                                            
-                                            <div className="space-y-2">
-                                                {/* Check In */}
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-xs text-gray-500">Check-in</span>
-                                                    <span className="text-sm font-medium text-green-600">
-                                                        {formatTime(record.checkIn)}
-                                                    </span>
-                                                </div>
+                                                    
+                                                    <div className="space-y-2">
+                                                        {/* Check In */}
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs text-gray-500">Check-in</span>
+                                                            <span className="text-sm font-medium text-green-600">
+                                                                {formatTime(record.checkIn)}
+                                                            </span>
+                                                        </div>
 
-                                                {/* Check Out */}
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-xs text-gray-500">Check-out</span>
-                                                    <span className="text-sm font-medium text-red-600">
-                                                        {formatTime(record.checkOut)}
-                                                    </span>
-                                                </div>
 
-                                                {/* Hours Worked */}
-                                                <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                                    <span className="text-xs text-gray-500">Duration</span>
-                                                    <span className="text-sm font-medium text-blue-600">
-                                                        {record.hoursWorked}
-                                                    </span>
+                                                        {/* Check Out */}
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs text-gray-500">Check-out</span>
+                                                            <span className="text-sm font-medium text-red-600">
+                                                                {formatTime(record.checkOut)}
+                                                            </span>
+                                                        </div>
+
+
+                                                        {/* Hours Worked */}
+                                                        <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                                                            <span className="text-xs text-gray-500">Duration</span>
+                                                            <span className="text-sm font-medium text-blue-600">
+                                                                {record.hoursWorked}
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    ))}
                                 </div>
-                            ))}
-                            {/* ✅ BARU: Break Records */}
+                            )}
+                            {/* Break Records */}
                             {selectedDate.attendance.breakRecords && selectedDate.attendance.breakRecords.length > 0 && (
-                                <div className="mt-6 pt-4 border-t border-gray-200">
+                                <div className="mt-4 pt-4 border-t border-gray-200">
                                     <h4 className="text-sm font-semibold text-gray-900 mb-3">Break Records</h4>
                                     <div className="space-y-3">
                                         {selectedDate.attendance.breakRecords.map((breakRecord, idx) => (
@@ -432,9 +462,9 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                     </div>
                                 </div>
                             )}
-                            {/* ✅ BARU: Regulations Section */}
+                            {/* Regulations Section */}
                             {selectedDate.attendance.regulationDetails && selectedDate.attendance.regulationDetails.length > 0 && (
-                                <div className="mt-6 pt-4 border-t border-gray-200">
+                                <div className="mt-4 pt-4 border-t border-gray-200">
                                     <h4 className="text-sm font-semibold text-gray-900 mb-3">Regulations Applied</h4>
                                     <div className="space-y-3">
                                         {selectedDate.attendance.regulationDetails.map((regulation, idx) => (
@@ -488,7 +518,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-medium text-gray-700">Total Hours</span>
                                     <span className="text-lg font-bold text-blue-600">
-                                        {sumAllHours(selectedDate?.attendance)}
+                                        {getTotalHoursForModal(selectedDate?.attendance)}
                                     </span>
                                 </div>
                             </div>

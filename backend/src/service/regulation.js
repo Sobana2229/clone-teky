@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const { Op } = require("sequelize");
 const { Throw, List } = require('../../helper/response');
-const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypeHoliday, LeaveEmployee, PaySchedule } = require('../database/models');
+const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypeHoliday, LeaveEmployee, PaySchedule,AttendanceEmployee } = require('../database/models');
 const { v4: uuidv4 } = require('uuid');
 const dayjs = require('dayjs');
 const MiddlewareAuth = require('../middlewares/auth');
@@ -104,8 +104,8 @@ class ServiceRegulation {
           organizationUuid,
           isActive: true,
           [Op.and]: [
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+            EmployeeRegilastion.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
+            EmployeeRegilastion.sequelize.literal(`DATE("date") <= '${dateTo}'`)
           ]
         },
         transaction,
@@ -167,13 +167,48 @@ class ServiceRegulation {
           .build();
       }
 
+      // ✅ NEW: Check if regulation detail times conflict with existing attendance
+      for (const detail of details || []) {
+        const detailCheckInStr = detail.actualCheckIn;
+        const detailCheckOutStr = detail.actualCheckOut;
+        
+        const conflictingAttendance = await AttendanceEmployee.findOne({
+          where: {
+            organizationUuid,
+            employeeUuid: targetEmployeeUuid,
+            [Op.or]: [
+              // Detail time overlaps with attendance (check if times intersect)
+              {
+                [Op.and]: [
+                  AttendanceEmployee.sequelize.literal(`"checkIn" <= '${detailCheckOutStr}'`),
+                  AttendanceEmployee.sequelize.literal(`"checkOut" >= '${detailCheckInStr}'`)
+                ]
+              }
+            ]
+          },
+          transaction
+        });
+
+        if (conflictingAttendance) {
+          const regulationCheckIn = dayjs(detailCheckInStr).format('DD MMM YYYY HH:mm');
+          const regulationCheckOut = dayjs(detailCheckOutStr).format('DD MMM YYYY HH:mm');
+          const attendanceCheckIn = dayjs(conflictingAttendance.checkIn).format('DD MMM YYYY HH:mm');
+          const attendanceCheckOut = dayjs(conflictingAttendance.checkOut).format('DD MMM YYYY HH:mm');
+          
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Time conflict detected: Regulation ${regulationCheckIn} - ${regulationCheckOut} overlaps with existing attendance ${attendanceCheckIn} - ${attendanceCheckOut}`)
+            .build();
+        }
+      }
+
       const regulationUuid = uuidv4();
       const newRegulation = await EmployeeRegilastion.create({
         uuid: regulationUuid,
         organizationUuid,
         employeeUuid: targetEmployeeUuid,
-        dateFrom: dateFrom, // Direct string assignment - let Sequelize handle conversion
-        dateTo: dateTo,     // Direct string assignment - let Sequelize handle conversion
+        dateFrom: dateFrom,
+        dateTo: dateTo,
         reason,
         status: 'pending'
       }, { 
@@ -231,7 +266,7 @@ class ServiceRegulation {
               uuid: uuidv4(),
               organizationUuid,
               employeeRegilastionUuid: regulationUuid,
-              date: detail.date, // Direct string assignment
+              date: detail.date,
               loggedCheckIn: loggedCheckInTime,
               loggedCheckOut: loggedCheckOutTime,
               actualCheckIn: actualCheckInTime,

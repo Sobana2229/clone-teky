@@ -7,15 +7,16 @@ const { sequelize, PaySchedule, SetupPreference, PayScheduleAndPriorPayrun } = r
 const ValidationPaySchedule = require('../validations/paySchedule');
 
 class ServicePaySchedule {
-  static async get(organizationUuid) {
+  static async get(organizationUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      const whereOptions = { organizationUuid }
+      if(type == "prior-payroll") {
+        whereOptions.priorPayrunStatus = true
+      }
       // Get PaySchedule dengan include SetupPreference
       const payScheduleData = await PaySchedule.findOne({
-        where: { 
-          priorPayrunStatus: true,
-          organizationUuid 
-        },
+        where: whereOptions,
         include: [
           {
             model: SetupPreference,

@@ -410,7 +410,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 data.reimbursementDetails.map((reimbursement, index) => (
                                     <div key={reimbursement.reimbursementUuid || index} className="space-y-1">
                                         <div className="flex justify-between">
-                                            <span className="text-xs text-gray-500 ml-4 uppercase">
+                                            <span className="text-xs text-gray-500 ml-4 capitalize">
                                                 {reimbursement?.bills?.[0]?.componentData?.nameIn || 'Component'} ({reimbursement?.claimNumber})
                                             </span>
                                             <span className="font-medium text-green-600">
@@ -500,7 +500,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         
                         <div className="space-y-1">
                             <div className="flex justify-between">
-                            <span className="text-sm uppercase">{data?.benefitDetails?.employer?.name}</span>
+                            <span className="text-sm">{data?.benefitDetails?.employer?.name}</span>
                             <span className="font-medium">${data?.benefitDetails?.employer?.monthly?.toLocaleString("en-US")}</span>
                             </div>
                             <div className="flex justify-between">
@@ -534,7 +534,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             data.loanDetails.map((loan, index) => (
                                 <div key={index} className="space-y-1">
                                 <div className="flex justify-between">
-                                    <span className="text-sm">{loan.loanName} {`(${loan.loanNumber})`}</span>
+                                    <span className="text-sm capitalize">{loan.loanName} {`(${loan.loanNumber})`}</span>
                                     <span className="font-medium">${loan.instalmentAmount.toLocaleString("en-US")}</span>
                                 </div>
                                 {/* {loan?.isPaused ? (

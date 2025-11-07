@@ -23,7 +23,7 @@ const getValue = (item) => {
     return String(item || '');
 };
 
-function Applicable({formData, setFormData, setShowDropdown, showDropdown, handleDropdownSelect, setShowSelectDropdown, selectDropdownRef, showSelectDropdown, dropdownRef, isPriorPayrun = false}) {
+function Applicable({formData, setFormData, setShowDropdown, showDropdown, handleDropdownSelect, setShowSelectDropdown, selectDropdownRef, showSelectDropdown, dropdownRef, isPriorPayrun = false, isToggle=false, handleToggle}) {
     const { 
         departementOptions, 
         fetchOrganizationSetting, 
@@ -147,145 +147,167 @@ function Applicable({formData, setFormData, setShowDropdown, showDropdown, handl
 
     return (
         <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
-                {isPriorPayrun ? 'Prior Payrun' : 'Applicable to'} <span className="text-red-500">*</span>
+            <label className={`flex text-base font-medium text-gray-700 items-center justify-start space-x-5 ${isToggle && "mb-5"}`}>
+                <p>{isPriorPayrun ? 'Prior Payroll' : 'Applicable to'} <span className="text-red-500">*</span></p>
+                {isToggle && (
+                    isPriorPayrun && (
+                        <div className="flex items-center h-full">
+                            <button
+                                onClick={handleToggle}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                                formData?.priorPayrunStatus ? 'bg-blue-600' : 'bg-gray-300'
+                            }`}
+                            >
+                            <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                formData?.priorPayrunStatus ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                            />
+                            </button>
+                        </div>
+                    )
+                )}
             </label>
-            <div className="flex space-x-3 items-start">
-                {/* Left Dropdown */}
-                <div className="relative" ref={dropdownRef}>
-                    <button
-                        type="button"
-                        onClick={() => setShowDropdown(!showDropdown)}
-                        className="bg-gray-100 border border-gray-300 rounded-md px-4 py-2 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[120px]"
-                    >
-                        {isPriorPayrun ? 'Prior Payrun' : (formData?.applicableTo || 'Select type')}
-                        <svg className="inline ml-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </button>
-                    {showDropdown && (
-                        <div className="absolute z-10 mt-1 w-full bg-white shadow-lg max-h-60 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 overflow-auto">
-                            {isPriorPayrun ? (
-                                <div
-                                    onClick={() => setShowDropdown(false)}
-                                    className="cursor-pointer select-none relative py-2 pl-3 pr-9 hover:bg-blue-50"
-                                >
-                                    Prior Payrun
-                                </div>
-                            ) : (
-                                applicableToOptions.map((option) => (
+            {!isPriorPayrun || formData?.priorPayrunStatus ? (
+                <div className="flex space-x-3 items-start">
+                    {/* Left Dropdown */}
+                    <div className="relative" ref={dropdownRef}>
+                        <button
+                            type="button"
+                            onClick={() => setShowDropdown(!showDropdown)}
+                            className="bg-gray-100 border border-gray-300 rounded-md px-4 py-2 text-left focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[120px]"
+                        >
+                            {isPriorPayrun ? 'Configure Prior Payroll' : (formData?.applicableTo || 'Select type')}
+                            <svg className="inline ml-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        {showDropdown && (
+                            <div className="absolute z-10 mt-1 w-full bg-white shadow-lg max-h-60 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 overflow-auto">
+                                {isPriorPayrun ? (
                                     <div
-                                        key={option}
-                                        onClick={() => handleApplicableToSelect('applicableTo', option)}
+                                        onClick={() => setShowDropdown(false)}
                                         className="cursor-pointer select-none relative py-2 pl-3 pr-9 hover:bg-blue-50"
                                     >
-                                        {getDisplayText(option)}
+                                        Prior Payrun
                                     </div>
-                                ))
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                <span className="flex items-center text-gray-600 mt-2">is</span>
-
-                {/* Right Dropdown */}
-                <div className="relative flex-1" ref={selectDropdownRef}>
-                    {/* Selected Values Display */}
-                    <div 
-                        className="min-h-[40px] px-3 py-2 border border-gray-300 rounded-md bg-white cursor-pointer flex flex-wrap gap-2 items-center"
-                        onClick={() => setShowSelectDropdown(!showSelectDropdown)}
-                    >
-                        {ensureArray(formData?.selectValue).length > 0 ? (
-                            ensureArray(formData?.selectValue).map((selectedItem, index) => (
-                                <span 
-                                    key={`selected-${index}-${isPriorPayrun ? selectedItem : getValue(selectedItem)}`}
-                                    className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-blue-100 text-blue-800"
-                                >
-                                    {isPriorPayrun ? selectedItem : getDisplayText(selectedItem)}
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            removeSelectedValue(selectedItem);
-                                        }}
-                                        className="ml-1 hover:text-blue-600"
-                                    >
-                                        <X size={12} />
-                                    </button>
-                                </span>
-                            ))
-                        ) : (
-                            <span className="text-gray-400 text-sm">
-                                {isPriorPayrun ? 'Select months' : `Select ${formData?.applicableTo?.toLowerCase() || 'options'}`}
-                            </span>
-                        )}
-                        <svg className="w-4 h-4 ml-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </div>
-                    
-                    {/* Dropdown Options */}
-                    {showSelectDropdown && (
-                        isPriorPayrun ? (
-                            // ✅ PRIOR PAYRUN GRID LAYOUT
-                            <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-md p-3 ring-1 ring-black ring-opacity-5">
-                                <div className="grid grid-cols-2 gap-2">
-                                    {monthOptions.map((month) => {
-                                        const isSelected = ensureArray(formData?.selectValue).includes(month);
-                                        
-                                        return (
-                                            <button
-                                                key={month}
-                                                type="button"
-                                                onClick={() => handlePriorPayrunSelect(month)}
-                                                className={`px-3 py-2 text-sm rounded text-left hover:bg-blue-50 ${
-                                                    isSelected 
-                                                        ? 'bg-blue-100 text-blue-800 font-medium' 
-                                                        : 'bg-gray-50 text-gray-700 border border-gray-200'
-                                                }`}
-                                            >
-                                                {month} {isSelected && '✓'}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ) : (
-                            // ✅ ORIGINAL FLOW
-                            <div className="absolute z-10 mt-1 w-full bg-white shadow-lg max-h-60 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 overflow-auto">
-                                {currentOptions?.length > 0 ? (
-                                    currentOptions?.map((option, index) => {
-                                        const optionValue = getValue(option);
-                                        const isSelected = ensureArray(formData?.selectValue).some(item => 
-                                            getValue(item) === optionValue
-                                        );
-                                        
-                                        return (
-                                            <div
-                                                key={`option-${index}-${optionValue}`}
-                                                onClick={() => handleValueSelect(option)}
-                                                className={`cursor-pointer select-none relative py-2 pl-3 pr-9 hover:bg-blue-50 ${
-                                                    isSelected ? 'bg-gray-100 text-gray-400' : ''
-                                                }`}
-                                            >
-                                                {getDisplayText(option)} {isSelected && '✓'}
-                                            </div>
-                                        );
-                                    })
                                 ) : (
-                                    <div className="px-3 py-2 text-sm text-gray-500">
-                                        {formData?.applicableTo === 'Department' 
-                                            ? 'No departments available' 
-                                            : `No ${formData?.applicableTo?.toLowerCase() || 'options'} available`
-                                        }
-                                    </div>
+                                    applicableToOptions.map((option) => (
+                                        <div
+                                            key={option}
+                                            onClick={() => handleApplicableToSelect('applicableTo', option)}
+                                            className="cursor-pointer select-none relative py-2 pl-3 pr-9 hover:bg-blue-50"
+                                        >
+                                            {getDisplayText(option)}
+                                        </div>
+                                    ))
                                 )}
                             </div>
-                        )
-                    )}
+                        )}
+                    </div>
+
+
+                    <span className="flex items-center text-gray-600 mt-2">is</span>
+
+
+                    {/* Right Dropdown */}
+                    <div className="relative flex-1" ref={selectDropdownRef}>
+                        {/* Selected Values Display */}
+                        <div 
+                            className="min-h-[40px] px-3 py-2 border border-gray-300 rounded-md bg-white cursor-pointer flex flex-wrap gap-2 items-center"
+                            onClick={() => setShowSelectDropdown(!showSelectDropdown)}
+                        >
+                            {ensureArray(formData?.selectValue).length > 0 ? (
+                                ensureArray(formData?.selectValue).map((selectedItem, index) => (
+                                    <span 
+                                        key={`selected-${index}-${isPriorPayrun ? selectedItem : getValue(selectedItem)}`}
+                                        className="inline-flex items-center px-2 py-1 rounded-md text-xs bg-blue-100 text-blue-800"
+                                    >
+                                        {isPriorPayrun ? selectedItem : getDisplayText(selectedItem)}
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                removeSelectedValue(selectedItem);
+                                            }}
+                                            className="ml-1 hover:text-blue-600"
+                                        >
+                                            <X size={12} />
+                                        </button>
+                                    </span>
+                                ))
+                            ) : (
+                                <span className="text-gray-400 text-sm">
+                                    {isPriorPayrun ? 'Select months' : `Select ${formData?.applicableTo?.toLowerCase() || 'options'}`}
+                                </span>
+                            )}
+                            <svg className="w-4 h-4 ml-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </div>
+                        
+                        {/* Dropdown Options */}
+                        {showSelectDropdown && (
+                            isPriorPayrun ? (
+                                // ✅ PRIOR PAYRUN GRID LAYOUT
+                                <div className="absolute z-10 mt-1 w-full bg-white shadow-lg rounded-md p-3 ring-1 ring-black ring-opacity-5">
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {monthOptions.map((month) => {
+                                            const isSelected = ensureArray(formData?.selectValue).includes(month);
+                                            
+                                            return (
+                                                <button
+                                                    key={month}
+                                                    type="button"
+                                                    onClick={() => handlePriorPayrunSelect(month)}
+                                                    className={`px-3 py-2 text-sm rounded text-left hover:bg-blue-50 ${
+                                                        isSelected 
+                                                            ? 'bg-blue-100 text-blue-800 font-medium' 
+                                                            : 'bg-gray-50 text-gray-700 border border-gray-200'
+                                                    }`}
+                                                >
+                                                    {month} {isSelected && '✓'}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ) : (
+                                // ✅ ORIGINAL FLOW
+                                <div className="absolute z-10 mt-1 w-full bg-white shadow-lg max-h-60 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 overflow-auto">
+                                    {currentOptions?.length > 0 ? (
+                                        currentOptions?.map((option, index) => {
+                                            const optionValue = getValue(option);
+                                            const isSelected = ensureArray(formData?.selectValue).some(item => 
+                                                getValue(item) === optionValue
+                                            );
+                                            
+                                            return (
+                                                <div
+                                                    key={`option-${index}-${optionValue}`}
+                                                    onClick={() => handleValueSelect(option)}
+                                                    className={`cursor-pointer select-none relative py-2 pl-3 pr-9 hover:bg-blue-50 ${
+                                                        isSelected ? 'bg-gray-100 text-gray-400' : ''
+                                                    }`}
+                                                >
+                                                    {getDisplayText(option)} {isSelected && '✓'}
+                                                </div>
+                                            );
+                                        })
+                                    ) : (
+                                        <div className="px-3 py-2 text-sm text-gray-500">
+                                            {formData?.applicableTo === 'Department' 
+                                                ? 'No departments available' 
+                                                : `No ${formData?.applicableTo?.toLowerCase() || 'options'} available`
+                                            }
+                                        </div>
+                                    )}
+                                </div>
+                            )
+                        )}
+                    </div>
                 </div>
-            </div>
+            ) : null}
         </div>
     );
 }

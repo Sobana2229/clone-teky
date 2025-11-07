@@ -21,7 +21,10 @@ function PriorPayrun({ handleBack, setShowPrior }) {
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
     if (!payScheduleData) {
-      fetchPaySchedule(token);
+      const params = {
+        type: "prior-payroll"
+      }
+      fetchPaySchedule(token, params);
     }
   }, [payScheduleData]);
 
@@ -34,7 +37,26 @@ function PriorPayrun({ handleBack, setShowPrior }) {
       item => item.value
     );
 
-    setPeriods(priorPayrunValues);
+    // ✅ SORT BULAN CHRONOLOGICALLY
+    const monthOrder = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    
+    const sortedPeriods = priorPayrunValues.sort((a, b) => {
+      // Extract month dari period string (e.g., "January 2025" -> "January")
+      const monthA = a.split(' ')[0];
+      const monthB = b.split(' ')[0];
+      
+      // Jika bulan sama, sort by year
+      if (monthOrder.indexOf(monthA) === monthOrder.indexOf(monthB)) {
+        const yearA = parseInt(a.split(' ')[1]);
+        const yearB = parseInt(b.split(' ')[1]);
+        return yearA - yearB;
+      }
+      
+      // Sort by month order
+      return monthOrder.indexOf(monthA) - monthOrder.indexOf(monthB);
+    });
+
+    setPeriods(sortedPeriods);
   }, [payScheduleData]);
 
   return (
