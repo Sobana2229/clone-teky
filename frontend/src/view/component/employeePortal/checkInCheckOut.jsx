@@ -6,6 +6,7 @@ import employeeStoreManagements from '../../../store/tdPayroll/employee';
 import reportStoreManagements from '../../../store/tdPayroll/report';
 import employeePortalStoreManagements from '../../../store/tdPayroll/employeePortal';
 import { CustomToast } from '../customToast';
+import organizationStoreManagements from '../../../store/tdPayroll/setting/organization';
 
 function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   const { 
@@ -19,30 +20,23 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   } = employeeStoreManagements();
   const { fetchDataReport } = reportStoreManagements();
   const { fetchDataReportEmployeePortal } = employeePortalStoreManagements();
-  
+  const { fetchOrganizationSetting, isEnabledCheckInOut } = organizationStoreManagements();
   const [isCheckedIn, setIsCheckedIn] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [status, setStatus] = useState('Remote Out');
   const [completedSessionsTime, setCompletedSessionsTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [isBreakDropdownOpen, setIsBreakDropdownOpen] = useState(false);
-  
   const [breakElapsedTime, setBreakElapsedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [breakCompletedTime, setBreakCompletedTime] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [isBreakActive, setIsBreakActive] = useState(false);
   const [breakCheckInTime, setBreakCheckInTime] = useState(null);
-  
   const dropdownRef = useRef(null);
-  const isWeekend = () => {
-    const today = dayjs();
-    const dayOfWeek = today.day();
-    // return dayOfWeek === 0 || dayOfWeek === 6; // weekends cant check in/out
-    return false; // every day
-  };
-  const shouldShowAttendance = () => {
-    // return employeeTodayShiftData && !isWeekend(); // weekends cant check in/out
-    return true; // every day
-  };
+
+  useEffect(() => {
+    const access_token = localStorage.getItem("accessToken");
+    fetchOrganizationSetting("check-in-out", access_token, true);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -59,6 +53,17 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isBreakDropdownOpen]);
+
+  const isWeekend = () => {
+    const today = dayjs();
+    const dayOfWeek = today.day();
+    // return dayOfWeek === 0 || dayOfWeek === 6; // weekends cant check in/out
+    return false; // every day
+  };
+  const shouldShowAttendance = () => {
+    // return employeeTodayShiftData && !isWeekend(); // weekends cant check in/out
+    return isEnabledCheckInOut; // every day
+  };
 
   const isSameDay = (date1, date2) => {
     const d1 = new Date(date1);
@@ -591,9 +596,19 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
             </>
           ) : (
             <>
-              <Clock size={48} className="mx-auto mb-3 text-gray-300" />
-              <p className="text-lg font-medium">No Shift Scheduled</p>
-              <p className="text-sm mt-1">You don't have a shift assigned for today</p>
+              {!isEnabledCheckInOut ? (
+                <div className="">
+                  <Clock size={48} className="mx-auto mb-3 text-gray-300" />
+                  <p className="text-lg font-medium">Check-in/Out Disabled</p>
+                  <p className="text-sm mt-1">Organization has disabled check-in/out feature</p>
+                </div>
+              ) : (
+                <div className="">
+                  <Clock size={48} className="mx-auto mb-3 text-gray-300" />
+                  <p className="text-lg font-medium">No Shift Scheduled</p>
+                  <p className="text-sm mt-1">You don't have a shift assigned for today</p>
+                </div>
+              )}
             </>
           )}
         </div>
