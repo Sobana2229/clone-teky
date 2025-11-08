@@ -548,11 +548,19 @@ class ServiceReport {
       };
 
       const formatDateYYYYMMDD = (date) => {
-          const d = new Date(date);
-          const year = d.getFullYear();
-          const month = String(d.getMonth() + 1).padStart(2, '0');
-          const day = String(d.getDate()).padStart(2, '0');
-          return `${year}-${month}-${day}`;
+        // ✅ Handle string (dari database) - extract langsung tanpa konversi timezone
+        if (typeof date === 'string') {
+            // Format: "2025-11-13T06:00:00.901Z" atau "2025-11-13 06:00:00.901 +0700"
+            // Extract YYYY-MM-DD langsung
+            return date.substring(0, 10);
+        }
+        
+        // ✅ Handle Date object (dari lokal parsing)
+        const d = new Date(date);
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
       };
 
       const addDays = (date, days) => {
