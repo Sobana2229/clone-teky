@@ -3,21 +3,21 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up (queryInterface, Sequelize) {
-    await queryInterface.addColumn('PayrunEmployeeSummaries', 'grossPay', {
-      type: Sequelize.DECIMAL
-    });
+    // await queryInterface.addColumn('PayrunEmployeeSummaries', 'grossPay', {
+    //   type: Sequelize.DECIMAL
+    // });
 
-    await queryInterface.addColumn('PayrunEmployeeSummaries', 'deductions', {
-      type: Sequelize.DECIMAL
-    });
+    // await queryInterface.addColumn('PayrunEmployeeSummaries', 'deductions', {
+    //   type: Sequelize.DECIMAL
+    // });
 
-    await queryInterface.addColumn('PayrunEmployeeSummaries', 'isDraft', {
-      type: Sequelize.BOOLEAN
-    });
+    // await queryInterface.addColumn('PayrunEmployeeSummaries', 'isDraft', {
+    //   type: Sequelize.BOOLEAN
+    // });
 
-    await queryInterface.addColumn('PayrunEmployeeSummaries', 'paymentDate', {
-      type: Sequelize.DATE
-    });
+    // await queryInterface.addColumn('PayrunEmployeeSummaries', 'paymentDate', {
+    //   type: Sequelize.DATE
+    // });
   },
 
   async down (queryInterface, Sequelize) {
