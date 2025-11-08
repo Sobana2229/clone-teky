@@ -33,7 +33,8 @@ const {
   AttendanceBreakApplicableShift,
   BreakEmployee,
   ReimbursementEmployeePortalBill,
-  PersonalDetailPaymentInformation
+  PersonalDetailPaymentInformation,
+  PayrunEmployeeSummary
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -2193,24 +2194,19 @@ class ServiceEmployee {
         
         // Loop untuk setiap bulan
         for (let month = 1; month <= 12; month++) {
-          // Tanggal awal dan akhir bulan
+          // Tanggal awal dan akhir bulan untuk paymentDate
           const startDate = new Date(year, month - 1, 1);
-          const endDate = new Date(year, month, 0);
+          const endDate = new Date(year, month, 0, 23, 59, 59, 999); // Set ke akhir hari
           
-          const monthData = await SalaryDetail.findOne({
+          const monthData = await PayrunEmployeeSummary.findOne({
             where: {
               employeeUuid: uuid,
               organizationUuid: organizationsUuid,
-              // Asumsi ada field tanggal di SalaryDetail
-              createdAt: {
+              isDraft: false,
+              paymentDate: {
                 [Op.between]: [startDate, endDate]
               }
             },
-            include: [
-              {
-                model: SalaryDetailComponent,
-              }
-            ],
             transaction
           });
           

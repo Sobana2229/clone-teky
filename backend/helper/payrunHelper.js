@@ -211,7 +211,9 @@ class PayrollHelper {
       admin: parseFloat(data.benefitDetails?.admin) || 0,
       bonus: earningsObject.bonus || 0,
       commission: earningsObject.commission || 0,
-      leaveEncashment: earningsObject.leaveEncashment || 0
+      leaveEncashment: earningsObject.leaveEncashment || 0,
+      grossPay: parseFloat(data.payrollCalculation?.grossPay) || 0,
+      deductions: parseFloat(data.payrollCalculation?.deductions) || 0,
     };
   }
 }

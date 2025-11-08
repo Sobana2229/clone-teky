@@ -86,6 +86,11 @@ module.exports = (sequelize, DataTypes) => {
     commission: DataTypes.DECIMAL,
     leaveEncashment: DataTypes.DECIMAL,
 
+    grossPay: DataTypes.DECIMAL,
+    deductions: DataTypes.DECIMAL,
+    isDraft: DataTypes.BOOLEAN,
+    paymentDate: DataTypes.DATE,
+
     // lopDays
     lopDays: DataTypes.INTEGER,
   }, {
