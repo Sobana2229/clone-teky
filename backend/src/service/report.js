@@ -540,7 +540,7 @@ class ServiceReport {
           },
           transaction,
       });
-  
+
       const employee = await Employee.findOne({
           where: {
               uuid,
@@ -554,13 +554,12 @@ class ServiceReport {
           ],
           transaction,
       });
-  
+
       if (!employee) {
           await transaction.commit();
           return {};
       }
-  
-      // Get all eligible shifts for employee's department
+
       const getEligibleShiftsForEmployee = async (employee, transaction) => {
           if (!employee?.Departement?.uuid) {
               return [];
@@ -589,9 +588,9 @@ class ServiceReport {
               return [];
           }
       };
-  
+
       const eligibleShifts = await getEligibleShiftsForEmployee(employee, transaction);
-  
+
       const attendanceShiftData = await AttendanceAndShift.findOne({
           include: [
               {
@@ -612,27 +611,10 @@ class ServiceReport {
           ],
           transaction,
       });
-  
-      // Parse dates (format: DD-MMM-YYYY)
-      const parseDateDDMMMYYYY = (dateString) => {
-          const months = {
-              'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
-              'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
-          };
-          const parts = dateString.split('-');
-          const day = parseInt(parts[0]);
-          const month = months[parts[1]];
-          const year = parseInt(parts[2]);
-          return new Date(year, month, day);
-      };
 
-      const parsedStartDate = parseDateDDMMMYYYY(startDate);
-      parsedStartDate.setHours(0, 0, 0, 0);
-      
-      const parsedEndDate = parseDateDDMMMYYYY(endDate);
-      parsedEndDate.setHours(23, 59, 59, 999);
-  
-      // Fetch ShiftEmployee assignments for the employee
+      const parsedStartDate = dayjs(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
+      const parsedEndDate = dayjs(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
+
       const employeeShiftAssignments = await ShiftEmployee.findAll({
           where: {
               employeeUuid: uuid,
@@ -673,7 +655,7 @@ class ServiceReport {
           ],
           transaction,
       });
-  
+
       const attendanceRecords = await AttendanceEmployee.findAll({
           where: {
             employeeUuid: uuid,
@@ -685,16 +667,6 @@ class ServiceReport {
           transaction,
       });
 
-      // Format date to YYYY-MM-DD
-      const formatDateYYYYMMDD = (date) => {
-          const d = new Date(date);
-          const year = d.getFullYear();
-          const month = String(d.getMonth() + 1).padStart(2, '0');
-          const day = String(d.getDate()).padStart(2, '0');
-          return `${year}-${month}-${day}`;
-      };
-
-      // Fetch actual break usage records from BreakEmployee
       const breakEmployeeRecords = await BreakEmployee.findAll({
           where: {
               employeeUuid: uuid,
@@ -710,8 +682,8 @@ class ServiceReport {
                       sequelize.fn('DATE', sequelize.col('checkIn')),
                       {
                           [Op.between]: [
-                              formatDateYYYYMMDD(parsedStartDate),
-                              formatDateYYYYMMDD(parsedEndDate)
+                              dayjs(parsedStartDate).format('YYYY-MM-DD'),
+                              dayjs(parsedEndDate).format('YYYY-MM-DD')
                           ]
                       }
                   )
@@ -720,8 +692,7 @@ class ServiceReport {
           order: [['checkIn', 'ASC']],
           transaction,
       });
-  
-      // Fetch approved regulations WITH DETAILS
+
       const approvedRegulations = await EmployeeRegilastion.findAll({
           where: {
               employeeUuid: uuid,
@@ -754,8 +725,7 @@ class ServiceReport {
           ],
           transaction,
       });
-  
-      // Fetch attendance breaks (break policies)
+
       const attendanceBreaks = await AttendanceBreak.findAll({
           where: {
             organizationUuid: organizationUuid
@@ -775,8 +745,7 @@ class ServiceReport {
           ],
           transaction
         });
-  
-      // Filter breaks applicable to employee's eligible shifts
+
       const applicableBreaksForEmployee = attendanceBreaks.filter(breakItem => {
         return breakItem.applicableShifts.some(breakShift => 
           eligibleShifts.some(employeeShift => 
@@ -784,8 +753,7 @@ class ServiceReport {
           )
         );
       });
-  
-      // Fetch approved leaves
+
       const approvedLeaves = await LeaveEmployee.findAll({
           where: {
               employeeUuid: uuid,
@@ -818,8 +786,7 @@ class ServiceReport {
           ],
           transaction,
       });
-  
-      // Fetch holidays
+
       const dataHoliday = await LeaveTypeHoliday.findAll({
           where: {
               organizationUuid,
@@ -837,8 +804,7 @@ class ServiceReport {
           ],
           transaction,
       });
-  
-      // Holiday eligibility validation
+
       const isEmployeeEligibleForHoliday = (holiday, employee, eligibleShifts) => {
           if (!holiday.applicableFor || holiday.applicableFor.length === 0) {
               return false;
@@ -881,30 +847,36 @@ class ServiceReport {
               }
           });
       };
-  
+
       const applicableHolidays = dataHoliday.filter(holiday => 
           isEmployeeEligibleForHoliday(holiday, employee, eligibleShifts)
       );
-  
+
       const getShiftForDate = (dateStr, shiftAssignments) => { 
         if (!dateStr || !shiftAssignments || shiftAssignments.length === 0) {
             return null;
         }
         
-        const targetDate = new Date(dateStr + 'T00:00:00');
+        const targetDate = dayjs(dateStr, 'YYYY-MM-DD');
+        if (!targetDate.isValid()) {
+            return null;
+        }
         
         const activeShift = shiftAssignments.find((assignment) => {
             if (!assignment.fromDate || !assignment.toDate) {
               return false;
             }
+            const fromDate = dayjs(assignment.fromDate).startOf('day');
+            const toDate = dayjs(assignment.toDate).endOf('day');
             
-            const fromDate = new Date(assignment.fromDate);
-            fromDate.setHours(0, 0, 0, 0);
+            if (!fromDate.isValid() || !toDate.isValid()) {
+                return false;
+            }
             
-            const toDate = new Date(assignment.toDate);
-            toDate.setHours(23, 59, 59, 999);
-            
-            return targetDate >= fromDate && targetDate <= toDate;
+            const isAfterOrSame = targetDate.isAfter(fromDate, 'day') || targetDate.isSame(fromDate, 'day');
+            const isBeforeOrSame = targetDate.isBefore(toDate, 'day') || targetDate.isSame(toDate, 'day');
+            const result = isAfterOrSame && isBeforeOrSame;
+            return result;
         });
         
         return activeShift ? {
@@ -916,8 +888,7 @@ class ServiceReport {
             reason: activeShift.reason
         } : null;
       };
-  
-      // Create regulation details dates map
+
       const regulationDetailsDates = new Map();
       approvedRegulations.forEach((regulation) => {
           if (regulation.EmployeeRegilastionDetails && regulation.EmployeeRegilastionDetails.length > 0) {
@@ -928,19 +899,18 @@ class ServiceReport {
                   
                   if (detail.actualCheckIn && detail.actualCheckOut) {
                       if (typeof detail.actualCheckIn === 'string' && detail.actualCheckIn.match(/^\d{2}:\d{2}:\d{2}$/)) {
-                          const regulationDate = formatDateYYYYMMDD(regulation.dateFrom);
-                          fullCheckInDateTime = new Date(`${regulationDate}T${detail.actualCheckIn}`);
-                          fullCheckOutDateTime = new Date(`${regulationDate}T${detail.actualCheckOut}`);
+                          const regulationDate = dayjs(regulation.dateFrom).format('YYYY-MM-DD');
+                          fullCheckInDateTime = dayjs(`${regulationDate} ${detail.actualCheckIn}`);
+                          fullCheckOutDateTime = dayjs(`${regulationDate} ${detail.actualCheckOut}`);
                           detailDate = regulationDate;
                       } else {
-                          fullCheckInDateTime = new Date(detail.actualCheckIn);
-                          fullCheckOutDateTime = new Date(detail.actualCheckOut);
-                          detailDate = formatDateYYYYMMDD(fullCheckInDateTime);
+                          fullCheckInDateTime = dayjs(detail.actualCheckIn);
+                          fullCheckOutDateTime = dayjs(detail.actualCheckOut);
+                          detailDate = fullCheckInDateTime.format('YYYY-MM-DD');
                       }
                       
-                      const regulationMinutes = (fullCheckOutDateTime - fullCheckInDateTime) / (1000 * 60);
+                      const regulationMinutes = fullCheckOutDateTime.diff(fullCheckInDateTime, 'minute');
                       const regulationHours = regulationMinutes / 60;
-                      
                       if (regulationMinutes > 0) {
                           if (!regulationDetailsDates.has(detailDate)) {
                               regulationDetailsDates.set(detailDate, []);
@@ -949,8 +919,8 @@ class ServiceReport {
                           regulationDetailsDates.get(detailDate).push({
                               regulationUuid: regulation.uuid,
                               detailUuid: detail.uuid,
-                              actualCheckIn: fullCheckInDateTime,
-                              actualCheckOut: fullCheckOutDateTime,
+                              actualCheckIn: fullCheckInDateTime.toDate(),
+                              actualCheckOut: fullCheckOutDateTime.toDate(),
                               hoursWorked: regulationHours,
                               minutes: regulationMinutes
                           });
@@ -960,17 +930,13 @@ class ServiceReport {
           }
       });
 
-      // Create leave dates map
       const leaveDates = new Map();
       approvedLeaves.forEach(leave => {
-          let currentLeaveDate = new Date(leave.dateFrom);
-          currentLeaveDate.setHours(0, 0, 0, 0);
+          let currentLeaveDate = dayjs(leave.dateFrom);
+          const endLeaveDate = dayjs(leave.dateTo);
           
-          const endLeaveDate = new Date(leave.dateTo);
-          endLeaveDate.setHours(0, 0, 0, 0);
-          
-          while (currentLeaveDate <= endLeaveDate) {
-              const leaveDateStr = formatDateYYYYMMDD(currentLeaveDate);
+          while (currentLeaveDate.isBefore(endLeaveDate) || currentLeaveDate.isSame(endLeaveDate, 'day')) {
+              const leaveDateStr = currentLeaveDate.format('YYYY-MM-DD');
               leaveDates.set(leaveDateStr, {
                   uuid: leave.uuid,
                   leaveTypeName: leave.LeaveTypes?.leaveName || 'Leave',
@@ -986,15 +952,13 @@ class ServiceReport {
                   createdAt: leave.createdAt,
                   updatedAt: leave.updatedAt
               });
-              
-              currentLeaveDate.setDate(currentLeaveDate.getDate() + 1);
+              currentLeaveDate = currentLeaveDate.add(1, 'day');
           }
       });
-  
-      // Create holiday dates map
+
       const holidayDates = new Map();
       applicableHolidays.forEach(holiday => {
-          const holidayDateStr = formatDateYYYYMMDD(holiday.date);
+          const holidayDateStr = dayjs(holiday.date).format('YYYY-MM-DD');
           holidayDates.set(holidayDateStr, {
               uuid: holiday.uuid,
               name: holiday.name,
@@ -1015,25 +979,23 @@ class ServiceReport {
               }
           });
       });
-  
-      // Calculate total hours for attendance
+
       const calculateTotalHours = (attendanceRecords) => {
           if (!attendanceRecords || attendanceRecords.length === 0) return 0;
           
           let totalMinutes = 0;
           attendanceRecords.forEach(record => {
               if (record.checkIn && record.checkOut) {
-                  const checkInTime = new Date(record.checkIn);
-                  const checkOutTime = new Date(record.checkOut);
-                  const minutesWorked = (checkOutTime - checkInTime) / (1000 * 60);
+                  const checkInTime = dayjs(record.checkIn);
+                  const checkOutTime = dayjs(record.checkOut);
+                  const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
                   totalMinutes += minutesWorked;
               }
           });
           
           return totalMinutes / 60;
       };
-  
-      // Get employee's break policy
+
       const getEmployeeBreakPolicy = (applicableBreaksForEmployee) => {
           if (!applicableBreaksForEmployee || applicableBreaksForEmployee.length === 0) {
               return null;
@@ -1052,7 +1014,6 @@ class ServiceReport {
           };
       };
 
-      // Calculate total break hours from BreakEmployee records
       const calculateBreakHoursFromUsage = (breakRecords) => {
           if (!breakRecords || breakRecords.length === 0) return 0;
           
@@ -1060,11 +1021,11 @@ class ServiceReport {
           
           breakRecords.forEach(record => {
               if (record.checkIn && record.checkOut) {
-                  const checkInTime = new Date(record.checkIn);
-                  const checkOutTime = new Date(record.checkOut);
+                  const checkInTime = dayjs(record.checkIn);
+                  const checkOutTime = dayjs(record.checkOut);
                   
-                  if (checkOutTime > checkInTime) {
-                      const breakMinutes = (checkOutTime - checkInTime) / (1000 * 60);
+                  if (checkOutTime.isAfter(checkInTime)) {
+                      const breakMinutes = checkOutTime.diff(checkInTime, 'minute');
                       totalBreakMinutes += breakMinutes;
                   }
               }
@@ -1072,8 +1033,7 @@ class ServiceReport {
           
           return totalBreakMinutes / 60;
       };
-  
-      // Calculate net working hours with break adjustment
+
       const calculateNetWorkingHours = (
           attendanceRecords, 
           regulationDetails = [], 
@@ -1085,9 +1045,9 @@ class ServiceReport {
           if (attendanceRecords && attendanceRecords.length > 0) {
               attendanceRecords.forEach((record) => {
                   if (record.checkIn && record.checkOut) {
-                      const checkInTime = new Date(record.checkIn);
-                      const checkOutTime = new Date(record.checkOut);
-                      const minutesWorked = (checkOutTime - checkInTime) / (1000 * 60);
+                      const checkInTime = dayjs(record.checkIn);
+                      const checkOutTime = dayjs(record.checkOut);
+                      const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
                       totalMinutes += minutesWorked;
                   }
               });
@@ -1106,13 +1066,13 @@ class ServiceReport {
           const totalHours = totalMinutes / 60;
           return totalHours;
       };
-  
+
       const timeStringToHours = (timeString) => {
           if (!timeString) return 0;
           const [hours, minutes, seconds] = timeString.split(':').map(Number);
           return hours + (minutes / 60) + ((seconds || 0) / 3600);
       };
-  
+
       const getAttendanceThresholds = (attendanceShiftData, specificShift = null) => {
           const attendance = attendanceShiftData?.Attendance;
           const shift = specificShift || attendanceShiftData?.Shift;
@@ -1120,12 +1080,9 @@ class ServiceReport {
           let thresholds = { fullDayHours: 8, halfDayHours: 4 };
           
           if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
-            const [startHour, startMin] = shift.fromTime.split(':').map(Number);
-            const [endHour, endMin] = shift.toTime.split(':').map(Number);
-            
-            const startMinutes = startHour * 60 + startMin;
-            const endMinutes = endHour * 60 + endMin;
-            const fullDayMinutes = endMinutes - startMinutes;
+            const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
+            const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
+            const fullDayMinutes = endTime.diff(startTime, 'minute');
             const fullDayHours = fullDayMinutes / 60;
             const halfDayHours = fullDayHours / 2;
             
@@ -1142,7 +1099,7 @@ class ServiceReport {
           
           return thresholds;
       };
-  
+
       const determineAttendanceStatus = (
           workedHours, 
           thresholds, 
@@ -1180,26 +1137,26 @@ class ServiceReport {
           
           return result;
       };
-  
+
       const isNonWorkingDay = (date, paySchedule) => {
           if (!paySchedule || !paySchedule.workDays || paySchedule.workDays.length === 0) {
-              const d = new Date(date + 'T00:00:00');
-              const dayOfWeek = d.getDay();
+              const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
               return dayOfWeek === 0 || dayOfWeek === 6;
           }
 
           const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-          const d = new Date(date + 'T00:00:00');
-          const dayOfWeek = d.getDay();
+          const dayOfWeek = dayjs(date, 'YYYY-MM-DD').day();
           const dayName = dayNames[dayOfWeek];
           
           return !paySchedule.workDays.includes(dayName);
       };
-  
+
       const groupAttendanceByDate = (attendanceRecords) => {
           const grouped = {};
           attendanceRecords.forEach(record => {
-              const date = formatDateYYYYMMDD(record.checkIn);
+              if (!record.checkIn) return;
+              
+              const date = dayjs(record.checkIn).format('YYYY-MM-DD');
               if (!grouped[date]) {
                   grouped[date] = [];
               }
@@ -1208,11 +1165,12 @@ class ServiceReport {
           return grouped;
       };
 
-      // Group break employee records by date
       const groupBreaksByDate = (breakRecords) => {
           const grouped = {};
           breakRecords.forEach(record => {
-              const date = formatDateYYYYMMDD(record.checkIn);
+              if (!record.checkIn) return;
+              
+              const date = dayjs(record.checkIn).format('YYYY-MM-DD');
               if (!grouped[date]) {
                   grouped[date] = [];
               }
@@ -1220,24 +1178,22 @@ class ServiceReport {
           });
           return grouped;
       };
-  
+
       const attendanceByDate = groupAttendanceByDate(attendanceRecords);
       const breaksByDate = groupBreaksByDate(breakEmployeeRecords);
       
       const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
       
+      const start = dayjs(startDate, 'DD-MMM-YYYY');
+      const end = dayjs(endDate, 'DD-MMM-YYYY');
       const attendanceData = {};
-  
-      let current = new Date(parsedStartDate);
-      const endLoop = new Date(parsedEndDate);
-      endLoop.setHours(0, 0, 0, 0);
-      
-      while (current <= endLoop) {
-          const dateStr = formatDateYYYYMMDD(current);
+
+      let current = start;
+      while (current.isBefore(end) || current.isSame(end, 'day')) {
+          const dateStr = current.format('YYYY-MM-DD');
           
           const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
           
-          // PRIORITY 1: Check for approved leaves
           if (leaveDates.has(dateStr)) {
               const leaveInfo = leaveDates.get(dateStr);
               const isPaidLeave = leaveInfo.selectType === 'paid';
@@ -1268,7 +1224,6 @@ class ServiceReport {
                   }
               };
           }
-          // PRIORITY 2: Check for weekends
           else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
               attendanceData[dateStr] = { 
                   status: 'weekend', 
@@ -1277,7 +1232,6 @@ class ServiceReport {
                   shiftInfo: shiftForDate
               };
           } 
-          // PRIORITY 3: Check for holidays
           else if (holidayDates.has(dateStr)) {
               const holidayInfo = holidayDates.get(dateStr);
               attendanceData[dateStr] = { 
@@ -1296,7 +1250,6 @@ class ServiceReport {
                   }
               };
           } 
-          // PRIORITY 4: Check for actual attendance + regulations + breaks
           else if (attendanceByDate[dateStr] || regulationDetailsDates.has(dateStr)) {
               const dayAttendance = attendanceByDate[dateStr] || [];
               const dayRegulationDetails = regulationDetailsDates.get(dateStr) || [];
@@ -1322,7 +1275,7 @@ class ServiceReport {
                       
                       checkInOutRecords: dayAttendance.map(record => {
                           const hoursWorkedDecimal = record.checkIn && record.checkOut 
-                              ? ((new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60)) / 60
+                              ? dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
                               : 0;
                           
                           return {
@@ -1385,16 +1338,13 @@ class ServiceReport {
                           policyToTime: employeeBreakPolicy.toTime,
                           policyColor: employeeBreakPolicy.color,
                           policyIcon: employeeBreakPolicy.icon,
-                          actualUsage: dayBreakRecords.map(record => {
-                              const breakDurationMinutes = (new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60);
-                              return {
-                                  breakEmployeeUuid: record.uuid,
-                                  checkIn: record.checkIn,
-                                  checkOut: record.checkOut,
-                                  breakDuration: breakDurationMinutes,
-                                  breakHours: breakDurationMinutes / 60
-                              };
-                          }),
+                          actualUsage: dayBreakRecords.map(record => ({
+                              breakEmployeeUuid: record.uuid,
+                              checkIn: record.checkIn,
+                              checkOut: record.checkOut,
+                              breakDuration: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute'),
+                              breakHours: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
+                          })),
                           totalBreakHours: breakHoursUsed,
                           appliedAs: employeeBreakPolicy.type === 'paid' ? 'added' : 'subtracted'
                       };
@@ -1419,7 +1369,7 @@ class ServiceReport {
                   
                   attendanceStatus.checkInOutRecords = dayAttendance.map(record => {
                       const hoursWorkedDecimal = record.checkIn && record.checkOut 
-                          ? ((new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60)) / 60
+                          ? dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
                           : 0;
                       
                       return {
@@ -1431,7 +1381,7 @@ class ServiceReport {
                   });
 
                   attendanceStatus.breakRecords = dayBreakRecords.map(record => {
-                      const breakDurationMinutes = (new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60);
+                      const breakDurationMinutes = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute');
                       const breakDurationHours = breakDurationMinutes / 60;
 
                       return {
@@ -1448,7 +1398,6 @@ class ServiceReport {
                   attendanceData[dateStr] = attendanceStatus;
               }
           } 
-          // PRIORITY 5: Default
           else {
               if (!shiftForDate) {
                   attendanceData[dateStr] = { 
@@ -1466,9 +1415,9 @@ class ServiceReport {
               }
           }
           
-          current.setDate(current.getDate() + 1);
+          current = current.add(1, 'day');
       }
-  
+
       await transaction.commit();
       return attendanceData;
     } catch (error) {
