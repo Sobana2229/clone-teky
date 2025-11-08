@@ -2172,7 +2172,9 @@ class ServicePayrun {
       );
       
       // ✅ PENTING: Assign lopDays ke payload sebelum save
+      const dataPayrun = await Payrun.findByPk(finalPayrunUuid, {transaction})
       payrunSummaryPayload.lopDays = lopDays;
+      payrunSummaryPayload.paymentDate = dataPayrun?.paymentDate;
       
       const existingSummary = await PayrunEmployeeSummary.findOne({
         where: { 
@@ -2185,8 +2187,10 @@ class ServicePayrun {
       
       let result;
       if (existingSummary) {
+        payrunSummaryPayload.isDraft = existingTransaction ? true : false;
         result = await existingSummary.update(payrunSummaryPayload, { transaction });
       } else {
+        payrunSummaryPayload.isDraft = existingTransaction ? true : false;
         result = await PayrunEmployeeSummary.create(payrunSummaryPayload, { transaction });
       }
       
@@ -2737,6 +2741,17 @@ class ServicePayrun {
             lastPayrun.status = "draft";
             await lastPayrun.save({ transaction });
           } else if (lastPayrun.status === "paid") {
+            const monthData = await PayrunEmployeeSummary.findAll({
+              where: {
+                payrunUuid: lastPayrun.uuid,
+                isDraft: false,
+              },
+              transaction,
+            });
+            for (const item of monthData) {
+              item.isDraft = true;
+              await item.save({ transaction });
+            }
             lastPayrun.status = "paymentDue";
             await lastPayrun.save({ transaction });
           }
@@ -2815,6 +2830,23 @@ class ServicePayrun {
           },
           transaction,
         });
+
+        if(checkPayrun.status === "paymentDue"){
+          input?.data?.payroll.forEach(async (item) => {
+            const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
+            const earnings = [
+              {type: "bonus", amount: item?.bonus},
+              {type: "commission", amount: item?.commission},
+              {type: "leaveEncashment", amount: item?.leaveEncashment},
+            ];
+            const formData = {
+              data,
+              earnings,
+              lopDays: data?.lopDays,
+            }
+            await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid);
+          })
+        }
 
         if (!checkPayrunRecordPayment) {
           if (payrunRecordPaymentData) {

@@ -366,28 +366,52 @@ function AnnualEarningEmployeePortal() {
                                 }
                             });
                         }
+                        
+                        // TAMBAHAN: Fallback kalo ga ada detail, ambil dari field deductions total
+                        if (monthData.deductions && parseFloat(monthData.deductions) > 0) {
+                            // Cek dulu apakah sudah ada data dari SalaryDetailComponents
+                            let hasDetailedDeductions = false;
+                            if (monthData.SalaryDetailComponents && Array.isArray(monthData.SalaryDetailComponents)) {
+                                hasDetailedDeductions = monthData.SalaryDetailComponents.some(
+                                    comp => comp.type === 'deduction' && parseFloat(comp.amount) > 0
+                                );
+                            }
+                            
+                            // Kalo ga ada detail, pake total deductions
+                            if (!hasDetailedDeductions) {
+                                const compName = 'Total Deductions';
+                                if (!deductionsMap.has(compName)) {
+                                    deductionsMap.set(compName, {
+                                        component: compName,
+                                        ytdTotal: 0,
+                                        monthlyData: {}
+                                    });
+                                }
+                                const monthIndex = monthNames.indexOf(monthKey);
+                                const comp = deductionsMap.get(compName);
+                                comp.monthlyData[monthIndex] = parseFloat(monthData.deductions);
+                                comp.ytdTotal += parseFloat(monthData.deductions);
+                            }
+                        }
                     }
                 });
             });
 
-            return Array.from(deductionsMap.values()).map(comp => ({
-                component: comp.component,
-                ytdTotal: comp.ytdTotal,
-                [`december${year}`]: comp.monthlyData[11] || 0,
-                [`november${year}`]: comp.monthlyData[10] || 0,
-                [`october${year}`]: comp.monthlyData[9] || 0,
-                [`september${year}`]: comp.monthlyData[8] || 0
-            }));
+            // Kalo ada data, return array
+            if (deductionsMap.size > 0) {
+                return Array.from(deductionsMap.values()).map(comp => ({
+                    component: comp.component,
+                    ytdTotal: comp.ytdTotal,
+                    [`december${year}`]: comp.monthlyData[11] || 0,
+                    [`november${year}`]: comp.monthlyData[10] || 0,
+                    [`october${year}`]: comp.monthlyData[9] || 0,
+                    [`september${year}`]: comp.monthlyData[8] || 0
+                }));
+            }
         }
 
-        return [{
-            component: 'Business',
-            ytdTotal: 3000.00,
-            [`december${year}`]: year === years[0] ? 0 : 0,
-            [`november${year}`]: year === years[0] ? 0 : 0,
-            [`october${year}`]: year === years[0] ? 0 : 0,
-            [`september${year}`]: year === years[0] ? 3000.00 : 0
-        }];
+        // Fallback ke empty array kalo ga ada data sama sekali
+        return [];
     };
 
     // Calculate totals
@@ -398,7 +422,13 @@ function AnnualEarningEmployeePortal() {
             [`november${year}`]: acc[`november${year}`] + item[`november${year}`],
             [`october${year}`]: acc[`october${year}`] + item[`october${year}`],
             [`september${year}`]: acc[`september${year}`] + item[`september${year}`]
-        }), { ytdTotal: 0, [`december${year}`]: 0, [`november${year}`]: 0, [`october${year}`]: 0, [`september${year}`]: 0 });
+        }), {
+            ytdTotal: 0,
+            [`december${year}`]: 0,
+            [`november${year}`]: 0,
+            [`october${year}`]: 0,
+            [`september${year}`]: 0
+        });
 
         const totalStatutories = contributionsData.reduce((acc, item) => ({
             ytdTotal: acc.ytdTotal + item.ytdTotal,
@@ -406,7 +436,13 @@ function AnnualEarningEmployeePortal() {
             [`november${year}`]: acc[`november${year}`] + item[`november${year}`],
             [`october${year}`]: acc[`october${year}`] + item[`october${year}`],
             [`september${year}`]: acc[`september${year}`] + item[`september${year}`]
-        }), { ytdTotal: 0, [`december${year}`]: 0, [`november${year}`]: 0, [`october${year}`]: 0, [`september${year}`]: 0 });
+        }), {
+            ytdTotal: 0,
+            [`december${year}`]: 0,
+            [`november${year}`]: 0,
+            [`october${year}`]: 0,
+            [`september${year}`]: 0
+        });
 
         const totalDeductions = deductionsData.reduce((acc, item) => ({
             ytdTotal: acc.ytdTotal + item.ytdTotal,
@@ -414,15 +450,50 @@ function AnnualEarningEmployeePortal() {
             [`november${year}`]: acc[`november${year}`] + item[`november${year}`],
             [`october${year}`]: acc[`october${year}`] + item[`october${year}`],
             [`september${year}`]: acc[`september${year}`] + item[`september${year}`]
-        }), { ytdTotal: 0, [`december${year}`]: 0, [`november${year}`]: 0, [`october${year}`]: 0, [`september${year}`]: 0 });
+        }), {
+            ytdTotal: 0,
+            [`december${year}`]: 0,
+            [`november${year}`]: 0,
+            [`october${year}`]: 0,
+            [`september${year}`]: 0
+        });
 
+        // UBAH: Ambil Take Home dari netPayMonthly API
         const takeHome = {
-            ytdTotal: totalEarnings.ytdTotal - totalStatutories.ytdTotal - totalDeductions.ytdTotal,
-            [`december${year}`]: totalEarnings[`december${year}`] - totalStatutories[`december${year}`] - totalDeductions[`december${year}`],
-            [`november${year}`]: totalEarnings[`november${year}`] - totalStatutories[`november${year}`] - totalDeductions[`november${year}`],
-            [`october${year}`]: totalEarnings[`october${year}`] - totalStatutories[`october${year}`] - totalDeductions[`october${year}`],
-            [`september${year}`]: totalEarnings[`september${year}`] - totalStatutories[`september${year}`] - totalDeductions[`september${year}`]
+            ytdTotal: 0,
+            [`december${year}`]: 0,
+            [`november${year}`]: 0,
+            [`october${year}`]: 0,
+            [`september${year}`]: 0
         };
+
+        if (dataEmployeeAnnualEarning && Array.isArray(dataEmployeeAnnualEarning)) {
+            const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 
+                            'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+            
+            dataEmployeeAnnualEarning.forEach(monthItem => {
+                Object.keys(monthItem).forEach(monthKey => {
+                    const monthData = monthItem[monthKey];
+                    if (monthData && Object.keys(monthData).length > 0 && monthData.netPayMonthly) {
+                        const netPay = parseFloat(monthData.netPayMonthly);
+                        const monthIndex = monthNames.indexOf(monthKey);
+                        
+                        takeHome.ytdTotal += netPay;
+                        
+                        // Map ke column yang sesuai
+                        if (monthIndex === 11) { // December
+                            takeHome[`december${year}`] = netPay;
+                        } else if (monthIndex === 10) { // November
+                            takeHome[`november${year}`] = netPay;
+                        } else if (monthIndex === 9) { // October
+                            takeHome[`october${year}`] = netPay;
+                        } else if (monthIndex === 8) { // September
+                            takeHome[`september${year}`] = netPay;
+                        }
+                    }
+                });
+            });
+        }
 
         return { totalEarnings, totalStatutories, totalDeductions, takeHome };
     };
