@@ -665,7 +665,14 @@ class ServiceReport {
 
       // ✅ RAW QUERY DENGAN TIMEZONE CONVERSION
       const attendanceRecords = await sequelize.query(`
-          SELECT * FROM "AttendanceEmployees"
+          SELECT 
+              uuid,
+              "employeeUuid",
+              "organizationUuid",
+              TO_CHAR("checkIn" AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS.MS') as "checkIn",
+              TO_CHAR("checkOut" AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS.MS') as "checkOut",
+              "createdAt"
+          FROM "AttendanceEmployees"
           WHERE "employeeUuid" = ?
           AND DATE("checkIn" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta') 
               BETWEEN ? AND ?
