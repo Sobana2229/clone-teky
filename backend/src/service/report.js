@@ -656,15 +656,21 @@ class ServiceReport {
           transaction,
       });
 
-      const attendanceRecords = await AttendanceEmployee.findAll({
-          where: {
-            employeeUuid: uuid,
-            checkIn: {
-              [Op.between]: [parsedStartDate, parsedEndDate],
-            },
-          },
-          order: [['createdAt', 'ASC']],
-          transaction,
+      // ✅ GANTI INI BAGIAN:
+      const attendanceRecords = await sequelize.query(`
+          SELECT * FROM "AttendanceEmployees"
+          WHERE "employeeUuid" = ?
+          AND DATE("checkIn" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta') 
+              BETWEEN ? AND ?
+          ORDER BY "createdAt" ASC
+      `, {
+          replacements: [
+              uuid,
+              dayjs(parsedStartDate).format('YYYY-MM-DD'),
+              dayjs(parsedEndDate).format('YYYY-MM-DD')
+          ],
+          type: sequelize.QueryTypes.SELECT,
+          transaction
       });
 
       const breakEmployeeRecords = await BreakEmployee.findAll({
@@ -1153,24 +1159,24 @@ class ServiceReport {
 
       // ✅ FIX: Timezone-aware grouping
       const groupAttendanceByDate = (attendanceRecords) => {
-          const grouped = {};
-          attendanceRecords.forEach(record => {
-              if (!record.checkIn) return;
-              
-              // Extract date dari string langsung (timezone-safe)
-              let date;
-              if (typeof record.checkIn === 'string') {
-                  date = record.checkIn.substring(0, 10); // YYYY-MM-DD
-              } else {
-                  date = dayjs(record.checkIn).format('YYYY-MM-DD');
-              }
-              
-              if (!grouped[date]) {
-                  grouped[date] = [];
-              }
-              grouped[date].push(record);
-          });
-          return grouped;
+        const grouped = {};
+        attendanceRecords.forEach(record => {
+            if (!record.checkIn) return;
+            
+            // Extract date langsung dari string (timezone-safe)
+            let date;
+            if (typeof record.checkIn === 'string') {
+                date = record.checkIn.substring(0, 10);
+            } else {
+                date = dayjs(record.checkIn).format('YYYY-MM-DD');
+            }
+            
+            if (!grouped[date]) {
+                grouped[date] = [];
+            }
+            grouped[date].push(record);
+        });
+        return grouped;
       };
 
       const groupBreaksByDate = (breakRecords) => {
