@@ -33,6 +33,8 @@ const {
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+dayjs.extend(utc);
 const isSameOrAfter = require('dayjs/plugin/isSameOrAfter');
 const isSameOrBefore = require('dayjs/plugin/isSameOrBefore');
 dayjs.extend(isSameOrAfter);
@@ -534,62 +536,6 @@ class ServiceReport {
     try {
       const { startDate, endDate, search } = input;
       
-      // Helper functions for date manipulation
-      const parseDateDDMMMYYYY = (dateString) => {
-          const months = {
-              'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
-              'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
-          };
-          const parts = dateString.split('-');
-          const day = parseInt(parts[0]);
-          const month = months[parts[1]];
-          const year = parseInt(parts[2]);
-          return new Date(year, month, day);
-      };
-
-      const formatDateYYYYMMDD = (date) => {
-        // ✅ Handle string (dari database) - extract langsung tanpa konversi timezone
-        if (typeof date === 'string') {
-            // Format: "2025-11-13T06:00:00.901Z" atau "2025-11-13 06:00:00.901 +0700"
-            // Extract YYYY-MM-DD langsung
-            return date.substring(0, 10);
-        }
-        
-        // ✅ Handle Date object (dari lokal parsing)
-        const d = new Date(date);
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-      };
-
-      const addDays = (date, days) => {
-          const result = new Date(date);
-          result.setDate(result.getDate() + days);
-          return result;
-      };
-
-      const isSameOrBefore = (date1, date2) => {
-          const d1 = new Date(date1);
-          const d2 = new Date(date2);
-          d1.setHours(0, 0, 0, 0);
-          d2.setHours(0, 0, 0, 0);
-          return d1 <= d2;
-      };
-
-      const isSameOrAfter = (date1, date2) => {
-          const d1 = new Date(date1);
-          const d2 = new Date(date2);
-          d1.setHours(0, 0, 0, 0);
-          d2.setHours(0, 0, 0, 0);
-          return d1 >= d2;
-      };
-
-      const getDayOfWeek = (dateStr) => {
-          const d = new Date(dateStr + 'T00:00:00');
-          return d.getDay();
-      };
-      
       const dataPaySchedule = await PaySchedule.findOne({
           where: {
               organizationUuid,
@@ -668,11 +614,9 @@ class ServiceReport {
           transaction,
       });
 
-      const parsedStartDate = parseDateDDMMMYYYY(startDate);
-      parsedStartDate.setHours(0, 0, 0, 0);
-      
-      const parsedEndDate = parseDateDDMMMYYYY(endDate);
-      parsedEndDate.setHours(23, 59, 59, 999);
+      // ✅ Parse dates using dayjs UTC
+      const parsedStartDate = dayjs.utc(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
+      const parsedEndDate = dayjs.utc(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
 
       const employeeShiftAssignments = await ShiftEmployee.findAll({
           where: {
@@ -741,8 +685,8 @@ class ServiceReport {
                       sequelize.fn('DATE', sequelize.col('checkIn')),
                       {
                           [Op.between]: [
-                              formatDateYYYYMMDD(parsedStartDate),
-                              formatDateYYYYMMDD(parsedEndDate)
+                              dayjs.utc(parsedStartDate).format('YYYY-MM-DD'),
+                              dayjs.utc(parsedEndDate).format('YYYY-MM-DD')
                           ]
                       }
                   )
@@ -916,20 +860,26 @@ class ServiceReport {
             return null;
         }
         
-        const targetDate = new Date(dateStr + 'T00:00:00');
+        const targetDate = dayjs.utc(dateStr, 'YYYY-MM-DD');
+        if (!targetDate.isValid()) {
+            return null;
+        }
         
         const activeShift = shiftAssignments.find((assignment) => {
             if (!assignment.fromDate || !assignment.toDate) {
               return false;
             }
+            const fromDate = dayjs.utc(assignment.fromDate).startOf('day');
+            const toDate = dayjs.utc(assignment.toDate).endOf('day');
             
-            const fromDate = new Date(assignment.fromDate);
-            fromDate.setHours(0, 0, 0, 0);
+            if (!fromDate.isValid() || !toDate.isValid()) {
+                return false;
+            }
             
-            const toDate = new Date(assignment.toDate);
-            toDate.setHours(23, 59, 59, 999);
-            
-            return targetDate >= fromDate && targetDate <= toDate;
+            const isAfterOrSame = targetDate.isAfter(fromDate, 'day') || targetDate.isSame(fromDate, 'day');
+            const isBeforeOrSame = targetDate.isBefore(toDate, 'day') || targetDate.isSame(toDate, 'day');
+            const result = isAfterOrSame && isBeforeOrSame;
+            return result;
         });
         
         return activeShift ? {
@@ -952,19 +902,18 @@ class ServiceReport {
                   
                   if (detail.actualCheckIn && detail.actualCheckOut) {
                       if (typeof detail.actualCheckIn === 'string' && detail.actualCheckIn.match(/^\d{2}:\d{2}:\d{2}$/)) {
-                          const regulationDate = formatDateYYYYMMDD(regulation.dateFrom);
-                          fullCheckInDateTime = new Date(`${regulationDate}T${detail.actualCheckIn}`);
-                          fullCheckOutDateTime = new Date(`${regulationDate}T${detail.actualCheckOut}`);
+                          const regulationDate = dayjs.utc(regulation.dateFrom).format('YYYY-MM-DD');
+                          fullCheckInDateTime = dayjs.utc(`${regulationDate} ${detail.actualCheckIn}`, 'YYYY-MM-DD HH:mm:ss');
+                          fullCheckOutDateTime = dayjs.utc(`${regulationDate} ${detail.actualCheckOut}`, 'YYYY-MM-DD HH:mm:ss');
                           detailDate = regulationDate;
                       } else {
-                          fullCheckInDateTime = new Date(detail.actualCheckIn);
-                          fullCheckOutDateTime = new Date(detail.actualCheckOut);
-                          detailDate = formatDateYYYYMMDD(fullCheckInDateTime);
+                          fullCheckInDateTime = dayjs.utc(detail.actualCheckIn);
+                          fullCheckOutDateTime = dayjs.utc(detail.actualCheckOut);
+                          detailDate = fullCheckInDateTime.format('YYYY-MM-DD');
                       }
                       
-                      const regulationMinutes = (fullCheckOutDateTime - fullCheckInDateTime) / (1000 * 60);
+                      const regulationMinutes = fullCheckOutDateTime.diff(fullCheckInDateTime, 'minute');
                       const regulationHours = regulationMinutes / 60;
-                      
                       if (regulationMinutes > 0) {
                           if (!regulationDetailsDates.has(detailDate)) {
                               regulationDetailsDates.set(detailDate, []);
@@ -973,8 +922,8 @@ class ServiceReport {
                           regulationDetailsDates.get(detailDate).push({
                               regulationUuid: regulation.uuid,
                               detailUuid: detail.uuid,
-                              actualCheckIn: fullCheckInDateTime,
-                              actualCheckOut: fullCheckOutDateTime,
+                              actualCheckIn: fullCheckInDateTime.toDate(),
+                              actualCheckOut: fullCheckOutDateTime.toDate(),
                               hoursWorked: regulationHours,
                               minutes: regulationMinutes
                           });
@@ -986,14 +935,11 @@ class ServiceReport {
 
       const leaveDates = new Map();
       approvedLeaves.forEach(leave => {
-          let currentLeaveDate = new Date(leave.dateFrom);
-          currentLeaveDate.setHours(0, 0, 0, 0);
+          let currentLeaveDate = dayjs.utc(leave.dateFrom);
+          const endLeaveDate = dayjs.utc(leave.dateTo);
           
-          const endLeaveDate = new Date(leave.dateTo);
-          endLeaveDate.setHours(0, 0, 0, 0);
-          
-          while (currentLeaveDate <= endLeaveDate) {
-              const leaveDateStr = formatDateYYYYMMDD(currentLeaveDate);
+          while (currentLeaveDate.isBefore(endLeaveDate) || currentLeaveDate.isSame(endLeaveDate, 'day')) {
+              const leaveDateStr = currentLeaveDate.format('YYYY-MM-DD');
               leaveDates.set(leaveDateStr, {
                   uuid: leave.uuid,
                   leaveTypeName: leave.LeaveTypes?.leaveName || 'Leave',
@@ -1009,14 +955,13 @@ class ServiceReport {
                   createdAt: leave.createdAt,
                   updatedAt: leave.updatedAt
               });
-              
-              currentLeaveDate.setDate(currentLeaveDate.getDate() + 1);
+              currentLeaveDate = currentLeaveDate.add(1, 'day');
           }
       });
 
       const holidayDates = new Map();
       applicableHolidays.forEach(holiday => {
-          const holidayDateStr = formatDateYYYYMMDD(holiday.date);
+          const holidayDateStr = dayjs.utc(holiday.date).format('YYYY-MM-DD');
           holidayDates.set(holidayDateStr, {
               uuid: holiday.uuid,
               name: holiday.name,
@@ -1044,9 +989,9 @@ class ServiceReport {
           let totalMinutes = 0;
           attendanceRecords.forEach(record => {
               if (record.checkIn && record.checkOut) {
-                  const checkInTime = new Date(record.checkIn);
-                  const checkOutTime = new Date(record.checkOut);
-                  const minutesWorked = (checkOutTime - checkInTime) / (1000 * 60);
+                  const checkInTime = dayjs.utc(record.checkIn);
+                  const checkOutTime = dayjs.utc(record.checkOut);
+                  const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
                   totalMinutes += minutesWorked;
               }
           });
@@ -1079,11 +1024,11 @@ class ServiceReport {
           
           breakRecords.forEach(record => {
               if (record.checkIn && record.checkOut) {
-                  const checkInTime = new Date(record.checkIn);
-                  const checkOutTime = new Date(record.checkOut);
+                  const checkInTime = dayjs.utc(record.checkIn);
+                  const checkOutTime = dayjs.utc(record.checkOut);
                   
-                  if (checkOutTime > checkInTime) {
-                      const breakMinutes = (checkOutTime - checkInTime) / (1000 * 60);
+                  if (checkOutTime.isAfter(checkInTime)) {
+                      const breakMinutes = checkOutTime.diff(checkInTime, 'minute');
                       totalBreakMinutes += breakMinutes;
                   }
               }
@@ -1103,9 +1048,9 @@ class ServiceReport {
           if (attendanceRecords && attendanceRecords.length > 0) {
               attendanceRecords.forEach((record) => {
                   if (record.checkIn && record.checkOut) {
-                      const checkInTime = new Date(record.checkIn);
-                      const checkOutTime = new Date(record.checkOut);
-                      const minutesWorked = (checkOutTime - checkInTime) / (1000 * 60);
+                      const checkInTime = dayjs.utc(record.checkIn);
+                      const checkOutTime = dayjs.utc(record.checkOut);
+                      const minutesWorked = checkOutTime.diff(checkInTime, 'minute');
                       totalMinutes += minutesWorked;
                   }
               });
@@ -1138,12 +1083,9 @@ class ServiceReport {
           let thresholds = { fullDayHours: 8, halfDayHours: 4 };
           
           if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
-            const [startHour, startMin] = shift.fromTime.split(':').map(Number);
-            const [endHour, endMin] = shift.toTime.split(':').map(Number);
-            
-            const startMinutes = startHour * 60 + startMin;
-            const endMinutes = endHour * 60 + endMin;
-            const fullDayMinutes = endMinutes - startMinutes;
+            const startTime = dayjs.utc(`2000-01-01 ${shift.fromTime}`, 'YYYY-MM-DD HH:mm:ss');
+            const endTime = dayjs.utc(`2000-01-01 ${shift.toTime}`, 'YYYY-MM-DD HH:mm:ss');
+            const fullDayMinutes = endTime.diff(startTime, 'minute');
             const fullDayHours = fullDayMinutes / 60;
             const halfDayHours = fullDayHours / 2;
             
@@ -1201,12 +1143,12 @@ class ServiceReport {
 
       const isNonWorkingDay = (date, paySchedule) => {
           if (!paySchedule || !paySchedule.workDays || paySchedule.workDays.length === 0) {
-              const dayOfWeek = getDayOfWeek(date);
+              const dayOfWeek = dayjs.utc(date, 'YYYY-MM-DD').day();
               return dayOfWeek === 0 || dayOfWeek === 6;
           }
 
           const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-          const dayOfWeek = getDayOfWeek(date);
+          const dayOfWeek = dayjs.utc(date, 'YYYY-MM-DD').day();
           const dayName = dayNames[dayOfWeek];
           
           return !paySchedule.workDays.includes(dayName);
@@ -1217,7 +1159,7 @@ class ServiceReport {
           attendanceRecords.forEach(record => {
               if (!record.checkIn) return;
               
-              const date = formatDateYYYYMMDD(record.checkIn);
+              const date = dayjs.utc(record.checkIn).format('YYYY-MM-DD');
               if (!grouped[date]) {
                   grouped[date] = [];
               }
@@ -1231,7 +1173,7 @@ class ServiceReport {
           breakRecords.forEach(record => {
               if (!record.checkIn) return;
               
-              const date = formatDateYYYYMMDD(record.checkIn);
+              const date = dayjs.utc(record.checkIn).format('YYYY-MM-DD');
               if (!grouped[date]) {
                   grouped[date] = [];
               }
@@ -1245,14 +1187,13 @@ class ServiceReport {
       
       const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
       
-      let currentDate = new Date(parsedStartDate);
-      const endLoop = new Date(parsedEndDate);
-      endLoop.setHours(0, 0, 0, 0);
-      
+      const start = dayjs.utc(startDate, 'DD-MMM-YYYY');
+      const end = dayjs.utc(endDate, 'DD-MMM-YYYY');
       const attendanceData = {};
 
-      while (currentDate <= endLoop) {
-          const dateStr = formatDateYYYYMMDD(currentDate);
+      let current = start;
+      while (current.isBefore(end) || current.isSame(end, 'day')) {
+          const dateStr = current.format('YYYY-MM-DD');
           
           const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
           
@@ -1337,7 +1278,7 @@ class ServiceReport {
                       
                       checkInOutRecords: dayAttendance.map(record => {
                           const hoursWorkedDecimal = record.checkIn && record.checkOut 
-                              ? ((new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60)) / 60
+                              ? dayjs.utc(record.checkOut).diff(dayjs.utc(record.checkIn), 'minute') / 60
                               : 0;
                           
                           return {
@@ -1401,7 +1342,7 @@ class ServiceReport {
                           policyColor: employeeBreakPolicy.color,
                           policyIcon: employeeBreakPolicy.icon,
                           actualUsage: dayBreakRecords.map(record => {
-                              const breakDurationMinutes = (new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60);
+                              const breakDurationMinutes = dayjs.utc(record.checkOut).diff(dayjs.utc(record.checkIn), 'minute');
                               return {
                                   breakEmployeeUuid: record.uuid,
                                   checkIn: record.checkIn,
@@ -1434,7 +1375,7 @@ class ServiceReport {
                   
                   attendanceStatus.checkInOutRecords = dayAttendance.map(record => {
                       const hoursWorkedDecimal = record.checkIn && record.checkOut 
-                          ? ((new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60)) / 60
+                          ? dayjs.utc(record.checkOut).diff(dayjs.utc(record.checkIn), 'minute') / 60
                           : 0;
                       
                       return {
@@ -1446,7 +1387,7 @@ class ServiceReport {
                   });
 
                   attendanceStatus.breakRecords = dayBreakRecords.map(record => {
-                      const breakDurationMinutes = (new Date(record.checkOut) - new Date(record.checkIn)) / (1000 * 60);
+                      const breakDurationMinutes = dayjs.utc(record.checkOut).diff(dayjs.utc(record.checkIn), 'minute');
                       const breakDurationHours = breakDurationMinutes / 60;
 
                       return {
@@ -1480,7 +1421,7 @@ class ServiceReport {
               }
           }
           
-          currentDate.setDate(currentDate.getDate() + 1);
+          current = current.add(1, 'day');
       }
 
       await transaction.commit();
