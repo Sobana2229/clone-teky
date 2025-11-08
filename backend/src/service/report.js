@@ -1450,51 +1450,130 @@ class ServiceReport {
     }
   }
 
-  static async deleteAttendance(input, organizationUuid, uuid, type, attendanceUuid, auth) {
-    const transaction = await sequelize.transaction();
+  static async deleteReport(input, organizationUuid, uuid, type, attendanceUuid, auth) {
+    let transaction;
     try {
-      if(type == "attendace"){
-        const hasPermission = await MiddlewareAuth.checkPermission(
-          auth.roleUuid,
-          'Attendance',
-          'Edit'
-        )
-
-        if(!hasPermission) throw new Throw()
-            .customCode(401)
-            .customMessage(`Unauthorized to edit`)
-            .build();
-        const data = await AttendanceEmployee.findOne({
-          where: {
-            uuid: attendanceUuid,
-            organizationUuid
-          },
-          transaction
-        });
-        
-        if (!data) {
-          await transaction.rollback();
-          throw new Error("Attendance record not found");
-        }
-        
-        await AttendanceEmployee.destroy({
-          where: {
-            uuid: attendanceUuid,
-            organizationUuid
-          },
-          transaction
-        });
-        
-        await transaction.commit();
-        return "Success delete attendance detail";
+      // ✅ Validate input
+      if (!attendanceUuid || !type) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("attendanceUuid and type are required")
+          .build();
       }
-      
-      await transaction.rollback();
-      throw new Error("Invalid type parameter");
-      
+
+      // ✅ Permission check
+      const hasPermission = await MiddlewareAuth.checkPermission(
+        auth.roleUuid,
+        'Attendance',
+        'Edit'
+      );
+
+      if (!hasPermission) {
+        throw new Throw()
+          .customCode(401)
+          .customMessage("Unauthorized to edit attendance")
+          .build();
+      }
+
+      transaction = await sequelize.transaction();
+
+      // ✅ Map type ke model
+      let model;
+      let modelName;
+
+      if (type === "attendance") {
+        model = AttendanceEmployee;
+        modelName = "Attendance";
+      } else if (type === "break") {
+        model = BreakEmployee;
+        modelName = "Break";
+      } else if (type === "regulation") {
+        model = EmployeeRegilastion;
+        modelName = "Regulation";
+      } else {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Invalid type. Must be 'attendance', 'break', or 'regulation'`)
+          .build();
+      }
+
+      // ✅ Check record exists
+      const record = await model.findOne({
+        where: {
+          uuid: attendanceUuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      if (!record) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage(`${modelName} record not found`)
+          .build();
+      }
+
+      // ✅ CASCADE delete untuk regulation (destroy details juga)
+      if (type === "regulation") {
+        await EmployeeRegilastionDetail.destroy({
+          where: {
+            employeeRegilastionUuid: attendanceUuid,
+            organizationUuid
+          },
+          transaction
+        });
+      }
+
+      // ✅ Main delete
+      await model.destroy({
+        where: {
+          uuid: attendanceUuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      await transaction.commit();
+
+      return `${modelName} deleted successfully`;
+
     } catch (error) {
-      await transaction.rollback();
-      throw error;
+      // ✅ FIX: Check transaction status sebelum rollback
+      if (transaction && !transaction.finished) {
+        await transaction.rollback();
+      }
+
+      if (error instanceof Throw) {
+        throw error;
+      }
+
+      // ✅ Handle Sequelize errors
+      if (error.name === 'SequelizeValidationError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Validation error: ${error.errors.map(e => e.message).join(', ')}`)
+          .build();
+      }
+
+      if (error.name === 'SequelizeForeignKeyConstraintError') {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete: related records exist")
+          .build();
+      }
+
+      if (error.name === 'SequelizeDatabaseError') {
+        throw new Throw()
+          .customCode(500)
+          .customMessage(`Database error: ${error.message}`)
+          .build();
+      }
+
+      // ✅ Jangan throw raw Error, wrap dengan Throw
+      throw new Throw()
+        .customCode(500)
+        .customMessage(`Failed to delete ${type}: ${error.message}`)
+        .build();
     }
   }
 }

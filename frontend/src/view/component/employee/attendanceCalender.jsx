@@ -25,6 +25,8 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const [selectedDate, setSelectedDate] = useState(null);
     const [showCheckInOutModal, setShowCheckInOutModal] = useState(false);
     const [deleteConfirmUuid, setDeleteConfirmUuid] = useState(null);
+    const [deleteConfirmType, setDeleteConfirmType] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const startDate = currentMonth.startOf("month");
     const endDate = currentMonth.endOf("month");
@@ -124,12 +126,10 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
 
         // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
         if (attendance.regulationDetails?.length > 0) {
-            // Jika ada regulation, pakai regulation hours (ini yang final setelah apply rule)
             attendance.regulationDetails.forEach(regulation => {
                 totalMinutes += regulation.hoursWorked * 60;
             });
         } else if (attendance.checkInOutRecords?.length > 0) {
-            // Jika tidak ada regulation, pakai check-in/out hours
             attendance.checkInOutRecords.forEach(record => {
                 const [hours, minutes] = record.hoursWorked.split(':').map(Number);
                 totalMinutes += hours * 60 + minutes;
@@ -168,28 +168,73 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
         setShowCheckInOutModal(false);
         setSelectedDate(null);
         setDeleteConfirmUuid(null);
+        setDeleteConfirmType(null);
     };
 
-    const handleDeleteClick = (uuid) => {
+    const handleDeleteClick = (uuid, type) => {
         setDeleteConfirmUuid(uuid);
+        setDeleteConfirmType(type);
     };
 
     const handleCancelDelete = () => {
         setDeleteConfirmUuid(null);
+        setDeleteConfirmType(null);
     };
 
-    const handleDeleteRecord = async (uuid) => {
+    const handleDeleteRecord = async (uuid, type) => {
         const token = localStorage.getItem("accessToken");
-        let response;
-        if(!isEmployeePortal){
-            response = await deleteDataReport(token, "attendace", uuid, isEmployeePortal);
-        }
-        if(response){
-            await fetchDataReport(token, {
-                startDate: startDate.format("DD-MMM-YYYY"),
-                endDate: endDate.format("DD-MMM-YYYY"),
-            }, "attandance-employe", search, employeeUuid);
-            toast(<CustomToast message={response} status="success" />, {
+        setIsDeleting(true);
+        
+        try {
+            let response;
+            
+            // Step 1: Delete dari BE berdasarkan type
+            if (type === "attendance") {
+                response = await deleteDataReport(token, "attendance", uuid, isEmployeePortal);
+            } else if (type === "break") {
+                response = await deleteDataReport(token, "break", uuid, isEmployeePortal);
+            } else if (type === "regulation") {
+                response = await deleteDataReport(token, "regulation", uuid, isEmployeePortal);
+            }
+
+            if (response) {
+                // Step 2: Refresh data setelah delete
+                const newStartDate = startDate.format("DD-MMM-YYYY");
+                const newEndDate = endDate.format("DD-MMM-YYYY");
+                
+                if(isEmployeePortal){
+                    await fetchDataReportEmployeePortal(token, {
+                        startDate: newStartDate,
+                        endDate: newEndDate,
+                    }, "attandance-employe", search);
+                } else {
+                    await fetchDataReport(token, {
+                        startDate: newStartDate,
+                        endDate: newEndDate,
+                    }, "attandance-employe", search, employeeUuid);
+                }
+
+                // Step 3: Show success toast
+                toast(<CustomToast message={response} status="success" />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: "transparent",
+                        boxShadow: "none",
+                        padding: 0,
+                    },
+                });
+
+                // Step 4: Reset modal state
+                setDeleteConfirmUuid(null);
+                setDeleteConfirmType(null);
+                setShowCheckInOutModal(false);
+                setSelectedDate(null);
+            }
+        } catch (error) {
+            toast(<CustomToast message={error?.message || "Failed to delete record"} status="error" />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -200,9 +245,8 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                     padding: 0,
                 },
             });
-            setDeleteConfirmUuid(null);
-            setShowCheckInOutModal(false);
-            setSelectedDate(null);
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -350,17 +394,19 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                         <p className="text-sm font-medium text-gray-700 mb-3">
                                                             Record {idx + 1}
                                                         </p>
-                                                        {deleteConfirmUuid === record.uuid ? (
+                                                        {deleteConfirmUuid === record.uuid && deleteConfirmType === "attendance" ? (
                                                             <div className="flex items-center justify-center space-x-2">
                                                                 <button 
-                                                                    onClick={() => handleDeleteRecord(record.uuid)}
-                                                                    className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600"
+                                                                    onClick={() => handleDeleteRecord(record.uuid, "attendance")}
+                                                                    disabled={isDeleting}
+                                                                    className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 disabled:opacity-50"
                                                                 >
-                                                                    Confirm
+                                                                    {isDeleting ? "Deleting..." : "Confirm"}
                                                                 </button>
                                                                 <button 
                                                                     onClick={handleCancelDelete}
-                                                                    className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400"
+                                                                    disabled={isDeleting}
+                                                                    className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400 disabled:opacity-50"
                                                                 >
                                                                     Cancel
                                                                 </button>
@@ -368,8 +414,9 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                         ) : (
                                                             (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
                                                                 <button 
-                                                                    onClick={() => handleDeleteClick(record.uuid)}
-                                                                    className="text-red-500 hover:text-red-600"
+                                                                    onClick={() => handleDeleteClick(record.uuid, "attendance")}
+                                                                    disabled={isDeleting}
+                                                                    className="text-red-500 hover:text-red-600 disabled:opacity-50"
                                                                 >
                                                                     <Trash size={20} />
                                                                 </button>
@@ -378,7 +425,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                     </div>
                                                     
                                                     <div className="space-y-2">
-                                                        {/* Check In */}
                                                         <div className="flex items-center justify-between">
                                                             <span className="text-xs text-gray-500">Check-in</span>
                                                             <span className="text-sm font-medium text-green-600">
@@ -386,8 +432,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                             </span>
                                                         </div>
 
-
-                                                        {/* Check Out */}
                                                         <div className="flex items-center justify-between">
                                                             <span className="text-xs text-gray-500">Check-out</span>
                                                             <span className="text-sm font-medium text-red-600">
@@ -395,8 +439,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                             </span>
                                                         </div>
 
-
-                                                        {/* Hours Worked */}
                                                         <div className="flex items-center justify-between pt-2 border-t border-gray-100">
                                                             <span className="text-xs text-gray-500">Duration</span>
                                                             <span className="text-sm font-medium text-blue-600">
@@ -410,6 +452,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                     ))}
                                 </div>
                             )}
+
                             {/* Break Records */}
                             {selectedDate.attendance.breakRecords && selectedDate.attendance.breakRecords.length > 0 && (
                                 <div className="mt-4 pt-4 border-t border-gray-200">
@@ -420,19 +463,39 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                 <div key={breakRecord.uuid || idx} className="border border-gray-200 rounded-lg p-4 bg-orange-50">
                                                     <div className="flex items-center justify-between mb-3">
                                                         <p className="text-sm font-medium text-gray-700">
-                                                            Break {idx + 1} ({breakRecord.type === 'paid' ? 'Paid' : 'Unpaid'})
+                                                            Break {breakRecord?.policyName}
                                                         </p>
-                                                        <span className={`px-2 py-1 text-xs rounded font-medium ${
-                                                            breakRecord.type === 'paid' 
-                                                                ? 'bg-green-100 text-green-800' 
-                                                                : 'bg-red-100 text-red-800'
-                                                        }`}>
-                                                            {breakRecord.type === 'paid' ? 'Paid' : 'Unpaid'}
-                                                        </span>
+                                                        {deleteConfirmUuid === breakRecord.uuid && deleteConfirmType === "break" ? (
+                                                            <div className="flex items-center justify-center space-x-2">
+                                                                <button 
+                                                                    onClick={() => handleDeleteRecord(breakRecord.uuid, "break")}
+                                                                    disabled={isDeleting}
+                                                                    className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 disabled:opacity-50"
+                                                                >
+                                                                    {isDeleting ? "Deleting..." : "Confirm"}
+                                                                </button>
+                                                                <button 
+                                                                    onClick={handleCancelDelete}
+                                                                    disabled={isDeleting}
+                                                                    className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400 disabled:opacity-50"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
+                                                                <button 
+                                                                    onClick={() => handleDeleteClick(breakRecord.uuid, "break")}
+                                                                    disabled={isDeleting}
+                                                                    className="text-red-500 hover:text-red-600 disabled:opacity-50"
+                                                                >
+                                                                    <Trash size={20} />
+                                                                </button>
+                                                            )
+                                                        )}
                                                     </div>
                                                     
                                                     <div className="space-y-2">
-                                                        {/* Break In */}
                                                         <div className="flex items-center justify-between">
                                                             <span className="text-xs text-gray-500">Break In</span>
                                                             <span className="text-sm font-medium text-gray-600">
@@ -440,7 +503,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                             </span>
                                                         </div>
                                                         
-                                                        {/* Break Out */}
                                                         <div className="flex items-center justify-between">
                                                             <span className="text-xs text-gray-500">Break Out</span>
                                                             <span className="text-sm font-medium text-gray-600">
@@ -448,7 +510,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                             </span>
                                                         </div>
                                                         
-                                                        {/* Break Duration */}
                                                         <div className="flex items-center justify-between pt-2 border-t border-orange-200">
                                                             <span className="text-xs text-gray-500">Duration</span>
                                                             <span className="text-sm font-medium text-orange-600">
@@ -462,6 +523,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                     </div>
                                 </div>
                             )}
+
                             {/* Regulations Section */}
                             {selectedDate.attendance.regulationDetails && selectedDate.attendance.regulationDetails.length > 0 && (
                                 <div className="mt-4 pt-4 border-t border-gray-200">
@@ -476,10 +538,37 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                     <span className="px-2 py-1 text-xs rounded font-medium bg-purple-100 text-purple-800">
                                                         Applied
                                                     </span>
+                                                    {deleteConfirmUuid === regulation.regulationUuid && deleteConfirmType === "regulation" ? (
+                                                        <div className="flex items-center justify-center space-x-2">
+                                                            <button 
+                                                                onClick={() => handleDeleteRecord(regulation.regulationUuid, "regulation")}
+                                                                disabled={isDeleting}
+                                                                className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 disabled:opacity-50"
+                                                            >
+                                                                {isDeleting ? "Deleting..." : "Confirm"}
+                                                            </button>
+                                                            <button 
+                                                                onClick={handleCancelDelete}
+                                                                disabled={isDeleting}
+                                                                className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400 disabled:opacity-50"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
+                                                            <button 
+                                                                onClick={() => handleDeleteClick(regulation.regulationUuid, "regulation")}
+                                                                disabled={isDeleting}
+                                                                className="text-red-500 hover:text-red-600 disabled:opacity-50"
+                                                            >
+                                                                <Trash size={20} />
+                                                            </button>
+                                                        )
+                                                    )}
                                                 </div>
                                                 
                                                 <div className="space-y-2">
-                                                    {/* Check In */}
                                                     <div className="flex items-center justify-between">
                                                         <span className="text-xs text-gray-500">Check In</span>
                                                         <span className="text-sm font-medium text-gray-600">
@@ -487,7 +576,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                         </span>
                                                     </div>
                                                     
-                                                    {/* Check Out */}
                                                     <div className="flex items-center justify-between">
                                                         <span className="text-xs text-gray-500">Check Out</span>
                                                         <span className="text-sm font-medium text-gray-600">
@@ -495,7 +583,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                         </span>
                                                     </div>
                                                     
-                                                    {/* Hours Worked */}
                                                     <div className="flex items-center justify-between pt-2 border-t border-purple-200">
                                                         <span className="text-xs text-gray-500">Hours Worked</span>
                                                         <span className="text-sm font-medium text-purple-600">
@@ -510,7 +597,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                             )}
                         </div>
 
-                        {/* Total Hours - Updated */}
+                        {/* Total Hours */}
                         {(selectedDate?.attendance.checkInOutRecords?.length > 0 || 
                             selectedDate?.attendance.breakRecords?.length > 0 || 
                             selectedDate?.attendance.regulationDetails?.length > 0) && (
@@ -527,7 +614,8 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                         {/* Close Button */}
                         <button
                             onClick={closeModal}
-                            className="w-full mt-4 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium"
+                            disabled={isDeleting}
+                            className="w-full mt-4 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium disabled:opacity-50"
                         >
                             Close
                         </button>
