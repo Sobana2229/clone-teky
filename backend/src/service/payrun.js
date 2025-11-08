@@ -2816,6 +2816,31 @@ class ServicePayrun {
           transaction,
         });
 
+        console.log(input?.data?.payroll, ">>>>");
+        // if(checkPayrun.status === "paymentDue"){
+          console.log("masuk sini");
+          
+          input?.data?.payroll.forEach(async (item) => {
+            console.log(item, "<>>>");
+            const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
+            const earnings = [
+              {type: "bonus", amount: item?.bonus},
+              {type: "commission", amount: item?.commission},
+              {type: "leaveEncashment", amount: item?.leaveEncashment},
+            ];
+            const formData = {
+              data,
+              earnings,
+              lopDays: data?.lopDays,
+            }
+            console.log(formData);
+            
+            
+            await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid);
+            console.log("success");
+          })
+        // }
+
         if (!checkPayrunRecordPayment) {
           if (payrunRecordPaymentData) {
             await PayrunRecordPayment.create(
