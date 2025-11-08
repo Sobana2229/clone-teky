@@ -615,13 +615,6 @@ class ServiceReport {
       const parsedStartDate = dayjs(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
       const parsedEndDate = dayjs(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
 
-      console.log('\n=== ATTENDANCE CALENDAR DEBUG START ===');
-      console.log('UUID:', uuid);
-      console.log('Start Date Input:', startDate);
-      console.log('End Date Input:', endDate);
-      console.log('Parsed Start:', dayjs(parsedStartDate).format('YYYY-MM-DD HH:mm:ss'));
-      console.log('Parsed End:', dayjs(parsedEndDate).format('YYYY-MM-DD HH:mm:ss'));
-
       const employeeShiftAssignments = await ShiftEmployee.findAll({
           where: {
               employeeUuid: uuid,
@@ -663,7 +656,6 @@ class ServiceReport {
           transaction,
       });
 
-      // ✅ RAW QUERY DENGAN TIMEZONE CONVERSION
       const attendanceRecords = await sequelize.query(`
           SELECT 
               uuid,
@@ -686,28 +678,6 @@ class ServiceReport {
           type: sequelize.QueryTypes.SELECT,
           transaction
       });
-
-      // ✅ DEBUG ATTENDANCE RECORDS
-      console.log('\n=== ATTENDANCE RECORDS QUERY ===');
-      console.log('Total records fetched:', attendanceRecords.length);
-      if (attendanceRecords.length > 0) {
-          console.log('\nFirst 5 records:');
-          attendanceRecords.slice(0, 5).forEach((rec, idx) => {
-              console.log(`  [${idx}] checkIn: ${rec.checkIn}, checkOut: ${rec.checkOut}, type: ${typeof rec.checkIn}`);
-          });
-          
-          // Find record yang terdapat di 13 Nov
-          const nov13Records = attendanceRecords.filter(r => {
-              const dateStr = typeof r.checkIn === 'string' ? r.checkIn.substring(0, 10) : dayjs(r.checkIn).format('YYYY-MM-DD');
-              return dateStr === '2025-11-13';
-          });
-          console.log(`\nRecords pada 2025-11-13: ${nov13Records.length}`);
-          if (nov13Records.length > 0) {
-              nov13Records.forEach((rec, idx) => {
-                  console.log(`  [${idx}] ${rec.checkIn} - ${rec.checkOut}`);
-              });
-          }
-      }
 
       const breakEmployeeRecords = await BreakEmployee.findAll({
           where: {
@@ -1193,13 +1163,11 @@ class ServiceReport {
           return !paySchedule.workDays.includes(dayName);
       };
 
-      // ✅ FIX: Timezone-aware grouping
       const groupAttendanceByDate = (attendanceRecords) => {
           const grouped = {};
           attendanceRecords.forEach(record => {
               if (!record.checkIn) return;
               
-              // Extract date langsung dari string (timezone-safe)
               let date;
               if (typeof record.checkIn === 'string') {
                   date = record.checkIn.substring(0, 10);
@@ -1220,7 +1188,6 @@ class ServiceReport {
           breakRecords.forEach(record => {
               if (!record.checkIn) return;
               
-              // Extract date dari string langsung (timezone-safe)
               let date;
               if (typeof record.checkIn === 'string') {
                   date = record.checkIn.substring(0, 10);
@@ -1238,13 +1205,6 @@ class ServiceReport {
 
       const attendanceByDate = groupAttendanceByDate(attendanceRecords);
       const breaksByDate = groupBreaksByDate(breakEmployeeRecords);
-
-      // ✅ DEBUG GROUPING
-      console.log('\n=== GROUPED ATTENDANCE BY DATE ===');
-      console.log('Total dates with attendance:', Object.keys(attendanceByDate).length);
-      console.log('Dates sorted:', Object.keys(attendanceByDate).sort());
-      console.log('2025-11-13 attendance count:', attendanceByDate['2025-11-13']?.length || 0);
-      console.log('2025-11-12 attendance count:', attendanceByDate['2025-11-12']?.length || 0);
       
       const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
       
@@ -1482,17 +1442,9 @@ class ServiceReport {
           current = current.add(1, 'day');
       }
 
-      // ✅ DEBUG FINAL DATA
-      console.log('\n=== FINAL ATTENDANCE DATA ===');
-      console.log('2025-11-13 status:', attendanceData['2025-11-13']?.status);
-      console.log('2025-11-13 type:', attendanceData['2025-11-13']?.type);
-      console.log('2025-11-12 status:', attendanceData['2025-11-12']?.status);
-      console.log('\n=== ATTENDANCE CALENDAR DEBUG END ===\n');
-
       await transaction.commit();
       return attendanceData;
     } catch (error) {
-      console.error('Error in getEmployeeAttendanceCalendar:', error);
       await transaction.rollback();
       throw error;
     }
