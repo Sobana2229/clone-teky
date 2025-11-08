@@ -27,6 +27,26 @@ class ServiceRegulation {
           .customMessage("End date must be after or equal to start date")
           .build();
       }
+
+      // ✅ NEW: Check for future dates
+      const today = dayjs().startOf('day').format('YYYY-MM-DD');
+      const dateFromFormatted = dayjs(dateFrom).format('YYYY-MM-DD');
+      const dateToFormatted = dayjs(dateTo).format('YYYY-MM-DD');
+      
+      if (dateFromFormatted > today) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot create regulation for future dates. Start date ${dateFromFormatted} is after today ${today}`)
+          .build();
+      }
+      
+      if (dateToFormatted > today) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot create regulation for future dates. End date ${dateToFormatted} is after today ${today}`)
+          .build();
+      }
+
       // Find employee
       const targetEmployeeUuid = uuid ? uuid : employeeUuid;
       const employee = await Employee.findOne({
@@ -468,6 +488,25 @@ class ServiceRegulation {
         throw new Throw()
           .customCode(400)
           .customMessage("End date must be after or equal to start date")
+          .build();
+      }
+
+      // ✅ NEW: Check for future dates
+      const today = dayjs().startOf('day').format('YYYY-MM-DD');
+      const dateFromFormatted = dayjs(dateFrom).format('YYYY-MM-DD');
+      const dateToFormatted = dayjs(dateTo).format('YYYY-MM-DD');
+      
+      if (dateFromFormatted > today) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot update regulation for future dates. Start date ${dateFromFormatted} is after today ${today}`)
+          .build();
+      }
+      
+      if (dateToFormatted > today) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot update regulation for future dates. End date ${dateToFormatted} is after today ${today}`)
           .build();
       }
 
