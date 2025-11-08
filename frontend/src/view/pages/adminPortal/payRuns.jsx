@@ -13,14 +13,26 @@ import { useNavigate } from "react-router-dom";
 import PriorPayrunPages from "../../component/payruns/priorPayrunPage";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../helper/globalHelper";
+import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySchedule";
 
 function PayRuns() {
   const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun } = payrunStoreManagements();
+  const { fetchPaySchedule, payScheduleData } = payScheduleStoreManagements();
   const [activeTab, setActiveTab] = useState(tabsPayRuns[0]);
   const { user } = authStoreManagements();
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [showPrior, setShowPrior] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    if (!payScheduleData) {
+      const params = {
+        type: "prior-payroll"
+      }
+      fetchPaySchedule(token, params);
+    }
+  }, [payScheduleData]);
 
   useEffect(() => {
     if(!payrunThisMonth){
@@ -86,7 +98,7 @@ function PayRuns() {
           {checkPermission(user, "Payroll Run", "View") ? (
             !showForm ? (
               <>
-                <HeaderReusable title="Pay Runs" tabs={tabsPayRuns} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={activeTab == "Payroll History"} addDataTitle="Prior Payroll" handleShowModal={() => setShowPrior(true)} />
+                <HeaderReusable title="Pay Runs" tabs={tabsPayRuns} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={(activeTab == "Payroll History" && payScheduleData)} addDataTitle="Prior Payroll" handleShowModal={() => setShowPrior(true)} />
                 {activeTab === "Run Payroll" && (
                   <RunPayroll setShowForm={setShowForm} handleCreate={handleCreate} />
                 )}
