@@ -1,6 +1,7 @@
 import { CurrencyDollar, EnvelopeSimple, Info, MagnifyingGlass, MapPin, Percent, Suitcase } from "@phosphor-icons/react";
 import { useState } from "react";
 import { flagImage } from "../../../helper/globalHelper";
+import Select from "react-select";
 
 function ReuseableInput({ 
   label, 
@@ -29,7 +30,11 @@ function ReuseableInput({
   rows = 3,
   cols,
   resize = "vertical",
-  isDays = false
+  isDays = false,
+  // for react-select
+  selectOptionsReact = [],
+  handleSelectChangeReact,
+  selectedValueReact,
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const iconHandler = (name) => {
@@ -47,14 +52,14 @@ function ReuseableInput({
     }
   }
 
-  const getBorderLeftClass = () => {
-    if (!isBorderLeft) return "";
-    const color = borderColor || "blue-td-500";
-    return `border-l-[6px] border-l-${color}`;
-  }
+  const getBorderLeftStyle = () => {
+    if (!isBorderLeft) return {};
+    const color = borderColor || "#1F87FF";
+    return { borderLeft: `6px solid ${color}` };
+  };
 
   const getResizeClass = () => {
-    switch(resize) {
+    switch (resize) {
       case "none":
         return "resize-none";
       case "both":
@@ -66,15 +71,12 @@ function ReuseableInput({
       default:
         return "resize-y";
     }
-  }
+  };
 
   return (
     <div className="flex-1 min-w-50 space-y-2">
-      {(!labelUnshow && label) && (
-        <label 
-          htmlFor={id} 
-          className="block text-base font-medium"
-        >
+      {!labelUnshow && label && (
+        <label htmlFor={id} className="block text-base font-medium">
           {label}
           {required && <span className="text-blue-td-500">*</span>}
         </label>
@@ -88,7 +90,7 @@ function ReuseableInput({
       {as === "select" ? (
         <div className="w-full relative flex items-center justify-start">
           {isIcon && (
-             <div 
+            <div
               className={`absolute text-xl left-2 top-1/2 transform -translate-y-1/2 cursor-pointer`}
             >
               {iconHandler(iconFor)}
@@ -100,18 +102,18 @@ function ReuseableInput({
             value={value}
             onChange={onChange}
             disabled={isDisabled}
+            style={getBorderLeftStyle()}
             className={`w-full ${
-              flagIso ? "pl-14 pe-2" : 
-              isIcon ? "pl-10 pe-2" : 
-              "px-2"
-            } py-2.5 ${isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"} bg-white border-gray-td-300 text-base riong-0 outline-none 
-              ${getBorderLeftClass()}`
-            }
+              flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
+            } py-2.5 ${
+              isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"
+            } bg-white border-gray-td-300 text-base riong-0 outline-none 
+              ${isBorderLeft ? "border-l-[6px]" : ""}`}
           >
             {children}
           </select>
           {isInfo && (
-            <div 
+            <div
               className="px-[9px] py-[9px] border-y border-r border-gray-td-300 rounded-r-md relative"
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
@@ -119,8 +121,8 @@ function ReuseableInput({
               <Info className="text-xl" />
               {showTooltip && (
                 <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
-                    <h1 className="text-sm font-medium">{label}</h1>
-                    <p className="text-xs">{infoDescription}</p>
+                  <h1 className="text-sm font-medium">{label}</h1>
+                  <p className="text-xs">{infoDescription}</p>
                   <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
                 </div>
               )}
@@ -130,17 +132,20 @@ function ReuseableInput({
       ) : as === "textarea" ? (
         <div className="w-full relative">
           {isIcon && (
-             <div 
+            <div
               className={`absolute text-xl left-2 top-3 cursor-pointer z-10`}
             >
               {iconHandler(iconFor)}
             </div>
           )}
           {flagIso && (
-             <div 
+            <div
               className={`absolute text-xl left-2 top-3 cursor-pointer z-10`}
             >
-              <img src={flagImage({ emoji: flagIso })} className="w-10 object-contain" />
+              <img
+                src={flagImage({ emoji: flagIso })}
+                className="w-10 object-contain"
+              />
             </div>
           )}
           <div className="relative flex-col">
@@ -154,21 +159,19 @@ function ReuseableInput({
               rows={rows}
               cols={cols}
               maxLength={1000}
-              style={{ resize: "none" }}
+              style={{ resize: "none", ...getBorderLeftStyle() }}
               className={`w-full ${
-                flagIso ? "pl-14 pe-2" : 
-                isIcon ? "pl-10 pe-2" : 
-                "px-2"
+                flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
               } py-2 border bg-white border-gray-td-300 rounded-md text-base focus:outline-none ${getResizeClass()}
                 ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
-                ${getBorderLeftClass()}`}
+                ${isBorderLeft ? "border-l-[6px]" : ""}`}
             />
             <div className="w-full items-center justify-end text-xs flex text-gray-td-400">
               {value?.length || 0}/1000
             </div>
           </div>
           {isInfo && (
-            <div 
+            <div
               className="absolute text-xl right-2 top-3 cursor-pointer z-10"
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
@@ -177,27 +180,97 @@ function ReuseableInput({
               {showTooltip && (
                 <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
                   <h1 className="text-sm font-medium">{label}</h1>
-                  <p className="text-xs w-full whitespace-normal">{infoDescription}</p>
+                  <p className="text-xs w-full whitespace-normal">
+                    {infoDescription}
+                  </p>
                   <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
                 </div>
               )}
             </div>
           )}
         </div>
-      ) : (
+      ) : as === "react-select" ? (
+          <div className="w-full relative flex items-center justify-start">
+            {isIcon && (
+              <div
+                className={`absolute text-xl left-2 top-1/2 transform -translate-y-1/2 cursor-pointer`}
+              >
+                {iconHandler(iconFor)}
+              </div>
+            )}
+              <Select
+                options={selectOptionsReact}
+                onChange={handleSelectChangeReact}
+                value={selectedValueReact}
+                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                placeholder="Select an Employee"
+                classNames={{
+                  control: () => "!rounded-md !bg-white !h-full",
+                  valueContainer: () => "!px-2 !py-1.5",
+                  indicatorsContainer: () => "!px-1",
+                }}
+                styles={{
+                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                  control: (base, state) => ({
+                    ...base,
+                    borderLeftWidth: '6px',
+                    borderLeftColor: '#B91C1C',
+                    borderRadius: '6px',
+                    borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                    boxShadow: 'none',
+                    '&:hover': {
+                      borderColor: '#d1d5db',
+                      borderLeftColor: '#B91C1C',
+                    }
+                  }),
+                }}
+                menuPortalTarget={document.body}
+                filterOption={(option, rawInput) => {
+                  if (option.value === "create-new-data") {
+                    return true;
+                  }
+                  if (!option.label || typeof option.label !== 'string') {
+                    return false;
+                  }
+                  return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                }}
+              />
+            {isInfo && (
+              <div
+                className="px-[9px] py-[9px] border-y border-r border-gray-td-300 rounded-r-md relative"
+                onMouseEnter={() => setShowTooltip(true)}
+                onMouseLeave={() => setShowTooltip(false)}
+              >
+                <Info className="text-xl" />
+                {showTooltip && (
+                  <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
+                    <h1 className="text-sm font-medium">{label}</h1>
+                    <p className="text-xs">{infoDescription}</p>
+                    <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+      )
+      : 
+      (
         <div className="w-full relative">
           {isIcon && (
-             <div 
+            <div
               className={`absolute text-xl left-2 top-1/2 transform -translate-y-1/2 cursor-pointer`}
             >
               {iconHandler(iconFor)}
             </div>
           )}
           {flagIso && (
-             <div 
+            <div
               className={`absolute text-xl left-2 top-1/2 transform -translate-y-1/2 cursor-pointer`}
             >
-              <img src={flagImage({ emoji: flagIso })} className="w-10 object-contain" />
+              <img
+                src={flagImage({ emoji: flagIso })}
+                className="w-10 object-contain"
+              />
             </div>
           )}
           <input
@@ -208,18 +281,16 @@ function ReuseableInput({
             value={value}
             onChange={onChange}
             disabled={isDisabled}
+            style={getBorderLeftStyle()}
             className={`w-full ${
-              flagIso ? "pl-14 pe-2" : 
-              isIcon ? "pl-10 pe-2" : 
-              "px-2"
+              flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
             } py-2 border bg-white border-gray-td-300 rounded-md text-base focus:outline-none
-              ${(type == "number" && isDollar) && "ps-10"}
+              ${type == "number" && isDollar && "ps-10"}
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
-              ${getBorderLeftClass()}`
-            }
+              ${isBorderLeft ? "border-l-[6px]" : ""}`}
           />
           {isInfo && (
-            <div 
+            <div
               className="absolute text-xl right-2 top-1/2 transform -translate-y-1/2 cursor-pointer"
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
@@ -228,7 +299,9 @@ function ReuseableInput({
               {showTooltip && (
                 <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
                   <h1 className="text-sm font-medium">{label}</h1>
-                  <p className="text-xs w-full whitespace-normal">{infoDescription}</p>
+                  <p className="text-xs w-full whitespace-normal">
+                    {infoDescription}
+                  </p>
                   <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
                 </div>
               )}
@@ -236,8 +309,15 @@ function ReuseableInput({
           )}
 
           {(isDollar || isPercentage || isDays) && (
-            <div 
-              className={`absolute text-xl ${isDollar ? "rounded-l-md left-0" : "rounded-r-md right-0"} top-1/2 transform -translate-y-1/2 h-full px-2 flex items-center justify-center border ${isBorderLeft ? "border-l-4 text-gray-td-400" : "bg-gray-td-50"} ${getBorderLeftClass()}`}
+            <div
+              style={isBorderLeft ? getBorderLeftStyle() : {}}
+              className={`absolute text-xl ${
+                isDollar ? "rounded-l-md left-0" : "rounded-r-md right-0"
+              } top-1/2 transform -translate-y-1/2 h-full px-2 flex items-center justify-center border ${
+                isBorderLeft
+                  ? "border-l-[6px] text-gray-td-400"
+                  : "bg-gray-td-50"
+              }`}
             >
               {isDollar ? (
                 <CurrencyDollar size={15} />

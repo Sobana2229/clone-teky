@@ -3,6 +3,7 @@ import { XSquareIcon } from "@phosphor-icons/react";
 import ReimburseBasicInput from "../../../component/formAddReimbursements/basicInput";
 import { useState } from "react";
 
+// DEPRECATED BUT NICE FOR RESOURCE
 function FormReimbursements() {
     const [formData, setFormData] = useState({
         employeeUuid: "",

@@ -9,7 +9,7 @@ import { CustomToast } from "../../component/customToast";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../helper/globalHelper";
 import FilterPage from "../../component/filterPage";
-import { useNavigate } from "react-router-dom";
+import FormReimbursementEmployeePortal from "../../component/employeePortal/formReimbursement";
 
 const styles = {
   tableWrapper: {
@@ -20,7 +20,6 @@ const styles = {
 };
 
 function Reimbursement() {
-  const navigate = useNavigate();
   const {
     getReimbursementEmployeeList,
     reimbursementEmployeeList,
@@ -29,6 +28,8 @@ function Reimbursement() {
   } = reimbursementStoreManagements();
 
   const [currentPage, setCurrentPage] = useState(1);
+  const [showForm, setShowForm] = useState(false);
+
   const { user } = authStoreManagements();
 
   const [filter, setFilter] = useState({
@@ -73,9 +74,11 @@ function Reimbursement() {
       });    
     }
   }
-  
+  const handleCancel = () => {
+    setShowForm(false);
+  }
   const addReimbursement = () => {
-    navigate("/add-reimbursements");
+    setShowForm(true);
   }
 
   return (
@@ -90,36 +93,47 @@ function Reimbursement() {
         bg-gray-td-100"
     >
       {checkPermission(user, "Reimbursements", "View") ? (
-        <>
-          <HeaderReusable title={'Reimbursement Approval'} />
-          
-          {/* FILTER BAR */}
-          <FilterPage 
-            filterFor="claims" 
-            addData={addReimbursement} 
-            setFilter={setFilter} 
-            filter={filter} 
-          />
-
-          {/* TABLE */}
-          <div style={styles.tableWrapper}>
-            <TableReusable
-              dataHeaders={reimbursementEmployeeApprovalHeaders}
-              dataTable={reimbursementEmployeeList?.list}
-              tableFor={"reimbursementEmployeeApproval"}
-              handleEdit={handleEdit}
+        
+        !showForm ? (
+          <>
+            {/* FILTER BAR */}
+            <FilterPage
+              filterFor="claims"
+              addData={addReimbursement}
+              setFilter={setFilter}
+              filter={filter}
             />
-          </div>
 
-          {/* PAGINATION */}
-          <div className="w-full absolute bottom-5 flex items-center justify-end">
-            <PaginationPages 
-              totalPages={reimbursementEmployeeList?.totalPage} 
-              currentPage={currentPage} 
-              setCurrentPage={setCurrentPage} 
-            />
-          </div>
-        </>
+            {/* TABLE */}
+            <div style={styles.tableWrapper}>
+              <TableReusable
+                dataHeaders={reimbursementEmployeeApprovalHeaders}
+                dataTable={reimbursementEmployeeList?.list}
+                tableFor={"reimbursementEmployeeApproval"}
+                handleEdit={handleEdit}
+              />
+            </div>
+
+            {/* PAGINATION */}
+            <div className="w-full absolute bottom-5 flex items-center justify-end">
+              <PaginationPages
+                totalPages={reimbursementEmployeeList?.totalPage}
+                currentPage={currentPage}
+                setCurrentPage={setCurrentPage}
+              />
+            </div>
+          </>
+        ) : (
+            <div className="w-full flex-1 overflow-y-auto p-6">
+              <FormReimbursementEmployeePortal
+                key={"create"}
+                handleCancel={handleCancel}
+                data={null}
+                isUpdate={false}
+                tempUuid={""}
+              />
+            </div>
+        )
       ) : (
         <p>No data available</p>
       )}

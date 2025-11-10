@@ -12,6 +12,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const location = useLocation();
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
+  const [menuActive, setMenuActive] = useState("");
+
   const sidebarAdminPortal = [
     { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
     { title: "Employees", to: "/employees", icon: <Users size={20} />},
@@ -20,7 +22,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     // { title: "Leaves Payroll", to: "/leaves", icon: <SignOut size={20} />},
     // { title: "Loss of Pay details", to: "/los-leaves", icon: <DoorOpen size={20} />},
     { title: "Pay Runs", to: "/pay-runs", icon: <Money size={20} />},
-    { title: "Approvals", to: "#", icon: <CheckCircle size={20} />, isDropdown: true, subMenu: SideBarApprovals },
+    { title: "Approvals", 
+      to: "/reimbursement", 
+      icon: <CheckCircle size={20} />, 
+      isDropdown: false, 
+      subMenu: SideBarApprovals 
+    },
     // { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
     { title: "Benefits", to: "/loan", icon: <CurrencyDollar size={20} />},
     // { title: "Giving", to: "/giving", icon: <Heart size={20} />},
@@ -94,7 +101,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         )}
         <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-auto">
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
-            const isActive = location.pathname === to;
+            const isActive = menuActive === title;
             const isOpen = activeDropdown === title;
             return (
               <div key={title} className="w-full">
@@ -135,7 +142,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 ) : (
                   <Link
                     to={to}
-                    onClick={() => setActiveDropdown(null)}
+                    onClick={() => { setActiveDropdown(null); setMenuActive(title); }}
                     className={`w-full flex items-center text-white p-2 duration-300 ease-in-out rounded-md ${
                       isActive ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
                     }`}
@@ -167,23 +174,26 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md hover:bg-[#3F8DFB]"
             >
               <svg
-                width="21"
-                height="21"
-                viewBox="0 0 21 21"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <path
-                  d="M15.75 21C17.1424 21 18.4777 20.4469 19.4623 19.4623C20.4469 18.4777 21 17.1424 21 15.75C21 14.3576 20.4469 13.0223 19.4623 12.0377C18.4777 11.0531 17.1424 10.5 15.75 10.5C14.3576 10.5 13.0223 11.0531 12.0377 12.0377C11.0531 13.0223 10.5 14.3576 10.5 15.75C10.5 17.1424 11.0531 18.4777 12.0377 19.4623C13.0223 20.4469 14.3576 21 15.75 21ZM16.281 12.219L18.531 14.469C18.6718 14.6098 18.7509 14.8008 18.7509 15C18.7509 15.1992 18.6718 15.3902 18.531 15.531C18.3902 15.6718 18.1992 15.7509 18 15.7509C17.8008 15.7509 17.6098 15.6718 17.469 15.531L16.5 14.5605V18.75C16.5 18.9489 16.421 19.1397 16.2803 19.2803C16.1397 19.421 15.9489 19.5 15.75 19.5C15.5511 19.5 15.3603 19.421 15.2197 19.2803C15.079 19.1397 15 18.9489 15 18.75V14.5605L14.031 15.531C13.8902 15.6718 13.6992 15.7509 13.5 15.7509C13.3008 15.7509 13.1098 15.6718 12.969 15.531C12.8282 15.3902 12.7491 15.1992 12.7491 15C12.7491 14.8008 12.8282 14.6098 12.969 14.469L15.219 12.219C15.2887 12.1492 15.3714 12.0937 15.4626 12.0559C15.5537 12.0181 15.6513 11.9987 15.75 11.9987C15.8487 11.9987 15.9463 12.0181 16.0374 12.0559C16.1286 12.0937 16.2113 12.1492 16.281 12.219ZM13.5 4.5C13.5 5.69347 13.0259 6.83807 12.182 7.68198C11.3381 8.52589 10.1935 9 9 9C7.80653 9 6.66193 8.52589 5.81802 7.68198C4.97411 6.83807 4.5 5.69347 4.5 4.5C4.5 3.30653 4.97411 2.16193 5.81802 1.31802C6.66193 0.474106 7.80653 0 9 0C10.1935 0 11.3381 0.474106 12.182 1.31802C13.0259 2.16193 13.5 3.30653 13.5 4.5ZM9 7.5C9.79565 7.5 10.5587 7.18393 11.1213 6.62132C11.6839 6.05871 12 5.29565 12 4.5C12 3.70435 11.6839 2.94129 11.1213 2.37868C10.5587 1.81607 9.79565 1.5 9 1.5C8.20435 1.5 7.44129 1.81607 6.87868 2.37868C6.31607 2.94129 6 3.70435 6 4.5C6 5.29565 6.31607 6.05871 6.87868 6.62132C7.44129 7.18393 8.20435 7.5 9 7.5Z"
-                  fill="currentColor"
+                  d="M18.75 24C20.1424 24 21.4777 23.4469 22.4623 22.4623C23.4469 21.4777 24 20.1424 24 18.75C24 17.3576 23.4469 16.0223 22.4623 15.0377C21.4777 14.0531 20.1424 13.5 18.75 13.5C17.3576 13.5 16.0223 14.0531 15.0377 15.0377C14.0531 16.0223 13.5 17.3576 13.5 18.75C13.5 20.1424 14.0531 21.4777 15.0377 22.4623C16.0223 23.4469 17.3576 24 18.75 24ZM19.281 15.219L21.531 17.469C21.6718 17.6098 21.7509 17.8008 21.7509 18C21.7509 18.1992 21.6718 18.3902 21.531 18.531C21.3902 18.6718 21.1992 18.7509 21 18.7509C20.8008 18.7509 20.6098 18.6718 20.469 18.531L19.5 17.5605V21.75C19.5 21.9489 19.421 22.1397 19.2803 22.2803C19.1397 22.421 18.9489 22.5 18.75 22.5C18.5511 22.5 18.3603 22.421 18.2197 22.2803C18.079 22.1397 18 21.9489 18 21.75V17.5605L17.031 18.531C16.8902 18.6718 16.6992 18.7509 16.5 18.7509C16.3008 18.7509 16.1098 18.6718 15.969 18.531C15.8282 18.3902 15.7491 18.1992 15.7491 18C15.7491 17.8008 15.8282 17.6098 15.969 17.469L18.219 15.219C18.2887 15.1492 18.3714 15.0937 18.4626 15.0559C18.5537 15.0181 18.6513 14.9987 18.75 14.9987C18.8487 14.9987 18.9463 15.0181 19.0374 15.0559C19.1286 15.0937 19.2113 15.1492 19.281 15.219ZM16.5 7.5C16.5 8.69347 16.0259 9.83807 15.182 10.682C14.3381 11.5259 13.1935 12 12 12C10.8065 12 9.66193 11.5259 8.81802 10.682C7.97411 9.83807 7.5 8.69347 7.5 7.5C7.5 6.30653 7.97411 5.16193 8.81802 4.31802C9.66193 3.47411 10.8065 3 12 3C13.1935 3 14.3381 3.47411 15.182 4.31802C16.0259 5.16193 16.5 6.30653 16.5 7.5ZM12 10.5C12.7956 10.5 13.5587 10.1839 14.1213 9.62132C14.6839 9.05871 15 8.29565 15 7.5C15 6.70435 14.6839 5.94129 14.1213 5.37868C13.5587 4.81607 12.7956 4.5 12 4.5C11.2044 4.5 10.4413 4.81607 9.87868 5.37868C9.31607 5.94129 9 6.70435 9 7.5C9 8.29565 9.31607 9.05871 9.87868 9.62132C10.4413 10.1839 11.2044 10.5 12 10.5Z"
+                  fill="#9CA3AF"
                 />
                 <path
-                  d="M9.384 18C9.21225 17.5128 9.09699 17.0075 9.0405 16.494H1.5C1.5015 16.125 1.731 15.015 2.748 13.998C3.726 13.02 5.5665 12 9 12C9.39 12 9.76 12.0125 10.11 12.0375C10.449 11.526 10.854 11.0625 11.316 10.6605C10.616 10.5555 9.844 10.502 9 10.5C1.5 10.5 0 15 0 16.5C0 18 1.5 18 1.5 18H9.384Z"
-                  fill="currentColor"
+                  d="M12.384 21C12.2122 20.5128 12.097 20.0075 12.0405 19.494H4.5C4.5015 19.125 4.731 18.015 5.748 16.998C6.726 16.02 8.5665 15 12 15C12.39 15 12.76 15.0125 13.11 15.0375C13.449 14.526 13.854 14.0625 14.316 13.6605C13.616 13.5555 12.844 13.502 12 13.5C4.5 13.5 3 18 3 19.5C3 21 4.5 21 4.5 21H12.384Z"
+                  fill="#9CA3AF"
                 />
               </svg>
+
               {isSidebarOpen && (
-                <h1 className="text-lg font-medium">Employee Portal</h1>
+                <h1 className="text-xl font-medium text-[#9CA3AF]">
+                  Employee Portal
+                </h1>
               )}
             </button>
           )}
@@ -193,7 +203,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md hover:bg-[#3F8DFB]"
           >
             {isSidebarOpen && (
-              <h1 className="text-lg font-medium">Switch to Admin View</h1>
+              <h1 className="text-xl font-regular text-[#9CA3AF]">
+                Switch to Admin View
+              </h1>
             )}
           </button>
         )}
