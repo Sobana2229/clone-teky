@@ -13,6 +13,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
   const [menuActive, setMenuActive] = useState("");
+  const {pathname} = useLocation();
 
   const sidebarAdminPortal = [
     { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
@@ -96,7 +97,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 </Link>
               </div>
             </div>
-            <CheckInCheckOut />
+            <CheckInCheckOut isEmployeePortal={pathname.includes("/employee-portal")} />
           </>
         )}
         <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-auto">

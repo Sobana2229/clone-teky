@@ -178,8 +178,8 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   };
 
   const formatDateToDDMMMyyyy = (date) => {
-    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 
-                   'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; 
     const day = String(date.getDate()).padStart(2, '0');
     const month = months[date.getMonth()];
     const year = date.getFullYear();
@@ -418,7 +418,6 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
         setCheckInTime(now);
         setStatus('Remote In');
         await getEmployeeOverview(access_token, "attendance");
-        await refreshCalendarData();
       }
     } catch (error) {
       toast(<CustomToast message={error?.response?.data?.message || 'Failed to check in'} status="error" />, {
@@ -567,6 +566,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
         }
         
         await getEmployeeOverview(access_token, "break");
+        await refreshCalendarData();
       }
     } catch (error) {
       toast(<CustomToast message={error?.response?.data?.message || 'Failed to stop break'} status="error" />, {
