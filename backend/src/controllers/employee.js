@@ -69,6 +69,10 @@ class ControllerEmployee {
 
   static async update(req, res, next) {
     try {
+      console.log('=== CONTROLLER DEBUG ===');
+      console.log('req.query:', req.query);
+      console.log('req.body keys:', Object.keys(req.body));
+      console.log('isPaymentInformation from query:', req.query.isPaymentInformation);
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
       const { isPaymentInformation } = req.query;

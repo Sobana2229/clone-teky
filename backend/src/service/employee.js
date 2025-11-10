@@ -238,8 +238,6 @@ class ServiceEmployee {
   static async update(input, organizationsUuid, uuid, auth, isPaymentInformation) {
     const transaction = await sequelize.transaction();
     try {
-      console.log(input, ">>>>");
-      
       if(isPaymentInformation){
         const checking = await PersonalDetailPaymentInformation.findOne({
           where: {
