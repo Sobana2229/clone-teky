@@ -12,6 +12,19 @@ import { checkPermission } from '../../../../helper/globalHelper';
 import { useLocation, useParams } from 'react-router-dom';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
 import Select from "react-select";
+import FilterPage from '../filterPage';
+import { X } from '@phosphor-icons/react';
+
+const styles = {
+    tableWrapper: {
+        width: "100%",
+        height: "100%",
+        padding: "0 40px 40px 40px",
+    }
+};
+
+// ngikutin reimbursement employee portal
+const initialPeriodDayjs = dayjs().format("YYYY-MM")
 
 const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList, getOneLeave, dataEmployeeLeaveLimit } = employeePortalStoreManagements();
@@ -30,12 +43,18 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         leaveUuid: null
     });
+
+    const [filter, setFilter] = useState({
+        period: initialPeriodDayjs,
+        employeeUuid: "",
+    });
+
     const targetUuid = id ? id : employeeUuid;
     const targetFetch = id ? "employee" : fetchType;
-
+    
     useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
         if (!dataEmployeesOptions) {
-            const access_token = localStorage.getItem("accessToken");
             getEmployeeOverview(access_token, "employeeOptions");
         }
     }, []);
@@ -181,14 +200,27 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
     };
 
     return (
-        <div className="w-full h-full flex items-start justify-start p-4 relative overflow-x-hidden">
+        <div className="
+                w-full h-full flex items-start justify-start relative overflow-x-hidden
+                bg-gray-td-100"
+        >
             {checkPermission(user, "Leave", "View") ? (
-                <div className=" rounded-lg shadow-lg w-full">
-                    <div className="flex items-center justify-between p-6 border-b">
+                <div className="w-full h-full max-h-full"
+                >
+                
+                {/*header for employee portal and when showForm*/}
+                {(pathname === "/employee-portal/leave-attendance" || showForm) && (
+                    <div className="flex items-center justify-between p-6 border-b bg-white"
+                    >
+                        
+                        {/* TITLE */}
                         <h1 className="text-xl font-semibold">
-                            Leaves
+                            {showForm ? `Leave Request` : `Leave`}
                             {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
                         </h1>
+
+                        {/* ADD LEAVES BUTTON */}
+
                         <button 
                             onClick={() => {
                                 if (showForm) {
@@ -199,21 +231,45 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                     setEditingUuid(null);
                                 }
                             }}
-                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                            className={showForm ? 
+                                `p-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors border` : 
+                                "px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                            }
                         >
-                            {showForm ? 'Cancel' : 'Add Leaves'}
+                            {showForm ? 
+                                <X size={20} weight="bold" /> : 
+                                'Add Leaves'
+                            }
+                                
                         </button>
                     </div>
+                )}
 
-                    <div className="h-fit w-full overflow-y-auto relative">
+                
+
+                    <div className="w-full overflow-hidden relative"
+                    >
                         {!showForm && (
                             <>
-                                <TableReusable 
-                                    dataHeaders={leaveEmployeeHeaders} 
-                                    dataTable={dataEmployeeLeaveList?.list} 
-                                    tableFor="employeePortalLeave" 
-                                    handleEdit={handleEdit} 
-                                />
+                                {/* FILTER BAR (conditional for leave-approval)*/}
+                                {pathname === "/leave-approval" && (
+                                    <FilterPage
+                                        filterFor="leave-approval"
+                                        addData={() => setShowForm(true)}
+                                        setFilter={setFilter}
+                                        filter={filter}
+                                    />
+                                )}
+
+                                <div style={styles.tableWrapper}>
+                                    <TableReusable
+                                        dataHeaders={leaveEmployeeHeaders}
+                                        dataTable={dataEmployeeLeaveList?.list}
+                                        tableFor="employeePortalLeave"
+                                        handleEdit={handleEdit}
+                                    />
+                                </div>
+
                                 <div className="w-full absolute bottom-5 flex items-center justify-end">
                                     <PaginationPages 
                                         totalPages={dataEmployeeLeaveList?.totalPages} 
@@ -225,8 +281,10 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                         )}
                         
                         {showForm && (
-                            <div className="max-w-full p-6">
-                                <div className="space-y-6">
+                            <div className="max-w-full p-6 overflow-auto"
+                            >
+                                <div className="h-full space-y-6 bg-white p-6 rounded-lg shadow-md"
+                                >
                                     {pathname == "/leave-approval" && (
                                         <div className="w-1/4">
                                             <Select

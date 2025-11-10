@@ -8,18 +8,18 @@ import {
   TShirt,
   ForkKnife,
   Lightning,
-  CaretLeft,
   CaretRight,
 } from "@phosphor-icons/react";
 import { reimbursementEmployeePortalHeaders } from "../../../../data/dummy";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import PaginationPages from "../../component/paginations";
 import TableReusable from "../../component/setting/tableReusable";
 import employeePortalStoreManagements from "../../../store/tdPayroll/employeePortal";
-import FormReimbursementEmployeePortal from "../../component/employeePortal/fomrReimbursement";
+import FormReimbursementEmployeePortal from "../../component/employeePortal/formReimbursement";
 import { toast } from "react-toastify";
 import { CustomToast } from "../../component/customToast";
 import dayjs from "dayjs";
+import PeriodPicker from "../../component/employeePortal/PeriodPicker";
 
 function ReimbursementEmployeePortal() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -38,10 +38,6 @@ function ReimbursementEmployeePortal() {
   const [selectedPeriod, setSelectedPeriod] = useState(
     dayjs().format("YYYY-MM")
   );
-  const [showPeriodPicker, setShowPeriodPicker] = useState(false);
-  const [currentView, setCurrentView] = useState("month"); // "month" or "year"
-  const [viewYear, setViewYear] = useState(dayjs().year());
-  const periodPickerRef = useRef(null);
 
   // Use real API data
   const displayData = dataReimbursementEmployeeList;
@@ -57,34 +53,12 @@ function ReimbursementEmployeePortal() {
     );
   }, [selectedPeriod, currentPage]);
 
-
   useEffect(() => {
     if (!dataReimbursementEmployee) {
       const access_token = localStorage.getItem("accessToken");
       getReimbursementEmployee(access_token, "reimbursement");
     }
   }, []);
-
-  // Handle click outside period picker
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        periodPickerRef.current &&
-        !periodPickerRef.current.contains(event.target)
-      ) {
-        setShowPeriodPicker(false);
-        setCurrentView("month");
-      }
-    };
-
-    if (showPeriodPicker) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [showPeriodPicker]);
 
   // Format period for display
   const formatPeriodDisplay = (period) => {
@@ -96,32 +70,10 @@ function ReimbursementEmployeePortal() {
   };
 
   // Handle period selection
-  const handlePeriodSelect = (year, month) => {
-    const selectedDate = dayjs(`${year}-${String(month).padStart(2, "0")}-01`);
-    setSelectedPeriod(selectedDate.format("YYYY-MM"));
+  const handlePeriodSelect = (period) => {
+    setSelectedPeriod(period);
     setCurrentPage(1); // Reset to first page when period changes
-    setShowPeriodPicker(false);
-    setCurrentView("month");
   };
-
-  // Generate months array
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-
-  // Generate years array (current year ± 5 years)
-  const years = Array.from({ length: 11 }, (_, i) => dayjs().year() - 5 + i);
 
   const handleShowModal = async () => {
     if (!showForm) {
@@ -300,7 +252,7 @@ function ReimbursementEmployeePortal() {
     <div className="w-full h-screen flex flex-col bg-[#F9FAFB]">
       <HeaderReusable
         title={
-          showForm ? (isUpdate ? "Edit Claim" : "Add Claim") : "Reimbursements"
+          showForm ? (isUpdate ? "Edit Claim" : "New Claim") : "Reimbursements"
         }
         isAddData={!showForm}
         addDataTitle="Add Claim"
@@ -333,170 +285,11 @@ function ReimbursementEmployeePortal() {
                     </svg>
                   </span>
                   <span>Period :</span>
-                  <div className="relative" ref={periodPickerRef}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowPeriodPicker(!showPeriodPicker);
-                        if (selectedPeriod) {
-                          setViewYear(dayjs(selectedPeriod).year());
-                        }
-                      }}
-                      className="appearance-none cursor-pointer rounded-lg border border-transparent bg-transparent px-4 py-1.5 pr-9 text-sm font-medium text-[#111827] focus:outline-none flex items-center gap-2"
-                    >
-                      <span>{formatPeriodDisplay(selectedPeriod)}</span>
-                      <svg
-                        width="10"
-                        height="6"
-                        viewBox="0 0 10 6"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className={`transition-transform ${
-                          showPeriodPicker ? "rotate-180" : ""
-                        }`}
-                      >
-                        <path
-                          d="M1 1L5 5L9 1"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-
-                    {/* Period Picker Dropdown */}
-                    {showPeriodPicker && (
-                      <div className="absolute top-full left-0 mt-2 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-50 w-80">
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]">
-                          {currentView === "month" ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setViewYear(viewYear - 1)}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretLeft
-                                  size={16}
-                                  className="text-[#6B7280]"
-                                />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setCurrentView("year")}
-                                className="text-sm font-medium text-[#111827] hover:text-[#1F87FF] px-3 py-1"
-                              >
-                                {viewYear}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setViewYear(viewYear + 1)}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretRight
-                                  size={16}
-                                  className="text-[#6B7280]"
-                                />
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setViewYear(viewYear - 10)}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretLeft
-                                  size={16}
-                                  className="text-[#6B7280]"
-                                />
-                              </button>
-                              <span className="text-sm font-medium text-[#111827]">
-                                {viewYear - 5} - {viewYear + 5}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setViewYear(viewYear + 10)}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretRight
-                                  size={16}
-                                  className="text-[#6B7280]"
-                                />
-                              </button>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Content */}
-                        <div className="p-4">
-                          {currentView === "month" ? (
-                            <div className="grid grid-cols-3 gap-2">
-                              {months.map((month, index) => {
-                                const monthIndex = index + 1;
-                                const isSelected =
-                                  selectedPeriod &&
-                                  dayjs(selectedPeriod).year() === viewYear &&
-                                  dayjs(selectedPeriod).month() === index;
-                                const isCurrentMonth =
-                                  dayjs().year() === viewYear &&
-                                  dayjs().month() === index;
-
-                                return (
-                                  <button
-                                    key={month}
-                                    type="button"
-                                    onClick={() =>
-                                      handlePeriodSelect(viewYear, monthIndex)
-                                    }
-                                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                                      isSelected
-                                        ? "bg-[#1F87FF] text-white"
-                                        : isCurrentMonth
-                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                        : "text-[#111827] hover:bg-[#F3F4F6]"
-                                    }`}
-                                  >
-                                    {month}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
-                              {years.map((year) => {
-                                const isSelected =
-                                  selectedPeriod &&
-                                  dayjs(selectedPeriod).year() === year;
-                                const isCurrentYear = dayjs().year() === year;
-
-                                return (
-                                  <button
-                                    key={year}
-                                    type="button"
-                                    onClick={() => {
-                                      setViewYear(year);
-                                      setCurrentView("month");
-                                    }}
-                                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                                      isSelected
-                                        ? "bg-[#1F87FF] text-white"
-                                        : isCurrentYear
-                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                        : "text-[#111827] hover:bg-[#F3F4F6]"
-                                    }`}
-                                  >
-                                    {year}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <PeriodPicker
+                    selectedPeriod={selectedPeriod}
+                    onPeriodSelect={handlePeriodSelect}
+                    formatPeriodDisplay={formatPeriodDisplay}
+                  />
                 </div>
               </div>
 
@@ -548,21 +341,7 @@ function ReimbursementEmployeePortal() {
                 className="inline-flex items-center gap-2 text-sm font-medium text-[#1F87FF] transition-colors hover:text-[#0066DD]"
               >
                 Show Detailed Summary
-                <svg
-                  width="9"
-                  height="12"
-                  viewBox="0 0 9 12"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M2 2L6 6L2 10"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <CaretRight size={12} />
               </button>
             </div>
 
@@ -580,6 +359,8 @@ function ReimbursementEmployeePortal() {
                   tableFor={"reimbursementEmployeePortal"}
                   handleDelete={handleDelete}
                   handleEdit={handleEdit}
+                  dataReimbursementEmployee={dataReimbursementEmployee}
+                  formatReimbursementName={formatReimbursementName}
                 />
               </div>
 

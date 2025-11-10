@@ -6,6 +6,17 @@ import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
 import { EmployeeHeadersoptionFilter, employeeLoanEarningOptions, employeePageOptions } from "../../../data/dummy";
 import employeeStoreManagements from "../../store/tdPayroll/employee";
+import dayjs from "dayjs";
+import PeriodPicker from "./employeePortal/PeriodPicker";
+
+// ini ngambil dari page reimbursement employee
+const formatPeriodDisplay = (period) => {
+    if (!period) return "";
+    const date = dayjs(period);
+    const year = date.year();
+    const month = date.format("MM"); // 01, 02, 03, etc.
+    return `${year} - ${month}`;
+};
 
 function FilterPage({
     filterFor,
@@ -24,8 +35,11 @@ function FilterPage({
         filterFor === "employee" ? 
             EmployeeHeadersoptionFilter : 
             filterFor === "claims" ? 
-                EmployeeHeadersoptionFilter : 
-                [];
+                EmployeeHeadersoptionFilter :
+                filterFor === "leave-approval" ?
+                    EmployeeHeadersoptionFilter :
+                    [];
+
     const [isOpenOptions, setIsOpenOptions] = useState(false);
     const dropdownRef = useRef(null);
 
@@ -353,7 +367,7 @@ function FilterPage({
                             <>  
                                 {/* period calendar date */}
                                 <div 
-                                    className="relative text-gray-500 w-[15%] flex items-center"
+                                    className="relative text-gray-500 w-[20%] flex items-center"
                                 >
                                     <CalendarBlankIcon size={20} />
                                     <input
@@ -378,11 +392,73 @@ function FilterPage({
                                 
                                 {/* pipe or separator */}
                                 <div className="flex items-center">
-                                    <div className="h-10 border-l border-gray-400"></div>
+                                    <div className="h-8 border-l border-gray-300"></div>
                                 </div>
                                 
                                 {/* employee */}
                                 <div 
+                                    className="relative text-gray-500 w-[30%] flex items-center"
+                                >
+                                    <User size={20} />
+                                    <Select
+                                        options={dataEmployeesOptions}
+                                        onChange={handleEmployeeSelect}
+                                        value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Select an Employee"
+                                        classNames={{
+                                            control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        components={{
+                                            Option: (props) => (
+                                                <CustomOption
+                                                    props={props}
+                                                    onCreateNew={() => setModalDesignation(true)}
+                                                    createNewLabel="New Designation"
+                                                />
+                                            )
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (option.value === "create-new-data") {
+                                                return true;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
+                                    />
+                                </div>
+                            </>
+                        )}
+
+                        {/* FILTER LEAVE APPROVAL ADMIN */}
+                        {filterFor == "leave-approval" && (
+                            <>
+                                {/* period calendar date */}
+                                <div
+                                    className="relative text-gray-500 w-[22%] flex items-center"
+                                >
+                                    <CalendarBlankIcon size={20} />
+                                    {/* ngambil dari reimbursement employee portal */}
+                                    <PeriodPicker
+                                        selectedPeriod={filter.period}
+                                        onPeriodSelect={(period) => setFilter(prev => ({ ...prev, period }))}
+                                        formatPeriodDisplay={formatPeriodDisplay}
+                                    />
+                                </div>
+
+                                {/* pipe or separator */}
+                                <div className="flex items-center">
+                                    <div className="h-8 border-l border-gray-300"></div>
+                                </div>
+
+                                {/* employee */}
+                                <div
                                     className="relative text-gray-500 w-[30%] flex items-center"
                                 >
                                     <User size={20} />

@@ -39,7 +39,7 @@ import LeaveAttendanceEmployeePortal from "../src/view/pages/employee-portal/lea
 import RegularizationAttendance from "../src/view/pages/adminPortal/regularizationAttendance";
 import LeaveApproval from "../src/view/pages/adminPortal/leaveApproval";
 import UserInvitationValidation from "../src/view/pages/auth/userInvitationValidation";
-import FormReimbursements from "../src/view/pages/adminPortal/formAddReimbursements/formReimbursements";
+import SubLayout from "../src/view/subLayout";
 
 const isAuthenticated = () => {
     // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -116,11 +116,11 @@ const adminRoutes = [
     { path: "leaves", element: <LeavesPages /> },
     { path: "dashboard", element: <Dashboard /> },
     { path: "pay-runs", element: <PayRuns /> },
-    { path: "reimbursement", element: <Reimbursement /> },
+    // { path: "reimbursement", element: <Reimbursement /> },
     { path: "proof-of-investments", element: <ProofOfInvestments /> },
-    { path: "regularization-attendance", element: <RegularizationAttendance /> },
-    { path: "salary-revision", element: <SalaryRevision /> },
-    { path: "leave-approval", element: <LeaveApproval /> },
+    // { path: "regularization-attendance", element: <RegularizationAttendance /> },
+    // { path: "salary-revision", element: <SalaryRevision /> },
+    // { path: "leave-approval", element: <LeaveApproval /> },
     { path: "form-six-teen", element: <FormSixTeen /> },
     { path: "loan", element: <LoanPages /> },
     { path: "giving", element: <GivingPages /> },
@@ -128,11 +128,18 @@ const adminRoutes = [
     { path: "reports", element: <ReportPages /> },
     { path: "setting", element: <SettingPages /> },
     { path: "add-employees", element: <FormEmployees /> },
-    { path: "add-reimbursements", element: <FormReimbursements /> },
     { path: "los-leaves", element: <LossOfPayDetails /> },
     { path: "employees/:id", element: <DetailEmployeePages /> },
     { path: "templates/:id", element: <EditTamplates /> },
     { path: "register-organization", element: <RegisterOrganizationPage /> },
+];
+
+// admin routes with sub-sidebar
+const adminRoutesWithSubSidebar = [
+    { path: "reimbursement", element: <Reimbursement /> },
+    { path: "salary-revision", element: <SalaryRevision /> },
+    { path: "leave-approval", element: <LeaveApproval /> },
+    { path: "regularization-attendance", element: <RegularizationAttendance /> }
 ];
 
 const employeePortalRoutes = [
@@ -156,6 +163,16 @@ const router = createBrowserRouter([
                 path: route.path,
                 element: <ProtectedRoute element={route.element} requiresPortalAccess={false} />,
             })),
+
+            // admin sub-sidebar routes
+            {
+                element: <SubLayout />,
+                children: adminRoutesWithSubSidebar.map(route => ({
+                    path: route.path,
+                    element: <ProtectedRoute element={route.element} requiresPortalAccess={false} />,
+                })),
+            },
+            
             ...employeePortalRoutes.map(route => ({
                 path: route.path,
                 element: <ProtectedRoute element={route.element} requiresPortalAccess={true} />,
