@@ -36,6 +36,9 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
+    type: {
+      type: DataTypes.ENUM('paid', 'unpaid'),
+    },
     checkIn: DataTypes.DATE,
     checkOut: DataTypes.DATE
   }, {

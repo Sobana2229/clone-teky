@@ -489,10 +489,14 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
       });
     }
 
+    const breakItem = Array.isArray(employeeTodayBreakData) 
+                        ? employeeTodayBreakData[0] 
+                        : employeeTodayBreakData;
     const now = new Date();
     const formData = {
       checkIn: now.toISOString(),
-      checkOut: ""
+      checkOut: "",
+      type: breakItem.type
     };
     
     const access_token = localStorage.getItem("accessToken");
@@ -523,10 +527,14 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   const handleStopBreak = async () => {
     if (!breakCheckInTime) return;
 
+    const breakItem = Array.isArray(employeeTodayBreakData) 
+                        ? employeeTodayBreakData[0] 
+                        : employeeTodayBreakData;
     const now = new Date();
     const formData = {
       checkIn: breakCheckInTime.toISOString(),
-      checkOut: now.toISOString()
+      checkOut: now.toISOString(),
+      type: breakItem.type
     };
     
     const access_token = localStorage.getItem("accessToken");

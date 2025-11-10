@@ -1755,6 +1755,7 @@ class ServiceEmployee {
           {
             checkIn: input?.checkIn,
             checkOut: null,
+            type: input?.type,
             organizationUuid,
             employeeUuid: uuid,
           },
@@ -2003,11 +2004,11 @@ class ServiceEmployee {
           where: {
             organizationUuid,
             employeeUuid: uuid,
-            createdAt: {
+            checkIn: {
               [Op.between]: [startOfDay, endOfDay]
             }
           },
-          order: [["createdAt", "ASC"]],
+          order: [["checkIn", "ASC"]],
           transaction,
         });
 
