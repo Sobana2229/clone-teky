@@ -69,14 +69,11 @@ class ControllerEmployee {
 
   static async update(req, res, next) {
     try {
-      console.log('=== CONTROLLER DEBUG ===');
-      console.log('req.query:', req.query);
-      console.log('req.body keys:', Object.keys(req.body));
-      console.log('isPaymentInformation from query:', req.query.isPaymentInformation);
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
       const { isPaymentInformation } = req.query;
-      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth, isPaymentInformation)
+      const isPaymentInfo = isPaymentInformation === 'true';
+      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth, isPaymentInfo)
       new Response(response)
         .customCode(200)
         .build(res)
