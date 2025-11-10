@@ -1280,7 +1280,18 @@ class ServiceReport {
               const dayBreakRecords = breaksByDate[dateStr] || [];
               
               if (!shiftForDate) {
-                  const breakHoursUsed = calculateBreakHoursFromUsage(dayBreakRecords);
+                  // Split break hours by type
+                  let paidBreakHours = 0;
+                  let unpaidBreakHours = 0;
+                  
+                  dayBreakRecords.forEach(record => {
+                      const breakDuration = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60;
+                      if (record.type === 'paid') {
+                          paidBreakHours += breakDuration;
+                      } else {
+                          unpaidBreakHours += breakDuration;
+                      }
+                  });
                   
                   attendanceData[dateStr] = {
                       status: 'no-shift-assigned',
@@ -1290,8 +1301,8 @@ class ServiceReport {
                       hasBreakData: dayBreakRecords.length > 0,
                       attendanceHours: calculateTotalHours(dayAttendance),
                       regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
-                      breakHoursUsed: breakHoursUsed,
-                      breakType: employeeBreakPolicy?.type,
+                      paidBreakHours: paidBreakHours, // ← split
+                      unpaidBreakHours: unpaidBreakHours, // ← split
                       note: 'Cannot determine attendance status without shift assignment',
                       
                       totalWorkingHours: calculateTotalHours(dayAttendance) + 
@@ -1315,14 +1326,15 @@ class ServiceReport {
                   
                   let paidBreakHours = 0;
                   let unpaidBreakHours = 0;
-                  
-                  if (employeeBreakPolicy && breakHoursUsed > 0) {
-                      if (employeeBreakPolicy.type === 'paid') {
-                          paidBreakHours = breakHoursUsed;
+
+                  dayBreakRecords.forEach(record => {
+                      const breakDuration = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60;
+                      if (record.type === 'paid') {
+                          paidBreakHours += breakDuration;
                       } else {
-                          unpaidBreakHours = breakHoursUsed;
+                          unpaidBreakHours += breakDuration;
                       }
-                  }
+                  });
                   
                   const netWorkingHours = calculateNetWorkingHours(
                       dayAttendance, 
@@ -1352,12 +1364,11 @@ class ServiceReport {
                           hoursWorked: detail.hoursWorked
                       }));
                   }
-                  
+
                   if (hasBreak && employeeBreakPolicy) {
                       attendanceStatus.breakDetails = {
                           policyUuid: employeeBreakPolicy.uuid,
                           policyName: employeeBreakPolicy.name,
-                          policyType: employeeBreakPolicy.type,
                           policyFromTime: employeeBreakPolicy.fromTime,
                           policyToTime: employeeBreakPolicy.toTime,
                           policyColor: employeeBreakPolicy.color,
@@ -1366,11 +1377,13 @@ class ServiceReport {
                               breakEmployeeUuid: record.uuid,
                               checkIn: record.checkIn,
                               checkOut: record.checkOut,
+                              type: record.type, // ← dari BreakEmployee record
                               breakDuration: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute'),
                               breakHours: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
                           })),
                           totalBreakHours: breakHoursUsed,
-                          appliedAs: employeeBreakPolicy.type === 'paid' ? 'added' : 'subtracted'
+                          paidBreakHours: paidBreakHours, // ← tambah ini
+                          unpaidBreakHours: unpaidBreakHours, // ← tambah ini
                       };
                   }
                   
@@ -1380,13 +1393,10 @@ class ServiceReport {
                   attendanceStatus.hoursBreakdown = {
                       grossAttendanceHours: calculateTotalHours(dayAttendance),
                       regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
-                      breakHours: breakHoursUsed,
-                      breakType: employeeBreakPolicy?.type,
-                      breakApplied: employeeBreakPolicy?.type === 'paid' ? `+${paidBreakHours}` : `-${unpaidBreakHours}`,
+                      paidBreakHours: paidBreakHours, // ← split jadi 2
+                      unpaidBreakHours: unpaidBreakHours, // ← split jadi 2
                       netWorkingHours: netWorkingHours,
-                      calculation: employeeBreakPolicy?.type === 'paid'
-                          ? `(${calculateTotalHours(dayAttendance)} + ${dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0)} + ${paidBreakHours}) = ${netWorkingHours}`
-                          : `(${calculateTotalHours(dayAttendance)} + ${dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0)}) - ${unpaidBreakHours} = ${netWorkingHours}`
+                      calculation: `(${calculateTotalHours(dayAttendance)} + ${dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0)} + ${paidBreakHours} - ${unpaidBreakHours}) = ${netWorkingHours}`
                   };
                   
                   attendanceStatus.totalWorkingHours = netWorkingHours;
@@ -1414,11 +1424,11 @@ class ServiceReport {
                           checkOut: record.checkOut,
                           breakDuration: convertDecimalToHHMM(breakDurationHours),
                           breakDurationMinutes: breakDurationMinutes,
-                          type: employeeBreakPolicy?.type || 'unpaid',
+                          type: record.type, // ← langsung dari BreakEmployee
                           policyName: employeeBreakPolicy?.name
                       };
                   });
-                  
+
                   attendanceData[dateStr] = attendanceStatus;
               }
           } 
