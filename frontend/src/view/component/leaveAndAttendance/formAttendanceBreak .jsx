@@ -48,6 +48,7 @@ function FormAttendanceBreak({handleShowForm, section, data = {}, tempUuid, isUp
     type: data?.type || "paid",
     fromTime: data?.fromTime || "",
     toTime: data?.toTime || "",
+    effectiveDate: data?.effectiveDate || "",
     applicableFor: [{ field: 'Shift', value: [] }]
   });
 
@@ -531,6 +532,25 @@ function FormAttendanceBreak({handleShowForm, section, data = {}, tempUuid, isUp
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Effective Date - TAMBAH SECTION INI */}
+          <div className="space-y-4">
+            <label className="block text-sm font-medium text-gray-700">
+              Effective date of policy for absent records
+            </label>
+            <p className="text-sm text-gray-500">
+              Select the date from which the absent records of your employees should be updated based on the policy defined above
+            </p>
+            <div className="relative w-48">
+              <input
+                type="date"
+                name="effectiveDate"
+                value={formData?.effectiveDate || ""}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
             </div>
           </div>
 

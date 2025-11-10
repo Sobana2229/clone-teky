@@ -1041,13 +1041,12 @@ class ServiceLeaveAndAttendance {
         type: input.type,
         fromTime: input.fromTime,
         toTime: input.toTime,
+        effectiveDate: input.effectiveDate || null, // ← TAMBAH INI
         isActive: true
       }, { transaction });
 
-      // **UPDATED: Handle applicableFor structure instead of applicableShifts**
       if (input.applicableFor && input.applicableFor.length > 0) {
         for (const criteria of input.applicableFor) {
-          // Only process if field is 'Shift' and has values
           if (criteria.field === 'Shift' && criteria.value && criteria.value.length > 0) {
             for (const shiftItem of criteria.value) {
               await AttendanceBreakApplicableShift.create({
@@ -1076,7 +1075,6 @@ class ServiceLeaveAndAttendance {
         throw new Error("Attendance Break Not Found");
       }
 
-      // **UPDATED: Simplified fields to match new structure**
       await existingAttendanceBreak.update({
         name: input.name,
         color: input.color,
@@ -1084,18 +1082,18 @@ class ServiceLeaveAndAttendance {
         type: input.type,
         fromTime: input.fromTime,
         toTime: input.toTime,
+        effectiveDate: input.effectiveDate || null, // ← TAMBAH INI
       }, { transaction });
 
-      // **Delete existing applicable shifts**
+      // Delete existing applicable shifts
       await AttendanceBreakApplicableShift.destroy({
         where: { attendanceBreakUuid: uuid },
         transaction
       });
 
-      // **UPDATED: Handle applicableFor structure instead of applicableShifts**
+      // Create new applicable shifts
       if (input.applicableFor && input.applicableFor.length > 0) {
         for (const criteria of input.applicableFor) {
-          // Only process if field is 'Shift' and has values
           if (criteria.field === 'Shift' && criteria.value && criteria.value.length > 0) {
             for (const shiftItem of criteria.value) {
               await AttendanceBreakApplicableShift.create({
@@ -1123,11 +1121,16 @@ class ServiceLeaveAndAttendance {
       if (!existingAttendanceBreak) {
         throw new Error("Attendance Break Not Found");
       }
+      
+      // Delete applicable shifts
       await AttendanceBreakApplicableShift.destroy({
         where: { attendanceBreakUuid: uuid },
         transaction
       });
+      
+      // Delete the attendance break itself
       await existingAttendanceBreak.destroy({ transaction });
+      
       await transaction.commit();
       return `success delete ${type}`;
     } catch (error) {

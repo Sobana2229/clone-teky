@@ -236,11 +236,14 @@ function LeaveAndAttendance() {
                 color: response?.color || "#3B82F6",
                 icon: response?.icon || "Coffee",
                 type: response?.type || "paid",
-                fromTime: response?.fromTime || "",
-                toTime: response?.toTime || "",
+                fromTime: response?.fromTime ? response.fromTime.substring(0, 5) : "", // ← FORMAT INI "14:00:00" → "14:00"
+                toTime: response?.toTime ? response.toTime.substring(0, 5) : "", // ← FORMAT INI "15:00:00" → "15:00"
+                effectiveDate: response?.effectiveDate 
+                    ? dayjs(response.effectiveDate).format('YYYY-MM-DD') 
+                    : "",
                 applicableShifts: response?.applicableShifts || []
             }
-            
+
             setTempUuid(uuid);
             setTempData(formData);
             setIsUpdate(true);
