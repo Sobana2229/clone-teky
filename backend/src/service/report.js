@@ -739,24 +739,25 @@ class ServiceReport {
       });
 
       const attendanceBreaks = await AttendanceBreak.findAll({
-          where: {
-            organizationUuid: organizationUuid
+        where: {
+          organizationUuid: organizationUuid,
+          isActive: true
+        },
+        include: [
+          {
+            model: AttendanceBreakApplicableShift,
+            as: 'applicableShifts',
+            attributes: ['uuid', 'shiftUuid'],
+            include: [
+              {
+                model: Shift,
+                attributes: ['uuid', 'shiftName']
+              },
+            ],
           },
-          include: [
-            {
-              model: AttendanceBreakApplicableShift,
-              as: 'applicableShifts',
-              attributes: ['uuid', 'shiftUuid'],
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-              ],
-            },
-          ],
-          transaction
-        });
+        ],
+        transaction
+      });
 
       const applicableBreaksForEmployee = attendanceBreaks.filter(breakItem => {
         return breakItem.applicableShifts.some(breakShift => 
@@ -1008,22 +1009,50 @@ class ServiceReport {
           return totalMinutes / 60;
       };
 
-      const getEmployeeBreakPolicy = (applicableBreaksForEmployee) => {
-          if (!applicableBreaksForEmployee || applicableBreaksForEmployee.length === 0) {
-              return null;
+      const getEmployeeBreakPolicy = (applicableBreaksForEmployee, targetDate) => {
+        if (!applicableBreaksForEmployee || applicableBreaksForEmployee.length === 0) {
+          return null;
+        }
+        
+        // Filter breaks yang effectiveDate <= targetDate
+        const effectiveBreaks = applicableBreaksForEmployee.filter(breakPolicy => {
+          // Kalo gak ada effectiveDate, anggap always applicable
+          if (!breakPolicy.effectiveDate) {
+            return true;
           }
           
-          const breakPolicy = applicableBreaksForEmployee[0];
+          const effectiveDate = dayjs(breakPolicy.effectiveDate);
+          const target = dayjs(targetDate);
           
-          return {
-              uuid: breakPolicy.uuid,
-              name: breakPolicy.name,
-              type: breakPolicy.type,
-              fromTime: breakPolicy.fromTime,
-              toTime: breakPolicy.toTime,
-              color: breakPolicy.color,
-              icon: breakPolicy.icon
-          };
+          // Break policy effective kalo effectiveDate <= targetDate
+          return effectiveDate.isSameOrBefore(target, 'day');
+        });
+        
+        if (effectiveBreaks.length === 0) {
+          return null;
+        }
+        
+        // Sort by effectiveDate descending (newest first)
+        effectiveBreaks.sort((a, b) => {
+          const dateA = a.effectiveDate ? dayjs(a.effectiveDate) : dayjs('1900-01-01');
+          const dateB = b.effectiveDate ? dayjs(b.effectiveDate) : dayjs('1900-01-01');
+          
+          return dateB.diff(dateA); // Descending
+        });
+        
+        // Ambil yang paling recent
+        const breakPolicy = effectiveBreaks[0];
+        
+        return {
+          uuid: breakPolicy.uuid,
+          name: breakPolicy.name,
+          type: breakPolicy.type, // ← TYPE DARI POLICY YANG EFFECTIVE
+          fromTime: breakPolicy.fromTime,
+          toTime: breakPolicy.toTime,
+          color: breakPolicy.color,
+          icon: breakPolicy.icon,
+          effectiveDate: breakPolicy.effectiveDate
+        };
       };
 
       const calculateBreakHoursFromUsage = (breakRecords) => {
@@ -1206,7 +1235,7 @@ class ServiceReport {
       const attendanceByDate = groupAttendanceByDate(attendanceRecords);
       const breaksByDate = groupBreaksByDate(breakEmployeeRecords);
       
-      const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
+      // const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
       
       const start = dayjs(startDate, 'DD-MMM-YYYY');
       const end = dayjs(endDate, 'DD-MMM-YYYY');
@@ -1214,242 +1243,247 @@ class ServiceReport {
 
       let current = start;
       while (current.isBefore(end) || current.isSame(end, 'day')) {
-          const dateStr = current.format('YYYY-MM-DD');
+        const dateStr = current.format('YYYY-MM-DD');
+        
+        const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
+        
+        // GET BREAK POLICY FOR THIS DATE (with effectiveDate check)
+        const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee, dateStr);
+        
+        if (leaveDates.has(dateStr)) {
+          const leaveInfo = leaveDates.get(dateStr);
+          const isPaidLeave = leaveInfo.selectType === 'paid';
+          const leaveStatus = isPaidLeave ? 'paid-leave' : 'unpaid-leave';
+          const leaveTypeDisplay = isPaidLeave ? 'Paid Leave' : 'Unpaid Leave';
           
-          const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
+          attendanceData[dateStr] = { 
+            status: leaveStatus, 
+            type: `${leaveTypeDisplay} - ${leaveInfo.leaveTypeName}`,
+            isLeave: true,
+            hasShiftAssignment: !!shiftForDate,
+            shiftInfo: shiftForDate,
+            leaveDetails: {
+              uuid: leaveInfo.uuid,
+              leaveTypeName: leaveInfo.leaveTypeName,
+              selectType: leaveInfo.selectType,
+              code: leaveInfo.code,
+              description: leaveInfo.description,
+              reason: leaveInfo.reason,
+              dayCount: leaveInfo.dayCount,
+              dateFrom: leaveInfo.dateFrom,
+              dateTo: leaveInfo.dateTo,
+              status: leaveInfo.status,
+              leaveTypeUuid: leaveInfo.leaveTypeUuid,
+              isPaidLeave: isPaidLeave,
+              createdAt: leaveInfo.createdAt,
+              updatedAt: leaveInfo.updatedAt
+            }
+          };
+        }
+        else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
+          attendanceData[dateStr] = { 
+            status: 'weekend', 
+            type: 'Weekend',
+            hasShiftAssignment: !!shiftForDate,
+            shiftInfo: shiftForDate
+          };
+        } 
+        else if (holidayDates.has(dateStr)) {
+          const holidayInfo = holidayDates.get(dateStr);
+          attendanceData[dateStr] = { 
+            status: 'holiday', 
+            type: `Holiday - ${holidayInfo.name}`,
+            isHoliday: true,
+            hasShiftAssignment: !!shiftForDate,
+            shiftInfo: shiftForDate,
+            holidayDetails: {
+              uuid: holidayInfo.uuid,
+              name: holidayInfo.name,
+              classification: holidayInfo.classification,
+              description: holidayInfo.description,
+              date: holidayInfo.date,
+              eligibilityDetails: holidayInfo.eligibilityDetails
+            }
+          };
+        } 
+        else if (attendanceByDate[dateStr] || regulationDetailsDates.has(dateStr)) {
+          const dayAttendance = attendanceByDate[dateStr] || [];
+          const dayRegulationDetails = regulationDetailsDates.get(dateStr) || [];
+          const dayBreakRecords = breaksByDate[dateStr] || [];
           
-          if (leaveDates.has(dateStr)) {
-              const leaveInfo = leaveDates.get(dateStr);
-              const isPaidLeave = leaveInfo.selectType === 'paid';
-              const leaveStatus = isPaidLeave ? 'paid-leave' : 'unpaid-leave';
-              const leaveTypeDisplay = isPaidLeave ? 'Paid Leave' : 'Unpaid Leave';
-              
-              attendanceData[dateStr] = { 
-                  status: leaveStatus, 
-                  type: `${leaveTypeDisplay} - ${leaveInfo.leaveTypeName}`,
-                  isLeave: true,
-                  hasShiftAssignment: !!shiftForDate,
-                  shiftInfo: shiftForDate,
-                  leaveDetails: {
-                      uuid: leaveInfo.uuid,
-                      leaveTypeName: leaveInfo.leaveTypeName,
-                      selectType: leaveInfo.selectType,
-                      code: leaveInfo.code,
-                      description: leaveInfo.description,
-                      reason: leaveInfo.reason,
-                      dayCount: leaveInfo.dayCount,
-                      dateFrom: leaveInfo.dateFrom,
-                      dateTo: leaveInfo.dateTo,
-                      status: leaveInfo.status,
-                      leaveTypeUuid: leaveInfo.leaveTypeUuid,
-                      isPaidLeave: isPaidLeave,
-                      createdAt: leaveInfo.createdAt,
-                      updatedAt: leaveInfo.updatedAt
-                  }
-              };
-          }
-          else if (isNonWorkingDay(dateStr, dataPaySchedule)) {
-              attendanceData[dateStr] = { 
-                  status: 'weekend', 
-                  type: 'Weekend',
-                  hasShiftAssignment: !!shiftForDate,
-                  shiftInfo: shiftForDate
-              };
-          } 
-          else if (holidayDates.has(dateStr)) {
-              const holidayInfo = holidayDates.get(dateStr);
-              attendanceData[dateStr] = { 
-                  status: 'holiday', 
-                  type: `Holiday - ${holidayInfo.name}`,
-                  isHoliday: true,
-                  hasShiftAssignment: !!shiftForDate,
-                  shiftInfo: shiftForDate,
-                  holidayDetails: {
-                      uuid: holidayInfo.uuid,
-                      name: holidayInfo.name,
-                      classification: holidayInfo.classification,
-                      description: holidayInfo.description,
-                      date: holidayInfo.date,
-                      eligibilityDetails: holidayInfo.eligibilityDetails
-                  }
-              };
-          } 
-          else if (attendanceByDate[dateStr] || regulationDetailsDates.has(dateStr)) {
-              const dayAttendance = attendanceByDate[dateStr] || [];
-              const dayRegulationDetails = regulationDetailsDates.get(dateStr) || [];
-              const dayBreakRecords = breaksByDate[dateStr] || [];
-              
-              if (!shiftForDate) {
-                  // Split break hours by type
-                  let paidBreakHours = 0;
-                  let unpaidBreakHours = 0;
-                  
-                  dayBreakRecords.forEach(record => {
-                      const breakDuration = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60;
-                      if (record.type === 'paid') {
-                          paidBreakHours += breakDuration;
-                      } else {
-                          unpaidBreakHours += breakDuration;
-                      }
-                  });
-                  
-                  attendanceData[dateStr] = {
-                      status: 'no-shift-assigned',
-                      type: 'No Shift Assigned',
-                      hasAttendanceData: dayAttendance.length > 0,
-                      hasRegulationData: dayRegulationDetails.length > 0,
-                      hasBreakData: dayBreakRecords.length > 0,
-                      attendanceHours: calculateTotalHours(dayAttendance),
-                      regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
-                      paidBreakHours: paidBreakHours, // ← split
-                      unpaidBreakHours: unpaidBreakHours, // ← split
-                      note: 'Cannot determine attendance status without shift assignment',
-                      
-                      totalWorkingHours: calculateTotalHours(dayAttendance) + 
-                                      dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
-                      
-                      checkInOutRecords: dayAttendance.map(record => {
-                          const hoursWorkedDecimal = record.checkIn && record.checkOut 
-                              ? dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
-                              : 0;
-                          
-                          return {
-                              uuid: record.uuid,
-                              checkIn: record.checkIn,
-                              checkOut: record.checkOut,
-                              hoursWorked: convertDecimalToHHMM(hoursWorkedDecimal)
-                          };
-                      })
-                  };
+          if (!shiftForDate) {
+            // Split break hours by type
+            let paidBreakHours = 0;
+            let unpaidBreakHours = 0;
+            
+            dayBreakRecords.forEach(record => {
+              const breakDuration = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60;
+              if (record.type === 'paid') {
+                paidBreakHours += breakDuration;
               } else {
-                  const breakHoursUsed = calculateBreakHoursFromUsage(dayBreakRecords);
-                  
-                  let paidBreakHours = 0;
-                  let unpaidBreakHours = 0;
-
-                  dayBreakRecords.forEach(record => {
-                      const breakDuration = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60;
-                      if (record.type === 'paid') {
-                          paidBreakHours += breakDuration;
-                      } else {
-                          unpaidBreakHours += breakDuration;
-                      }
-                  });
-                  
-                  const netWorkingHours = calculateNetWorkingHours(
-                      dayAttendance, 
-                      dayRegulationDetails, 
-                      paidBreakHours,
-                      unpaidBreakHours
-                  );
-                  
-                  const hasRegulation = dayRegulationDetails.length > 0;
-                  const hasBreak = breakHoursUsed > 0;
-                  
-                  const thresholds = getAttendanceThresholds(attendanceShiftData, shiftForDate);
-                  const attendanceStatus = determineAttendanceStatus(
-                      netWorkingHours, 
-                      thresholds, 
-                      dateStr, 
-                      hasRegulation, 
-                      hasBreak
-                  );
-                  
-                  if (hasRegulation) {
-                      attendanceStatus.regulationDetails = dayRegulationDetails.map(detail => ({
-                          regulationUuid: detail.regulationUuid,
-                          detailUuid: detail.detailUuid,
-                          actualCheckIn: detail.actualCheckIn,
-                          actualCheckOut: detail.actualCheckOut,
-                          hoursWorked: detail.hoursWorked
-                      }));
-                  }
-
-                  if (hasBreak && employeeBreakPolicy) {
-                      attendanceStatus.breakDetails = {
-                          policyUuid: employeeBreakPolicy.uuid,
-                          policyName: employeeBreakPolicy.name,
-                          policyFromTime: employeeBreakPolicy.fromTime,
-                          policyToTime: employeeBreakPolicy.toTime,
-                          policyColor: employeeBreakPolicy.color,
-                          policyIcon: employeeBreakPolicy.icon,
-                          actualUsage: dayBreakRecords.map(record => ({
-                              breakEmployeeUuid: record.uuid,
-                              checkIn: record.checkIn,
-                              checkOut: record.checkOut,
-                              type: record.type, // ← dari BreakEmployee record
-                              breakDuration: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute'),
-                              breakHours: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
-                          })),
-                          totalBreakHours: breakHoursUsed,
-                          paidBreakHours: paidBreakHours, // ← tambah ini
-                          unpaidBreakHours: unpaidBreakHours, // ← tambah ini
-                      };
-                  }
-                  
-                  attendanceStatus.shiftInfo = shiftForDate;
-                  attendanceStatus.thresholds = thresholds;
-                  
-                  attendanceStatus.hoursBreakdown = {
-                      grossAttendanceHours: calculateTotalHours(dayAttendance),
-                      regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
-                      paidBreakHours: paidBreakHours, // ← split jadi 2
-                      unpaidBreakHours: unpaidBreakHours, // ← split jadi 2
-                      netWorkingHours: netWorkingHours,
-                      calculation: `(${calculateTotalHours(dayAttendance)} + ${dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0)} + ${paidBreakHours} - ${unpaidBreakHours}) = ${netWorkingHours}`
-                  };
-                  
-                  attendanceStatus.totalWorkingHours = netWorkingHours;
-                  
-                  attendanceStatus.checkInOutRecords = dayAttendance.map(record => {
-                      const hoursWorkedDecimal = record.checkIn && record.checkOut 
-                          ? dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
-                          : 0;
-                      
-                      return {
-                          uuid: record.uuid,
-                          checkIn: record.checkIn,
-                          checkOut: record.checkOut,
-                          hoursWorked: convertDecimalToHHMM(hoursWorkedDecimal)
-                      };
-                  });
-
-                  attendanceStatus.breakRecords = dayBreakRecords.map(record => {
-                      const breakDurationMinutes = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute');
-                      const breakDurationHours = breakDurationMinutes / 60;
-
-                      return {
-                          uuid: record.uuid,
-                          checkIn: record.checkIn,
-                          checkOut: record.checkOut,
-                          breakDuration: convertDecimalToHHMM(breakDurationHours),
-                          breakDurationMinutes: breakDurationMinutes,
-                          type: record.type, // ← langsung dari BreakEmployee
-                          policyName: employeeBreakPolicy?.name
-                      };
-                  });
-
-                  attendanceData[dateStr] = attendanceStatus;
+                unpaidBreakHours += breakDuration;
               }
-          } 
-          else {
-              if (!shiftForDate) {
-                  attendanceData[dateStr] = { 
-                      status: 'no-shift-assigned', 
-                      type: 'No Shift Assigned',
-                      note: 'Employee has no shift assignment for this date'
-                  };
+            });
+            
+            attendanceData[dateStr] = {
+              status: 'no-shift-assigned',
+              type: 'No Shift Assigned',
+              hasAttendanceData: dayAttendance.length > 0,
+              hasRegulationData: dayRegulationDetails.length > 0,
+              hasBreakData: dayBreakRecords.length > 0,
+              attendanceHours: calculateTotalHours(dayAttendance),
+              regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
+              paidBreakHours: paidBreakHours,
+              unpaidBreakHours: unpaidBreakHours,
+              note: 'Cannot determine attendance status without shift assignment',
+              
+              totalWorkingHours: calculateTotalHours(dayAttendance) + 
+                              dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
+              
+              checkInOutRecords: dayAttendance.map(record => {
+                const hoursWorkedDecimal = record.checkIn && record.checkOut 
+                  ? dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
+                  : 0;
+                
+                return {
+                  uuid: record.uuid,
+                  checkIn: record.checkIn,
+                  checkOut: record.checkOut,
+                  hoursWorked: convertDecimalToHHMM(hoursWorkedDecimal)
+                };
+              })
+            };
+          } else {
+            const breakHoursUsed = calculateBreakHoursFromUsage(dayBreakRecords);
+            
+            let paidBreakHours = 0;
+            let unpaidBreakHours = 0;
+
+            dayBreakRecords.forEach(record => {
+              const breakDuration = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60;
+              if (record.type === 'paid') {
+                paidBreakHours += breakDuration;
               } else {
-                  attendanceData[dateStr] = { 
-                      status: 'absent', 
-                      type: 'Absent',
-                      shiftInfo: shiftForDate,
-                      note: 'Employee has shift assignment but no attendance data'
-                  };
+                unpaidBreakHours += breakDuration;
               }
+            });
+            
+            const netWorkingHours = calculateNetWorkingHours(
+              dayAttendance, 
+              dayRegulationDetails, 
+              paidBreakHours,
+              unpaidBreakHours
+            );
+            
+            const hasRegulation = dayRegulationDetails.length > 0;
+            const hasBreak = breakHoursUsed > 0;
+            
+            const thresholds = getAttendanceThresholds(attendanceShiftData, shiftForDate);
+            const attendanceStatus = determineAttendanceStatus(
+              netWorkingHours, 
+              thresholds, 
+              dateStr, 
+              hasRegulation, 
+              hasBreak
+            );
+            
+            if (hasRegulation) {
+              attendanceStatus.regulationDetails = dayRegulationDetails.map(detail => ({
+                regulationUuid: detail.regulationUuid,
+                detailUuid: detail.detailUuid,
+                actualCheckIn: detail.actualCheckIn,
+                actualCheckOut: detail.actualCheckOut,
+                hoursWorked: detail.hoursWorked
+              }));
+            }
+
+            if (hasBreak && employeeBreakPolicy) {
+              attendanceStatus.breakDetails = {
+                policyUuid: employeeBreakPolicy.uuid,
+                policyName: employeeBreakPolicy.name,
+                policyType: employeeBreakPolicy.type, // ← TYPE FROM EFFECTIVE POLICY
+                policyFromTime: employeeBreakPolicy.fromTime,
+                policyToTime: employeeBreakPolicy.toTime,
+                policyColor: employeeBreakPolicy.color,
+                policyIcon: employeeBreakPolicy.icon,
+                policyEffectiveDate: employeeBreakPolicy.effectiveDate, // ← ADD THIS
+                actualUsage: dayBreakRecords.map(record => ({
+                  breakEmployeeUuid: record.uuid,
+                  checkIn: record.checkIn,
+                  checkOut: record.checkOut,
+                  type: record.type, // ← Actual type from BreakEmployee
+                  breakDuration: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute'),
+                  breakHours: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
+                })),
+                totalBreakHours: breakHoursUsed,
+                paidBreakHours: paidBreakHours,
+                unpaidBreakHours: unpaidBreakHours,
+              };
+            }
+            
+            attendanceStatus.shiftInfo = shiftForDate;
+            attendanceStatus.thresholds = thresholds;
+            
+            attendanceStatus.hoursBreakdown = {
+              grossAttendanceHours: calculateTotalHours(dayAttendance),
+              regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
+              paidBreakHours: paidBreakHours,
+              unpaidBreakHours: unpaidBreakHours,
+              netWorkingHours: netWorkingHours,
+              calculation: `(${calculateTotalHours(dayAttendance)} + ${dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0)} + ${paidBreakHours} - ${unpaidBreakHours}) = ${netWorkingHours}`
+            };
+            
+            attendanceStatus.totalWorkingHours = netWorkingHours;
+            
+            attendanceStatus.checkInOutRecords = dayAttendance.map(record => {
+              const hoursWorkedDecimal = record.checkIn && record.checkOut 
+                ? dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
+                : 0;
+              
+              return {
+                uuid: record.uuid,
+                checkIn: record.checkIn,
+                checkOut: record.checkOut,
+                hoursWorked: convertDecimalToHHMM(hoursWorkedDecimal)
+              };
+            });
+
+            attendanceStatus.breakRecords = dayBreakRecords.map(record => {
+              const breakDurationMinutes = dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute');
+              const breakDurationHours = breakDurationMinutes / 60;
+
+              return {
+                uuid: record.uuid,
+                checkIn: record.checkIn,
+                checkOut: record.checkOut,
+                breakDuration: convertDecimalToHHMM(breakDurationHours),
+                breakDurationMinutes: breakDurationMinutes,
+                type: record.type, // ← Actual type from BreakEmployee
+                policyName: employeeBreakPolicy?.name
+              };
+            });
+
+            attendanceData[dateStr] = attendanceStatus;
           }
-          
-          current = current.add(1, 'day');
+        } 
+        else {
+          if (!shiftForDate) {
+            attendanceData[dateStr] = { 
+              status: 'no-shift-assigned', 
+              type: 'No Shift Assigned',
+              note: 'Employee has no shift assignment for this date'
+            };
+          } else {
+            attendanceData[dateStr] = { 
+              status: 'absent', 
+              type: 'Absent',
+              shiftInfo: shiftForDate,
+              note: 'Employee has shift assignment but no attendance data'
+            };
+          }
+        }
+        
+        current = current.add(1, 'day');
       }
 
       await transaction.commit();

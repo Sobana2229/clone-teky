@@ -38,6 +38,7 @@ module.exports = (sequelize, DataTypes) => {
     fromTime: DataTypes.TIME,
     toTime: DataTypes.TIME,    
     isActive: DataTypes.BOOLEAN,
+    effectiveDate: DataTypes.DATE,
   }, {
     sequelize,
     modelName: 'AttendanceBreak',
