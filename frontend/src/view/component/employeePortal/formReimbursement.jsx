@@ -82,7 +82,7 @@ function FormReimbursementEmployeePortal({
       // EDIT MODE - populate dengan multiple bills dari 1 claim
       setFormData({
         claimDate: data.claimDate
-          ? dayjs(data.claimDate).format("DD-MM-YYYY")
+          ? dayjs(data.claimDate).format("YYYY-MM-DD") // Changed from DD-MM-YYYY
           : "",
         bills: data.bills.map((bill) => ({
           reimbursementUuid: bill.salaryDetailComponentUuid || "",

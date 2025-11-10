@@ -1972,7 +1972,7 @@ function TableReusable({
                             >
                               Edit
                             </button>
-                            <button
+                            {/* <button
                               type="button"
                               onClick={() => {
                                 if (handleChangeActiveStatus) {
@@ -1983,7 +1983,7 @@ function TableReusable({
                               className="block w-full text-left px-4 py-2 text-sm text-[#374151] hover:bg-[#F9FAFB] transition-colors border-t border-[#E5E7EB]"
                             >
                               Mark as Active
-                            </button>
+                            </button> */}
                           </div>
                         )}
                       </td>
@@ -2332,12 +2332,13 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <span
-                      className={`px-4 py-1.5 rounded-full text-sm font-medium ${el?.status === "approve"
-                          ? "bg-green-100 text-green-700"
+                      className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize ${
+                        el?.status === "approve" ? "bg-green-100 text-green-700" :
+                          el?.status === "pending"? "bg-[#FFF3E0] text-[#DB6E00]"
                           : "bg-red-100 text-red-700"
                         }`}
                     >
-                      {el?.status === "approve" ? "Approved" : "Rejected"}
+                      {el?.status}
                     </span>
                   </div>
                 </td>
@@ -2351,7 +2352,7 @@ function TableReusable({
                   >
                     <>
                       {el?.status === "pending" || el?.status === "draft" ? (
-                        <>
+                        <div className="py-[6%] flex items-center space-x-5">
                           <button
                             onClick={() => handleEdit(el.uuid, "approved")}
                             className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
@@ -2364,9 +2365,9 @@ function TableReusable({
                           >
                             <X size={16} className="text-gray-600" />
                           </button>
-                        </>
+                        </div>
                       ) : (
-                        <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                        <div className="px-6 py-[5%] whitespace-nowrap text-left text-sm text-blue-500">
                           <button
                             onClick={() => handleEdit(el.uuid, "edit")}
                             className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
@@ -2630,6 +2631,8 @@ function TableReusable({
                       <input
                         type="number"
                         value={bill.approvedAmount || ""}
+                        disabled
+                        placeholder="0"
                         onChange={(e) => {
                           const value = e.target.value;
                           // Only allow numbers and decimal point
