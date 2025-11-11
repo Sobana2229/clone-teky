@@ -375,7 +375,36 @@ class ServiceRegulation {
         offset,
         limit
       })
-      return new List(data)
+      
+      // ✅ FORMAT SETIAP REGULATION
+      const formattedData = data.map(regulation => {
+        const regulationJson = regulation.toJSON();
+        
+        if (regulationJson.EmployeeRegilastionDetails) {
+          regulationJson.EmployeeRegilastionDetails = 
+            regulationJson.EmployeeRegilastionDetails.map(detail => {
+              return {
+                ...detail,
+                actualCheckIn: detail.actualCheckIn 
+                  ? `${detail.date.split('T')[0]}T${detail.actualCheckIn}` 
+                  : null,
+                actualCheckOut: detail.actualCheckOut 
+                  ? `${detail.date.split('T')[0]}T${detail.actualCheckOut}` 
+                  : null,
+                loggedCheckIn: detail.loggedCheckIn 
+                  ? `${detail.date.split('T')[0]}T${detail.loggedCheckIn}` 
+                  : null,
+                loggedCheckOut: detail.loggedCheckOut 
+                  ? `${detail.date.split('T')[0]}T${detail.loggedCheckOut}` 
+                  : null,
+              };
+            });
+        }
+        
+        return regulationJson;
+      });
+      
+      return new List(formattedData)
         .customPage(page)
         .customTotalData(totalData)
         .customTotalPage(totalPage)
@@ -406,7 +435,35 @@ class ServiceRegulation {
         throw new Throw(404, "Employee regulation not found");
       }
 
-      return regulation;
+      // ✅ Format details sebelum return
+      const formattedRegulation = regulation.toJSON();
+      
+      if (formattedRegulation.EmployeeRegilastionDetails) {
+        formattedRegulation.EmployeeRegilastionDetails = 
+          formattedRegulation.EmployeeRegilastionDetails.map(detail => {
+            return {
+              ...detail,
+              // Combine date + time untuk actualCheckIn
+              actualCheckIn: detail.actualCheckIn 
+                ? `${detail.date.split('T')[0]}T${detail.actualCheckIn}` 
+                : null,
+              // Combine date + time untuk actualCheckOut  
+              actualCheckOut: detail.actualCheckOut 
+                ? `${detail.date.split('T')[0]}T${detail.actualCheckOut}` 
+                : null,
+              // Combine date + time untuk loggedCheckIn
+              loggedCheckIn: detail.loggedCheckIn 
+                ? `${detail.date.split('T')[0]}T${detail.loggedCheckIn}` 
+                : null,
+              // Combine date + time untuk loggedCheckOut
+              loggedCheckOut: detail.loggedCheckOut 
+                ? `${detail.date.split('T')[0]}T${detail.loggedCheckOut}` 
+                : null,
+            };
+          });
+      }
+
+      return formattedRegulation;
     } catch (error) {
       throw error;
     }
@@ -738,6 +795,42 @@ class ServiceRegulation {
       }
 
       await transaction.commit();
+
+      // ✅ QUERY ULANG & FORMAT SEBELUM RETURN
+      const updatedRegulation = await EmployeeRegilastion.findOne({
+        where: { 
+          uuid,
+          organizationUuid 
+        },
+        include: [{
+          model: EmployeeRegilastionDetail,
+          as: 'EmployeeRegilastionDetails'
+        }]
+      });
+
+      if (updatedRegulation && updatedRegulation.EmployeeRegilastionDetails) {
+        const formattedRegulation = updatedRegulation.toJSON();
+        formattedRegulation.EmployeeRegilastionDetails = 
+          formattedRegulation.EmployeeRegilastionDetails.map(detail => {
+            return {
+              ...detail,
+              actualCheckIn: detail.actualCheckIn 
+                ? `${detail.date.split('T')[0]}T${detail.actualCheckIn}` 
+                : null,
+              actualCheckOut: detail.actualCheckOut 
+                ? `${detail.date.split('T')[0]}T${detail.actualCheckOut}` 
+                : null,
+              loggedCheckIn: detail.loggedCheckIn 
+                ? `${detail.date.split('T')[0]}T${detail.loggedCheckIn}` 
+                : null,
+              loggedCheckOut: detail.loggedCheckOut 
+                ? `${detail.date.split('T')[0]}T${detail.loggedCheckOut}` 
+                : null,
+            };
+          });
+        return formattedRegulation;
+      }
+
       return "Employee regulation updated successfully";
     } catch (error) {
       await transaction.rollback();      
