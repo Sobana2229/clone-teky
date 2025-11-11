@@ -152,9 +152,37 @@ class ServiceApproval {
           .build();
       }
       
-      if(type == 'approve'){
+      // ✅ Validate approve logic
+      if (type === 'approve') {
+        // amountApproved harus disediakan
+        if (!amountApproved && amountApproved !== 0) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`amountApproved is required for approval`)
+            .build();
+        }
+
+        // Convert ke number buat perbandingan
+        const approvedNum = parseFloat(amountApproved);
+        const totalNum = parseFloat(recordToUpdateStatus.totalAmount);
+
+        // Validasi range
+        if (approvedNum < 0) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Approved amount cannot be negative`)
+            .build();
+        }
+
+        if (approvedNum > totalNum) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Approved amount (${approvedNum}) cannot exceed total amount (${totalNum})`)
+            .build();
+        }
+
         recordToUpdateStatus.status = "approve";
-        recordToUpdateStatus.approvedAmount = amountApproved || 0;
+        recordToUpdateStatus.approvedAmount = approvedNum;
       }else if(type == 'edit'){
         recordToUpdateStatus.status = "submitted";
       }else{
