@@ -66,12 +66,12 @@ function PeriodPicker({ selectedPeriod, onPeriodSelect, formatPeriodDisplay }) {
             setViewYear(dayjs(selectedPeriod).year());
           }
         }}
-        className="appearance-none cursor-pointer rounded-lg border border-transparent bg-transparent px-4 py-1.5 pr-9 text-sm font-medium text-[#111827] focus:outline-none flex items-center gap-2"
+        className="appearance-none cursor-pointer rounded-lg border border-transparent bg-transparent px-0 py-0 pr-0 text-sm font-semibold text-[#111827] focus:outline-none flex items-center gap-2"
       >
-        <span>{formatPeriodDisplay(selectedPeriod)}</span>
+        <span className="font-semibold">{formatPeriodDisplay(selectedPeriod)}</span>
         <CaretDown
           size={10}
-          className={`transition-transform ${
+          className={`transition-transform text-[#9CA3AF] ${
             showPeriodPicker ? "rotate-180" : ""
           }`}
         />

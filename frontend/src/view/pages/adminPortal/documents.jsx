@@ -278,11 +278,18 @@ function DocumentPages() {
     };
 
     return (
-        <div className="w-full flex h-screen bg-gray-50">
+        <div className="
+            w-full flex h-screen 
+            bg-gray-td-100"
+        >
             {checkPermission(user, "Document", "View") ? (
                 <>
                     {/* Left Sidebar */}
-                    <div className="w-64 bg-white border-r border-gray-200 p-4">
+                    <div className="
+                            w-64 bg-gray-td-100 
+                            border-r 
+                            border-gray-200 p-4">
+
                         <div className="mb-4">
                             <h2 className="text-lg font-semibold text-gray-800 mb-3">Documents</h2>
                             

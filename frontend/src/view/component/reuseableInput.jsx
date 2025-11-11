@@ -107,7 +107,7 @@ function ReuseableInput({
               flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
             } py-2.5 ${
               isInfo ? "border-y border-s rounded-s-md" : "border rounded-md"
-            } bg-white border-gray-td-300 text-base riong-0 outline-none 
+            } bg-white border-${borderColor ? borderColor : "gray-td-300"} text-base ring-0 outline-none
               ${isBorderLeft ? "border-l-[6px]" : ""}`}
           >
             {children}
@@ -284,7 +284,7 @@ function ReuseableInput({
             style={getBorderLeftStyle()}
             className={`w-full ${
               flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
-            } py-2 border bg-white border-gray-td-300 rounded-md text-base focus:outline-none
+            } py-2 border bg-white border-${borderColor ? borderColor : "gray-td-300"} rounded-md text-base focus:outline-none
               ${type == "number" && isDollar && "ps-10"}
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
               ${isBorderLeft ? "border-l-[6px]" : ""}`}

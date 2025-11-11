@@ -2261,7 +2261,6 @@ function TableReusable({
       ) : tableFor === "employeePortalLeave" ? (
         /* TABLE LEAVE EMPLOYEE AND LEAVE APPROVAL */
         <table className="w-full table-fixed rounded-lg bg-blue-50">
-
           <thead>
             <tr>
               {dataHeaders?.map(
@@ -2270,7 +2269,8 @@ function TableReusable({
                   <th
                     key={idx}
                     scope="col"
-                    className="px-6 py-4 text-left text-sm font-semibold text-blue-500 uppercase tracking-wide"                  >
+                    className="px-6 py-4 text-left text-sm font-semibold text-blue-500 uppercase tracking-wide"
+                  >
                     {el}
                   </th>
                 )
@@ -2282,7 +2282,6 @@ function TableReusable({
           <tbody className="bg-white">
             {dataTable?.map((el, idx) => (
               <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
-
                 {/* employee name */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
@@ -2296,7 +2295,8 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <p className="text-black text-sm font-normal">
-                      {dayjs(el?.dateFrom).format("DD/MM/YYYY")} - {dayjs(el?.dateTo).format("DD/MM/YYYY")}
+                      {dayjs(el?.dateFrom).format("DD/MM/YYYY")} -{" "}
+                      {dayjs(el?.dateTo).format("DD/MM/YYYY")}
                     </p>
                   </div>
                 </td>
@@ -2395,85 +2395,132 @@ function TableReusable({
           </tbody>
         </table>
       ) : tableFor === "payslipEmployeePortal" ? (
-        <table className="w-full table-auto">
-          <thead>
+        <table className="min-w-full border-collapse">
+          <thead className="bg-[#F5FAFF]">
             <tr>
-              {dataHeaders?.map((el, idx) => (
-                <th
-                  key={idx}
-                  scope="col"
-                  className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                >
-                  {el}
-                </th>
-              ))}
+              {dataHeaders?.map((el, idx) => {
+                const isFirst = idx === 0;
+                const isLast = idx === dataHeaders.length - 1;
+                return (
+                  <th
+                    key={idx}
+                    scope="col"
+                    className={`py-4 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#F5FAFF] ${
+                      isFirst ? "pl-8 pr-4" : isLast ? "pl-6 pr-4" : "pl-6 pr-4"
+                    }`}
+                  >
+                    {el}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
-            {dataTable?.map((el, idx) => (
-              <tr
-                key={idx}
-                className="hover:bg-gray-50 cursor-pointer"
-                onMouseEnter={() => setHoveredRow(idx)}
-                onMouseLeave={() => {
-                  setHoveredRow(null);
-                  setHoveredColumn(null);
-                }}
-              >
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.month}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.grossPay}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.reimbursements}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.deductions}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.takeHome}
-                    </p>
-                  </div>
-                </td>
-                <td
-                  className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]"
-                  onMouseEnter={() => setHoveredColumn("payslip")}
-                  onMouseLeave={() => setHoveredColumn(null)}
+            {dataTable && dataTable.length > 0 ? (
+              dataTable.map((el, idx) => (
+                <tr
+                  key={idx}
+                  className="hover:bg-gray-50 cursor-pointer"
+                  onMouseEnter={() => setHoveredRow(idx)}
+                  onMouseLeave={() => {
+                    setHoveredRow(null);
+                    setHoveredColumn(null);
+                  }}
                 >
-                  {el.hasPayslip ? (
-                    <button
-                      onClick={() => handleEdit(el, "payslip")}
-                      className="text-blue-600 hover:text-blue-800 flex items-center space-x-1 transition-all duration-200"
-                    >
-                      <Eye size={16} />
-                      <span>View</span>
-                    </button>
-                  ) : (
-                    <span className="text-gray-400">-</span>
-                  )}
+                  <td className="pl-8 pr-4 py-4 text-left text-sm text-[#111827] border-b border-[#F5FAFF]">
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm font-normal text-[#1F87FF]">
+                        {el?.month}
+                      </p>
+                    </div>
+                  </td>
+                  <td className="pl-6 pr-4 py-4 text-left text-sm text-[#111827] border-b border-[#F5FAFF]">
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm font-normal">{el?.grossPay}</p>
+                    </div>
+                  </td>
+                  <td className="pl-6 pr-4 py-4 text-left text-sm text-[#111827] border-b border-[#F5FAFF]">
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm font-normal">
+                        {el?.reimbursements}
+                      </p>
+                    </div>
+                  </td>
+                  <td className="pl-6 pr-4 py-4 text-left text-sm text-[#111827] border-b border-[#F5FAFF]">
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm font-normal">{el?.deductions}</p>
+                    </div>
+                  </td>
+                  <td className="pl-6 pr-4 py-4 text-left text-sm text-[#111827] border-b border-[#F5FAFF]">
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm font-normal">{el?.takeHome}</p>
+                    </div>
+                  </td>
+                  <td
+                    className="pl-6 pr-4 py-4 text-left text-sm text-[#111827] border-b border-[#F5FAFF]"
+                    onMouseEnter={() => setHoveredColumn("payslip")}
+                    onMouseLeave={() => setHoveredColumn(null)}
+                  >
+                    {el.hasPayslip ? (
+                      <button
+                        onClick={() => handleEdit(el, "payslip")}
+                        className="bg-[#F5FAFF] text-[#1F87FF] px-4 py-1.5 rounded-full font-medium text-sm hover:bg-[#E0F2FE] transition-all duration-200"
+                      >
+                        View
+                      </button>
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={dataHeaders?.length || 6}
+                  className="pl-8 pr-4 py-16 text-center"
+                >
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <div className="w-16 h-16 rounded-full bg-[#F5FAFF] flex items-center justify-center">
+                      <svg
+                        width="32"
+                        height="32"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M9 2C9 1.44772 9.44772 1 10 1H14C14.5523 1 15 1.44772 15 2V3H19C19.5523 3 20 3.44772 20 4V6C20 6.55228 19.5523 7 19 7H5C4.44772 7 4 6.55228 4 6V4C4 3.44772 4.44772 3 5 3H9V2Z"
+                          fill="#1F87FF"
+                          opacity="0.3"
+                        />
+                        <path
+                          d="M5 8H19V20C19 21.1046 18.1046 22 17 22H7C5.89543 22 5 21.1046 5 20V8Z"
+                          stroke="#1F87FF"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M10 12V18M14 12V18"
+                          stroke="#1F87FF"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-[#374151]">
+                        No payslips found
+                      </p>
+                      <p className="text-xs text-[#6B7280]">
+                        No payslip data available for the selected year.
+                      </p>
+                    </div>
+                  </div>
                 </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       ) : tableFor === "reimbursementForm" ? (
@@ -2614,9 +2661,7 @@ function TableReusable({
                       />
                     </div>
                   </td>
-                  {
-                    /* Approved Amount */
-                  }
+                  {/* Approved Amount */}
                   <td
                     className={`py-4 whitespace-nowrap text-right px-6 ${
                       !isLastRow ? "border-b border-[#E5E7EB]" : ""
