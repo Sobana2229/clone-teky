@@ -139,27 +139,36 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         const access_token = localStorage.getItem("accessToken");
         if(type === "edit"){
             try {
+                const access_token = localStorage.getItem("accessToken");
                 const response = await getOneRegulation(access_token, uuid);
-                if(response){
-                    populateFormFromResponse(response);
+                
+                if(response) {
+                    // ✅ FORMAT RESPONSE sebelum populate
+                    const formattedResponse = {
+                    ...response,
+                    EmployeeRegilastionDetails: response.EmployeeRegilastionDetails?.map(detail => ({
+                        ...detail,
+                        actualCheckIn: detail.actualCheckIn 
+                        ? detail.actualCheckIn.split('T')[1]  // Extract "15:00:00"
+                        : null,
+                        actualCheckOut: detail.actualCheckOut 
+                        ? detail.actualCheckOut.split('T')[1]  // Extract "15:30:00"
+                        : null,
+                        loggedCheckIn: detail.loggedCheckIn 
+                        ? detail.loggedCheckIn.split('T')[1]
+                        : null,
+                        loggedCheckOut: detail.loggedCheckOut 
+                        ? detail.loggedCheckOut.split('T')[1]
+                        : null,
+                    })) || []
+                    };
+                    
+                    populateFormFromResponse(formattedResponse);
                     setIsEditMode(true);
                     setEditingUuid(uuid);
                     setShowForm(true);
                 } else {
                     toast(<CustomToast message="Failed to fetch regulation data" status="error" />, {
-                        autoClose: 3000,
-                        closeButton: false,
-                        hideProgressBar: true,
-                        position: "top-center",
-                        style: {
-                            background: "transparent",
-                            boxShadow: "none",
-                            padding: 0,
-                        },
-                    });
-                }
-            } catch (error) {
-                toast(<CustomToast message="Error fetching regulation data" status="error" />, {
                     autoClose: 3000,
                     closeButton: false,
                     hideProgressBar: true,
@@ -169,7 +178,20 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                         boxShadow: "none",
                         padding: 0,
                     },
-                });
+                    });
+                }
+            } catch (error) {
+            toast(<CustomToast message="Error fetching regulation data" status="error" />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                background: "transparent",
+                boxShadow: "none",
+                padding: 0,
+                },
+            });
             }
         } else {
             const payload = {
@@ -252,8 +274,8 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     date,
                     loggedCheckIn: attendance?.checkIn || null,
                     loggedCheckOut: attendance?.checkOut || null,
-                    actualCheckIn: dayjs(`${date} ${checkIn24}`, 'YYYY-MM-DD HH:mm').toISOString(),
-                    actualCheckOut: dayjs(`${date} ${checkOut24}`, 'YYYY-MM-DD HH:mm').toISOString()
+                    actualCheckIn: `${date}T${checkIn24}:00`,
+                    actualCheckOut: `${date}T${checkOut24}:00`
                 };
             })
         };
@@ -305,7 +327,6 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         }
     };
 
-    // **NEW: Reset form and modes**
     const resetForm = () => {
         setFormData({
             dateFrom: '',
@@ -396,7 +417,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                     <div className="w-1/4">
                                         <Select
                                             options={dataEmployeesOptions}
-                                            onChange={handleEmployeeSelect} // FIXED: Correct handler
+                                            onChange={handleEmployeeSelect}
                                             value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
                                             placeholder="Select an Employee"
@@ -408,25 +429,25 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                             styles={{
                                                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                                                 control: (base, state) => ({
-                                                ...base,
-                                                borderLeftWidth: '6px',
-                                                borderLeftColor: '#B91C1C',
-                                                borderRadius: '6px',
-                                                borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
-                                                boxShadow: 'none',
-                                                '&:hover': {
-                                                    borderColor: '#d1d5db',
+                                                    ...base,
+                                                    borderLeftWidth: '6px',
                                                     borderLeftColor: '#B91C1C',
-                                                }
+                                                    borderRadius: '6px',
+                                                    borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                                                    boxShadow: 'none',
+                                                    '&:hover': {
+                                                        borderColor: '#d1d5db',
+                                                        borderLeftColor: '#B91C1C',
+                                                    }
                                                 }),
                                             }}
                                             menuPortalTarget={document.body}
                                             filterOption={(option, rawInput) => {
                                                 if (option.value === "create-new-data") {
-                                                return true;
+                                                    return true;
                                                 }
                                                 if (!option.label || typeof option.label !== 'string') {
-                                                return false;
+                                                    return false;
                                                 }
                                                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
                                             }}
@@ -491,7 +512,6 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                                                 {attendance?.checkOut ? dayjs(attendance.checkOut).format('HH:mm A') : '-'}
                                                             </td>
                                                             
-                                                            {/* Check-In Time with 12-hour format */}
                                                             <td className="border border-gray-200 px-2 py-3">
                                                                 <div className="flex gap-1">
                                                                     <select
@@ -534,7 +554,6 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                                                 </select>
                                                             </td>
                                                             
-                                                            {/* Check-Out Time with 12-hour format */}
                                                             <td className="border border-gray-200 px-2 py-3">
                                                                 <div className="flex gap-1">
                                                                     <select

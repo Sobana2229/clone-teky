@@ -29,7 +29,8 @@ const {
   AttendanceBreak,
   AttendanceBreakApplicableShift,
   ShiftEmployee,
-  BreakEmployee
+  BreakEmployee,
+  EffectiveDayBreakPlan
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');

@@ -3,7 +3,7 @@ if(!process.env.NODE_ENV) {
 }
 const { Op } = require("sequelize");
 const { Throw, List } = require('../../helper/response');
-const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypeHoliday, LeaveEmployee, PaySchedule,AttendanceEmployee } = require('../database/models');
+const { EmployeeRegilastion, EmployeeRegilastionDetail, Employee, LeaveTypeHoliday, LeaveEmployee, PaySchedule, AttendanceEmployee } = require('../database/models');
 const { v4: uuidv4 } = require('uuid');
 const dayjs = require('dayjs');
 const MiddlewareAuth = require('../middlewares/auth');
@@ -20,7 +20,6 @@ class ServiceRegulation {
           .build();
       }
       
-      // Simple date comparison using strings (YYYY-MM-DD format)
       if (dateTo < dateFrom) {
         throw new Throw()
           .customCode(400)
@@ -28,7 +27,6 @@ class ServiceRegulation {
           .build();
       }
 
-      // ✅ NEW: Check for future dates
       const today = dayjs().startOf('day').format('YYYY-MM-DD');
       const dateFromFormatted = dayjs(dateFrom).format('YYYY-MM-DD');
       const dateToFormatted = dayjs(dateTo).format('YYYY-MM-DD');
@@ -47,7 +45,6 @@ class ServiceRegulation {
           .build();
       }
 
-      // Find employee
       const targetEmployeeUuid = uuid ? uuid : employeeUuid;
       const employee = await Employee.findOne({
         where: { uuid: targetEmployeeUuid, organizationUuid },
@@ -61,7 +58,6 @@ class ServiceRegulation {
           .build();
       }
 
-      // Get organization's working days from PaySchedule
       const paySchedule = await PaySchedule.findOne({
         where: { organizationUuid },
         transaction
@@ -83,28 +79,25 @@ class ServiceRegulation {
       };
       const weekendNumbers = weekendDays.map(day => dayMapping[day]);
 
-      // Check if any date in the range falls on weekend using native Date
       const startDateObj = new Date(dateFrom);
       const endDateObj = new Date(dateTo);
       const weekendConflicts = [];
       
       let currentDate = new Date(startDateObj);
       while (currentDate <= endDateObj) {
-        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
+        const dayOfWeek = currentDate.getDay();
         
         if (weekendNumbers.includes(dayOfWeek)) {
           const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === dayOfWeek);
           weekendConflicts.push({
-            date: currentDate.toISOString().split('T')[0], // YYYY-MM-DD format
+            date: currentDate.toISOString().split('T')[0],
             day: dayName
           });
         }
         
-        // Move to next day
         currentDate.setDate(currentDate.getDate() + 1);
         
-        // Safety break to prevent infinite loop
-        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break; // 100 days
+        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break;
       }
 
       if (weekendConflicts?.length > 0) {
@@ -118,7 +111,6 @@ class ServiceRegulation {
           .build();
       }
 
-      const { Op } = EmployeeRegilastion.sequelize.Sequelize;
       const existingHoliday = await LeaveTypeHoliday.findOne({
         where: {
           organizationUuid,
@@ -137,6 +129,7 @@ class ServiceRegulation {
           .customMessage(`Cannot create regulation on holiday: ${existingHoliday.name} (${holidayDateString})`)
           .build();
       }
+
       const existingLeave = await LeaveEmployee.findOne({
         where: {
           organizationUuid,
@@ -162,63 +155,88 @@ class ServiceRegulation {
           .build();
       }
 
-      const existingRegulation = await EmployeeRegilastion.findOne({
-        where: {
-          organizationUuid,
-          employeeUuid: targetEmployeeUuid,
-          status: {
-            [Op.in]: ['pending', 'approved', 'draft']
-          },
-          [Op.and]: [
-            EmployeeRegilastion.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            EmployeeRegilastion.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
-          ]
-        },
-        transaction,
-      });
+      // ✅ Check time conflict pada detail level SEBELUM create regulation
+      if (details && Array.isArray(details) && details?.length > 0) {
+        for (const [index, detail] of details.entries()) {          
+          if (!detail.date) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage("Date is required for each regulation detail")
+              .build();
+          }
 
-      if (existingRegulation) {
-        const regFromString = new Date(existingRegulation.dateFrom).toISOString().split('T')[0];
-        const regToString = new Date(existingRegulation.dateTo).toISOString().split('T')[0];
-        
-        throw new Throw()
-          .customCode(400)
-          .customMessage(`Employee has ${existingRegulation.status} regulation conflicting with dates from ${regFromString} to ${regToString}`)
-          .build();
-      }
+          if (!detail.actualCheckIn || !detail.actualCheckOut) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage("actualCheckIn and actualCheckOut are required for each regulation detail")
+              .build();
+          }
 
-      // ✅ NEW: Check if regulation detail times conflict with existing attendance
-      for (const detail of details || []) {
-        const detailCheckInStr = detail.actualCheckIn;
-        const detailCheckOutStr = detail.actualCheckOut;
-        
-        const conflictingAttendance = await AttendanceEmployee.findOne({
-          where: {
-            organizationUuid,
-            employeeUuid: targetEmployeeUuid,
-            [Op.or]: [
-              // Detail time overlaps with attendance (check if times intersect)
-              {
-                [Op.and]: [
-                  AttendanceEmployee.sequelize.literal(`"checkIn" <= '${detailCheckOutStr}'`),
-                  AttendanceEmployee.sequelize.literal(`"checkOut" >= '${detailCheckInStr}'`)
-                ]
-              }
-            ]
-          },
-          transaction
-        });
-
-        if (conflictingAttendance) {
-          const regulationCheckIn = dayjs(detailCheckInStr).format('DD MMM YYYY HH:mm');
-          const regulationCheckOut = dayjs(detailCheckOutStr).format('DD MMM YYYY HH:mm');
-          const attendanceCheckIn = dayjs(conflictingAttendance.checkIn).format('DD MMM YYYY HH:mm');
-          const attendanceCheckOut = dayjs(conflictingAttendance.checkOut).format('DD MMM YYYY HH:mm');
+          const detailDateObj = new Date(detail.date);
+          const detailDayOfWeek = detailDateObj.getDay();
           
-          throw new Throw()
-            .customCode(400)
-            .customMessage(`Time conflict detected: Regulation ${regulationCheckIn} - ${regulationCheckOut} overlaps with existing attendance ${attendanceCheckIn} - ${attendanceCheckOut}`)
-            .build();
+          if (weekendNumbers.includes(detailDayOfWeek)) {
+            const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === detailDayOfWeek);
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Detail ${index + 1}: date ${detail.date} falls on weekend (${dayName}) and is not allowed. Working days are: ${workingDays.join(', ')}`)
+              .build();
+          }
+
+          if (detail.date < dateFrom || detail.date > dateTo) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFrom} to ${dateTo}`)
+              .build();
+          }
+
+          const detailDate = dayjs(detail.date).format('YYYY-MM-DD');
+          // ✅ FIX: Extract TIME ONLY (remove date part)
+          const newCheckInTime = detail.actualCheckIn 
+            ? (detail.actualCheckIn.includes('T') ? detail.actualCheckIn.split('T')[1] : detail.actualCheckIn)
+            : null;
+          const newCheckOutTime = detail.actualCheckOut 
+            ? (detail.actualCheckOut.includes('T') ? detail.actualCheckOut.split('T')[1] : detail.actualCheckOut)
+            : null;
+
+          // ✅ Find ALL existing details for this date (dari SEMUA regulation, bukan exclude apapun)
+          const existingDetails = await EmployeeRegilastionDetail.findAll({
+            where: {
+              organizationUuid,
+              date: EmployeeRegilastion.sequelize.where(
+                EmployeeRegilastion.sequelize.fn('DATE', EmployeeRegilastion.sequelize.col('date')),
+                Op.eq,
+                detailDate
+              )
+            },
+            include: [{
+              model: EmployeeRegilastion,
+              where: {
+                employeeUuid: targetEmployeeUuid,
+                status: { [Op.in]: ['pending', 'approved', 'draft'] }
+              },
+              attributes: []
+            }],
+            raw: true,
+            transaction
+          });
+
+          for (const existing of existingDetails) {
+            const existingCheckIn = existing.actualCheckIn;
+            const existingCheckOut = existing.actualCheckOut;
+
+            // ✅ Overlap logic: new.start < existing.end AND new.end > existing.start
+            if (newCheckInTime < existingCheckOut && newCheckOutTime > existingCheckIn) {
+              throw new Throw()
+                .customCode(400)
+                .customMessage(
+                  `Detail ${index + 1}: Time conflict on ${detailDate}. ` +
+                  `Time ${newCheckInTime} - ${newCheckOutTime} ` +
+                  `overlaps with existing regulation ${existingCheckIn} - ${existingCheckOut}`
+                )
+                .build();
+            }
+          }
         }
       }
 
@@ -234,53 +252,19 @@ class ServiceRegulation {
       }, { 
         transaction,
       });
+
       const regulationDetails = [];
       if (details && Array.isArray(details) && details?.length > 0) { 
         for (const [index, detail] of details.entries()) {
-          if (!detail.date) {
-            throw new Throw()
-              .customCode(400)
-              .customMessage("Date is required for each regulation detail")
-              .build();
-          }
-
-          if (!detail.actualCheckIn || !detail.actualCheckOut) {
-            throw new Throw()
-              .customCode(400)
-              .customMessage("actualCheckIn and actualCheckOut are required for each regulation detail")
-              .build();
-          }
-
-          // Validate detail date is not weekend (using native Date)
-          const detailDateObj = new Date(detail.date);
-          const detailDayOfWeek = detailDateObj.getDay();
-          
-          if (weekendNumbers.includes(detailDayOfWeek)) {
-            const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === detailDayOfWeek);
-            throw new Throw()
-              .customCode(400)
-              .customMessage(`Detail ${index + 1}: date ${detail.date} falls on weekend (${dayName}) and is not allowed. Working days are: ${workingDays.join(', ')}`)
-              .build();
-          }
-
-          // Validate detail date is within regulation range
-          if (detail.date < dateFrom || detail.date > dateTo) {
-            throw new Throw()
-              .customCode(400)
-              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFrom} to ${dateTo}`)
-              .build();
-          }
-
           try {
-            // Extract time from ISO strings for actualCheckIn/Out
             const actualCheckInTime = detail.actualCheckIn ? 
-              new Date(detail.actualCheckIn).toTimeString().split(' ')[0] : null;
+              detail.actualCheckIn.split('T')[1] : null;
             const actualCheckOutTime = detail.actualCheckOut ? 
-              new Date(detail.actualCheckOut).toTimeString().split(' ')[0] : null;
+              detail.actualCheckOut.split('T')[1] : null;
             const loggedCheckInTime = detail.loggedCheckIn ? 
-              new Date(detail.loggedCheckIn).toTimeString().split(' ')[0] : null;
+              detail.loggedCheckIn.split('T')[1] : null;
             const loggedCheckOutTime = detail.loggedCheckOut ? 
-              new Date(detail.loggedCheckOut).toTimeString().split(' ')[0] : null;
+              detail.loggedCheckOut.split('T')[1] : null;
 
             const detailRecord = await EmployeeRegilastionDetail.create({
               uuid: uuidv4(),
@@ -348,127 +332,6 @@ class ServiceRegulation {
     }
   }
 
-  static async get(organizationUuid, pagination, type, employeeUuid = null) {
-    try {
-      const { page, limit, offset } = pagination
-      const whereClause = {
-        organizationUuid,
-      }
-      if (type != "all" && employeeUuid) {
-        whereClause.employeeUuid = employeeUuid
-      }
-      if (type === "all") {
-        whereClause.status = { [Op.ne]: "canceled" };
-      }
-      const totalData = await EmployeeRegilastion.count({
-        where: whereClause
-      })
-      const totalPage = Math.ceil(limit ? totalData / limit : 1)
-      const data = await EmployeeRegilastion.findAll({
-        where: whereClause,
-        include: [
-          {
-            model: EmployeeRegilastionDetail,
-          },
-        ],
-        order: [['createdAt', 'DESC']],
-        offset,
-        limit
-      })
-      
-      // ✅ FORMAT SETIAP REGULATION
-      const formattedData = data.map(regulation => {
-        const regulationJson = regulation.toJSON();
-        
-        if (regulationJson.EmployeeRegilastionDetails) {
-          regulationJson.EmployeeRegilastionDetails = 
-            regulationJson.EmployeeRegilastionDetails.map(detail => {
-              return {
-                ...detail,
-                actualCheckIn: detail.actualCheckIn 
-                  ? `${detail.date.split('T')[0]}T${detail.actualCheckIn}` 
-                  : null,
-                actualCheckOut: detail.actualCheckOut 
-                  ? `${detail.date.split('T')[0]}T${detail.actualCheckOut}` 
-                  : null,
-                loggedCheckIn: detail.loggedCheckIn 
-                  ? `${detail.date.split('T')[0]}T${detail.loggedCheckIn}` 
-                  : null,
-                loggedCheckOut: detail.loggedCheckOut 
-                  ? `${detail.date.split('T')[0]}T${detail.loggedCheckOut}` 
-                  : null,
-              };
-            });
-        }
-        
-        return regulationJson;
-      });
-      
-      return new List(formattedData)
-        .customPage(page)
-        .customTotalData(totalData)
-        .customTotalPage(totalPage)
-        .build()
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  static async getOne(input, organizationUuid, uuid, employeeUuid) {
-    try {
-      const regulation = await EmployeeRegilastion.findOne({
-        where: { 
-          uuid,
-          organizationUuid 
-        },
-        include: [
-          {
-            model: Employee,
-          },
-          {
-            model: EmployeeRegilastionDetail,
-          }
-        ]
-      });
-
-      if (!regulation) {
-        throw new Throw(404, "Employee regulation not found");
-      }
-
-      // ✅ Format details sebelum return
-      const formattedRegulation = regulation.toJSON();
-      
-      if (formattedRegulation.EmployeeRegilastionDetails) {
-        formattedRegulation.EmployeeRegilastionDetails = 
-          formattedRegulation.EmployeeRegilastionDetails.map(detail => {
-            return {
-              ...detail,
-              // Combine date + time untuk actualCheckIn
-              actualCheckIn: detail.actualCheckIn 
-                ? `${detail.date.split('T')[0]}T${detail.actualCheckIn}` 
-                : null,
-              // Combine date + time untuk actualCheckOut  
-              actualCheckOut: detail.actualCheckOut 
-                ? `${detail.date.split('T')[0]}T${detail.actualCheckOut}` 
-                : null,
-              // Combine date + time untuk loggedCheckIn
-              loggedCheckIn: detail.loggedCheckIn 
-                ? `${detail.date.split('T')[0]}T${detail.loggedCheckIn}` 
-                : null,
-              // Combine date + time untuk loggedCheckOut
-              loggedCheckOut: detail.loggedCheckOut 
-                ? `${detail.date.split('T')[0]}T${detail.loggedCheckOut}` 
-                : null,
-            };
-          });
-      }
-
-      return formattedRegulation;
-    } catch (error) {
-      throw error;
-    }
-  }
-
   static async update(input, organizationUuid, uuid, type, employeeUuid, auth) {
     const transaction = await EmployeeRegilastion.sequelize.transaction();
     try {
@@ -492,7 +355,6 @@ class ServiceRegulation {
       }
 
       if (input.status && !input.dateFrom && !input.dateTo && !input.reason) {   
-          // Status lain (approve/reject): butuh permission
           const hasPermission = await MiddlewareAuth.checkPermission(
             auth.roleUuid,
             'Attendance Regularization Requests',
@@ -502,14 +364,14 @@ class ServiceRegulation {
           if (!hasPermission) {
             throw new Throw()
               .customCode(401)
-              .customMessage(`Unauthorized to Apporve Regularization Request`)
+              .customMessage(`Unauthorized to Approve Regularization Request`)
               .build();
           }
           await regulation.update({
-          status: input.status,
-        }, { 
-          transaction,
-        });
+            status: input.status,
+          }, { 
+            transaction,
+          });
 
         await transaction.commit();
         return 'Employee regulation status updated successfully';
@@ -536,11 +398,6 @@ class ServiceRegulation {
           .build();
       }
 
-      // ===========================================
-      // DATE VALIDATION (NO DAYJS!)
-      // ===========================================
-
-      // Simple date comparison using strings (YYYY-MM-DD format)
       if (dateTo < dateFrom) {
         throw new Throw()
           .customCode(400)
@@ -548,7 +405,6 @@ class ServiceRegulation {
           .build();
       }
 
-      // ✅ NEW: Check for future dates
       const today = dayjs().startOf('day').format('YYYY-MM-DD');
       const dateFromFormatted = dayjs(dateFrom).format('YYYY-MM-DD');
       const dateToFormatted = dayjs(dateTo).format('YYYY-MM-DD');
@@ -604,14 +460,13 @@ class ServiceRegulation {
       };
       const weekendNumbers = weekendDays.map(day => dayMapping[day]);
 
-      // Check if any date in the range falls on weekend using native Date
       const startDateObj = new Date(dateFrom);
       const endDateObj = new Date(dateTo);
       const weekendConflicts = [];
       let currentDate = new Date(startDateObj);
       while (currentDate <= endDateObj) {
-        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
-        const dateString = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD
+        const dayOfWeek = currentDate.getDay();
+        const dateString = currentDate.toISOString().split('T')[0];
         if (weekendNumbers.includes(dayOfWeek)) {
           const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === dayOfWeek);
           weekendConflicts.push({
@@ -620,11 +475,9 @@ class ServiceRegulation {
           });
         }
         
-        // Move to next day
         currentDate.setDate(currentDate.getDate() + 1);
         
-        // Safety break to prevent infinite loop
-        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break; // 100 days
+        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break;
       }
 
       if (weekendConflicts?.length > 0) {
@@ -637,7 +490,7 @@ class ServiceRegulation {
           .customMessage(`Cannot update regulation on weekends: ${conflictMessages}. Working days are: ${workingDays.join(', ')}`)
           .build();
       }
-      const { Op } = EmployeeRegilastion.sequelize.Sequelize;
+
       const existingHoliday = await LeaveTypeHoliday.findOne({
         where: {
           organizationUuid,
@@ -662,7 +515,7 @@ class ServiceRegulation {
           organizationUuid,
           employeeUuid: targetEmployeeUuid,
           status: {
-            [Op.in]: ['pending', 'approved', 'draft']  // Active leave statuses
+            [Op.in]: ['pending', 'approved', 'draft']
           },
           [Op.and]: [
             LeaveEmployee.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
@@ -680,37 +533,101 @@ class ServiceRegulation {
           .build();
       }
 
-      const existingRegulation = await EmployeeRegilastion.findOne({
-        where: {
-          organizationUuid,
-          employeeUuid: targetEmployeeUuid,
-          uuid: {
-            [Op.ne]: uuid  // Exclude current record being updated
-          },
-          status: {
-            [Op.in]: ['pending', 'approved', 'draft']  // Active regulation statuses
-          },
-          [Op.and]: [
-            EmployeeRegilastion.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            EmployeeRegilastion.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
-          ]
-        },
-        transaction,
-      });
-      if (existingRegulation) {
-        const regFromString = new Date(existingRegulation.dateFrom).toISOString().split('T')[0];
-        const regToString = new Date(existingRegulation.dateTo).toISOString().split('T')[0];
-        throw new Throw()
-          .customCode(400)
-          .customMessage(`Employee regulation already exists for the selected date range from ${regFromString} to ${regToString}`)
-          .build();
+
+      // ✅ FIX: Check time conflict SEBELUM destroy details dan EXCLUDE current uuid
+      if (details && Array.isArray(details) && details?.length > 0) {
+        for (const [index, detail] of details.entries()) {
+          
+          if (!detail.date) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage("Date is required for each regulation detail")
+              .build();
+          }
+
+          if (!detail.actualCheckIn || !detail.actualCheckOut) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage("actualCheckIn and actualCheckOut are required for each regulation detail")
+              .build();
+          }
+
+          const detailDateObj = new Date(detail.date);
+          const detailDayOfWeek = detailDateObj.getDay();
+          
+          if (weekendNumbers.includes(detailDayOfWeek)) {
+            const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === detailDayOfWeek);
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Detail ${index + 1}: date ${detail.date} falls on weekend (${dayName}) and is not allowed. Working days are: ${workingDays.join(', ')}`)
+              .build();
+          }
+
+          if (detail.date < dateFrom || detail.date > dateTo) {
+            throw new Throw()
+              .customCode(400)
+              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFrom} to ${dateTo}`)
+              .build();
+          }
+
+          const detailDate = dayjs(detail.date).format('YYYY-MM-DD');
+          // ✅ FIX: Extract TIME ONLY (remove date part)
+          const newCheckInTime = detail.actualCheckIn 
+            ? (detail.actualCheckIn.includes('T') ? detail.actualCheckIn.split('T')[1] : detail.actualCheckIn)
+            : null;
+          const newCheckOutTime = detail.actualCheckOut 
+            ? (detail.actualCheckOut.includes('T') ? detail.actualCheckOut.split('T')[1] : detail.actualCheckOut)
+            : null;
+
+          // ✅ Find existing details dari OTHER regulations (exclude current uuid)
+          const existingDetails = await EmployeeRegilastionDetail.findAll({
+            where: {
+              organizationUuid,
+              date: EmployeeRegilastion.sequelize.where(
+                EmployeeRegilastion.sequelize.fn('DATE', EmployeeRegilastion.sequelize.col('date')),
+                Op.eq,
+                detailDate
+              ),
+              employeeRegilastionUuid: {
+                [Op.ne]: uuid  // EXCLUDE current regulation
+              }
+            },
+            include: [{
+              model: EmployeeRegilastion,
+              where: {
+                employeeUuid: targetEmployeeUuid,
+                status: { [Op.in]: ['pending', 'approved', 'draft'] }
+              },
+              attributes: []
+            }],
+            raw: true,
+            transaction
+          });
+
+          for (const existing of existingDetails) {
+            const existingCheckIn = existing.actualCheckIn;
+            const existingCheckOut = existing.actualCheckOut;
+
+            // ✅ Overlap logic: new.start < existing.end AND new.end > existing.start
+            if (newCheckInTime < existingCheckOut && newCheckOutTime > existingCheckIn) {
+              throw new Throw()
+                .customCode(400)
+                .customMessage(
+                  `Detail ${index + 1}: Time conflict on ${detailDate}. ` +
+                  `New time ${newCheckInTime} - ${newCheckOutTime} ` +
+                  `overlaps with existing regulation ${existingCheckIn} - ${existingCheckOut}`
+                )
+                .build();
+            }
+          }
+        }
       }
 
       await regulation.update({
-        dateFrom: dateFrom,  // Direct string assignment
-        dateTo: dateTo,      // Direct string assignment
+        dateFrom: dateFrom,
+        dateTo: dateTo,
         reason: reason,
-        status: 'pending'    // Reset status to pending when updated
+        status: 'pending'
       }, { 
         transaction,
       });
@@ -726,56 +643,21 @@ class ServiceRegulation {
         });
 
         for (const [index, detail] of details.entries()) {
-          if (!detail.date) {
-            throw new Throw()
-              .customCode(400)
-              .customMessage("Date is required for each regulation detail")
-              .build();
-          }
-
-          if (!detail.actualCheckIn || !detail.actualCheckOut) {
-            throw new Throw()
-              .customCode(400)
-              .customMessage("actualCheckIn and actualCheckOut are required for each regulation detail")
-              .build();
-          }
-
-          // Validate detail date is not weekend (using native Date)
-          const detailDateObj = new Date(detail.date);
-          const detailDayOfWeek = detailDateObj.getDay();
-          
-          if (weekendNumbers.includes(detailDayOfWeek)) {
-            const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === detailDayOfWeek);
-            throw new Throw()
-              .customCode(400)
-              .customMessage(`Detail ${index + 1}: date ${detail.date} falls on weekend (${dayName}) and is not allowed. Working days are: ${workingDays.join(', ')}`)
-              .build();
-          }
-
-          // Validate detail date is within regulation range (string comparison)
-          if (detail.date < dateFrom || detail.date > dateTo) {
-            throw new Throw()
-              .customCode(400)
-              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFrom} to ${dateTo}`)
-              .build();
-          }
-
           try {
-            // Extract time from ISO strings (NO DAYJS!)
             const actualCheckInTime = detail.actualCheckIn ? 
-              new Date(detail.actualCheckIn).toTimeString().split(' ')[0] : null;
+              detail.actualCheckIn.split('T')[1] : null;
             const actualCheckOutTime = detail.actualCheckOut ? 
-              new Date(detail.actualCheckOut).toTimeString().split(' ')[0] : null;
+              detail.actualCheckOut.split('T')[1] : null;
             const loggedCheckInTime = detail.loggedCheckIn ? 
-              new Date(detail.loggedCheckIn).toTimeString().split(' ')[0] : null;
+              detail.loggedCheckIn.split('T')[1] : null;
             const loggedCheckOutTime = detail.loggedCheckOut ? 
-              new Date(detail.loggedCheckOut).toTimeString().split(' ')[0] : null;
+              detail.loggedCheckOut.split('T')[1] : null;
 
             const detailRecord = await EmployeeRegilastionDetail.create({
               uuid: uuidv4(),
               organizationUuid,
               employeeRegilastionUuid: uuid,
-              date: detail.date,  // Direct string assignment
+              date: detail.date,
               loggedCheckIn: loggedCheckInTime,
               loggedCheckOut: loggedCheckOutTime,
               actualCheckIn: actualCheckInTime,
@@ -783,7 +665,7 @@ class ServiceRegulation {
             }, { 
               transaction,
             });
-            
+
             newDetails.push(detailRecord);
           } catch (detailError) {
             throw new Throw()
@@ -795,42 +677,6 @@ class ServiceRegulation {
       }
 
       await transaction.commit();
-
-      // ✅ QUERY ULANG & FORMAT SEBELUM RETURN
-      const updatedRegulation = await EmployeeRegilastion.findOne({
-        where: { 
-          uuid,
-          organizationUuid 
-        },
-        include: [{
-          model: EmployeeRegilastionDetail,
-          as: 'EmployeeRegilastionDetails'
-        }]
-      });
-
-      if (updatedRegulation && updatedRegulation.EmployeeRegilastionDetails) {
-        const formattedRegulation = updatedRegulation.toJSON();
-        formattedRegulation.EmployeeRegilastionDetails = 
-          formattedRegulation.EmployeeRegilastionDetails.map(detail => {
-            return {
-              ...detail,
-              actualCheckIn: detail.actualCheckIn 
-                ? `${detail.date.split('T')[0]}T${detail.actualCheckIn}` 
-                : null,
-              actualCheckOut: detail.actualCheckOut 
-                ? `${detail.date.split('T')[0]}T${detail.actualCheckOut}` 
-                : null,
-              loggedCheckIn: detail.loggedCheckIn 
-                ? `${detail.date.split('T')[0]}T${detail.loggedCheckIn}` 
-                : null,
-              loggedCheckOut: detail.loggedCheckOut 
-                ? `${detail.date.split('T')[0]}T${detail.loggedCheckOut}` 
-                : null,
-            };
-          });
-        return formattedRegulation;
-      }
-
       return "Employee regulation updated successfully";
     } catch (error) {
       await transaction.rollback();      
@@ -870,6 +716,125 @@ class ServiceRegulation {
         .customCode(500)
         .customMessage(`Failed to update employee regulation: ${error.message}`)
         .build();
+    }
+  }
+
+  static async get(organizationUuid, pagination, type, employeeUuid = null) {
+    try {
+      const { page, limit, offset } = pagination
+      const whereClause = {
+        organizationUuid,
+      }
+      if (type != "all" && employeeUuid) {
+        whereClause.employeeUuid = employeeUuid
+      }
+      if (type === "all") {
+        whereClause.status = { [Op.ne]: "canceled" };
+      }
+      const totalData = await EmployeeRegilastion.count({
+        where: whereClause
+      })
+      const totalPage = Math.ceil(limit ? totalData / limit : 1)
+      const data = await EmployeeRegilastion.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: EmployeeRegilastionDetail,
+          },
+        ],
+        order: [['createdAt', 'DESC']],
+        offset,
+        limit
+      })
+      
+      const formattedData = data.map(regulation => {
+        const regulationJson = regulation.toJSON();
+        
+        if (regulationJson.EmployeeRegilastionDetails) {
+          regulationJson.EmployeeRegilastionDetails = 
+            regulationJson.EmployeeRegilastionDetails.map(detail => {
+              const dateStr = dayjs(detail.date).format('YYYY-MM-DD');
+              
+              return {
+                ...detail,
+                actualCheckIn: detail.actualCheckIn 
+                  ? `${dateStr}T${detail.actualCheckIn}` 
+                  : null,
+                actualCheckOut: detail.actualCheckOut 
+                  ? `${dateStr}T${detail.actualCheckOut}` 
+                  : null,
+                loggedCheckIn: detail.loggedCheckIn 
+                  ? `${dateStr}T${detail.loggedCheckIn}` 
+                  : null,
+                loggedCheckOut: detail.loggedCheckOut 
+                  ? `${dateStr}T${detail.loggedCheckOut}` 
+                  : null,
+              };
+            });
+        }
+        
+        return regulationJson;
+      });
+      
+      return new List(formattedData)
+        .customPage(page)
+        .customTotalData(totalData)
+        .customTotalPage(totalPage)
+        .build()
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  static async getOne(input, organizationUuid, uuid, employeeUuid) {
+    try {
+      const regulation = await EmployeeRegilastion.findOne({
+        where: { 
+          uuid,
+          organizationUuid 
+        },
+        include: [
+          {
+            model: Employee,
+          },
+          {
+            model: EmployeeRegilastionDetail,
+          }
+        ]
+      });
+
+      if (!regulation) {
+        throw new Throw(404, "Employee regulation not found");
+      }
+
+      const formattedRegulation = regulation.toJSON();
+      
+      if (formattedRegulation.EmployeeRegilastionDetails) {
+        formattedRegulation.EmployeeRegilastionDetails = 
+          formattedRegulation.EmployeeRegilastionDetails.map(detail => {
+            const dateStr = dayjs(detail.date).format('YYYY-MM-DD');
+            
+            return {
+              ...detail,
+              actualCheckIn: detail.actualCheckIn 
+                ? `${dateStr}T${detail.actualCheckIn}` 
+                : null,
+              actualCheckOut: detail.actualCheckOut 
+                ? `${dateStr}T${detail.actualCheckOut}` 
+                : null,
+              loggedCheckIn: detail.loggedCheckIn 
+                ? `${dateStr}T${detail.loggedCheckIn}` 
+                : null,
+              loggedCheckOut: detail.loggedCheckOut 
+                ? `${dateStr}T${detail.loggedCheckOut}` 
+                : null,
+            };
+          });
+      }
+
+      return formattedRegulation;
+    } catch (error) {
+      throw error;
     }
   }
 }
