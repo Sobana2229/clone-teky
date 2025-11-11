@@ -755,17 +755,25 @@ class ServiceReport {
               },
             ],
           },
+          {
+            model: EffectiveDayBreakPlan,
+            as: 'effectiveDayBreakPlan',
+            required: false
+          },
         ],
         transaction
       });
 
-      const applicableBreaksForEmployee = attendanceBreaks.filter(breakItem => {
-        return breakItem.applicableShifts.some(breakShift => 
-          eligibleShifts.some(employeeShift => 
-            employeeShift.uuid === breakShift.shiftUuid
-          )
-        );
-      });
+      // Filter: ambil yang tidak punya future plan
+      const applicableBreaksForEmployee = attendanceBreaks
+        .filter(breakItem => !breakItem.effectiveDayBreakPlan)  // ← hanya yang null
+        .filter(breakItem => {
+          return breakItem.applicableShifts.some(breakShift => 
+            eligibleShifts.some(employeeShift => 
+              employeeShift.uuid === breakShift.shiftUuid
+            )
+          );
+        });
 
       const approvedLeaves = await LeaveEmployee.findAll({
           where: {
@@ -1219,7 +1227,7 @@ class ServiceReport {
         
         const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
         
-        // GET BREAK POLICY FOR THIS DATE (with effectiveDate check)
+        // GET BREAK POLICY FOR THIS DATE
         const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
         
         if (leaveDates.has(dateStr)) {

@@ -15,9 +15,9 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'attendanceBreakUuid',
         as: 'applicableShifts'
       });
-      AttendanceBreak.hasMany(models.EffectiveDayBreakPlan, { 
+      AttendanceBreak.hasOne(models.EffectiveDayBreakPlan, { 
         foreignKey: 'attendanceBreakUuid',
-        as: 'effectiveDayBreakPlans'
+        as: 'effectiveDayBreakPlan'
       });
     }
   }

@@ -303,14 +303,7 @@ class ServiceLeaveAndAttendance {
             },
             {
               model: EffectiveDayBreakPlan,
-              as: 'effectiveDayBreakPlans',
-              where: {
-                effectiveDate: {
-                  [Op.gte]: dayjs().format('YYYY-MM-DD')
-                }
-              },
-              order: [['effectiveDate', 'ASC']],
-              limit: 1
+              as: 'effectiveDayBreakPlan',
             },
           ],
           transaction
@@ -1056,18 +1049,20 @@ class ServiceLeaveAndAttendance {
         isActive: true
       }, { transaction });
 
-      await EffectiveDayBreakPlan.create({
-        organizationUuid: organizationsUuid,
-        name: input.name,
-        color: input.color,
-        icon: input.icon,
-        type: input.type,
-        fromTime: input.fromTime,
-        toTime: input.toTime,
-        isActive: true,
-        attendanceBreakUuid: newestAttendanceBreak?.uuid,
-        effectiveDate: input.effectiveDate || null,
-      }, { transaction });
+      if(input.effectiveDate){
+        await EffectiveDayBreakPlan.create({
+          organizationUuid: organizationsUuid,
+          name: input.name,
+          color: input.color,
+          icon: input.icon,
+          type: input.type,
+          fromTime: input.fromTime,
+          toTime: input.toTime,
+          isActive: true,
+          attendanceBreakUuid: newestAttendanceBreak?.uuid,
+          effectiveDate: input.effectiveDate || null,
+        }, { transaction });
+      }
 
       if (input.applicableFor && input.applicableFor.length > 0) {
         for (const criteria of input.applicableFor) {
@@ -1108,15 +1103,41 @@ class ServiceLeaveAndAttendance {
         toTime: input.toTime,
       }, { transaction });
 
-      // Update EffectiveDayBreakPlan jika ada input
-      if (input.effectiveDate !== undefined) {
-        await EffectiveDayBreakPlan.update({
-          effectiveDate: input.effectiveDate,
-        }, {
+      // Update/Create EffectiveDayBreakPlan jika ada input
+      if (input.effectiveDate) {
+        const existingPlan = await EffectiveDayBreakPlan.findOne({
           where: { attendanceBreakUuid: uuid },
           transaction
         });
+
+        if (existingPlan) {
+          // Update existing
+          await existingPlan.update({
+            name: input.name,
+            color: input.color,
+            icon: input.icon,
+            type: input.type,
+            fromTime: input.fromTime,
+            toTime: input.toTime,
+            effectiveDate: input.effectiveDate
+          }, { transaction });
+        } else {
+          // Create new
+          await EffectiveDayBreakPlan.create({
+            organizationUuid: organizationsUuid,
+            name: input.name,
+            color: input.color,
+            icon: input.icon,
+            type: input.type,
+            fromTime: input.fromTime,
+            toTime: input.toTime,
+            isActive: true,
+            attendanceBreakUuid: existingAttendanceBreak.uuid,
+            effectiveDate: input.effectiveDate
+          }, { transaction });
+        }
       }
+
 
       // Delete existing applicable shifts
       await AttendanceBreakApplicableShift.destroy({
