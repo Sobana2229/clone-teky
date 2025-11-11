@@ -5,7 +5,13 @@ import { toast } from "react-toastify";
 
 function HomeEmployeePortal() {
     return (
-        <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
+        /* Main Container */
+        <div 
+            className="
+            w-full h-screen 
+            flex items-center justify-center
+            bg-gray-td-100"
+        >
             Home
         </div>
     );

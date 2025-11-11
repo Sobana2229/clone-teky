@@ -42,144 +42,218 @@ import UserInvitationValidation from "../src/view/pages/auth/userInvitationValid
 import SubLayout from "../src/view/subLayout";
 
 const isAuthenticated = () => {
-    // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
-    return localStorage.getItem("accessToken");
+  // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
+  return localStorage.getItem("accessToken");
 };
 
 const ProtectedRoute = ({ element, requiresPortalAccess = false }) => {
-    const navigate = useNavigate();
-    const { fetchMe, user } = authStoreManagements();
-    const [isValidating, setIsValidating] = useState(true);
+  const navigate = useNavigate();
+  const { fetchMe, user } = authStoreManagements();
+  const [isValidating, setIsValidating] = useState(true);
 
-    useEffect(() => {
-        const validateAccess = async () => {
-            if (!isAuthenticated()) {
-                navigate("/login");
-                return;
-            }
+  useEffect(() => {
+    const validateAccess = async () => {
+      if (!isAuthenticated()) {
+        navigate("/login");
+        return;
+      }
 
-            const access_token = localStorage.getItem("accessToken");
-            if (access_token && !user) {
-                const response = await fetchMe(access_token);
-                const hasAdminAccess = response?.role?.permissions?.length > 0;
-                if (requiresPortalAccess && !response?.isEnablePortalAccess) {
-                    navigate("/employees");
-                    return;
-                }
-                if (response?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname) && !hasAdminAccess) {
-                    navigate("/employee-portal");
-                    return;
-                }
-            } else if (user) {
-                const hasAdminAccess = user?.role?.permissions?.length > 0;
-                if (requiresPortalAccess && !user?.isEnablePortalAccess) {
-                    navigate("/employees");
-                    return;
-                }
-                if (user?.isEnablePortalAccess && !requiresPortalAccess && !isPublicRoute(window.location.pathname) && !hasAdminAccess) {
-                    navigate("/employee-portal");
-                    return;
-                }
-            }
-            
-            setIsValidating(false);
-        };
+      const access_token = localStorage.getItem("accessToken");
+      if (access_token && !user) {
+        const response = await fetchMe(access_token);
+        const hasAdminAccess = response?.role?.permissions?.length > 0;
+        if (requiresPortalAccess && !response?.isEnablePortalAccess) {
+          navigate("/employees");
+          return;
+        }
+        if (
+          response?.isEnablePortalAccess &&
+          !requiresPortalAccess &&
+          !isPublicRoute(window.location.pathname) &&
+          !hasAdminAccess
+        ) {
+          navigate("/employee-portal");
+          return;
+        }
+      } else if (user) {
+        const hasAdminAccess = user?.role?.permissions?.length > 0;
+        if (requiresPortalAccess && !user?.isEnablePortalAccess) {
+          navigate("/employees");
+          return;
+        }
+        if (
+          user?.isEnablePortalAccess &&
+          !requiresPortalAccess &&
+          !isPublicRoute(window.location.pathname) &&
+          !hasAdminAccess
+        ) {
+          navigate("/employee-portal");
+          return;
+        }
+      }
 
-        validateAccess();
-    }, []);
+      setIsValidating(false);
+    };
 
-    // if (isValidating) {
-    //     return <div>Loading...</div>;
-    // }
+    validateAccess();
+  }, []);
 
-    return element;
+  // if (isValidating) {
+  //     return <div>Loading...</div>;
+  // }
+
+  return element;
 };
 
 const isPublicRoute = (pathname) => {
-    const publicPaths = ["/login", "/register", "/register-organization", "/forgot-password"];
-    return publicPaths.some(path => pathname.includes(path)) || pathname.includes("/invite-employee") || pathname.includes("/invite-user") || pathname.includes("/invite-sender-email");
+  const publicPaths = [
+    "/login",
+    "/register",
+    "/register-organization",
+    "/forgot-password",
+  ];
+  return (
+    publicPaths.some((path) => pathname.includes(path)) ||
+    pathname.includes("/invite-employee") ||
+    pathname.includes("/invite-user") ||
+    pathname.includes("/invite-sender-email")
+  );
 };
 
 const publicRoutes = [
-    { path: "login", element: <LoginPages /> },
-    { path: "register", element: <RegisterPage /> },
-    { path: "forgot-password", element: <ForgotPassword /> },
-    { path: "invite-employee/:token", element: <EmployeeInvitationValidation /> },
-    { path: "invite-user/:token", element: <UserInvitationValidation /> },
-    { path: "invite-sender-email/:token", element: <SenderEmailnvitationValidation /> },
+  { path: "login", element: <LoginPages /> },
+  { path: "register", element: <RegisterPage /> },
+  { path: "forgot-password", element: <ForgotPassword /> },
+  { path: "invite-employee/:token", element: <EmployeeInvitationValidation /> },
+  { path: "invite-user/:token", element: <UserInvitationValidation /> },
+  {
+    path: "invite-sender-email/:token",
+    element: <SenderEmailnvitationValidation />,
+  },
 ];
 
 const adminRoutes = [
-    { path: "employees", element: <EmployeesPage /> },
-    { path: "timesheet", element: <TimesheetPage /> },
-    { path: "attandance", element: <AttandancePage /> },
-    { path: "leaves", element: <LeavesPages /> },
-    { path: "dashboard", element: <Dashboard /> },
-    { path: "pay-runs", element: <PayRuns /> },
-    // { path: "reimbursement", element: <Reimbursement /> },
-    { path: "proof-of-investments", element: <ProofOfInvestments /> },
-    // { path: "regularization-attendance", element: <RegularizationAttendance /> },
-    // { path: "salary-revision", element: <SalaryRevision /> },
-    // { path: "leave-approval", element: <LeaveApproval /> },
-    { path: "form-six-teen", element: <FormSixTeen /> },
-    { path: "loan", element: <LoanPages /> },
-    { path: "giving", element: <GivingPages /> },
-    { path: "documents", element: <DocumentPages /> },
-    { path: "reports", element: <ReportPages /> },
-    { path: "setting", element: <SettingPages /> },
-    { path: "add-employees", element: <FormEmployees /> },
-    { path: "los-leaves", element: <LossOfPayDetails /> },
-    { path: "employees/:id", element: <DetailEmployeePages /> },
-    { path: "templates/:id", element: <EditTamplates /> },
-    { path: "register-organization", element: <RegisterOrganizationPage /> },
+  { path: "employees", element: <EmployeesPage /> },
+  { path: "timesheet", element: <TimesheetPage /> },
+  { path: "attandance", element: <AttandancePage /> },
+  { path: "leaves", element: <LeavesPages /> },
+  { path: "dashboard", element: <Dashboard /> },
+  { path: "pay-runs", element: <PayRuns /> },
+  // { path: "reimbursement", element: <Reimbursement /> },
+  { path: "proof-of-investments", element: <ProofOfInvestments /> },
+  // { path: "regularization-attendance", element: <RegularizationAttendance /> },
+  // { path: "salary-revision", element: <SalaryRevision /> },
+  // { path: "leave-approval", element: <LeaveApproval /> },
+  { path: "form-six-teen", element: <FormSixTeen /> },
+  { path: "loan", element: <LoanPages /> },
+  { path: "giving", element: <GivingPages /> },
+  { path: "documents", element: <DocumentPages /> },
+  { path: "reports", element: <ReportPages /> },
+  { path: "setting", element: <SettingPages /> },
+  { path: "add-employees", element: <FormEmployees /> },
+  { path: "los-leaves", element: <LossOfPayDetails /> },
+  { path: "employees/:id", element: <DetailEmployeePages /> },
+  { path: "templates/:id", element: <EditTamplates /> },
+  { path: "register-organization", element: <RegisterOrganizationPage /> },
 ];
 
 // admin routes with sub-sidebar
 const adminRoutesWithSubSidebar = [
-    { path: "reimbursement", element: <Reimbursement /> },
-    { path: "salary-revision", element: <SalaryRevision /> },
-    { path: "leave-approval", element: <LeaveApproval /> },
-    { path: "regularization-attendance", element: <RegularizationAttendance /> }
+  { path: "reimbursement", element: <Reimbursement /> },
+  { path: "salary-revision", element: <SalaryRevision /> },
+  { path: "leave-approval", element: <LeaveApproval /> },
+  { path: "regularization-attendance", element: <RegularizationAttendance /> },
 ];
 
 const employeePortalRoutes = [
-    { path: "employee-portal", element: <HomeEmployeePortal /> },
-    { path: "employee-portal/salary-Detail", element: <SalaryDetailEmployeePortal /> },
-    { path: "employee-portal/leave-attendance", element: <LeaveAttendanceEmployeePortal /> },
-    { path: "employee-portal/reimbursement", element: <ReimbursementEmployeePortal /> },
-    { path: "employee-portal/investment", element: <InvestmentsEmployeePortal /> },
-    { path: "employee-portal/document", element: <DocumentEmployeePortal /> },
-    { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
-    { path: "employee-portal/profile-detail", element: <ProfileEmployeePortal /> },
+  { path: "employee-portal", element: <HomeEmployeePortal /> },
+  {
+    path: "employee-portal/salary-detail",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/salary-detail/salary-structure",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/salary-detail/payslips",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/salary-detail/annual-earnings",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/salary-detail/epf-contribution-summary",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/salary-detail/employee-state-insurance-summary",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/salary-detail/tn-labour-welfare-fund-summary",
+    element: <SalaryDetailEmployeePortal />,
+  },
+  {
+    path: "employee-portal/leave-attendance",
+    element: <LeaveAttendanceEmployeePortal />,
+  },
+  {
+    path: "employee-portal/reimbursement",
+    element: <ReimbursementEmployeePortal />,
+  },
+  {
+    path: "employee-portal/investment",
+    element: <InvestmentsEmployeePortal />,
+  },
+  { path: "employee-portal/document", element: <DocumentEmployeePortal /> },
+  { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
+  {
+    path: "employee-portal/profile-detail",
+    element: <ProfileEmployeePortal />,
+  },
 ];
 
 const router = createBrowserRouter([
-    {
-        path: "/",
-        element: <Layout />,
-        children: [
-            ...publicRoutes,
-            ...adminRoutes.map(route => ({
-                path: route.path,
-                element: <ProtectedRoute element={route.element} requiresPortalAccess={false} />,
-            })),
+  {
+    path: "/",
+    element: <Layout />,
+    children: [
+      ...publicRoutes,
+      ...adminRoutes.map((route) => ({
+        path: route.path,
+        element: (
+          <ProtectedRoute
+            element={route.element}
+            requiresPortalAccess={false}
+          />
+        ),
+      })),
 
-            // admin sub-sidebar routes
-            {
-                element: <SubLayout />,
-                children: adminRoutesWithSubSidebar.map(route => ({
-                    path: route.path,
-                    element: <ProtectedRoute element={route.element} requiresPortalAccess={false} />,
-                })),
-            },
-            
-            ...employeePortalRoutes.map(route => ({
-                path: route.path,
-                element: <ProtectedRoute element={route.element} requiresPortalAccess={true} />,
-            })),
-            { path: "*", element: <WildCard /> },
-        ],
-    },
+      // admin sub-sidebar routes
+      {
+        element: <SubLayout />,
+        children: adminRoutesWithSubSidebar.map((route) => ({
+          path: route.path,
+          element: (
+            <ProtectedRoute
+              element={route.element}
+              requiresPortalAccess={false}
+            />
+          ),
+        })),
+      },
+
+      ...employeePortalRoutes.map((route) => ({
+        path: route.path,
+        element: (
+          <ProtectedRoute element={route.element} requiresPortalAccess={true} />
+        ),
+      })),
+      { path: "*", element: <WildCard /> },
+    ],
+  },
 ]);
 
 export default router;

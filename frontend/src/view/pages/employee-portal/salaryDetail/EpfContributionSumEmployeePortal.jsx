@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CaretDownIcon, Download, ArrowsClockwise } from "@phosphor-icons/react";
+import { CaretDownIcon, Download, ArrowsClockwise, Funnel, WalletIcon } from "@phosphor-icons/react";
 import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
 import dayjs from "dayjs";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
@@ -184,7 +184,7 @@ function EpfContributionSumEmployeePortal() {
     };
 
     const formatCurrency = (amount) => {
-        return `₹${amount.toLocaleString()}`;
+        return `$${amount.toLocaleString()}`;
     };
 
     const handleDownloadPayslip = async () => {
@@ -339,125 +339,279 @@ function EpfContributionSumEmployeePortal() {
     }
 
     return (
-        <div className="w-[60%] h-full overflow-y-auto">
-            <div className="p-6">
+        <div
+            className="
+                flex flex-col
+                w-full h-full"
+        >   
+
+            {/* Header Light Blue Bg */}
+            <div
+                className="
+                    w-full h-1/4
+                    flex flex-col items-center justify-start
+                    p-8 gap-2"
+                style={{ backgroundColor: "#f7faff" }}
+            >
+                {/* First Row */}
+                <div
+                    className="
+                        flex
+                        w-full h-1/3
+                        gap-[20px]
+                        "
+                >
+
+                    {/* Title */}
+                    <div
+                        className="
+                            flex flex-row items-center justify-start
+                            w-3/5"
+                    >
+                        <h3
+                            className="
+                            text-xl font-medium text-gray-600 uppercase tracking-wider
+                            w-full"
+                        >
+                            EPF Contribution Summary
+                        </h3>
+                    </div>
+
+                    {/* Year Dropdown */}
+                    <div 
+                    className="
+                        flex items-center
+                        border-l-2 border-gray-300
+                        w-full h-full
+                        pl-[20px] gap-2"
+                    >   
+                        {/* Filter Icon */}
+                        <Funnel size={16} className="text-gray-600" />
+
+                        {/* Financial Year */}
+                        <span className="text-sm text-gray-600">Financial Year :</span>
+                        
+                        {/* Year Range */}
+                        <div className="relative">
+                            <button
+                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                className="flex items-center space-x-2 text-sm font-medium text-blue-600 hover:text-blue-700"
+                            >
+                                <span>{selectedYear}</span>
+                                <CaretDownIcon
+                                    size={16}
+                                    className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''
+                                        }`}
+                                />
+                            </button>
+
+                            {isDropdownOpen && (
+                                <div className="absolute top-full right-0 mt-1 w-24 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                                    <div className="py-1">
+                                        {years.map((year) => (
+                                            <button
+                                                key={year}
+                                                onClick={() => handleYearChange(year)}
+                                                className={`block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${selectedYear === year
+                                                        ? 'bg-blue-50 text-blue-600'
+                                                        : 'text-gray-700'
+                                                    }`}
+                                            >
+                                                {year}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    
+                    <div
+                        className="
+                        flex items-center justify-end
+                        h-full w-full"
+                    
+                    >   
+                        <button 
+                            onClick={handleDownloadPayslip}
+                            disabled={downloading}
+                            className={`
+                                ${downloading
+                                ? 'text-gray-600 cursor-not-allowed'
+                                : 'text-blue-500 hover:text-blue-600'
+                                } 
+                                flex items-center
+                                text-sm
+                                gap-2`}>
+                            <Download size={16} />
+                            <span>{downloading ? 'Generating...' : 'Download'}</span>
+                        </button>
+                    </div>
+
+                </div>
+
+                {/* Second Row */}
+                <div
+                    className="
+                        flex
+                        w-full h-full
+                        gap-[20px]
+                        "
+                >
+                    {/* Total Contribution */}
+                    <div 
+                        className="
+                            flex flex-row items-center justify-center
+                            gap-2"
+                    >
+                        {/* Wallet Icon With Circle*/}
+                        <div className="flex items-center space-x-3"
+                            
+                        >
+                            <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center">
+                                <WalletIcon size={16} className="text-blue-600" />
+                            </div>
+                        </div>
+
+                        {/* Total Contribution Amount */}
+                        <div
+                            className="flex flex-col items-start"
+                            
+                        >
+                            <div>
+                                <p className="text-base text-gray-600">Total Contribution</p>
+                            </div>
+                            <div className="text-2xl font-semibold text-gray-900">
+                                {formatCurrency(summaryData.totalContribution)}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Total Employer Contribution */}
+                    <div
+                        className="
+                            flex flex-row items-center justify-center
+                            gap-2"
+                    >
+                        <div
+                            className="
+                                flex flex-col items-start
+                                border-l-2 border-gray-300
+                                pl-4 gap-2"
+                        >
+
+                            {/* Total Employer Contribution */}
+                            <div
+                                className="
+                                    flex flex-row items-start justify-center
+                                    gap-2"
+                            >
+                                <p className="text-base text-gray-600">Total Employer Contribution:</p>
+                                <div className="text-base font-semibold text-gray-900">
+                                    {formatCurrency(summaryData.totalEmployerContribution)}
+                                </div>
+                            </div>
+
+                            {/* Your Total Contribution */}
+                             <div
+                                className="
+                                    flex flex-row items-start justify-center
+                                    gap-2"
+                            >
+                                <p className="text-base text-gray-600">Your Total Contribution:</p>
+                                <div className="text-base font-semibold text-gray-900">
+                                    {formatCurrency(summaryData.yourTotalContribution)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            {/* Statutory Details */}
+            <div
+                className="
+                    w-full h-1/4
+                    flex flex-row justify-start
+                    p-8 gap-2"
+            >
+                {/* Total Employer Contribution */}
+                <div
+                    className="
+                            flex flex-row items-center justify-start
+                            w-1/2
+                            p-4 gap-16
+                            border-2 border-gray-200 rounded-md"
+                >
+                    <div
+                        className="
+                                flex flex-col items-start
+                                border-l-4 border-gray-300
+                                pl-2"
+                    >
+
+                        <p className="text-base text-gray-600">STATUTORY</p>
+                        <p className="text-base text-gray-600">DETAILS</p>
+
+                    </div>
+
+                    <div
+                        className="
+                                flex flex-col items-start"
+                    >
+
+                        <p className="text-base text-gray-600">PF Account Number</p>
+                        <p className="text-base text-gray-600">{statutoryDetails.pfAccountNumber}</p>
+
+                    </div>
+
+                    <div
+                        className="
+                                flex flex-col items-start"
+                    >
+
+                        <p className="text-base text-gray-600">UAN</p>
+                        <p className="text-base text-gray-600">{statutoryDetails.uan}</p>
+
+                    </div>
+
+                </div>
+            </div>
+
+            {/* NEXT IS HANDLIN MAIN CONTENT */}
+            <div 
+                className="
+                    flex flex-col
+                    w-full h-full
+                    overflow-y-auto    
+                    p-6"
+                
+            >
+
+                
+
                 {/* Header Section */}
                 <div className="mb-6">
                     <div className="flex items-center justify-between mb-4">
                         <h1 className="text-xl font-semibold text-gray-900">
                             For the year: {selectedYear}
                         </h1>
-                        <div className="flex items-center space-x-2">
-                            <span className="text-sm font-medium text-blue-600">▼</span>
-                            <span className="text-sm text-gray-600">Year :</span>
-                            <div className="relative">
-                                <button
-                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                    className="flex items-center space-x-2 text-sm font-medium text-blue-600 hover:text-blue-700"
-                                >
-                                    <span>{selectedYear}</span>
-                                    <CaretDownIcon 
-                                        size={16} 
-                                        className={`transition-transform duration-200 ${
-                                            isDropdownOpen ? 'rotate-180' : ''
-                                        }`}
-                                    />
-                                </button>
-
-                                {isDropdownOpen && (
-                                    <div className="absolute top-full right-0 mt-1 w-24 bg-white border border-gray-200 rounded-md shadow-lg z-10">
-                                        <div className="py-1">
-                                            {years.map((year) => (
-                                                <button
-                                                    key={year}
-                                                    onClick={() => handleYearChange(year)}
-                                                    className={`block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
-                                                        selectedYear === year 
-                                                            ? 'bg-blue-50 text-blue-600' 
-                                                            : 'text-gray-700'
-                                                    }`}
-                                                >
-                                                    {year}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                        
                     </div>
                     <div className="w-full flex items-center justify-end">
-                        <button
-                            onClick={handleDownloadPayslip}
-                            disabled={downloading}
-                            className={`flex items-center space-x-2 px-4 py-2 rounded-md transition-colors ${
-                                downloading 
-                                    ? 'bg-gray-400 cursor-not-allowed' 
-                                    : 'bg-blue-600 hover:bg-blue-700'
-                            } text-white`}
-                        >
-                            <span>{downloading ? '⏳' : '📥'}</span>
-                            <span>{downloading ? 'Generating...' : 'Download'}</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* Summary Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                    {/* Total Contribution */}
-                    <div className="bg-white rounded-lg shadow-sm p-6">
-                        <div className="flex items-center space-x-3 mb-4">
-                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                                <ArrowsClockwise size={16} className="text-blue-600" />
-                            </div>
-                            <div>
-                                <p className="text-sm text-gray-600">Total Contribution</p>
-                            </div>
-                        </div>
-                        <div className="text-2xl font-bold text-gray-900">
-                            {formatCurrency(summaryData.totalContribution)}
-                        </div>
-                    </div>
-
-                    {/* Total Employer Contribution */}
-                    <div className="bg-white rounded-lg shadow-sm p-6">
-                        <div>
-                            <p className="text-sm text-gray-600 mb-2">Total Employer Contribution</p>
-                            <div className="text-xl font-semibold text-gray-900">
-                                {formatCurrency(summaryData.totalEmployerContribution)}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Your Total Contribution */}
-                    <div className="bg-white rounded-lg shadow-sm p-6">
-                        <div>
-                            <p className="text-sm text-gray-600 mb-2">Your Total Contribution</p>
-                            <div className="text-xl font-semibold text-gray-900">
-                                {formatCurrency(summaryData.yourTotalContribution)}
-                            </div>
-                        </div>
+                        
                     </div>
                 </div>
 
                 {/* Monthly Contribution Table */}
                 <div data-epf-content className="bg-white overflow-hidden">
                     <div className="bg-white p-6 mb-6 space-y-10">
-                        <h3 className="text-xl font-medium mb-4 uppercase tracking-wider">
-                            EPF Contribution Summary
-                        </h3>
+                        
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* PF Account Number */}
-                            <div className="flex flex-col">
-                            <span className="text-sm text-gray-600">PF Account Number</span>
-                            <span className="text-sm text-gray-900 text-left">{statutoryDetails.pfAccountNumber}</span>
-                            </div>
+                            
 
-                            {/* UAN */}
-                            <div className="flex flex-col">
-                            <span className="text-sm text-gray-600">UAN</span>
-                            <span className="text-sm text-gray-900 text-left">{statutoryDetails.uan}</span>
-                            </div>
+                           
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {/* Total Employer Contribution */}

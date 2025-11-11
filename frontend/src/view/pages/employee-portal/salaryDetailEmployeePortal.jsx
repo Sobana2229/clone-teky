@@ -1,113 +1,129 @@
-import { useState } from "react";
-import { salaryDetailPortalConfig } from "../../../../data/dummy";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import PayslipEmployeePortal from "./salaryDetail/payslipEmployeePortal";
 import SalaryStructureEmployeePortal from "./salaryDetail/salaryStructureEmployeePortal";
 import AnnualEarningEmployeePortal from "./salaryDetail/annualEarningEmployeePortal";
 import EpfContributionSumEmployeePortal from "./salaryDetail/EpfContributionSumEmployeePortal";
 import InsuranceSumEmployeePortal from "./salaryDetail/insuranceSumEmployeePortal";
 import LabourFundSumployeePortal from "./salaryDetail/labourFundSumployeePortal";
+import SalaryDetailsSidebar from "../../component/employeePortal/SalaryDetailsSidebar";
+import HeaderReusable from "../../component/setting/headerReusable";
 
 function SalaryDetailEmployeePortal() {
-    const [activeTab, setActiveTab] = useState("Salary Structure");
-    const [showDropdown, setShowDropdown] = useState({});
-    
-    const handleTabClick = (tab) => {
-        if (tab.hasDropdown) {
-            setShowDropdown(prev => ({
-                ...prev,
-                [tab.id]: !prev[tab.id]
-            }));
-        } else {
-            setActiveTab(tab.label);
-            setShowDropdown({});
-        }
-    };
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showDropdown, setShowDropdown] = useState({});
 
-    const handleDropdownSelect = (subTab, parentTabId) => {
-        setActiveTab(subTab);
-        setShowDropdown(prev => ({
-            ...prev,
-            [parentTabId]: false
-        }));
-    };
-    return (
-        <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
-            <div className="w-full h-full overflow-y-auto">
-                <div className="bg-white shadow-sm">
-                    {/* Tab Navigation */}
-                    <div className="border-b border-gray-200">
-                        <nav className="flex space-x-8 px-6" aria-label="Tabs">
-                            {salaryDetailPortalConfig?.map((tab) => (
-                                <div key={tab.id} className="relative">
-                                    <button
-                                        onClick={() => handleTabClick(tab)}
-                                        className={`py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap flex items-center space-x-1 ${
-                                            activeTab === tab.label || 
-                                            (tab.hasDropdown && tab.subTabs?.some(sub => sub === activeTab))
-                                                ? 'border-blue-500 text-blue-600'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                        }`}
-                                    >
-                                        <span>{tab.label}</span>
-                                        {tab.hasDropdown && (
-                                            <CaretDownIcon
-                                                size={16} 
-                                                className={`transition-transform duration-200 ${
-                                                    showDropdown[tab.id] ? 'rotate-180' : ''
-                                                }`}
-                                            />
-                                        )}
-                                    </button>
+  // Map route path to tab value
+  const getTabFromPath = (pathname) => {
+    if (pathname.includes("/salary-structure")) return "Salary Structure";
+    if (pathname.includes("/payslips")) return "Payslips";
+    if (pathname.includes("/annual-earnings")) return "Annual Earnings";
+    if (pathname.includes("/epf-contribution-summary"))
+      return "EPF Contribution Summary";
+    if (pathname.includes("/employee-state-insurance-summary"))
+      return "Employee State Insurance Summary";
+    if (pathname.includes("/tn-labour-welfare-fund-summary"))
+      return "TN Labour Welfare Fund Summary";
+    // Default to salary structure if no specific tab in path
+    return "Salary Structure";
+  };
 
-                                    {/* Dropdown Menu */}
-                                    {tab.hasDropdown && showDropdown[tab.id] && (
-                                        <div className="absolute top-full left-0 mt-0 w-64 bg-white border border-gray-200 rounded-md shadow-lg z-50">
-                                            <div className="py-2">
-                                                {tab.subTabs?.map((subTab) => (
-                                                    <button
-                                                        key={subTab}
-                                                        onClick={() => handleDropdownSelect(subTab, tab.id)}
-                                                        className={`block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 ${
-                                                            activeTab === subTab ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
-                                                        }`}
-                                                    >
-                                                        {subTab}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </nav>
-                    </div>
-                    
-                    {/* Tab Content */}
-                    <div className="bg-white h-full">
-                        {activeTab == "Salary Structure" && (
-                            <SalaryStructureEmployeePortal />
-                        )}
-                        {activeTab == "Payslips" && (
-                            <PayslipEmployeePortal />
-                        )}
-                        {activeTab == "Annual Earnings" && (
-                            <AnnualEarningEmployeePortal />
-                        )}
-                        {activeTab == "EPF Contribution Summary" && (
-                            <EpfContributionSumEmployeePortal />
-                        )}
-                        {activeTab == "Employee State Insurance Summary" && (
-                            <InsuranceSumEmployeePortal />
-                        )}
-                        {activeTab == "TN Labour Welfare Fund Summary" && (
-                            <LabourFundSumployeePortal />
-                        )}
-                    </div>
-                </div>
-            </div>
+  // Map tab value to route path
+  const getPathFromTab = (tabValue) => {
+    const basePath = "/employee-portal/salary-detail";
+    switch (tabValue) {
+      case "Salary Structure":
+        return `${basePath}/salary-structure`;
+      case "Payslips":
+        return `${basePath}/payslips`;
+      case "Annual Earnings":
+        return `${basePath}/annual-earnings`;
+      case "EPF Contribution Summary":
+        return `${basePath}/epf-contribution-summary`;
+      case "Employee State Insurance Summary":
+        return `${basePath}/employee-state-insurance-summary`;
+      case "TN Labour Welfare Fund Summary":
+        return `${basePath}/tn-labour-welfare-fund-summary`;
+      case "SPK Contribution Summary":
+        return `${basePath}/epf-contribution-summary`; // Default to EPF
+      default:
+        return `${basePath}/salary-structure`;
+    }
+  };
+
+  const activeTab = getTabFromPath(location.pathname);
+
+  // Redirect to default tab if on base path
+  useEffect(() => {
+    if (location.pathname === "/employee-portal/salary-detail") {
+      navigate("/employee-portal/salary-detail/salary-structure", {
+        replace: true,
+      });
+    }
+  }, [location.pathname, navigate]);
+
+  const handleTabChange = (tabValue) => {
+    const newPath = getPathFromTab(tabValue);
+    navigate(newPath);
+    // Close all dropdowns when selecting a tab
+    setShowDropdown({});
+  };
+
+  const handleToggleDropdown = (tabId) => {
+    setShowDropdown((prev) => ({
+      ...prev,
+      [tabId]: !prev[tabId],
+    }));
+  };
+
+  return (
+    <div className="w-full h-screen bg-[#F9FAFB] flex flex-col overflow-hidden">
+      {/* Top Bar with Title */}
+      <HeaderReusable title={activeTab} />
+
+      <div className="w-full flex-1 flex overflow-hidden">
+        {/* Sidebar */}
+        <div className="w-64 flex-shrink-0 border-r border-[#E5E7EB] h-full overflow-y-auto">
+          <SalaryDetailsSidebar
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            showDropdown={showDropdown}
+            onToggleDropdown={handleToggleDropdown}
+          />
         </div>
-    );
+
+        {/* Main Content Area */}
+        <div className="flex-1 overflow-y-auto bg-[#F9FAFB] h-full">
+          <div className="w-full h-full p-6">
+            <div className="w-full h-full bg-white rounded-lg shadow-sm overflow-hidden">
+              {activeTab === "Salary Structure" && (
+                <SalaryStructureEmployeePortal />
+              )}
+              {activeTab === "Payslips" && (
+                <PayslipEmployeePortal
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                />
+              )}
+              {activeTab === "Annual Earnings" && (
+                <AnnualEarningEmployeePortal />
+              )}
+              {activeTab === "EPF Contribution Summary" && (
+                <EpfContributionSumEmployeePortal />
+              )}
+              {activeTab === "Employee State Insurance Summary" && (
+                <InsuranceSumEmployeePortal />
+              )}
+              {activeTab === "TN Labour Welfare Fund Summary" && (
+                <LabourFundSumployeePortal />
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default SalaryDetailEmployeePortal;

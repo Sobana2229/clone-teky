@@ -6,6 +6,7 @@ import { calculateEPFBenefits } from "../../../../../helper/globalHelper";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import statutoryComponentStoreManagements from "../../../../store/tdPayroll/setting/statutoryComponent";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
+import HeaderReusable from "../../../component/setting/headerReusable";
 
 function SalaryStructureEmployeePortal() {
     const { 
@@ -155,22 +156,68 @@ function SalaryStructureEmployeePortal() {
     }
 
     return (
-        <div className="w-full h-full bg-white pb-10">
-            <div className="">
-                {/* Header Section with Chart */}
-                <div className="bg-gray-50 p-6">
-                    <div className="flex items-center space-x-6">
-                        {/* Pie Chart */}
-                        <div className="flex-shrink-0">
-                            <div className="relative w-24 h-24">
+        <div 
+            className="
+                flex flex-col
+                w-full h-full"
+            
+        >
+            {/* Header */}
+            {/* <HeaderReusable
+                title={"Salary Structure"}
+                isAddData={false}
+            /> */}
+
+            {/* Main Container */}
+            <div className="
+                flex flex-col
+                w-full h-full
+                p-4
+                overflow-y-auto"
+                
+            >
+
+                {/* Sub Main Container (white bg rounded) */}
+                <div className="
+                flex flex-col
+                w-full h-auto
+                p-8 gap-2
+                bg-white
+                rounded-lg"
+                
+                >
+
+                    {/* Header Section with Chart */}
+                    <div 
+                        className="
+                            flex flex-col lg:flex-row items-center justify-center
+                            gap-[4px]
+                            bg-white"
+                        
+                    >
+                        {/* Pie Chart Container Round (gray bg) */}
+                        <div 
+                            className="
+                                    flex items-center justify-center
+                                    w-1/2 lg:w-1/4 h-64
+                                    rounded-lg
+                                    bg-gray-td-100"
+                            
+                        >
+                            {/* Pie Container Relative */}
+                            <div className="
+                                        relative 
+                                        w-full 
+                                        h-full"
+                            >
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <Pie
                                             data={pieChartData}
                                             cx="50%"
                                             cy="50%"
-                                            innerRadius={25}
-                                            outerRadius={45}
+                                            innerRadius={40}
+                                            outerRadius={80}
                                             paddingAngle={2}
                                             dataKey="value"
                                         >
@@ -187,100 +234,288 @@ function SalaryStructureEmployeePortal() {
                                 </div>
                             </div>
                         </div>
-                        
-                        {/* CTC Info */}
-                        <div className="flex-1">
-                            <div className="flex items-baseline justify-start space-x-2 mb-1">
-                                <h2 className="text-lg font-semibold text-gray-900">
-                                    Monthly CTC: ₹{formatCurrency(salaryData.monthlyCTC)}.00
-                                </h2>
-                                <button className="text-blue-500 hover:text-blue-600 flex items-center space-x-1 text-sm border-l-2 border-gray-td-100 ps-2">
-                                    <Download size={14} />
-                                    <span>Salary Structure</span>
-                                </button>
-                            </div>
-                            <p className="text-gray-500 text-sm mb-3">
-                                Yearly CTC: ₹{formatCurrency(salaryData.yearlyCTC)}.00
-                            </p>
+
+                        {/* Numbers Container */}
+                        <div 
+                            className="
+                                    flex flex-col items-start justify-center
+                                    w-1/2 lg:w-1/2 h-auto lg:h-64
+                                    bg-white
+                                    gap-[4px]"
                             
-                            {/* Breakdown Cards */}
-                            <div className="flex space-x-6">
-                                <div className="border-l-4 border-green-500 pl-3">
-                                    <div className="text-lg font-semibold text-gray-900">₹{formatCurrency(salaryData.breakdown.earnings)}.00</div>
-                                    <div className="text-xs text-gray-600">Earnings</div>
+                            
+                        >
+                            {/* First Row */}
+                            <div className="
+                                    flex flex-col sm:flex-row items-center justify-between 
+                                    w-full h-auto sm:h-1/2
+                                    gap-[4px] sm:gap-0"
+                            >
+                                {/* Breakdown Cards */}
+                                <div className="
+                                        flex flex-col sm:flex-row
+                                        w-full h-full
+                                        gap-[4px]"
+                                >
+                                    {/* Earnings */}
+                                    <div className="flex flex-row items-center justify-between
+                                        w-full h-24 sm:h-full
+                                        bg-gray-td-100
+                                        rounded-lg sm:rounded-tl-lg sm:rounded-tr-none sm:rounded-br-none sm:rounded-bl-none
+                                        p-4"
+                                    >
+                                        <div className="
+                                            border-l-4 border-green-500 bg-gray-td-100
+                                            w-full h-3/4
+                                            pl-2"
+                                        >
+                                            <div className="text-s text-gray-600">Earnings</div>
+                                            <div className="text-2xl font-semibold text-gray-900">${formatCurrency(salaryData.breakdown.earnings)}.00</div>
+                                        </div>
+                                    </div>
+
+                                    {/* Reimbursement */}
+                                    <div className="flex flex-row items-center justify-between
+                                        w-full h-24 sm:h-full
+                                        bg-gray-td-100
+                                        rounded-lg sm:rounded-none
+                                        p-4"
+                                    >
+                                        <div className="
+                                            border-l-4 border-blue-500 bg-gray-td-100
+                                            w-full h-3/4
+                                            pl-2"
+                                        >
+                                            <div className="text-s text-gray-600">Reimbursements</div>
+                                            <div className="text-2xl font-semibold text-gray-900">${formatCurrency(salaryData.breakdown.reimbursements)}.00</div>
+                                        </div>
+                                    </div>
+
+                                    {/* Benefits */}
+                                    <div className="flex flex-row items-center justify-between
+                                        w-full h-24 sm:h-full
+                                        bg-gray-td-100
+                                        rounded-lg sm:rounded-tr-lg sm:rounded-tl-none sm:rounded-br-none sm:rounded-bl-none
+                                        p-4"
+                                    >
+                                        <div className="
+                                            border-l-4 border-yellow-500 bg-gray-td-100
+                                            w-full h-3/4
+                                            pl-2"
+                                        >
+                                            <div className="text-s text-gray-600">Benefits</div>
+                                            <div className="text-2xl font-semibold text-gray-900">${formatCurrency(salaryData.breakdown.benefits)}.00</div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="border-l-4 border-blue-500 pl-3">
-                                    <div className="text-lg font-semibold text-gray-900">₹{formatCurrency(salaryData.breakdown.reimbursements)}.00</div>
-                                    <div className="text-xs text-gray-600">Reimbursements</div>
+                            </div>
+
+                            {/* Second Row */}
+                            {/* CTC Info */}
+                            <div className="
+                                    flex flex-col sm:flex-row items-start justify-between 
+                                    w-full h-auto sm:h-1/2
+                                    bg-gray-td-100
+                                    rounded-b-lg
+                                    p-4 gap-4 sm:gap-10"
+                            >
+                                {/* Monthly CTC */}
+                                <div className="
+                                        flex flex-col items-start justify-center
+                                        w-full sm:w-1/3 h-full"
+                                >
+                                    <div className="text-s text-gray-600">Monthly CTC</div>
+                                    <h2 className="text-2xl font-semibold text-gray-900">
+                                        ${formatCurrency(salaryData.monthlyCTC)}.00
+                                    </h2>
                                 </div>
-                                <div className="border-l-4 border-yellow-500 pl-3">
-                                    <div className="text-lg font-semibold text-gray-900">₹{formatCurrency(salaryData.breakdown.benefits)}.00</div>
-                                    <div className="text-xs text-gray-600">Benefits</div>
+
+                                {/* Yearly CTC */}
+                                <div className="
+                                        flex flex-col items-start justify-center
+                                        w-full sm:w-1/3 h-full"
+                                >
+                                    <div className="text-s text-gray-600">Yearly CTC</div>
+                                    <h2 className="text-2xl font-semibold text-gray-900">
+                                        ${formatCurrency(salaryData.yearlyCTC)}.00
+                                    </h2>
+                                </div>
+
+                                <div className="
+                                        flex flex-col items-start sm:items-end justify-start
+                                        w-full sm:w-1/2 h-full"
+                                >
+                                    <button className="text-blue-500 hover:text-blue-600 flex items-center space-x-1 text-sm border-l-2 border-gray-td-100 ps-2">
+                                        <Download size={14} />
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                {/* Content in Single Column Layout */}
-                <div className="">
-                    {/* Earnings Section - Basic + Fixed Allowance */}
-                    {earningsData.length > 0 && (
-                        <div className="bg-white p-6">
-                            <h3 className="text-lg font-semibold text-gray-900 mb-4">Earnings</h3>
-                            <div className="w-1/2 grid grid-cols-1 md:grid-cols-1 gap-4">
-                                {earningsData.map((item, index) => (
-                                    <div key={index} className="flex justify-between items-center py-2">
-                                        <span className="text-gray-600">{item.name}</span>
-                                        <span className="font-medium text-gray-900">₹{formatCurrency(item.amount)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                    {/* Content in Single Column Layout */}
+                    <div
+                        className="
+                            flex flex-col items-center
+                            w-full h-full"
+                        
+                    >
 
-                    {/* Reimbursements Section - Pure Reimbursements Only */}
-                    {reimbursementsData.length > 0 && (
-                        <div className="bg-white w-1/2 ps-6 py-6">
-                            <h3 className="text-lg font-semibold text-gray-900 mb-4">Reimbursements</h3>
-                            <div className="space-y-3">
-                                {reimbursementsData.map((item, index) => (
-                                    <div key={index} className="flex justify-between items-center py-2">
-                                        <div className="flex items-center space-x-2">
-                                            <span className="text-gray-600">{item.name}</span>
-                                            {item.hasInfo && (
-                                                <Info size={16} className="text-gray-400" />
-                                            )}
-                                        </div>
-                                        <span className="font-medium text-gray-900">₹{formatCurrency(item.amount)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                        {/* Container (rounded bordered) */}
+                        <div
+                            className="
+                                flex flex-col
+                                w-3/4
+                                rounded-lg
+                                border-l-gray-100 border-2
+                                bg-white 
+                                p-6 gap-[24px]"
+                            
+                        >
 
-                    {/* Benefits Section - Admin Charges + Employer SPK (no employee contribution) */}
-                    {benefitsData.length > 0 && (
-                        <div className="bg-white w-1/2 p-6">
-                            <h3 className="text-lg font-semibold text-gray-900 mb-4">Benefits</h3>
-                            <div className="grid grid-cols-1 md:grid-cols-1 gap-4 mb-6">
-                                {benefitsData.map((item, index) => (
-                                    <div key={index} className="flex justify-between items-center py-2">
-                                        <span className="text-gray-600">{item.name}</span>
-                                        <span className="font-medium text-gray-900">₹{formatCurrency(item.amount)}</span>
+                            {/* Earnings Section - Basic + Fixed Allowance */}
+                            {earningsData.length > 0 && (
+                                <div
+                                    className="
+                                        flex flex-col
+                                        gap-[16px]"
+                                    
+                                >
+                                    <h3
+                                        className="text-lg font-semibold text-gray-900"
+                                        
+                                    > Earnings
+                                    </h3>
+
+                                    <div
+                                        className="
+                                            w-full grid grid-cols-1 md:grid-cols-1 gap-[16px]"
+                                        
+                                    >
+                                        {earningsData.map((item, index) => (
+                                            <div
+                                                key={index}
+                                                className="
+                                                    flex justify-between items-center 
+                                                    w-full"
+                                                
+                                            >
+                                                <span className="text-lg text-gray-600">{item.name}</span>
+                                                <span className="text-lg font-medium text-gray-900">${formatCurrency(item.amount)}</span>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                </div>
+                            )}
+
+                            {/* Reimbursements Section - Pure Reimbursements Only */}
+                            {reimbursementsData.length > 0 && (
+                                <div
+                                    className="
+                                        flex flex-col
+                                        gap-[16px]"
+                                    
+                                >
+                                    <h3
+                                        className="text-lg font-semibold text-gray-900"
+                                        
+                                    > Reimbursements
+                                    </h3>
+
+                                    <div
+                                        className="
+                                            w-full grid grid-cols-1 md:grid-cols-1 gap-[16px]"
+                                        
+                                    >
+                                        {reimbursementsData.map((item, index) => (
+                                            <div
+                                                key={index}
+                                                className="
+                                                    flex justify-between items-center 
+                                                    w-full"
+                                                
+                                            >
+                                                <div
+                                                    className="
+                                                        flex flex-row items-center justify-center
+                                                        gap-[4px]"
+                                                    
+                                                >
+                                                    <span
+                                                        className="text-lg text-gray-600"
+                                                        
+                                                    >
+                                                        {item.name}
+                                                    </span>
+                                                    {item.hasInfo && (
+                                                        <Info size={16} className="text-gray-400" />
+                                                    )}
+                                                </div>
+
+                                                <span className="text-lg font-medium text-gray-900">${formatCurrency(item.amount)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Benefits Section - Admin Charges + Employer SPK (no employee contribution) */}
+                            {benefitsData.length > 0 && (
+                                <div
+                                    className="
+                                        flex flex-col
+                                        gap-[16px]"
+                                    
+                                >
+                                    <h3
+                                        className="text-lg font-semibold text-gray-900"
+                                        
+                                    > Benefits
+                                    </h3>
+
+                                    <div
+                                        className="
+                                            w-full grid grid-cols-1 md:grid-cols-1 gap-[16px]"
+                                        
+                                    >
+                                        {benefitsData.map((item, index) => (
+                                            <div
+                                                key={index}
+                                                className="
+                                                    flex justify-between items-center 
+                                                    w-full"
+                                                
+                                            >
+                                                <span className="text-lg text-gray-600">{item.name}</span>
+                                                <span className="text-lg font-medium text-gray-900">${formatCurrency(item.amount)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Monthly CTC Total */}
-                            <div className="-m-6 mt-4 p-6 border-y">
-                                <div className="flex justify-end space-x-[20%] items-center">
-                                    <span className="font-semibold text-gray-900 text-lg">Monthly CTC</span>
-                                    <span className="text-2xl font-bold text-gray-900">₹{formatCurrency(salaryData.monthlyCTC)}</span>
-                                </div>
+                            <div
+                                className="
+                                        flex flex-row justify-center
+                                        gap-[16px]
+                                        border-t-2 border-b-2 border-gray-200
+                                        pt-4 pb-4"
+                                
+                            >
+                                <h3
+                                    className="flex-1 text-center text-lg font-semibold text-gray-900"
+                                    
+                                > Monthly CTC
+                                </h3>
+
+                                <span className="text-lg font-medium text-gray-900">${formatCurrency(salaryData.monthlyCTC)}</span>
+
                             </div>
                         </div>
-                    )}
+
+                    </div>
+
                 </div>
             </div>
         </div>
