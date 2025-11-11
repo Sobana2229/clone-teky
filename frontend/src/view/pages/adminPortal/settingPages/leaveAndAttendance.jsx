@@ -238,9 +238,9 @@ function LeaveAndAttendance() {
                 type: response?.type || "paid",
                 fromTime: response?.fromTime ? response.fromTime.substring(0, 5) : "", // ← FORMAT INI "14:00:00" → "14:00"
                 toTime: response?.toTime ? response.toTime.substring(0, 5) : "", // ← FORMAT INI "15:00:00" → "15:00"
-                effectiveDate: response?.effectiveDate 
-                    ? dayjs(response.effectiveDate).format('YYYY-MM-DD') 
-                    : "",
+                effectiveDate: response?.effectiveDayBreakPlans?.length > 0 
+                        ? dayjs(response?.effectiveDayBreakPlans[0].effectiveDate).format('YYYY-MM-DD') 
+                        : "",
                 applicableShifts: response?.applicableShifts || []
             }
 

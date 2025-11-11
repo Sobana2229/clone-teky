@@ -15,6 +15,10 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'attendanceBreakUuid',
         as: 'applicableShifts'
       });
+      AttendanceBreak.hasMany(models.EffectiveDayBreakPlan, { 
+        foreignKey: 'attendanceBreakUuid',
+        as: 'effectiveDayBreakPlans'
+      });
     }
   }
   AttendanceBreak.init({
@@ -38,24 +42,6 @@ module.exports = (sequelize, DataTypes) => {
     fromTime: DataTypes.TIME,
     toTime: DataTypes.TIME,    
     isActive: DataTypes.BOOLEAN,
-    effectiveDate: {
-      type: DataTypes.DATEONLY, // ← PAKE DATEONLY bukan DATE
-      allowNull: true,
-      validate: {
-        isDate: true,
-        isNotPastDate(value) {
-          if (value) {
-            const inputDate = new Date(value);
-            const today = new Date();
-            today.setHours(0, 0, 0, 0); // Reset time to start of day
-            
-            if (inputDate < today) {
-              throw new Error('Effective date cannot be in the past. Please select today or a future date.');
-            }
-          }
-        }
-      }
-    },
   }, {
     sequelize,
     modelName: 'AttendanceBreak',

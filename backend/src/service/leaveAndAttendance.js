@@ -2,12 +2,13 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations, EffectiveDayBreakPlan } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
 const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
 const MiddlewareAuth = require('../middlewares/auth');
+const dayjs = require('dayjs');
 
 class ServiceLeaveAndAttendance {
   static async list(pagination, organizationsUuid, type, auth) {
@@ -299,6 +300,17 @@ class ServiceLeaveAndAttendance {
                   attributes: ['uuid', 'shiftName']
                 },
               ],
+            },
+            {
+              model: EffectiveDayBreakPlan,
+              as: 'effectiveDayBreakPlans',
+              where: {
+                effectiveDate: {
+                  [Op.gte]: dayjs().format('YYYY-MM-DD')
+                }
+              },
+              order: [['effectiveDate', 'ASC']],
+              limit: 1
             },
           ],
           transaction
@@ -1041,8 +1053,20 @@ class ServiceLeaveAndAttendance {
         type: input.type,
         fromTime: input.fromTime,
         toTime: input.toTime,
-        effectiveDate: input.effectiveDate || null, // ← TAMBAH INI
         isActive: true
+      }, { transaction });
+
+      await EffectiveDayBreakPlan.create({
+        organizationUuid: organizationsUuid,
+        name: input.name,
+        color: input.color,
+        icon: input.icon,
+        type: input.type,
+        fromTime: input.fromTime,
+        toTime: input.toTime,
+        isActive: true,
+        attendanceBreakUuid: newestAttendanceBreak?.uuid,
+        effectiveDate: input.effectiveDate || null,
       }, { transaction });
 
       if (input.applicableFor && input.applicableFor.length > 0) {
@@ -1082,8 +1106,17 @@ class ServiceLeaveAndAttendance {
         type: input.type,
         fromTime: input.fromTime,
         toTime: input.toTime,
-        effectiveDate: input.effectiveDate || null, // ← TAMBAH INI
       }, { transaction });
+
+      // Update EffectiveDayBreakPlan jika ada input
+      if (input.effectiveDate !== undefined) {
+        await EffectiveDayBreakPlan.update({
+          effectiveDate: input.effectiveDate,
+        }, {
+          where: { attendanceBreakUuid: uuid },
+          transaction
+        });
+      }
 
       // Delete existing applicable shifts
       await AttendanceBreakApplicableShift.destroy({
@@ -1122,6 +1155,12 @@ class ServiceLeaveAndAttendance {
         throw new Error("Attendance Break Not Found");
       }
       
+      // Delete EffectiveDayBreakPlan related
+      await EffectiveDayBreakPlan.destroy({
+        where: { attendanceBreakUuid: uuid },
+        transaction
+      });
+
       // Delete applicable shifts
       await AttendanceBreakApplicableShift.destroy({
         where: { attendanceBreakUuid: uuid },
