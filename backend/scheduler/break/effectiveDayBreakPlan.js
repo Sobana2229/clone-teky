@@ -4,8 +4,8 @@ const cron = require('node-cron');
 const { AttendanceBreak, EffectiveDayBreakPlan, sequelize } = require('../../src/database/models');
 const { Op } = require('sequelize');
 
-// cron.schedule('0 0 * * *', async () => { // 00:00
-cron.schedule('*/10 * * * * *', async () => {
+cron.schedule('0 0 * * *', async () => { // 00:00
+// cron.schedule('*/10 * * * * *', async () => {
     const transaction = await sequelize.transaction();
     try {
         const today = dayjs().format('YYYY-MM-DD');
