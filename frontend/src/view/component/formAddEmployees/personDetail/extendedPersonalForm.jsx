@@ -1519,14 +1519,12 @@ function ExtendedPersonalForm({
                               </select>
                             </td>
                             <td className="px-4 py-3 border-l text-center">
-                              {formData.workExperiences.length > 1 && (
-                                <button
-                                  onClick={() => removeWorkExperience(index)}
-                                  className="w-8 h-8 bg-transparent text-gray-400 rounded flex items-center justify-center mx-auto"
-                                >
-                                <TrashIcon className="text-2xl hover:text-red-td-400" />
-                                </button>
-                              )}
+                              <button
+                                onClick={() => removeWorkExperience(index)}
+                                className="w-8 h-8 bg-transparent text-gray-400 rounded flex items-center justify-center mx-auto"
+                              >
+                              <TrashIcon className="text-2xl hover:text-red-td-400" />
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -1605,14 +1603,12 @@ function ExtendedPersonalForm({
                               />
                             </td>
                             <td className="px-4 py-3 border-l text-center">
-                              {formData.educationDetails.length > 1 && (
-                                <button
-                                  onClick={() => removeEducationDetail(index)}
-                                  className="w-8 h-8 bg-transparent text-gray-400 rounded flex items-center justify-center mx-auto"
-                                >
-                                  <TrashIcon className="text-2xl hover:text-red-400" />
-                                </button>
-                              )}
+                              <button
+                                onClick={() => removeEducationDetail(index)}
+                                className="w-8 h-8 bg-transparent text-gray-400 rounded flex items-center justify-center mx-auto"
+                              >
+                                <TrashIcon className="text-2xl hover:text-red-400" />
+                              </button>
                             </td>
                           </tr>
                         ))}

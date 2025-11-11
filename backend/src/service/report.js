@@ -29,7 +29,8 @@ const {
   AttendanceBreak,
   AttendanceBreakApplicableShift,
   ShiftEmployee,
-  BreakEmployee
+  BreakEmployee,
+  EffectiveDayBreakPlan
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -755,17 +756,25 @@ class ServiceReport {
               },
             ],
           },
+          {
+            model: EffectiveDayBreakPlan,
+            as: 'effectiveDayBreakPlan',
+            required: false
+          },
         ],
         transaction
       });
 
-      const applicableBreaksForEmployee = attendanceBreaks.filter(breakItem => {
-        return breakItem.applicableShifts.some(breakShift => 
-          eligibleShifts.some(employeeShift => 
-            employeeShift.uuid === breakShift.shiftUuid
-          )
-        );
-      });
+      // Filter: ambil yang tidak punya future plan
+      const applicableBreaksForEmployee = attendanceBreaks
+        .filter(breakItem => !breakItem.effectiveDayBreakPlan)  // ← hanya yang null
+        .filter(breakItem => {
+          return breakItem.applicableShifts.some(breakShift => 
+            eligibleShifts.some(employeeShift => 
+              employeeShift.uuid === breakShift.shiftUuid
+            )
+          );
+        });
 
       const approvedLeaves = await LeaveEmployee.findAll({
           where: {
@@ -1009,49 +1018,21 @@ class ServiceReport {
           return totalMinutes / 60;
       };
 
-      const getEmployeeBreakPolicy = (applicableBreaksForEmployee, targetDate) => {
+      const getEmployeeBreakPolicy = (applicableBreaksForEmployee) => {
         if (!applicableBreaksForEmployee || applicableBreaksForEmployee.length === 0) {
           return null;
         }
         
-        // Filter breaks yang effectiveDate <= targetDate
-        const effectiveBreaks = applicableBreaksForEmployee.filter(breakPolicy => {
-          // Kalo gak ada effectiveDate, anggap always applicable
-          if (!breakPolicy.effectiveDate) {
-            return true;
-          }
-          
-          const effectiveDate = dayjs(breakPolicy.effectiveDate);
-          const target = dayjs(targetDate);
-          
-          // Break policy effective kalo effectiveDate <= targetDate
-          return effectiveDate.isSameOrBefore(target, 'day');
-        });
-        
-        if (effectiveBreaks.length === 0) {
-          return null;
-        }
-        
-        // Sort by effectiveDate descending (newest first)
-        effectiveBreaks.sort((a, b) => {
-          const dateA = a.effectiveDate ? dayjs(a.effectiveDate) : dayjs('1900-01-01');
-          const dateB = b.effectiveDate ? dayjs(b.effectiveDate) : dayjs('1900-01-01');
-          
-          return dateB.diff(dateA); // Descending
-        });
-        
-        // Ambil yang paling recent
-        const breakPolicy = effectiveBreaks[0];
+        const breakPolicy = applicableBreaksForEmployee[0];
         
         return {
           uuid: breakPolicy.uuid,
           name: breakPolicy.name,
-          type: breakPolicy.type, // ← TYPE DARI POLICY YANG EFFECTIVE
+          type: breakPolicy.type,
           fromTime: breakPolicy.fromTime,
           toTime: breakPolicy.toTime,
           color: breakPolicy.color,
-          icon: breakPolicy.icon,
-          effectiveDate: breakPolicy.effectiveDate
+          icon: breakPolicy.icon
         };
       };
 
@@ -1247,8 +1228,8 @@ class ServiceReport {
         
         const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
         
-        // GET BREAK POLICY FOR THIS DATE (with effectiveDate check)
-        const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee, dateStr);
+        // GET BREAK POLICY FOR THIS DATE
+        const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
         
         if (leaveDates.has(dateStr)) {
           const leaveInfo = leaveDates.get(dateStr);
@@ -1401,17 +1382,17 @@ class ServiceReport {
               attendanceStatus.breakDetails = {
                 policyUuid: employeeBreakPolicy.uuid,
                 policyName: employeeBreakPolicy.name,
-                policyType: employeeBreakPolicy.type, // ← TYPE FROM EFFECTIVE POLICY
+                policyType: employeeBreakPolicy.type,
                 policyFromTime: employeeBreakPolicy.fromTime,
                 policyToTime: employeeBreakPolicy.toTime,
                 policyColor: employeeBreakPolicy.color,
                 policyIcon: employeeBreakPolicy.icon,
-                policyEffectiveDate: employeeBreakPolicy.effectiveDate, // ← ADD THIS
+                // ✅ HAPUS: policyEffectiveDate: employeeBreakPolicy.effectiveDate,
                 actualUsage: dayBreakRecords.map(record => ({
                   breakEmployeeUuid: record.uuid,
                   checkIn: record.checkIn,
                   checkOut: record.checkOut,
-                  type: record.type, // ← Actual type from BreakEmployee
+                  type: record.type,
                   breakDuration: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute'),
                   breakHours: dayjs(record.checkOut).diff(dayjs(record.checkIn), 'minute') / 60
                 })),
@@ -1420,7 +1401,7 @@ class ServiceReport {
                 unpaidBreakHours: unpaidBreakHours,
               };
             }
-            
+
             attendanceStatus.shiftInfo = shiftForDate;
             attendanceStatus.thresholds = thresholds;
             

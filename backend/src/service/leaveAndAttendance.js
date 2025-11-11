@@ -2,12 +2,13 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations, EffectiveDayBreakPlan } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
 const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
 const MiddlewareAuth = require('../middlewares/auth');
+const dayjs = require('dayjs');
 
 class ServiceLeaveAndAttendance {
   static async list(pagination, organizationsUuid, type, auth) {
@@ -299,6 +300,10 @@ class ServiceLeaveAndAttendance {
                   attributes: ['uuid', 'shiftName']
                 },
               ],
+            },
+            {
+              model: EffectiveDayBreakPlan,
+              as: 'effectiveDayBreakPlan',
             },
           ],
           transaction
@@ -1041,9 +1046,23 @@ class ServiceLeaveAndAttendance {
         type: input.type,
         fromTime: input.fromTime,
         toTime: input.toTime,
-        effectiveDate: input.effectiveDate || null, // ← TAMBAH INI
         isActive: true
       }, { transaction });
+
+      if(input.effectiveDate){
+        await EffectiveDayBreakPlan.create({
+          organizationUuid: organizationsUuid,
+          name: input.name,
+          color: input.color,
+          icon: input.icon,
+          type: input.type,
+          fromTime: input.fromTime,
+          toTime: input.toTime,
+          isActive: true,
+          attendanceBreakUuid: newestAttendanceBreak?.uuid,
+          effectiveDate: input.effectiveDate || null,
+        }, { transaction });
+      }
 
       if (input.applicableFor && input.applicableFor.length > 0) {
         for (const criteria of input.applicableFor) {
@@ -1082,8 +1101,43 @@ class ServiceLeaveAndAttendance {
         type: input.type,
         fromTime: input.fromTime,
         toTime: input.toTime,
-        effectiveDate: input.effectiveDate || null, // ← TAMBAH INI
       }, { transaction });
+
+      // Update/Create EffectiveDayBreakPlan jika ada input
+      if (input.effectiveDate) {
+        const existingPlan = await EffectiveDayBreakPlan.findOne({
+          where: { attendanceBreakUuid: uuid },
+          transaction
+        });
+
+        if (existingPlan) {
+          // Update existing
+          await existingPlan.update({
+            name: input.name,
+            color: input.color,
+            icon: input.icon,
+            type: input.type,
+            fromTime: input.fromTime,
+            toTime: input.toTime,
+            effectiveDate: input.effectiveDate
+          }, { transaction });
+        } else {
+          // Create new
+          await EffectiveDayBreakPlan.create({
+            organizationUuid: organizationsUuid,
+            name: input.name,
+            color: input.color,
+            icon: input.icon,
+            type: input.type,
+            fromTime: input.fromTime,
+            toTime: input.toTime,
+            isActive: true,
+            attendanceBreakUuid: existingAttendanceBreak.uuid,
+            effectiveDate: input.effectiveDate
+          }, { transaction });
+        }
+      }
+
 
       // Delete existing applicable shifts
       await AttendanceBreakApplicableShift.destroy({
@@ -1122,6 +1176,12 @@ class ServiceLeaveAndAttendance {
         throw new Error("Attendance Break Not Found");
       }
       
+      // Delete EffectiveDayBreakPlan related
+      await EffectiveDayBreakPlan.destroy({
+        where: { attendanceBreakUuid: uuid },
+        transaction
+      });
+
       // Delete applicable shifts
       await AttendanceBreakApplicableShift.destroy({
         where: { attendanceBreakUuid: uuid },
