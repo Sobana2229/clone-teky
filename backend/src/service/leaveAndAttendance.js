@@ -1049,19 +1049,25 @@ class ServiceLeaveAndAttendance {
         isActive: true
       }, { transaction });
 
-      if(input.effectiveDate){
-        await EffectiveDayBreakPlan.create({
-          organizationUuid: organizationsUuid,
-          name: input.name,
-          color: input.color,
-          icon: input.icon,
-          type: input.type,
-          fromTime: input.fromTime,
-          toTime: input.toTime,
-          isActive: true,
-          attendanceBreakUuid: newestAttendanceBreak?.uuid,
-          effectiveDate: input.effectiveDate || null,
-        }, { transaction });
+       if(input.effectiveDate){
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        // Only create EffectiveDayBreakPlan if effectiveDate is NOT today
+        if(effectiveDateFormatted !== today) {
+          await EffectiveDayBreakPlan.create({
+            organizationUuid: organizationsUuid,
+            name: input.name,
+            color: input.color,
+            icon: input.icon,
+            type: input.type,
+            fromTime: input.fromTime,
+            toTime: input.toTime,
+            isActive: true,
+            attendanceBreakUuid: newestAttendanceBreak?.uuid,
+            effectiveDate: input.effectiveDate,
+          }, { transaction });
+        }
       }
 
       if (input.applicableFor && input.applicableFor.length > 0) {
@@ -1094,50 +1100,95 @@ class ServiceLeaveAndAttendance {
         throw new Error("Attendance Break Not Found");
       }
 
-      await existingAttendanceBreak.update({
-        name: input.name,
-        color: input.color,
-        icon: input.icon,
-        type: input.type,
-        fromTime: input.fromTime,
-        toTime: input.toTime,
-      }, { transaction });
+      // Helper function: check if date is today
+      const isToday = (date) => {
+        const now = new Date();
+        const compareDate = new Date(date);
+        return compareDate.getDate() === now.getDate() &&
+              compareDate.getMonth() === now.getMonth() &&
+              compareDate.getFullYear() === now.getFullYear();
+      };
 
-      // Update/Create EffectiveDayBreakPlan jika ada input
+      // Cek apakah ada effectiveDate
       if (input.effectiveDate) {
-        const existingPlan = await EffectiveDayBreakPlan.findOne({
-          where: { attendanceBreakUuid: uuid },
-          transaction
-        });
+        // Cek apakah effectiveDate == today
+        if (isToday(input.effectiveDate)) {
+          // Ambil data dari EffectiveDayBreakPlan (kalo ada)
+          const existingPlan = await EffectiveDayBreakPlan.findOne({
+            where: { attendanceBreakUuid: uuid },
+            transaction
+          });
 
-        if (existingPlan) {
-          // Update existing
-          await existingPlan.update({
-            name: input.name,
-            color: input.color,
-            icon: input.icon,
-            type: input.type,
-            fromTime: input.fromTime,
-            toTime: input.toTime,
-            effectiveDate: input.effectiveDate
+          if (!existingPlan) {
+            console.log(`EffectiveDayBreakPlan for ${uuid} not found`);
+          }
+
+          // Replace AttendanceBreak dengan data dari EffectiveDayBreakPlan (atau dari input kalo plan ga ada)
+          await existingAttendanceBreak.update({
+            name: (existingPlan?.name || input.name) || existingAttendanceBreak.name,
+            color: (existingPlan?.color || input.color) || existingAttendanceBreak.color,
+            icon: (existingPlan?.icon || input.icon) || existingAttendanceBreak.icon,
+            type: (existingPlan?.type || input.type) || existingAttendanceBreak.type,
+            fromTime: (existingPlan?.fromTime || input.fromTime) || existingAttendanceBreak.fromTime,
+            toTime: (existingPlan?.toTime || input.toTime) || existingAttendanceBreak.toTime,
+            isActive: existingPlan?.isActive !== undefined ? existingPlan.isActive : 
+                      (input.isActive !== undefined ? input.isActive : existingAttendanceBreak.isActive)
           }, { transaction });
+
+          console.log(`Updated attendance break ${uuid}`);
+
+          // Destroy EffectiveDayBreakPlan kalo ada
+          if (existingPlan) {
+            await EffectiveDayBreakPlan.destroy({
+              where: { uuid: existingPlan.uuid },
+              transaction
+            });
+          }
         } else {
-          // Create new
-          await EffectiveDayBreakPlan.create({
-            organizationUuid: organizationsUuid,
-            name: input.name,
-            color: input.color,
-            icon: input.icon,
-            type: input.type,
-            fromTime: input.fromTime,
-            toTime: input.toTime,
-            isActive: true,
-            attendanceBreakUuid: existingAttendanceBreak.uuid,
-            effectiveDate: input.effectiveDate
-          }, { transaction });
-        }
-      }
+          // effectiveDate != today: update/create EffectiveDayBreakPlan
+          const existingPlan = await EffectiveDayBreakPlan.findOne({
+            where: { attendanceBreakUuid: uuid },
+            transaction
+          });
 
+          if (existingPlan) {
+            // Update existing plan
+            await existingPlan.update({
+              name: input.name,
+              color: input.color,
+              icon: input.icon,
+              type: input.type,
+              fromTime: input.fromTime,
+              toTime: input.toTime,
+              effectiveDate: input.effectiveDate
+            }, { transaction });
+          } else {
+            // Create new plan
+            await EffectiveDayBreakPlan.create({
+              organizationUuid: organizationsUuid,
+              name: input.name,
+              color: input.color,
+              icon: input.icon,
+              type: input.type,
+              fromTime: input.fromTime,
+              toTime: input.toTime,
+              isActive: true,
+              attendanceBreakUuid: existingAttendanceBreak.uuid,
+              effectiveDate: input.effectiveDate
+            }, { transaction });
+          }
+        }
+      } else {
+        // Enggak ada effectiveDate: update existingAttendanceBreak
+        await existingAttendanceBreak.update({
+          name: input.name,
+          color: input.color,
+          icon: input.icon,
+          type: input.type,
+          fromTime: input.fromTime,
+          toTime: input.toTime,
+        }, { transaction });
+      }
 
       // Delete existing applicable shifts
       await AttendanceBreakApplicableShift.destroy({
