@@ -34,7 +34,8 @@ const {
   BreakEmployee,
   ReimbursementEmployeePortalBill,
   PersonalDetailPaymentInformation,
-  PayrunEmployeeSummary
+  PayrunEmployeeSummary,
+  EffectiveDayBreakPlan
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -2114,6 +2115,7 @@ class ServiceEmployee {
         const today = new Date();
         const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);     
+        
         const shiftToday = await ShiftEmployee.findOne({
           where: {
             organizationUuid,
@@ -2139,6 +2141,7 @@ class ServiceEmployee {
           await transaction.commit();
           return null;
         }
+
         const data = await AttendanceBreak.findOne({
           where: {
             organizationUuid,
@@ -2153,6 +2156,14 @@ class ServiceEmployee {
               },
               required: true
             },
+            {
+              model: EffectiveDayBreakPlan,
+              as: 'effectiveDayBreakPlan',
+              where: {
+                uuid: null
+              },
+              required: false
+            }
           ],
           transaction,
         });

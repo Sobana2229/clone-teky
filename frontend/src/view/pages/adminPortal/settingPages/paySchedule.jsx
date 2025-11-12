@@ -17,6 +17,17 @@ function PaySchedule() {
     const [showForm, setShowForm] = useState(false);
     const [dataPaySchedule, setDataPaySchedule] = useState(null);
     const [showModalDelete, setShowModalDelete] = useState(false);
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    const nextMonth = (currentMonth + 1) % 12;
+    const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear;
+    const filteredPayruns = payrunDataHistory.filter(payrun => {
+        const paymentDate = new Date(payrun.paymentDate);
+        return paymentDate.getMonth() === nextMonth &&
+                paymentDate.getFullYear() === nextYear &&
+                payrun.status === 'paid';
+    });
 
     useEffect(() => {
         const params = {
@@ -108,12 +119,15 @@ function PaySchedule() {
                                                                     {payScheduleData?.payOn === "day"
                                                                     ? `${getOrdinal(payScheduleData?.payDay)} of every month`
                                                                     : "Last day of every month"}{" "}
-                                                                    <span
-                                                                    onClick={handleShowModalDelete}
-                                                                    className="text-blue-td-500 cursor-pointer"
-                                                                    >
-                                                                    (change)
-                                                                    </span>
+
+                                                                    {filteredPayruns.length == 0 && (
+                                                                        <span
+                                                                            onClick={handleShowModalDelete}
+                                                                            className="text-blue-td-500 cursor-pointer"
+                                                                        >
+                                                                            (change)
+                                                                        </span>
+                                                                    )}
                                                                 </p>
                                                             </td>
                                                         </tr>
