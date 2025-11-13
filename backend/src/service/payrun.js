@@ -1082,8 +1082,20 @@ class ServicePayrun {
               }
             }
 
-            // ✅ CALCULATE SPK
-            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(Number(basicAdjustedWithLop)));
+            // ✅ CHECK effectSpk flag (default true jika undefined/null)
+            const shouldApplySpkAdjustment = plainData?.effectSpk !== false;
+
+            // ✅ CONDITIONAL SPK CALCULATION BASED ON effectSpk FLAG
+            // Jika effectSpk = true (default): pakai adjusted salary (kena LOP)
+            // Jika effectSpk = false: pakai original salary (gak kena LOP)
+            const originalBasicMonthly = parseFloat(plainData.basicMonthly);
+            const spkBaseSalary = shouldApplySpkAdjustment 
+              ? Math.round(Number(basicAdjustedWithLop))  // ✅ Pakai adjusted (dengan LOP)
+              : Math.round(Number(originalBasicMonthly)); // ✅ Pakai original (tanpa LOP)
+
+            // ✅ CALCULATE SPK dengan conditional base salary
+            const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
+
             const employeeSpk = benefitDetails.find(bd => bd.uuid === 'spk-employee');
             const employeerSpk = benefitDetails.find(bd => bd.uuid === 'spk-employer');
             const adminSpk = benefitDetails.find(bd => bd.uuid === 'spk-admin');
@@ -1527,10 +1539,13 @@ class ServicePayrun {
       if (dataPayrunEmployeeSummary) {
         const plainData = dataPayrunEmployeeSummary.toJSON();
         
+        // ✅ Check effectSpk flag (default true jika undefined/null)
+        const shouldApplySpkAdjustment = plainData?.effectSpk !== false;
+        
         // ✅ Check if there's a manual absent override from database
         const hasManualAbsentOverride = plainData?.absent !== null && 
                                         plainData?.absent !== undefined;
-      
+
         // ✅ NEW: Fetch allowance details dari SalaryDetail
         const dataSalaryDetailForAllowances = await SalaryDetail.findOne({
           where: { employeeUuid: uuid, organizationUuid },
@@ -1836,9 +1851,16 @@ class ServicePayrun {
           transaction,
         });
 
+        // ✅ CONDITIONAL SPK CALCULATION BASED ON effectSpk FLAG
+        // Jika effectSpk = true (default): pakai adjusted salary (kena LOP)
+        // Jika effectSpk = false: pakai original salary (gak kena LOP)
+        const spkBaseSalary = shouldApplySpkAdjustment 
+          ? Math.round(Number(attendanceAdjustment.adjustedBasicSalary))  // ✅ Pakai adjusted (dengan LOP)
+          : Math.round(Number(attendanceAdjustment.originalBasicSalary)); // ✅ Pakai original (tanpa LOP)
+
         const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(
           dataSpk, 
-          Math.round(Number(attendanceAdjustment.adjustedBasicSalary))
+          spkBaseSalary
         );
 
         const employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
@@ -1885,7 +1907,7 @@ class ServicePayrun {
                 fuelAllowanceMonthly: parseFloat(plainData.fuelAllowanceMonthly) || 0,
                 driverAllowanceMonthly: parseFloat(plainData.driverAllowanceMonthly) || 0,
                 leaveTravelAllowanceMonthly: parseFloat(plainData.leaveTravelAllowanceMonthly) || 0,
-                vehicleMaintenanceAllowanceMonthly: parseFloat(plainData.vehicleMaintenanceAllowanceMonthly) || 0,
+                vehicleMaintenanceAllowanceMonthly: parseFloat(plainData.vehicleMaintenanceMonthly) || 0,
                 telephoneAndInternetAllowanceMonthly: parseFloat(plainData.telephoneAndInternetAllowanceMonthly) || 0,
                 shiftAllowanceMonthly: parseFloat(plainData.shiftAllowanceMonthly) || 0
               },
@@ -1909,7 +1931,11 @@ class ServicePayrun {
             originalBasicSalary: attendanceAdjustment.originalBasicSalary,
             attendanceAdjustedBasicSalary: attendanceAdjustment.adjustedBasicSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
-            dailyRate: attendanceAdjustment.dailyRate
+            dailyRate: attendanceAdjustment.dailyRate,
+            
+            // ✅ NEW: Add SPK calculation info
+            spkCalculationBase: spkBaseSalary,
+            isSpkAffectedByAttendance: shouldApplySpkAdjustment
           },
           benefitDetails: {
             components: calculatedBenefitDetails,
@@ -2151,18 +2177,15 @@ class ServicePayrun {
     const transaction = existingTransaction || await sequelize.transaction();
     const shouldCommit = !existingTransaction;
     try {
-      const { data, earnings, lopDays, absentDays, originalAbsent } = input; // ✅ Add originalAbsent
+      const { data, earnings, lopDays, absentDays, originalAbsent, effectSpk } = input; // ✅ Destructure effectSpk
       // ✅ BACKEND VALIDATION: Validate absent override
       if (absentDays !== null && absentDays !== undefined) {
-        // Get original absent days from data or DB
         let originalAbsentDays = originalAbsent;
         
         if (!originalAbsentDays) {
-          // Try to get from data
           originalAbsentDays = data?.payrollCalculation?.originalAbsentDays || 
                               data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays;
           
-          // If still not found, get from DB
           if (!originalAbsentDays) {
             const existingSummary = await PayrunEmployeeSummary.findOne({
               where: { 
@@ -2177,7 +2200,6 @@ class ServicePayrun {
           }
         }
         
-        // ✅ VALIDATION: Cannot exceed original absent days
         if (originalAbsentDays && parseFloat(absentDays) > parseFloat(originalAbsentDays)) {
           throw new Throw()
             .customCode(400)
@@ -2188,7 +2210,6 @@ class ServicePayrun {
             .build();
         }
         
-        // ✅ VALIDATION: Cannot be negative
         if (parseFloat(absentDays) < 0) {
           throw new Throw()
             .customCode(400)
@@ -2221,7 +2242,7 @@ class ServicePayrun {
         if (nextInstalment > dataLoan.paidOffInstalment) {
           throw new Error(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`);
         }
-        // Check if LoanPayment already exists for this payrun period
+        
         const existingLoanPayment = await LoanPayment.findOne({
           where: {
             organizationUuid,
@@ -2263,7 +2284,11 @@ class ServicePayrun {
       payrunSummaryPayload.lopDays = lopDays;
       payrunSummaryPayload.paymentDate = dataPayrun?.paymentDate;
       
-      // ✅ Handle absent and originalAbsent
+      // ✅ Save effectSpk
+      if (effectSpk !== null && effectSpk !== undefined) {
+        payrunSummaryPayload.effectSpk = effectSpk;
+      }
+      
       const existingSummary = await PayrunEmployeeSummary.findOne({
         where: { 
           employeeUuid: uuid, 
@@ -2273,22 +2298,19 @@ class ServicePayrun {
         transaction
       });
       
-      // ✅ PRESERVE originalAbsent if passed from createPayrun
       if (originalAbsent !== null && originalAbsent !== undefined) {
         payrunSummaryPayload.originalAbsent = parseFloat(originalAbsent);
       } else if (!existingSummary?.originalAbsent) {
-        // ✅ First time: calculate from attendance data
         const calculatedOriginalAbsent = data?.payrollCalculation?.originalAbsentDays || 
                                         data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays || 
                                         data?.attendanceDetails?.attendanceMetrics?.absentDays || 0;
         payrunSummaryPayload.originalAbsent = parseFloat(calculatedOriginalAbsent);
       }
       
-      // ✅ Handle absent override
       if (absentDays !== null && absentDays !== undefined) {
         payrunSummaryPayload.absent = parseFloat(absentDays);
       } else {
-        payrunSummaryPayload.absent = null; // No override
+        payrunSummaryPayload.absent = null;
       }
       
       let result;

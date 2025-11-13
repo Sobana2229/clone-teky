@@ -14,12 +14,24 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     const [lopDays, setLopDays] = useState(0);
     const [showLopInput, setShowLopInput] = useState(false);
     const [absentDays, setAbsentDays] = useState(0);
+    const [effectSpk, setEffectSpk] = useState(true);
 
     // **DEBUG: Replace useMemo with useState to force updates**
     const [netPayCalculation, setNetPayCalculation] = useState({
         netPay: 0,
         hasChanged: false
     });
+
+    // ✅ SIMPLER: Use nullish coalescing
+    useEffect(() => {
+        if (data) {
+            setLopDays(data?.lopDays || 0);
+            setAbsentDays(data?.payrollCalculation?.absentDays || data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
+            
+            // ✅ Default to true if effectSpk is undefined/null
+            setEffectSpk(data?.effectSpk ?? true);
+        }
+    }, [data]);
 
     // **FORCE RECALCULATION on data or earnings change**
     useEffect(() => {
@@ -117,21 +129,19 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     };
 
     const handleSubmit = async () => {
-        // ✅ FIXED: Get originalAbsentDays from correct source
         const originalAbsentDays = data?.payrollCalculation?.originalAbsentDays || 
-                                    data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays || 
-                                    0;
+                                data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays || 
+                                0;
 
-        // ✅ Frontend validation (user experience)
         if (absentDays > originalAbsentDays) {
             toast(<CustomToast 
-            message={`Absent days (${absentDays}) cannot exceed original absent days (${originalAbsentDays})`} 
-            status="error" 
+                message={`Absent days (${absentDays}) cannot exceed original absent days (${originalAbsentDays})`} 
+                status="error" 
             />, {
-            autoClose: 3000,
-            position: 'top-center',
-            hideProgressBar: true,
-            closeButton: false
+                autoClose: 3000,
+                position: 'top-center',
+                hideProgressBar: true,
+                closeButton: false
             });
             return;
         }
@@ -141,6 +151,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
             earnings,
             lopDays,
             absentDays: (absentDays < originalAbsentDays) ? absentDays : null,
+            effectSpk: effectSpk // ✅ Include effectSpk
         };
 
         const accesstoken = localStorage.getItem('accessToken');
@@ -148,10 +159,10 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         
         if (response) {
             toast(<CustomToast message={response} status="success" />, {
-            autoClose: 3000,
-            position: 'top-center',
-            hideProgressBar: true,
-            closeButton: false
+                autoClose: 3000,
+                position: 'top-center',
+                hideProgressBar: true,
+                closeButton: false
             });
             
             await getPayrunData(accesstoken);
@@ -268,6 +279,22 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 )}
                             </div>
                         )}
+
+                        {/* Absent Days Input Row - Always Visible */}
+                        <div className="w-full flex justify-between items-center gap-2">
+                            <label className="text-sm font-medium text-gray-700">Absent Days</label>
+                            <div className="flex items-center justify-end space-x-2">
+                                <div className="w-1/2">
+                                    <ReuseableInput
+                                        type="number"
+                                        disabled={status !== "draft"}
+                                        value={absentDays}
+                                        onChange={(e) => setAbsentDays(Math.max(0, parseFloat(e.target.value) || 0))}
+                                        isDays={true}
+                                    />
+                                </div>
+                            </div>
+                        </div>
                         
                         {status === "draft" && !showLopInput && (
                             <button 
@@ -280,7 +307,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         )}
 
                         {/* LOP Input Row */}
-                        {status === "draft" && showLopInput && (
+                        {showLopInput && (
                             <div className="w-full flex justify-between items-center gap-2">
                                 <label className="text-sm font-medium text-gray-700">LOP Days</label>
                                 <div className="flex items-center justify-end space-x-2">
@@ -288,6 +315,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                         <ReuseableInput
                                             type="number"
                                             value={lopDays}
+                                            disabled={status !== "draft"}
                                             onChange={(e) => setLopDays(Math.max(0, parseFloat(e.target.value) || 0))}
                                             isDays={true}
                                         />
@@ -304,21 +332,25 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 </div>
                             </div>
                         )}
-                        {/* Absent Days Input Row - Always Visible */}
-                        {status === "draft" && (
-                            <div className="w-full flex justify-between items-center gap-2">
-                                <label className="text-sm font-medium text-gray-700">Absent Days</label>
-                                <div className="flex items-center justify-end space-x-2">
-                                    <div className="w-1/2">
-                                        <ReuseableInput
-                                            type="number"
-                                            value={absentDays}
-                                            onChange={(e) => setAbsentDays(Math.max(0, parseFloat(e.target.value) || 0))}
-                                            isDays={true}
-                                        />
+                        {showLopInput && (
+                            <>
+                               {/* Effect SPK Toggle */}
+                                <div className="w-full flex justify-between items-center gap-2">
+                                    <label className="text-sm font-medium text-gray-700">Effect SPK</label>
+                                    <div className="flex items-center gap-2">
+                                        <label className="relative inline-flex items-center cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={effectSpk}
+                                                onChange={(e) => setEffectSpk(e.target.checked)}
+                                                className="sr-only peer"
+                                                disabled={status !== "draft"}
+                                            />
+                                            <div className="w-9 h-5 bg-gray-200 rounded-full peer peer-disabled:opacity-50 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                                        </label>
                                     </div>
                                 </div>
-                            </div>
+                            </>
                         )}
                     </div>
                 </div>
