@@ -2435,6 +2435,8 @@ class ServiceEmployee {
         transaction,
         order: [['fromDate', 'ASC']]
       });
+      console.log(data, "!@>#>!@#");
+      
       await transaction.commit();
       return data
     } catch (error) {
