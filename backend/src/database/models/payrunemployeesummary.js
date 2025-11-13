@@ -97,6 +97,10 @@ module.exports = (sequelize, DataTypes) => {
     // absent
     absent: DataTypes.DECIMAL,
     originalAbsent: DataTypes.DECIMAL,
+    effectSpk: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true
+    },
   }, {
     sequelize,
     modelName: 'PayrunEmployeeSummary',
