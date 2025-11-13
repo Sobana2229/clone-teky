@@ -143,6 +143,7 @@ class ServicePaySchedule {
           startMonth: input.startMonth,
           payDate: input.payDate,
           priorPayrunStatus: input.priorPayrunStatus,
+          fiscalYear: input.fiscalYear,
         };
 
         await PaySchedule.update(payScheduleBody, {
@@ -160,6 +161,7 @@ class ServicePaySchedule {
           startMonth: input.startMonth,
           payDate: input.payDate,
           priorPayrunStatus: input.priorPayrunStatus,
+          fiscalYear: input.fiscalYear,
         };
 
         const newPaySchedule = await PaySchedule.create(payScheduleBody, { transaction });
