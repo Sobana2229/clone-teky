@@ -40,6 +40,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: false,
     },
+    fiscalYear: DataTypes.STRING,
   }, {
     sequelize,
     modelName: 'PaySchedule',
