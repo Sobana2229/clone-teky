@@ -93,6 +93,10 @@ module.exports = (sequelize, DataTypes) => {
 
     // lopDays
     lopDays: DataTypes.INTEGER,
+
+    // absent
+    absent: DataTypes.DECIMAL,
+    originalAbsent: DataTypes.DECIMAL,
   }, {
     sequelize,
     modelName: 'PayrunEmployeeSummary',

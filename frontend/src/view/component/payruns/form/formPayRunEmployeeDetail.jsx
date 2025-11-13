@@ -13,6 +13,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
     const [lopDays, setLopDays] = useState(0);
     const [showLopInput, setShowLopInput] = useState(false);
+    const [absentDays, setAbsentDays] = useState(0);
 
     // **DEBUG: Replace useMemo with useState to force updates**
     const [netPayCalculation, setNetPayCalculation] = useState({
@@ -27,9 +28,17 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
             return;
         }
 
+        // Set LOP Days
         if(data?.payrollCalculation?.lopDays > 0){
             setLopDays(data?.payrollCalculation?.lopDays || 0);
             setShowLopInput(true);
+        }
+
+        // Set Absent Days
+        if(data?.payrollCalculation?.absentDays > 0){
+            setAbsentDays(data?.payrollCalculation?.absentDays || 0);
+        } else if(data?.attendanceDetails?.attendanceMetrics?.absentDays > 0) {
+            setAbsentDays(data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
         }
 
         // **STEP 1: Start with base net pay**
@@ -108,22 +117,45 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     };
 
     const handleSubmit = async () => {
+        // ✅ FIXED: Get originalAbsentDays from correct source
+        const originalAbsentDays = data?.payrollCalculation?.originalAbsentDays || 
+                                    data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays || 
+                                    0;
+
+        // ✅ Frontend validation (user experience)
+        if (absentDays > originalAbsentDays) {
+            toast(<CustomToast 
+            message={`Absent days (${absentDays}) cannot exceed original absent days (${originalAbsentDays})`} 
+            status="error" 
+            />, {
+            autoClose: 3000,
+            position: 'top-center',
+            hideProgressBar: true,
+            closeButton: false
+            });
+            return;
+        }
+
         const formData = {
             data,
             earnings,
             lopDays,
-        }
-        const access_token = localStorage.getItem("accessToken");
-        const response = await createDetailEmployeePayrun(formData, access_token, data?.Employee?.uuid);
-        if(response){
+            absentDays: (absentDays < originalAbsentDays) ? absentDays : null,
+        };
+
+        const accesstoken = localStorage.getItem('accessToken');
+        const response = await createDetailEmployeePayrun(formData, accesstoken, data?.Employee?.uuid);
+        
+        if (response) {
             toast(<CustomToast message={response} status="success" />, {
-                autoClose: 3000,
-                position: 'top-center',
-                hideProgressBar: true,
-                closeButton: false
+            autoClose: 3000,
+            position: 'top-center',
+            hideProgressBar: true,
+            closeButton: false
             });
+            
+            await getPayrunData(accesstoken);
             handleView();
-            getPayrunData(access_token);
         }
     };
 
@@ -269,6 +301,22 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     >
                                         ✕
                                     </button>
+                                </div>
+                            </div>
+                        )}
+                        {/* Absent Days Input Row - Always Visible */}
+                        {status === "draft" && (
+                            <div className="w-full flex justify-between items-center gap-2">
+                                <label className="text-sm font-medium text-gray-700">Absent Days</label>
+                                <div className="flex items-center justify-end space-x-2">
+                                    <div className="w-1/2">
+                                        <ReuseableInput
+                                            type="number"
+                                            value={absentDays}
+                                            onChange={(e) => setAbsentDays(Math.max(0, parseFloat(e.target.value) || 0))}
+                                            isDays={true}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         )}

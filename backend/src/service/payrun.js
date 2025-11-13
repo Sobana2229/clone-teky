@@ -815,7 +815,7 @@ class ServicePayrun {
             }
 
             // ✅ CALCULATE ATTENDANCE ADJUSTMENT
-            const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule) => {
+            const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, manualAbsentDays = null) => {
               try {
                 let startDate, endDate, totalBaseDays, weekendTreatment;
                 
@@ -858,6 +858,7 @@ class ServicePayrun {
                   weekendDays: 0,
                   halfDays: 0,
                   absentDays: 0,
+                  originalAbsentDays: 0, // ✅ Track original
                   holidayDays: 0,
                   paidLeaveDays: 0,
                   unpaidLeaveDays: 0,
@@ -898,7 +899,6 @@ class ServicePayrun {
                       attendanceMetrics.paidDaysEquivalent += 0.5;
                       break;
                     case 'absent':
-                      attendanceMetrics.absentDays++;
                       attendanceMetrics.paidDaysEquivalent += 0.0;
                       break;
                     case 'no-shift-assigned':
@@ -911,6 +911,21 @@ class ServicePayrun {
                       break;
                   }
                 });
+
+                // ✅ Calculate absent days: Total Days - Paid Days Equivalent
+                attendanceMetrics.absentDays = attendanceMetrics.totalDays - attendanceMetrics.paidDaysEquivalent;
+                attendanceMetrics.originalAbsentDays = attendanceMetrics.absentDays;
+
+                // ✅ Apply manual absent override if provided
+                if (manualAbsentDays !== null && manualAbsentDays !== undefined) {
+                  const absentDifference = attendanceMetrics.originalAbsentDays - manualAbsentDays;
+                  
+                  // If manual absent is LESS than original, ADD to paidDaysEquivalent
+                  if (absentDifference > 0) {
+                    attendanceMetrics.paidDaysEquivalent += absentDifference;
+                    attendanceMetrics.absentDays = manualAbsentDays;
+                  }
+                }
 
                 const dailyRate = parseFloat(basicMonthly) / totalBaseDays;
                 const attendanceAdjustedSalary = dailyRate * attendanceMetrics.paidDaysEquivalent;
@@ -930,12 +945,17 @@ class ServicePayrun {
               }
             };
 
-            // ✅ RUN ATTENDANCE CALCULATION
+            // ✅ CHECK if there's manual absent override from DB
+            const hasManualAbsentOverride = plainData?.absent !== null && 
+                                            plainData?.absent !== undefined;
+
+            // ✅ RUN ATTENDANCE CALCULATION WITH MANUAL ABSENT
             const attendanceAdjustment = await calculateAttendanceAdjustment(
               plainData.employeeUuid, 
               organizationUuid, 
               plainData.basicMonthly,
-              dataPaySchedule
+              dataPaySchedule,
+              hasManualAbsentOverride ? parseFloat(plainData.absent) : null // ✅ Pass manual absent!
             );
 
             // ✅ CALCULATE LOP DEDUCTION
@@ -1507,6 +1527,10 @@ class ServicePayrun {
       if (dataPayrunEmployeeSummary) {
         const plainData = dataPayrunEmployeeSummary.toJSON();
         
+        // ✅ Check if there's a manual absent override from database
+        const hasManualAbsentOverride = plainData?.absent !== null && 
+                                        plainData?.absent !== undefined;
+      
         // ✅ NEW: Fetch allowance details dari SalaryDetail
         const dataSalaryDetailForAllowances = await SalaryDetail.findOne({
           where: { employeeUuid: uuid, organizationUuid },
@@ -1553,8 +1577,8 @@ class ServicePayrun {
           });
         }
 
-        // **NEW: Enhanced attendance-based salary adjustment calculation with PaySchedule and Holiday support**
-        const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, lopDays) => {
+        // ✅ UPDATED: Enhanced attendance-based salary adjustment calculation with manual absent override
+        const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, lopDays, manualAbsentDays = null) => {
           try {
             // Determine date range and calculation basis based on salaryCalculation
             let startDate, endDate, totalBaseDays, weekendTreatment;
@@ -1613,9 +1637,10 @@ class ServicePayrun {
               weekendDays: 0,
               halfDays: 0,
               absentDays: 0,
+              originalAbsentDays: 0,
               holidayDays: 0,
-              paidLeaveDays: 0,     // **NEW: Count paid leave days**
-              unpaidLeaveDays: 0,   // **NEW: Count unpaid leave days**
+              paidLeaveDays: 0,
+              unpaidLeaveDays: 0,
               paidDaysEquivalent: 0,
               salaryCalculationMode: paySchedule?.salaryCalculation || 'calendar',
               baseDays: totalBaseDays,
@@ -1656,7 +1681,6 @@ class ServicePayrun {
                   attendanceMetrics.paidDaysEquivalent += 0.5;
                   break;
                 case 'absent':
-                  attendanceMetrics.absentDays++;
                   attendanceMetrics.paidDaysEquivalent += 0.0;
                   break;
                 case 'no-shift-assigned':
@@ -1669,6 +1693,21 @@ class ServicePayrun {
                   break;
               }
             });
+
+            // ✅ FIXED: Calculate absent days based on formula: Total Days - Paid Days Equivalent
+            attendanceMetrics.absentDays = attendanceMetrics.totalDays - attendanceMetrics.paidDaysEquivalent;
+            attendanceMetrics.originalAbsentDays = attendanceMetrics.absentDays; // Store original
+
+            // ✅ NEW: Apply manual absent adjustment if provided
+            if (manualAbsentDays !== null && manualAbsentDays !== undefined) {
+              const absentDifference = attendanceMetrics.originalAbsentDays - manualAbsentDays;
+              
+              // If manual absent is LESS than original, ADD to paidDaysEquivalent
+              if (absentDifference > 0) {
+                attendanceMetrics.paidDaysEquivalent += absentDifference;
+                attendanceMetrics.absentDays = manualAbsentDays; // Update to manual value
+              }
+            }
 
             // Calculate daily rate based on determined base days
             const dailyRate = parseFloat(basicMonthly) / totalBaseDays;
@@ -1683,8 +1722,8 @@ class ServicePayrun {
             const adjustedBasicSalary = dailyRate * paidDaysWithLop;
             
             return {
-              originalBasicSalary: parseFloat(basicMonthly),  // Original basic (1,300)
-              adjustedBasicSalary: adjustedBasicSalary,       // Adjusted (1,300 - LOP)
+              originalBasicSalary: parseFloat(basicMonthly),
+              adjustedBasicSalary: adjustedBasicSalary,
               dailyRate: dailyRate,
               totalDaysInMonth: totalBaseDays,
               attendanceMetrics: attendanceMetrics,
@@ -1714,13 +1753,14 @@ class ServicePayrun {
           }
         };
 
-        // ✅ Calculate attendance adjustment
+        // ✅ Call with manual absent from database if exists
         const attendanceAdjustment = await calculateAttendanceAdjustment(
           plainData.employeeUuid, 
           organizationUuid, 
           plainData.basicMonthly,
           dataPaySchedule,
-          plainData.lopDays
+          plainData.lopDays,
+          hasManualAbsentOverride ? plainData.absent : null // ✅ Use database value
         );
 
         // ✅ NEW: Calculate unexcused absent days dari attendance calendar
@@ -1818,8 +1858,8 @@ class ServicePayrun {
             // ✅ NEW: Add detailed earnings breakdown
             earnings: {
               basicMonthly: basicAdjusted,
-              fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,  // ✅ dari SalaryDetail
-              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,  // ✅ sama dengan fixed
+              fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
+              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
               otherAllowances: {
                 hraMonthly: parseFloat(plainData.hraMonthly) || 0,
                 dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,
@@ -1864,6 +1904,8 @@ class ServicePayrun {
             // ✅ LOP & Attendance details
             lopDays: effectiveLopDays,
             unexcusedAbsentDays: unexcusedAbsentDays,
+            absentDays: attendanceAdjustment.attendanceMetrics?.absentDays || 0,
+            originalAbsentDays: attendanceAdjustment.attendanceMetrics?.originalAbsentDays || 0,
             originalBasicSalary: attendanceAdjustment.originalBasicSalary,
             attendanceAdjustedBasicSalary: attendanceAdjustment.adjustedBasicSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
@@ -2109,7 +2151,52 @@ class ServicePayrun {
     const transaction = existingTransaction || await sequelize.transaction();
     const shouldCommit = !existingTransaction;
     try {
-      const { data, earnings, lopDays } = input;
+      const { data, earnings, lopDays, absentDays, originalAbsent } = input; // ✅ Add originalAbsent
+      // ✅ BACKEND VALIDATION: Validate absent override
+      if (absentDays !== null && absentDays !== undefined) {
+        // Get original absent days from data or DB
+        let originalAbsentDays = originalAbsent;
+        
+        if (!originalAbsentDays) {
+          // Try to get from data
+          originalAbsentDays = data?.payrollCalculation?.originalAbsentDays || 
+                              data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays;
+          
+          // If still not found, get from DB
+          if (!originalAbsentDays) {
+            const existingSummary = await PayrunEmployeeSummary.findOne({
+              where: { 
+                employeeUuid: uuid, 
+                organizationUuid,
+                payrunUuid: payrunUuid || data?.payrunUuid
+              },
+              attributes: ['originalAbsent'],
+              transaction
+            });
+            originalAbsentDays = existingSummary?.originalAbsent;
+          }
+        }
+        
+        // ✅ VALIDATION: Cannot exceed original absent days
+        if (originalAbsentDays && parseFloat(absentDays) > parseFloat(originalAbsentDays)) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(
+              `Invalid absent days: ${absentDays} exceeds original absent days ${originalAbsentDays}. ` +
+              `You can only reduce absent days, not increase them.`
+            )
+            .build();
+        }
+        
+        // ✅ VALIDATION: Cannot be negative
+        if (parseFloat(absentDays) < 0) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Invalid absent days: ${absentDays}. Absent days cannot be negative.`)
+            .build();
+        }
+      }
+      
       for (const el of data?.loanDetails || []) {
         const dataLoan = await Loan.findByPk(el?.loanUuid, {
           include: [{ model: Employee, attributes: ["uuid"] }],
@@ -2162,20 +2249,21 @@ class ServicePayrun {
       }
 
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
+    
       const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
         organizationUuid, 
         uuid, 
-        data, 
+        data,
         earnings,
         data.benefitDetails,
         finalPayrunUuid
       );
       
-      // ✅ PENTING: Assign lopDays ke payload sebelum save
       const dataPayrun = await Payrun.findByPk(finalPayrunUuid, {transaction})
       payrunSummaryPayload.lopDays = lopDays;
       payrunSummaryPayload.paymentDate = dataPayrun?.paymentDate;
       
+      // ✅ Handle absent and originalAbsent
       const existingSummary = await PayrunEmployeeSummary.findOne({
         where: { 
           employeeUuid: uuid, 
@@ -2184,6 +2272,24 @@ class ServicePayrun {
         },
         transaction
       });
+      
+      // ✅ PRESERVE originalAbsent if passed from createPayrun
+      if (originalAbsent !== null && originalAbsent !== undefined) {
+        payrunSummaryPayload.originalAbsent = parseFloat(originalAbsent);
+      } else if (!existingSummary?.originalAbsent) {
+        // ✅ First time: calculate from attendance data
+        const calculatedOriginalAbsent = data?.payrollCalculation?.originalAbsentDays || 
+                                        data?.attendanceDetails?.attendanceMetrics?.originalAbsentDays || 
+                                        data?.attendanceDetails?.attendanceMetrics?.absentDays || 0;
+        payrunSummaryPayload.originalAbsent = parseFloat(calculatedOriginalAbsent);
+      }
+      
+      // ✅ Handle absent override
+      if (absentDays !== null && absentDays !== undefined) {
+        payrunSummaryPayload.absent = parseFloat(absentDays);
+      } else {
+        payrunSummaryPayload.absent = null; // No override
+      }
       
       let result;
       if (existingSummary) {
@@ -2197,6 +2303,7 @@ class ServicePayrun {
       if (shouldCommit) {
         await transaction.commit();
       }
+      
       return existingSummary ? 'Payrun employee summary updated successfully' : 'Payrun employee summary created successfully';
     } catch (error) {
       if (shouldCommit) {
@@ -2600,12 +2707,13 @@ class ServicePayrun {
           where: { 
             employeeUuid: employee.uuid, 
             organizationUuid,
-            payrunUuid: payrunUuid // Add payrunUuid to check specific payrun
+            payrunUuid: payrunUuid
           },
           transaction
         });
         
         if (existingSummary) {
+          // ✅ PRESERVE: Extract existing earnings, LOP, and absent overrides
           const existingEarnings = [];
           if (existingSummary.bonus && parseFloat(existingSummary.bonus) > 0) {
             existingEarnings.push({
@@ -2626,11 +2734,19 @@ class ServicePayrun {
             });
           }
 
+          // ✅ PRESERVE: Extract LOP days and absent override
+          const existingLopDays = existingSummary.lopDays || 0;
+          const existingAbsent = existingSummary.absent; // Can be null
+          const existingOriginalAbsent = existingSummary.originalAbsent; // Can be null
+
           const employeeDetailData = await this.getDetailEmployeePayrun(organizationUuid, employee.uuid); 
           if (employeeDetailData) {
             const employeePayrunInput = {
               data: employeeDetailData,
-              earnings: existingEarnings
+              earnings: existingEarnings,
+              lopDays: existingLopDays, // ✅ Pass existing LOP
+              absentDays: existingAbsent, // ✅ Pass existing absent override
+              originalAbsent: existingOriginalAbsent // ✅ Pass existing original absent
             };
             await this.createDetailEmployeePayrun(
               employeePayrunInput, 
@@ -2641,11 +2757,15 @@ class ServicePayrun {
             );
           }
         } else {
+          // ✅ NEW EMPLOYEE: No existing data to preserve
           const employeeDetailData = await this.getDetailEmployeePayrun(organizationUuid, employee.uuid);
           if (employeeDetailData) {
             const employeePayrunInput = {
               data: employeeDetailData,
-              earnings: []
+              earnings: [],
+              lopDays: 0, // Default
+              absentDays: null, // No override yet
+              originalAbsent: null // Will be set by createDetailEmployeePayrun
             };
             await this.createDetailEmployeePayrun(
               employeePayrunInput, 
@@ -2659,7 +2779,7 @@ class ServicePayrun {
       }
       
       await transaction.commit();
-      return 'Payrun created successfully with preserved earnings';
+      return 'Payrun created successfully with preserved earnings, LOP, and absent overrides';
     } catch (error) {
       await transaction.rollback();
       throw error;
