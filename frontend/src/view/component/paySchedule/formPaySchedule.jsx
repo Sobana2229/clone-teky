@@ -161,24 +161,34 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             const adjustedPayDateObj = getAdjustedPayDate(lastDay, monthIndex + 1, year);
             newPayDate = adjustedPayDateObj.format('DD/MM/YYYY');
         } else if (payOn === "day" && payDay) {
-            // ✅ Adjust pay day if falls on weekend
+            // ✅ payDate = startMonth + 1 bulan dengan day yang dipilih
             const day = parseInt(payDay);
             if (!isNaN(day) && day >= 1 && day <= 31) {
-                const adjustedPayDateObj = getAdjustedPayDate(day, monthIndex + 1, year);
-                
-                // Check if adjusted date still in same month
-                if (adjustedPayDateObj.month() === monthIndex) {
-                    newPayDate = adjustedPayDateObj.format('DD/MM/YYYY');
-                } else {
-                    // If backtracked to previous month, use last day of previous month
-                    const lastDayPrevMonth = adjustedPayDateObj.endOf('month');
-                    newPayDate = lastDayPrevMonth.format('DD/MM/YYYY');
-                }
+            // Hitung bulan berikutnya
+            const nextMonth = monthIndex + 1; // startMonth sudah di index 0-11, jadi +1 untuk next month
+            const nextYear = nextMonth > 11 ? year + 1 : year;
+            const adjustedMonth = nextMonth > 11 ? 0 : nextMonth;
+            
+            const adjustedPayDateObj = getAdjustedPayDate(day, adjustedMonth + 1, nextYear);
+            
+            // Check if adjusted date still in same month
+            if (adjustedPayDateObj.month() === adjustedMonth) {
+                newPayDate = adjustedPayDateObj.format('DD/MM/YYYY');
+            } else {
+                // If backtracked to previous month, use last day of that month
+                const lastDayPrevMonth = adjustedPayDateObj.endOf('month');
+                newPayDate = lastDayPrevMonth.format('DD/MM/YYYY');
+            }
             }
         }
 
         setPayDate(newPayDate);
-        setCurrentMonth(new Date(year, monthIndex));
+        
+        // Set calendar ke bulan payDate (bukan startMonth)
+        if (newPayDate) {
+            const [d, m, y] = newPayDate.split('/');
+            setCurrentMonth(new Date(parseInt(y), parseInt(m) - 1));
+        }
     }, [startMonth, payOn, payDay, workDays]);
 
     useEffect(() => {
