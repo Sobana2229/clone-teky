@@ -1803,6 +1803,35 @@ function ExtendedPersonalForm({
                             borderColor={"red-td-500"}
                           />
                         </div>
+                        <div className="w-full flex items-center justify-start space-x-5">
+                            <label className="block font-medium">
+                                Account Type<span className="text-blue-500">*</span>
+                            </label>
+                            <div className="flex items-center space-x-6 mt-3">
+                                <label className="flex items-center space-x-2">
+                                  <input
+                                      type="radio"
+                                      name="accountType"
+                                      value="current"
+                                      checked={formData.personalDetailPaymentInformation?.accountType === "current"}
+                                      onChange={(e) => handlePaymentInfoChange('accountType', e.target.value)}
+                                      className="w-4 h-4"
+                                  />
+                                  <span>Current</span>
+                                </label>
+                                <label className="flex items-center space-x-2">
+                                  <input
+                                      type="radio"
+                                      name="accountType"
+                                      value="savings"
+                                      checked={formData.personalDetailPaymentInformation?.accountType === "savings"}
+                                      onChange={(e) => handlePaymentInfoChange('accountType', e.target.value)}
+                                      className="w-4 h-4"
+                                  />
+                                  <span>Savings</span>
+                                </label>
+                            </div>
+                        </div>
                       </div>
                     )}
                   </div>
