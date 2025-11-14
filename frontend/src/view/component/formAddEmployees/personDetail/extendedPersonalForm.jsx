@@ -7,7 +7,7 @@ import { checkPermission, flagImage } from "../../../../../helper/globalHelper";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 import { useLocation } from "react-router-dom";
-import { employeeDifferentlyAbledType } from "../../../../../data/dummy";
+import { employeeCitizenCategory, employeeDifferentlyAbledType } from "../../../../../data/dummy";
 
 function ExtendedPersonalForm({
   setFormData, 
@@ -1002,6 +1002,35 @@ function ExtendedPersonalForm({
                           borderColor="red-td-500"
                         />
                       </div>
+                      <div className="w-full flex items-center justify-start space-x-5">
+                        <h1 className="w-1/5 text-base font-medium text-[#374151]">Father Name</h1>
+                        <ReuseableInput
+                          id="FatherName"
+                          name="FatherName"
+                          value={formData.FatherName}
+                          onChange={handleInputChange}
+                          isFocusRing={false}
+                          isBorderLeft={true}
+                          borderColor={"red-td-500"}
+                        />
+                      </div>
+                      <div className="w-full flex items-center justify-start space-x-5">
+                        <h1 className="w-1/5 text-base font-medium text-[#374151]">Differently Abled Type</h1>
+                        <ReuseableInput
+                          id="differentlyAbledType"
+                          name="differentlyAbledType"
+                          value={formData.differentlyAbledType}
+                          onChange={handleInputChange}
+                          as="select"
+                          isFocusRing={false}
+                          isBorderLeft={true}
+                          borderColor={"red-td-500"}
+                        >
+                          {employeeDifferentlyAbledType?.map((el, idx) => (
+                            <option value={el} key={idx}>{el}</option>
+                          ))}
+                        </ReuseableInput>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1043,6 +1072,50 @@ function ExtendedPersonalForm({
                         id="passportNumber"
                         name="passportNumber"
                         value={formData.passportNumber}
+                        onChange={handleInputChange}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor={"red-td-500"}
+                      />
+                    </div>
+                    <div className="w-full flex items-center justify-start space-x-5">
+                      <h1 className="w-1/5 text-base font-medium text-[#374151]">Citizen Category</h1>
+                      <ReuseableInput
+                        id="citizenCategory"
+                        name="citizenCategory"
+                        value={formData.citizenCategory}
+                        onChange={handleInputChange}
+                        as="select"
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor={"red-td-500"}
+                      >
+                        <option value="" hidden>Select</option>
+                        {employeeCitizenCategory?.map((citizen, idx) => (
+                          <option key={idx} value={citizen} className="capitalize">
+                            {citizen}
+                          </option>
+                        ))}
+                      </ReuseableInput>
+                    </div>
+                    <div className="w-full flex items-center justify-start space-x-5">
+                      <h1 className="w-1/5 text-base font-medium text-[#374151]">IC Type</h1>
+                      <ReuseableInput
+                        id="icType"
+                        name="icType"
+                        value={formData.icType}
+                        onChange={handleInputChange}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor={"red-td-500"}
+                      />
+                    </div>
+                    <div className="w-full flex items-center justify-start space-x-5">
+                      <h1 className="w-1/5 text-base font-medium text-[#374151]">SPK Account Number</h1>
+                      <ReuseableInput
+                        id="spkAccountNumber"
+                        name="spkAccountNumber"
+                        value={formData.spkAccountNumber}
                         onChange={handleInputChange}
                         isFocusRing={false}
                         isBorderLeft={true}

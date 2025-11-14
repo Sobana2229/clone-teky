@@ -125,7 +125,7 @@ function EmployeesPage() {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {dataEmployees?.map((employee) => (
+                      {dataEmployees?.list?.map((employee) => (
                         <tr key={employee["uuid"]} className={
                           !employee["EmployeePersonalDetail"] ? "bg-[#FFF9F2]" : undefined
                         }>
@@ -205,7 +205,7 @@ function EmployeesPage() {
                   </table>
                 </div>
                 <div className="w-full flex items-center justify-end py-4">
-                  {/* <PaginationPages totalPages={totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} /> */}
+                  <PaginationPages totalPages={dataEmployees?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
                 </div>
               </div>
             )}

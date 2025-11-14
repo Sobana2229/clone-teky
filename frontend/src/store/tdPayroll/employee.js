@@ -111,7 +111,7 @@ const employeeStoreManagements = create((set, get) => ({
                 set({ dataEmployeeAll: response?.data || [] });
             }else{
                 set({ totalPage: response?.data?.totalPage || [] });
-                set({ dataEmployees: response?.data?.list || [] });
+                set({ dataEmployees: response?.data || [] });
             }
         } catch (error) {
             set({ error: error?.response?.data });

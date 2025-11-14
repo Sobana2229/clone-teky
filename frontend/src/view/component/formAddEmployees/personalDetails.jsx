@@ -338,6 +338,9 @@ function PersonalDetails({
                 icNumber: dataEmployeePersonalDetail?.icNumber || '',
                 drivingLicense: dataEmployeePersonalDetail?.drivingLicense || '',
                 passportNumber: dataEmployeePersonalDetail?.passportNumber || '',
+                citizenCategory: dataEmployeePersonalDetail?.employeeData?.citizenCategory || '',
+                icType: dataEmployeePersonalDetail?.employeeData?.icType || '',
+                spkAccountNumber: dataEmployeePersonalDetail?.employeeData?.spkAccountNumber || '',
             });
         } else {
             const access_token = localStorage.getItem("accessToken");
