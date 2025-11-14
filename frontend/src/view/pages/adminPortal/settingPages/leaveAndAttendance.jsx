@@ -241,8 +241,10 @@ function LeaveAndAttendance() {
                 effectiveDate: response?.effectiveDayBreakPlan?.effectiveDate 
                     ? dayjs(response?.effectiveDayBreakPlan.effectiveDate).format('YYYY-MM-DD') 
                     : "",
-                applicableShifts: response?.applicableShifts || []
-            }
+                applicableShifts: response?.applicableShifts || [],
+                typeDisplay: response?.effectiveDayBreakPlan?.type || response?.type,
+                effectiveDateDisplay: response?.effectiveDayBreakPlan ? dayjs(response.effectiveDayBreakPlan.effectiveDate).format('YYYY-MM-DD') : dayjs(response.updateAt).format('YYYY-MM-DD'),
+            } 
 
             setTempUuid(uuid);
             setTempData(formData);
