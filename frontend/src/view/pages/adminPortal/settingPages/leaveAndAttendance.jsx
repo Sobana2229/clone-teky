@@ -225,6 +225,11 @@ function LeaveAndAttendance() {
                 regularizationDaysLimit: response?.regularizationDaysLimit || 5,
                 restrictRegularizationDays: response?.restrictRegularizationDays || false,
                 maxRegularizationDaysPerMonth: response?.maxRegularizationDaysPerMonth || null,
+                effectiveDate: response?.attendancePlan?.effectiveDate 
+                    ? dayjs(response.attendancePlan.effectiveDate).format('YYYY-MM-DD') : "",
+                effectiveDateDisplay: response?.attendancePlan 
+                    ? dayjs(response.attendancePlan.effectiveDate).format('YYYY-MM-DD') 
+                    : dayjs(response.updatedAt).format('YYYY-MM-DD'),
             };
             setTempUuid(uuid);
             setTempData(formData);
