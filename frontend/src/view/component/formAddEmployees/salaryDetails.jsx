@@ -18,8 +18,10 @@ import ReuseableInput from '../reuseableInput';
 import { CustomToast } from '../customToast';
 import { checkPermission } from '../../../../helper/globalHelper';
 import authStoreManagements from '../../../store/tdPayroll/auth';
+import { useLocation } from "react-router-dom";
 
-function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevise, setIsEditMode, setShowSalaryDetail, showSalaryDetail}) {
+function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevise, setIsEditMode, setShowSalaryDetail, showSalaryDetail, setStepComplated=[]}) {
+    const { pathname } = useLocation();
     const { 
         updateSalaryDetailEmployee, 
         getSalaryDetailEmployee, 
@@ -1718,6 +1720,12 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     padding: 0
                 }
             });
+            if (pathname == "/add-employees") {
+                setStepComplated(prev => [...prev, 2]);
+                setIsEditMode(false);
+                setShowSalaryDetail(false);
+                setIsRevise(false);
+            }
         }
     };
 
