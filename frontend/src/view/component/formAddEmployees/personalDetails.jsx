@@ -357,6 +357,7 @@ function PersonalDetails({
                     bankName: dataEmployeePaymentInformation?.bankName || '',
                     accountHolderName: dataEmployeePaymentInformation?.accountHolderName || '',
                     accountNumber: dataEmployeePaymentInformation?.accountNumber || '',
+                    accountType: dataEmployeePaymentInformation?.accountType || '',
                 },
             }));
         } else {    
