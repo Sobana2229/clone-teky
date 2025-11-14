@@ -40,6 +40,8 @@ function FormLeaveType({handleShowForm, section, data = {}, tempUuid, isUpdate=f
     effectiveDate: data.effectiveDate || "",
     hasExpiryDate: data.hasExpiryDate || false,
     expiryDate: data.expiryDate || "",
+    effectiveDateDisplay: data.effectiveDateDisplay,
+    selectTypeDisplay: data.selectTypeDisplay,
   });
   const [showSelectTypeDropdown, setShowSelectTypeDropdown] = useState(false);
   const [showAllocationDropdown, setShowAllocationDropdown] = useState(false);
@@ -731,6 +733,7 @@ function FormLeaveType({handleShowForm, section, data = {}, tempUuid, isUpdate=f
               className="w-full max-w-xs px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
+          <p>{`Tool tip : Leave effective from ${formData?.effectiveDateDisplay} with`} <span className="capitalize">{`${formData?.selectTypeDisplay}`}</span>.</p>
 
           {/* Set expiry for leave type */}
           <div className="space-y-3">
