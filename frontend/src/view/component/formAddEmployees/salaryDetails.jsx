@@ -397,26 +397,30 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
     useEffect(() => {
         const fetchAllData = async () => {
-            if (isAdding || !uuid) return;
-            const access_token = localStorage.getItem("accessToken");
-            if (!access_token) return;
+            if (!uuid) return;
+
+            const accesstoken = localStorage.getItem("accessToken");
+            if (!accesstoken) return;
+            
             try {
-                await getSalaryDetailEmployee(access_token, uuid, isRevise);
+                await getSalaryDetailEmployee(accesstoken, uuid, isRevise);
                 await new Promise(resolve => setTimeout(resolve, 300));
+                
                 if (!salaryComponent?.earning || salaryComponent.earning.length === 0) {
-                    await fetchAllSalaryComponent(access_token);
+                    await fetchAllSalaryComponent(accesstoken);
+                    await new Promise(resolve => setTimeout(resolve, 300));
                 }
-                await new Promise(resolve => setTimeout(resolve, 300));
+                
                 if (!statutoryComponentSpk?.earning || statutoryComponentSpk.earning.length === 0) {
-                    await fetchStatutoryComponent(access_token, "spk", uuid);
+                    await fetchStatutoryComponent(accesstoken, "spk", uuid);
                 }
             } catch (error) {
-                console.error('❌ Data fetch error:', error);
+                console.error("Data fetch error", error);
             }
         };
         const timeoutId = setTimeout(fetchAllData, 500);
         return () => clearTimeout(timeoutId);
-    }, [uuid, isRevise, isAdding]);
+    }, [uuid, isRevise]);
 
     useEffect(() => {
         if (dataEmployeeSalaryDetail) {
