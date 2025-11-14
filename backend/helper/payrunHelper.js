@@ -196,6 +196,22 @@ class PayrollHelper {
       }
     });
 
+    // ✅ CRITICAL FIX: Ambil dari benefitDetails PARAMETER (bukan data.benefitDetails)
+    const admin = 
+      parseFloat(benefitDetails?.admin) || 
+      parseFloat(benefitDetails?.admin?.monthly) || 
+      0;
+
+    const totalEmployeeMonthly = 
+      parseFloat(benefitDetails?.totalEmployeeMonthly) || 
+      parseFloat(benefitDetails?.employee?.monthly) || 
+      0;
+
+    const totalEmployerMonthly = 
+      parseFloat(benefitDetails?.totalEmployerMonthly) || 
+      parseFloat(benefitDetails?.employer?.monthly) || 
+      0;
+
     return {
       organizationUuid,
       payrunUuid: payrunUuid,
@@ -206,9 +222,9 @@ class PayrollHelper {
         return acc;
       }, {}),
       netPayMonthly: parseFloat(data.payrollCalculation?.netPay) || 0,
-      totalEmployeeMonthly: parseFloat(data.benefitDetails?.totalEmployeeMonthly) || 0,
-      totalEmployerMonthly: parseFloat(data.benefitDetails?.totalEmployerMonthly) || 0,
-      admin: parseFloat(data.benefitDetails?.admin) || 0,
+      totalEmployeeMonthly: totalEmployeeMonthly,
+      totalEmployerMonthly: totalEmployerMonthly,
+      admin: admin,
       bonus: earningsObject.bonus || 0,
       commission: earningsObject.commission || 0,
       leaveEncashment: earningsObject.leaveEncashment || 0,

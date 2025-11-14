@@ -2177,7 +2177,8 @@ class ServicePayrun {
     const transaction = existingTransaction || await sequelize.transaction();
     const shouldCommit = !existingTransaction;
     try {
-      const { data, earnings, lopDays, absentDays, originalAbsent, effectSpk } = input; // ✅ Destructure effectSpk
+      const { data, earnings, lopDays, absentDays, originalAbsent, effectSpk } = input;
+
       // ✅ BACKEND VALIDATION: Validate absent override
       if (absentDays !== null && absentDays !== undefined) {
         let originalAbsentDays = originalAbsent;
@@ -2218,6 +2219,7 @@ class ServicePayrun {
         }
       }
       
+      // ✅ Process loan details
       for (const el of data?.loanDetails || []) {
         const dataLoan = await Loan.findByPk(el?.loanUuid, {
           include: [{ model: Employee, attributes: ["uuid"] }],
@@ -2270,17 +2272,24 @@ class ServicePayrun {
       }
 
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
-    
+      
+      // ✅ CRITICAL FIX: Extract benefitDetails dari data.benefitDetails
+      const benefitDetailsForPayload = {
+        admin: data?.benefitDetails?.admin?.monthly || data?.benefitDetails?.admin || 0,
+        totalEmployeeMonthly: data?.benefitDetails?.employee?.monthly || data?.benefitDetails?.totalEmployeeMonthly || 0,
+        totalEmployerMonthly: data?.benefitDetails?.employer?.monthly || data?.benefitDetails?.totalEmployerMonthly || 0,
+      };
+      
       const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
         organizationUuid, 
         uuid, 
         data,
         earnings,
-        data.benefitDetails,
+        benefitDetailsForPayload,  // ✅ Pass extracted benefitDetails
         finalPayrunUuid
       );
       
-      const dataPayrun = await Payrun.findByPk(finalPayrunUuid, {transaction})
+      const dataPayrun = await Payrun.findByPk(finalPayrunUuid, { transaction });
       payrunSummaryPayload.lopDays = lopDays;
       payrunSummaryPayload.paymentDate = dataPayrun?.paymentDate;
       
@@ -2828,7 +2837,6 @@ class ServicePayrun {
             for (const lp of loanPayments) {
               const loan = await Loan.findByPk(lp.loanUuid, { transaction });
               if (loan) {
-                // Fetch LoanPayment yang sudah tercatat untuk payrun ini
                 const existingLoanPayment = await LoanPayment.findOne({
                   where: {
                     loanUuid: loan.uuid,
@@ -2837,7 +2845,6 @@ class ServicePayrun {
                 });
                 const totalPyamentInstalmentUser = existingLoanPayment?.length || 0;
 
-                // Baru deduct kalau belum pernah tercatat
                 loan.amountRepaid = Math.max(
                   (Number(loan.amountRepaid) || 0) - Number(lp.amount || 0),
                   0
@@ -2901,6 +2908,7 @@ class ServicePayrun {
         await transaction.commit();
         return "Payrun updated successfully";
       }
+
       const checkPayrun = await Payrun.findByPk(uuid, { transaction });
       if (!checkPayrun) {
         throw new Throw()
@@ -2909,9 +2917,7 @@ class ServicePayrun {
           .build();
       }
 
-      // Check permission berdasarkan status
       if (checkPayrun.status === "paymentDue") {
-        // Untuk status paymentDue -> paid, butuh permission 'Pay'
         const hasPermission = await MiddlewareAuth.checkPermission(
           auth.roleUuid,
           'Payroll Run',
@@ -2925,7 +2931,6 @@ class ServicePayrun {
             .build();
         }
       } else {
-        // Untuk status draft/reject -> paymentDue, butuh permission 'Edit'
         const hasPermission = await MiddlewareAuth.checkPermission(
           auth.roleUuid,
           'Payroll Run',
@@ -2973,21 +2978,43 @@ class ServicePayrun {
           transaction,
         });
 
+        // ✅ UPDATE: Auto-create employee payrun detail dengan simulate manual flow
         if(checkPayrun.status === "paymentDue"){
-          input?.data?.payroll.forEach(async (item) => {
-            const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
-            const earnings = [
-              {type: "bonus", amount: item?.bonus},
-              {type: "commission", amount: item?.commission},
-              {type: "leaveEncashment", amount: item?.leaveEncashment},
-            ];
-            const formData = {
-              data,
-              earnings,
-              lopDays: data?.lopDays,
+          const payrollArray = input?.data?.payroll || [];
+          
+          for (const item of payrollArray) {
+            try {
+              const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
+              
+              // ✅ Extract benefitDetails dari data yang sudah calculated
+              const benefitDetails = {
+                admin: data?.benefitDetails?.admin?.monthly || data?.benefitDetails?.admin || 0,
+                totalEmployeeMonthly: data?.benefitDetails?.employee?.monthly || data?.benefitDetails?.totalEmployeeMonthly || 0,
+                totalEmployerMonthly: data?.benefitDetails?.employer?.monthly || data?.benefitDetails?.totalEmployerMonthly || 0,
+              };
+              
+              const earnings = [
+                {type: "bonus", amount: item?.bonus || 0},
+                {type: "commission", amount: item?.commission || 0},
+                {type: "leaveEncashment", amount: item?.leaveEncashment || 0},
+              ];
+              
+              const formData = {
+                data,
+                earnings,
+                lopDays: item?.lopDays || 0,
+                absentDays: item?.absentDays || null,
+                effectSpk: item?.effectSpk ?? true,
+                paidDays: item?.paidDays || 30,
+              };
+              
+              await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid, checkPayrun.uuid);
+              
+            } catch (error) {
+              console.error(`Error processing employee ${item?.employeeUuid}:`, error);
+              throw error;
             }
-            await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid);
-          })
+          }
         }
 
         if (!checkPayrunRecordPayment) {
