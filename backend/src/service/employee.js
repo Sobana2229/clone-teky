@@ -411,6 +411,7 @@ class ServiceEmployee {
         return isNaN(parsedInt) ? null : parsedInt;
       };
 
+      // ✅ Cek Employee exist
       const checkingEmployee = await Employee.findOne({
         where: {
           uuid,
@@ -418,11 +419,40 @@ class ServiceEmployee {
         },
         transaction
       });
+
       if (!checkingEmployee) {
         throw new Error('Employee not found');
       }
-      await checkingEmployee.update(input, { transaction });
-      
+
+      // ✅ Prepare data untuk Employee table (fields yang ada di Employee model)
+      const employeeUpdateData = {
+        firstName: input.firstName,
+        middleName: input.middleName,
+        lastName: input.lastName,
+        email: input.emailAddress,
+        phoneNumber: input.phoneNumber,
+        phoneNumber2: input.phoneNumber2,
+        gender: input.gender,
+        workLocationUuid: input.workLocationUuid,
+        designationUuid: input.designationUuid,
+        departementUuid: input.departementUuid,
+        roleUuid: input.roleUuid,
+        employeeId: input.employeeId,
+        joinDate: parseDate(input.dateOfJoining),
+        workPhone1PhoneCode: input.workPhone1PhoneCode,
+        workPhone1FlagIso: input.workPhone1FlagIso,
+        workPhone2PhoneCode: input.workPhone2PhoneCode,
+        workPhone2FlagIso: input.workPhone2FlagIso,
+        citizenCategory: input.citizenCategory,
+        icType: input.icType,
+        spkAccountNumber: input.spkAccountNumber,
+        isStatutoryComponents: input?.statutoryComponents?.spk || false,
+      };
+
+      // ✅ Update Employee table
+      await checkingEmployee.update(employeeUpdateData, { transaction });
+
+      // ✅ Cek EmployeePersonalDetail exist
       const checking = await EmployeePersonalDetail.findOne({ 
         where: { 
           employeeUuid: uuid, 
@@ -431,14 +461,55 @@ class ServiceEmployee {
         transaction 
       });
 
-      const employeeData = {
-        ...input,
-        probationEndDate: parseDate(input?.probationEndDate),
-        dateOfExit: parseDate(input?.dateOfExit),
-        workPermitExpiry: parseDate(input?.workPermitExpiry),
-        dateOfBirth: parseDate(input?.dateOfBirth),
-        age: parseInteger(input?.age),
+      // ✅ Prepare data untuk EmployeePersonalDetail table
+      const employeePersonalData = {
+        nickname: input.nickname,
+        probationEndDate: parseDate(input.probationEndDate),
         spk: input?.statutoryComponents?.spk || false,
+        employmentTypeUuid: input.employmentTypeUuid,
+        citizenshipCategory: input.citizenshipCategory,
+        workPermitPassDetails: input.workPermitPassDetails,
+        employeeStatus: input.employeeStatus,
+        dateOfExit: parseDate(input.dateOfExit),
+        systemRole: input.systemRole,
+        idType: input.idType,
+        idNumber: input.idNumber,
+        workPermitExpiry: parseDate(input.workPermitExpiry),
+        tapNo: input.tapNo,
+        scpNo: input.scpNo,
+        spkNo: input.spkNo,
+        dateOfBirth: parseDate(input.dateOfBirth),
+        age: parseInteger(input.age),
+        maritalStatus: input.maritalStatus,
+        residentialStatus: input.residentialStatus,
+        aboutMe: input.aboutMe,
+        bloodGroup: input.bloodGroup,
+        personalMobile: input.personalMobile,
+        personalEmail: input.personalEmail,
+        personalMobilePhoneCode: input.personalMobilePhoneCode,
+        personalMobileFlagIso: input.personalMobileFlagIso,
+        emergencyContactName: input.emergencyContactName,
+        emergencyContactRelationship: input.emergencyContactRelationship,
+        emergencyContactMobile: input.emergencyContactMobile,
+        emergencyContactAddress: input.emergencyContactAddress,
+        presentAddressLine1: input.presentAddressLine1,
+        presentAddressLine2: input.presentAddressLine2,
+        presentPostcode: input.presentPostcode,
+        presentCountryUuid: input.presentCountryUuid,
+        presentCityUuid: input.presentCityUuid,
+        presentStateUuid: input.presentStateUuid,
+        permanentAddressLine1: input.permanentAddressLine1,
+        permanentAddressLine2: input.permanentAddressLine2,
+        permanentPostcode: input.permanentPostcode,
+        permanentCountryUuid: input.permanentCountryUuid,
+        permanentCityUuid: input.permanentCityUuid,
+        permanentStateUuid: input.permanentStateUuid,
+        sameAsPresentAddress: input.sameAsPresentAddress,
+        FatherName: input.FatherName,
+        differentlyAbledType: input.differentlyAbledType,
+        icNumber: input.icNumber,
+        drivingLicense: input.drivingLicense,
+        passportNumber: input.passportNumber,
         employeeUuid: uuid,
         organizationUuid: organizationsUuid,
       };
@@ -449,28 +520,28 @@ class ServiceEmployee {
           auth.roleUuid, 
           "Basic And Personal Details", 
           "Edit"
-        )
+        );
         if (!hasEditPermission) {
           throw new Throw()
             .customCode(401)
             .customMessage(`Unauthorized to edit`)
-            .build()
+            .build();
         }
-        await checking.update(employeeData, { transaction });
+        await checking.update(employeePersonalData, { transaction });
         employeePersonalDetail = checking;
       } else {
         const hasCreatePermission = await MiddlewareAuth.checkPermission(
           auth.roleUuid, 
           "Basic And Personal Details", 
           "Create"
-        )
+        );
         if (!hasCreatePermission) {
           throw new Throw()
             .customCode(401)
             .customMessage(`Unauthorized to create`)
-            .build()
+            .build();
         }
-        employeePersonalDetail = await EmployeePersonalDetail.create(employeeData, { transaction });
+        employeePersonalDetail = await EmployeePersonalDetail.create(employeePersonalData, { transaction });
       }
 
       // Process Education Details
@@ -531,7 +602,7 @@ class ServiceEmployee {
         );
         await employeeStepCompletion.save({ transaction });
       }
-      
+
       await transaction.commit();
       return checking ? "Success Update Employee" : "Success Create Employee";
     } catch (error) {
