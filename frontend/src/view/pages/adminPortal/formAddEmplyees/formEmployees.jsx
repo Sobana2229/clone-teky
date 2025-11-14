@@ -50,14 +50,6 @@ function FormEmployees() {
         }
     }
 
-    const submitFormPaymentInformations = () => {
-        try {
-            navigate("/employees")
-        } catch (error) {
-            console.log(error);
-        }
-    }
-
     const cancelForm = () => {
         try {
             navigate("/employees")
@@ -144,7 +136,14 @@ function FormEmployees() {
                     setStepComplated={setStepComplated}
                     isAddEmployee={true} 
                 />)}
-                {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} setStep={setStep} step={step} isAdding={true} setStepComplated={setStepComplated} />)}
+                {step === 4 && (<PaymentInformations 
+                    cancel={cancelForm} 
+                    setStep={setStep} 
+                    step={step} 
+                    isAdding={true} 
+                    setStepComplated={setStepComplated} 
+                    uuid={tempUuid}
+                />)}
             </div>
         </div>
       </div>

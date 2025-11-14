@@ -34,7 +34,8 @@ module.exports = (sequelize, DataTypes) => {
     paymentMethod: DataTypes.STRING,
     bankName: DataTypes.STRING,
     accountHolderName: DataTypes.STRING,
-    accountNumber: DataTypes.STRING
+    accountNumber: DataTypes.STRING,
+    accountType: DataTypes.STRING,
   }, {
     sequelize,
     modelName: 'PersonalDetailPaymentInformation',

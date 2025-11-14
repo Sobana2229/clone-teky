@@ -316,7 +316,8 @@ class ServiceEmployee {
             paymentMethod: input.personalDetailPaymentInformation.paymentMethod,
             bankName: input.personalDetailPaymentInformation.bankName,
             accountHolderName: input.personalDetailPaymentInformation.accountHolderName,
-            accountNumber: input.personalDetailPaymentInformation.accountNumber
+            accountNumber: input.personalDetailPaymentInformation.accountNumber,
+            accountType: input.personalDetailPaymentInformation.accountType,
           }, { transaction });
           await transaction.commit();
           return "Success Update Employee Payment Information";
@@ -339,7 +340,8 @@ class ServiceEmployee {
             paymentMethod: input.personalDetailPaymentInformation.paymentMethod,
             bankName: input.personalDetailPaymentInformation.bankName,
             accountHolderName: input.personalDetailPaymentInformation.accountHolderName,
-            accountNumber: input.personalDetailPaymentInformation.accountNumber
+            accountNumber: input.personalDetailPaymentInformation.accountNumber,
+            accountType: input.personalDetailPaymentInformation.accountType,
           }, { transaction });
           await transaction.commit();
           return "Success Create Employee Payment Information";
