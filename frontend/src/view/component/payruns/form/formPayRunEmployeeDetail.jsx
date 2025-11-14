@@ -1,4 +1,4 @@
-import { Pencil, TrashIcon } from "@phosphor-icons/react";
+import { Eye, Pencil, TrashIcon } from "@phosphor-icons/react";
 import { payrunEarningOptions, salaryComponentMonthlyMap } from "../../../../../data/dummy";
 import { useState, useEffect } from "react";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
@@ -284,6 +284,17 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         <div className="w-full flex justify-between items-center gap-2">
                             <label className="text-sm font-medium text-gray-700">Absent Days</label>
                             <div className="flex items-center justify-end space-x-2">
+                                {/* Eye icon with tooltip */}
+                                <div className="relative group">
+                                    <Eye 
+                                        size={20} 
+                                        className="text-gray-500 cursor-pointer hover:text-gray-700" 
+                                    />
+                                    <div className="invisible group-hover:visible absolute right-full top-1/2 -translate-y-1/2 mr-2 px-3 py-1.5 text-xs text-black bg-gray-50 rounded whitespace-nowrap z-50 shadow-md border border-gray-200">
+                                        <p>{`original absent days: ${data?.payrollCalculation?.originalAbsentDays}`}</p>
+                                        <div className="absolute left-full top-1/2 -translate-y-1/2 -ml-1 border-4 border-transparent border-l-gray-50"></div>
+                                    </div>
+                                </div>
                                 <div className="w-1/2">
                                     <ReuseableInput
                                         type="number"
