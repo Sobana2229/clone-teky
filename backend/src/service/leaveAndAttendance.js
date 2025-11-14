@@ -815,8 +815,6 @@ class ServiceLeaveAndAttendance {
   static async updateAttendance(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      console.log(input);
-
       const existingAttendance = await Attendance.findByPk(uuid, { transaction });
       if (!existingAttendance) {
         throw new Throw()
@@ -1243,8 +1241,6 @@ class ServiceLeaveAndAttendance {
   static async updateLeaveTypes(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      console.log(uuid);
-      
       // Step 1: Find existing leave type
       const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
       if (!existingLeaveType) {
@@ -1269,10 +1265,6 @@ class ServiceLeaveAndAttendance {
             where: { leaveTypesUuid: uuid },
             transaction
           });
-
-          if (!existingPlan) {
-            console.log(`EffectiveDayLeaveTypesPlan for ${uuid} not found`);
-          }
 
           // Apply plan data ke LeaveTypes
           await existingLeaveType.update({
@@ -1305,8 +1297,6 @@ class ServiceLeaveAndAttendance {
             expiryDate: (existingPlan?.expiryDate || input.expiryDate) || existingLeaveType.expiryDate,
             isActive: existingPlan?.isActive !== undefined ? existingPlan.isActive : (input.isActive !== undefined ? input.isActive : existingLeaveType.isActive)
           }, { transaction });
-
-          console.log(`Updated leave type ${uuid}`);
 
           // Destroy EffectiveDayLeaveTypesPlan kalo ada
           if (existingPlan) {
@@ -1639,10 +1629,6 @@ class ServiceLeaveAndAttendance {
             transaction
           });
 
-          if (!existingPlan) {
-            console.log(`EffectiveDayBreakPlan for ${uuid} not found`);
-          }
-
           // Replace AttendanceBreak dengan data dari EffectiveDayBreakPlan (atau dari input kalo plan ga ada)
           await existingAttendanceBreak.update({
             name: (existingPlan?.name || input.name) || existingAttendanceBreak.name,
@@ -1654,8 +1640,6 @@ class ServiceLeaveAndAttendance {
             isActive: existingPlan?.isActive !== undefined ? existingPlan.isActive : 
                       (input.isActive !== undefined ? input.isActive : existingAttendanceBreak.isActive)
           }, { transaction });
-
-          console.log(`Updated attendance break ${uuid}`);
 
           // Destroy EffectiveDayBreakPlan kalo ada
           if (existingPlan) {
