@@ -94,7 +94,7 @@ cron.schedule('0 0 * * *', async () => { // 00:00
         console.log('\n--- Processing Attendance ---');
         const attendancePlansToday = await EffectiveDayAttendancePlan.findAll({
             where: { effectiveDate: today },
-            include: [{ model: Attendance, as: 'attendancePlan' }],
+            include: [{ model: Attendance, as: 'attendanceSetting' }],
             transaction
         });
 
@@ -164,7 +164,7 @@ cron.schedule('0 0 * * *', async () => { // 00:00
         console.log('\n--- Processing Attendance Break ---');
         const breakPlansToday = await EffectiveDayBreakPlan.findAll({
             where: { effectiveDate: today },
-            include: [{ model: AttendanceBreak, as: 'effectiveDayBreakPlan' }],
+            include: [{ model: AttendanceBreak, as: 'attendanceBreak' }],
             transaction
         });
 
