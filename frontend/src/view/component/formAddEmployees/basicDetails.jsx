@@ -9,8 +9,10 @@ import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import CustomOption from "../customOption";
 import ReuseableInput from "../reuseableInput";
+import { useLocation } from "react-router-dom";
 
-function BasicDetails({cancel, setStep, step, setTempUuid, isAdding}) {
+function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComplated=[]}) {
+  const { pathname } = useLocation();
   const { 
     designationOptions, 
     departementOptions, 
@@ -134,6 +136,9 @@ function BasicDetails({cancel, setStep, step, setTempUuid, isAdding}) {
         spkAccountNumber: "",
         stepComplated: Number(step)
       });
+      if (pathname == "/add-employees") {
+        setStepComplated(prev => [...prev, 1]);
+      }
     }
   }
 
