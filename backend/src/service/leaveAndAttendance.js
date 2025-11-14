@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations, EffectiveDayBreakPlan } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations, EffectiveDayBreakPlan, EffectiveDayLeaveTypesPlan } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -246,7 +246,7 @@ class ServiceLeaveAndAttendance {
           ],
           transaction
         });
-      }else if(type == "leave-types"){
+      } else if(type == "leave-types"){
         const hasPermission = await MiddlewareAuth.checkPermission(
           auth.roleUuid,
           'Leave Setting',
@@ -257,6 +257,7 @@ class ServiceLeaveAndAttendance {
             .customCode(401)
             .customMessage(`Unauthorized to view`)
             .build();
+            
         data = await LeaveTypes.findOne({
           where: {
             uuid: uuid,
@@ -277,8 +278,16 @@ class ServiceLeaveAndAttendance {
                 {
                   model: Designation,
                   attributes: ['uuid', 'name']
+                },
+                {
+                  model: Shift,
+                  attributes: ['uuid', 'shiftName']
                 }
               ]
+            },
+            {
+              model: EffectiveDayLeaveTypesPlan,
+              as: 'leaveTypePlan',
             }
           ],
           transaction
@@ -802,6 +811,7 @@ class ServiceLeaveAndAttendance {
   static async createLeaveTypes(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      // Step 1: Create LeaveType utama
       const newestLeaveType = await LeaveTypes.create({
         organizationUuid: organizationsUuid,
         leaveName: input.leaveName,
@@ -829,14 +839,58 @@ class ServiceLeaveAndAttendance {
         postponeLeaveCredits: input.postponeLeaveCredits,
         postponeDays: input.postponeDays,
         postponePeriod: input.postponePeriod,
-        effectiveDate: input.effectiveDate,
         hasExpiryDate: input.hasExpiryDate,
         expiryDate: input.expiryDate,
         isActive: true,
       }, { transaction });
 
+      // Step 2: Handle effective date
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        // Kalo effectiveDate bukan hari ini, create plan
+        if (effectiveDateFormatted !== today) {
+          await EffectiveDayLeaveTypesPlan.create({
+            organizationUuid: organizationsUuid,
+            leaveTypesUuid: newestLeaveType.uuid,
+            leaveName: input.leaveName,
+            code: input.code,
+            selectType: input.selectType,
+            description: input.description,
+            leaveAllocation: input.leaveAllocation,
+            leaveDays: input.leaveDays,
+            proRateBalance: input.proRateBalance,
+            resetLeaveBalance: input.resetLeaveBalance,
+            resetFrequency: input.resetFrequency,
+            carryForwardUnused: input.carryForwardUnused,
+            maxCarryForwardDays: input.maxCarryForwardDays,
+            encashRemaining: input.encashRemaining,
+            maxEncashmentDays: input.maxEncashmentDays,
+            allowNegativeBalance: input.allowNegativeBalance,
+            negativeBalanceType: input.negativeBalanceType,
+            allowPastDates: input.allowPastDates,
+            pastDateLimit: input.pastDateLimit,
+            pastDaysLimit: input.pastDaysLimit,
+            allowFutureDates: input.allowFutureDates,
+            futureDateLimit: input.futureDateLimit,
+            futureDaysLimit: input.futureDaysLimit,
+            applicableTo: input.applicableTo,
+            postponeLeaveCredits: input.postponeLeaveCredits,
+            postponeDays: input.postponeDays,
+            postponePeriod: input.postponePeriod,
+            hasExpiryDate: input.hasExpiryDate,
+            expiryDate: input.expiryDate,
+            isActive: true,
+            effectiveDate: input.effectiveDate,
+          }, { transaction });
+        }
+      }
+
+      // Step 3: Handle criteria based employees
       if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
         for (const criteria of input.criteriaBasedEmployees) {
+          
           if (criteria.field === "Shift") {
             for (const shift of criteria.value) {
               await CriteriaBasedEmployees.create({
@@ -850,48 +904,60 @@ class ServiceLeaveAndAttendance {
                 genderValue: null
               }, { transaction });
             }
-          }else if (criteria.field === "Locations") {
+          }
+
+          if (criteria.field === "Locations") {
             for (const location of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: newestLeaveType.uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: location.value,
                 departmentUuid: null,
                 designationUuid: null,
                 genderValue: null
               }, { transaction });
             }
-          } else if (criteria.field === "Departments") {
+          }
+
+          if (criteria.field === "Departments") {
             for (const department of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: newestLeaveType.uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: null,
                 departmentUuid: department.value,
                 designationUuid: null,
                 genderValue: null
               }, { transaction });
             }
-          } else if (criteria.field === "Designations") {
+          }
+
+          if (criteria.field === "Designations") {
             for (const designation of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: newestLeaveType.uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: null,
                 departmentUuid: null,
                 designationUuid: designation.value,
                 genderValue: null
               }, { transaction });
             }
-          } else if (criteria.field === "Gender") {
+          }
+
+          if (criteria.field === "Gender") {
             for (const gender of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: newestLeaveType.uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: null,
                 departmentUuid: null,
                 designationUuid: null,
@@ -902,8 +968,10 @@ class ServiceLeaveAndAttendance {
         }
       }
 
+      // Step 4: Commit transaction
       await transaction.commit();
       return `success create ${type}`;
+
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -913,90 +981,264 @@ class ServiceLeaveAndAttendance {
   static async updateLeaveTypes(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      console.log(uuid);
+      
+      // Step 1: Find existing leave type
       const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
       if (!existingLeaveType) {
         throw new Error("Leave Type Not Found");
       }
-      await existingLeaveType.update({
-        leaveName: input.leaveName,
-        code: input.code,
-        selectType: input.selectType,
-        description: input.description,
-        leaveAllocation: input.leaveAllocation,
-        leaveDays: input.leaveDays,
-        proRateBalance: input.proRateBalance,
-        resetLeaveBalance: input.resetLeaveBalance,
-        resetFrequency: input.resetFrequency,
-        carryForwardUnused: input.carryForwardUnused,
-        maxCarryForwardDays: input.maxCarryForwardDays,
-        encashRemaining: input.encashRemaining,
-        maxEncashmentDays: input.maxEncashmentDays,
-        allowNegativeBalance: input.allowNegativeBalance,
-        negativeBalanceType: input.negativeBalanceType,
-        allowPastDates: input.allowPastDates,
-        pastDateLimit: input.pastDateLimit,
-        pastDaysLimit: input.pastDaysLimit,
-        allowFutureDates: input.allowFutureDates,
-        futureDateLimit: input.futureDateLimit,
-        futureDaysLimit: input.futureDaysLimit,
-        applicableTo: input.applicableTo,
-        postponeLeaveCredits: input.postponeLeaveCredits,
-        postponeDays: input.postponeDays,
-        postponePeriod: input.postponePeriod,
-        effectiveDate: input.effectiveDate,
-        hasExpiryDate: input.hasExpiryDate,
-        expiryDate: input.expiryDate
-      }, { transaction });
 
+      // Step 2: Helper function - check if date is today
+      const isToday = (date) => {
+        const now = new Date();
+        const compareDate = new Date(date);
+        return compareDate.getDate() === now.getDate() &&
+              compareDate.getMonth() === now.getMonth() &&
+              compareDate.getFullYear() === now.getFullYear();
+      };
+
+      // Step 3: Handle effective date logic
+      if (input.effectiveDate) {
+        // Step 3a: Check if effectiveDate is TODAY
+        if (isToday(input.effectiveDate)) {
+          // Get data from EffectiveDayLeaveTypesPlan (if exists)
+          const existingPlan = await EffectiveDayLeaveTypesPlan.findOne({
+            where: { leaveTypesUuid: uuid },
+            transaction
+          });
+
+          if (!existingPlan) {
+            console.log(`EffectiveDayLeaveTypesPlan for ${uuid} not found`);
+          }
+
+          // Apply plan data ke LeaveTypes
+          await existingLeaveType.update({
+            leaveName: (existingPlan?.leaveName || input.leaveName) || existingLeaveType.leaveName,
+            code: (existingPlan?.code || input.code) || existingLeaveType.code,
+            selectType: (existingPlan?.selectType || input.selectType) || existingLeaveType.selectType,
+            description: (existingPlan?.description || input.description) || existingLeaveType.description,
+            leaveAllocation: (existingPlan?.leaveAllocation || input.leaveAllocation) || existingLeaveType.leaveAllocation,
+            leaveDays: (existingPlan?.leaveDays || input.leaveDays) || existingLeaveType.leaveDays,
+            proRateBalance: existingPlan?.proRateBalance !== undefined ? existingPlan.proRateBalance : (input.proRateBalance !== undefined ? input.proRateBalance : existingLeaveType.proRateBalance),
+            resetLeaveBalance: existingPlan?.resetLeaveBalance !== undefined ? existingPlan.resetLeaveBalance : (input.resetLeaveBalance !== undefined ? input.resetLeaveBalance : existingLeaveType.resetLeaveBalance),
+            resetFrequency: (existingPlan?.resetFrequency || input.resetFrequency) || existingLeaveType.resetFrequency,
+            carryForwardUnused: existingPlan?.carryForwardUnused !== undefined ? existingPlan.carryForwardUnused : (input.carryForwardUnused !== undefined ? input.carryForwardUnused : existingLeaveType.carryForwardUnused),
+            maxCarryForwardDays: (existingPlan?.maxCarryForwardDays || input.maxCarryForwardDays) || existingLeaveType.maxCarryForwardDays,
+            encashRemaining: existingPlan?.encashRemaining !== undefined ? existingPlan.encashRemaining : (input.encashRemaining !== undefined ? input.encashRemaining : existingLeaveType.encashRemaining),
+            maxEncashmentDays: (existingPlan?.maxEncashmentDays || input.maxEncashmentDays) || existingLeaveType.maxEncashmentDays,
+            allowNegativeBalance: existingPlan?.allowNegativeBalance !== undefined ? existingPlan.allowNegativeBalance : (input.allowNegativeBalance !== undefined ? input.allowNegativeBalance : existingLeaveType.allowNegativeBalance),
+            negativeBalanceType: (existingPlan?.negativeBalanceType || input.negativeBalanceType) || existingLeaveType.negativeBalanceType,
+            allowPastDates: existingPlan?.allowPastDates !== undefined ? existingPlan.allowPastDates : (input.allowPastDates !== undefined ? input.allowPastDates : existingLeaveType.allowPastDates),
+            pastDateLimit: (existingPlan?.pastDateLimit || input.pastDateLimit) || existingLeaveType.pastDateLimit,
+            pastDaysLimit: (existingPlan?.pastDaysLimit || input.pastDaysLimit) || existingLeaveType.pastDaysLimit,
+            allowFutureDates: existingPlan?.allowFutureDates !== undefined ? existingPlan.allowFutureDates : (input.allowFutureDates !== undefined ? input.allowFutureDates : existingLeaveType.allowFutureDates),
+            futureDateLimit: (existingPlan?.futureDateLimit || input.futureDateLimit) || existingLeaveType.futureDateLimit,
+            futureDaysLimit: (existingPlan?.futureDaysLimit || input.futureDaysLimit) || existingLeaveType.futureDaysLimit,
+            applicableTo: (existingPlan?.applicableTo || input.applicableTo) || existingLeaveType.applicableTo,
+            postponeLeaveCredits: existingPlan?.postponeLeaveCredits !== undefined ? existingPlan.postponeLeaveCredits : (input.postponeLeaveCredits !== undefined ? input.postponeLeaveCredits : existingLeaveType.postponeLeaveCredits),
+            postponeDays: (existingPlan?.postponeDays || input.postponeDays) || existingLeaveType.postponeDays,
+            postponePeriod: (existingPlan?.postponePeriod || input.postponePeriod) || existingLeaveType.postponePeriod,
+            hasExpiryDate: existingPlan?.hasExpiryDate !== undefined ? existingPlan.hasExpiryDate : (input.hasExpiryDate !== undefined ? input.hasExpiryDate : existingLeaveType.hasExpiryDate),
+            expiryDate: (existingPlan?.expiryDate || input.expiryDate) || existingLeaveType.expiryDate,
+            isActive: existingPlan?.isActive !== undefined ? existingPlan.isActive : (input.isActive !== undefined ? input.isActive : existingLeaveType.isActive)
+          }, { transaction });
+
+          console.log(`Updated leave type ${uuid}`);
+
+          // Destroy EffectiveDayLeaveTypesPlan kalo ada
+          if (existingPlan) {
+            await EffectiveDayLeaveTypesPlan.destroy({
+              where: { uuid: existingPlan.uuid },
+              transaction
+            });
+          }
+        } else {
+          // Step 3b: effectiveDate != today: update/create plan
+          const existingPlan = await EffectiveDayLeaveTypesPlan.findOne({
+            where: { leaveTypesUuid: uuid },
+            transaction
+          });
+
+          if (existingPlan) {
+            // Update existing plan
+            await existingPlan.update({
+              leaveName: input.leaveName,
+              code: input.code,
+              selectType: input.selectType,
+              description: input.description,
+              leaveAllocation: input.leaveAllocation,
+              leaveDays: input.leaveDays,
+              proRateBalance: input.proRateBalance,
+              resetLeaveBalance: input.resetLeaveBalance,
+              resetFrequency: input.resetFrequency,
+              carryForwardUnused: input.carryForwardUnused,
+              maxCarryForwardDays: input.maxCarryForwardDays,
+              encashRemaining: input.encashRemaining,
+              maxEncashmentDays: input.maxEncashmentDays,
+              allowNegativeBalance: input.allowNegativeBalance,
+              negativeBalanceType: input.negativeBalanceType,
+              allowPastDates: input.allowPastDates,
+              pastDateLimit: input.pastDateLimit,
+              pastDaysLimit: input.pastDaysLimit,
+              allowFutureDates: input.allowFutureDates,
+              futureDateLimit: input.futureDateLimit,
+              futureDaysLimit: input.futureDaysLimit,
+              applicableTo: input.applicableTo,
+              postponeLeaveCredits: input.postponeLeaveCredits,
+              postponeDays: input.postponeDays,
+              postponePeriod: input.postponePeriod,
+              hasExpiryDate: input.hasExpiryDate,
+              expiryDate: input.expiryDate,
+              effectiveDate: input.effectiveDate
+            }, { transaction });
+          } else {
+            // Create new plan
+            await EffectiveDayLeaveTypesPlan.create({
+              organizationUuid: organizationsUuid,
+              leaveTypesUuid: existingLeaveType.uuid,
+              leaveName: input.leaveName,
+              code: input.code,
+              selectType: input.selectType,
+              description: input.description,
+              leaveAllocation: input.leaveAllocation,
+              leaveDays: input.leaveDays,
+              proRateBalance: input.proRateBalance,
+              resetLeaveBalance: input.resetLeaveBalance,
+              resetFrequency: input.resetFrequency,
+              carryForwardUnused: input.carryForwardUnused,
+              maxCarryForwardDays: input.maxCarryForwardDays,
+              encashRemaining: input.encashRemaining,
+              maxEncashmentDays: input.maxEncashmentDays,
+              allowNegativeBalance: input.allowNegativeBalance,
+              negativeBalanceType: input.negativeBalanceType,
+              allowPastDates: input.allowPastDates,
+              pastDateLimit: input.pastDateLimit,
+              pastDaysLimit: input.pastDaysLimit,
+              allowFutureDates: input.allowFutureDates,
+              futureDateLimit: input.futureDateLimit,
+              futureDaysLimit: input.futureDaysLimit,
+              applicableTo: input.applicableTo,
+              postponeLeaveCredits: input.postponeLeaveCredits,
+              postponeDays: input.postponeDays,
+              postponePeriod: input.postponePeriod,
+              hasExpiryDate: input.hasExpiryDate,
+              expiryDate: input.expiryDate,
+              isActive: true,
+              effectiveDate: input.effectiveDate
+            }, { transaction });
+          }
+        }
+      } else {
+        // Step 3c: No effectiveDate - update LeaveTypes directly
+        await existingLeaveType.update({
+          leaveName: input.leaveName,
+          code: input.code,
+          selectType: input.selectType,
+          description: input.description,
+          leaveAllocation: input.leaveAllocation,
+          leaveDays: input.leaveDays,
+          proRateBalance: input.proRateBalance,
+          resetLeaveBalance: input.resetLeaveBalance,
+          resetFrequency: input.resetFrequency,
+          carryForwardUnused: input.carryForwardUnused,
+          maxCarryForwardDays: input.maxCarryForwardDays,
+          encashRemaining: input.encashRemaining,
+          maxEncashmentDays: input.maxEncashmentDays,
+          allowNegativeBalance: input.allowNegativeBalance,
+          negativeBalanceType: input.negativeBalanceType,
+          allowPastDates: input.allowPastDates,
+          pastDateLimit: input.pastDateLimit,
+          pastDaysLimit: input.pastDaysLimit,
+          allowFutureDates: input.allowFutureDates,
+          futureDateLimit: input.futureDateLimit,
+          futureDaysLimit: input.futureDaysLimit,
+          applicableTo: input.applicableTo,
+          postponeLeaveCredits: input.postponeLeaveCredits,
+          postponeDays: input.postponeDays,
+          postponePeriod: input.postponePeriod,
+          hasExpiryDate: input.hasExpiryDate,
+          expiryDate: input.expiryDate
+        }, { transaction });
+      }
+
+      // Step 4: Delete existing criteria
       await CriteriaBasedEmployees.destroy({
         where: { leaveTypeUuid: uuid },
         transaction
       });
 
+      // Step 5: Create new criteria
       if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
         for (const criteria of input.criteriaBasedEmployees) {
+          
+          if (criteria.field === "Shift") {
+            for (const shift of criteria.value) {
+              await CriteriaBasedEmployees.create({
+                organizationUuid: organizationsUuid,
+                leaveTypeUuid: uuid,
+                field: criteria.field,
+                shiftUuid: shift.value,
+                cityId: null,
+                departmentUuid: null,
+                designationUuid: null,
+                genderValue: null
+              }, { transaction });
+            }
+          }
+
           if (criteria.field === "Locations") {
             for (const location of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: location.value,
                 departmentUuid: null,
                 designationUuid: null,
                 genderValue: null
               }, { transaction });
             }
-          } else if (criteria.field === "Departments") {
+          }
+
+          if (criteria.field === "Departments") {
             for (const department of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: null,
                 departmentUuid: department.value,
                 designationUuid: null,
                 genderValue: null
               }, { transaction });
             }
-          } else if (criteria.field === "Designations") {
+          }
+
+          if (criteria.field === "Designations") {
             for (const designation of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: null,
                 departmentUuid: null,
                 designationUuid: designation.value,
                 genderValue: null
               }, { transaction });
             }
-          } else if (criteria.field === "Gender") {
+          }
+
+          if (criteria.field === "Gender") {
             for (const gender of criteria.value) {
               await CriteriaBasedEmployees.create({
                 organizationUuid: organizationsUuid,
                 leaveTypeUuid: uuid,
                 field: criteria.field,
+                shiftUuid: null,
                 cityId: null,
                 departmentUuid: null,
                 designationUuid: null,
@@ -1007,8 +1249,10 @@ class ServiceLeaveAndAttendance {
         }
       }
 
+      // Step 6: Commit transaction
       await transaction.commit();
       return `success update ${type}`;
+
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -1018,17 +1262,31 @@ class ServiceLeaveAndAttendance {
   static async deleteLeaveTypes(organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      // Step 1: Find existing leave type
       const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
       if (!existingLeaveType) {
         throw new Error("Leave Type Not Found");
       }
+      
+      // Step 2: Delete EffectiveDayLeaveTypesPlan related
+      await EffectiveDayLeaveTypesPlan.destroy({
+        where: { leaveTypesUuid: uuid },
+        transaction
+      });
+      
+      // Step 3: Delete criteria-based employees
       await CriteriaBasedEmployees.destroy({
         where: { leaveTypeUuid: uuid },
         transaction
       });
+      
+      // Step 4: Delete the leave type itself
       await existingLeaveType.destroy({ transaction });
+      
+      // Step 5: Commit transaction
       await transaction.commit();
       return `success delete ${type}`;
+
     } catch (error) {
       await transaction.rollback();
       throw error;

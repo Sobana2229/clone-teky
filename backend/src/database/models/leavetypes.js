@@ -18,6 +18,11 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: 'organizationUuid', 
         as: 'organizationDetail'
       });
+
+      LeaveTypes.hasOne(models.EffectiveDayLeaveTypesPlan, {
+        foreignKey: 'leaveTypesUuid',
+        as: "leaveTypePlan"
+      });
     }
   }
   LeaveTypes.init({
@@ -116,9 +121,6 @@ module.exports = (sequelize, DataTypes) => {
     },
     postponePeriod: {
       type: DataTypes.STRING,
-    },
-    effectiveDate: {
-      type: DataTypes.DATEONLY,
     },
     hasExpiryDate: {
       type: DataTypes.BOOLEAN,

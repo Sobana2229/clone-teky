@@ -281,9 +281,17 @@ function LeaveAndAttendance() {
                 postponeLeaveCredits: response?.postponeLeaveCredits || false,
                 postponeDays: response?.postponeDays || null,
                 postponePeriod: response?.postponePeriod || "Year",
-                effectiveDate: response?.effectiveDate || "",
+                effectiveDate: response?.leaveTypePlan?.effectiveDate 
+                    ? dayjs(response?.leaveTypePlan.effectiveDate).format('YYYY-MM-DD') 
+                    : "",
                 hasExpiryDate: response?.hasExpiryDate || false,
-                expiryDate: response?.expiryDate || "",
+                expiryDate: response?.expiryDate 
+                    ? dayjs(response?.expiryDate).format('YYYY-MM-DD') 
+                    : "",
+                effectiveDateDisplay: response?.leaveTypePlan 
+                    ? dayjs(response.leaveTypePlan.effectiveDate).format('YYYY-MM-DD') 
+                    : dayjs(response.updatedAt).format('YYYY-MM-DD'),
+                selectTypeDisplay: response?.leaveTypePlan?.selectType ?? response?.selectType ?? ""
             };
 
             setTempUuid(uuid);
