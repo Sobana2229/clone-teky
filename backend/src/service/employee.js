@@ -272,6 +272,7 @@ class ServiceEmployee {
               .build()
           }
           await checking.update(sanitizedInput, { transaction });
+          await transaction.commit();
           return "Success Edit Employee Information";
         } else {
           const hasCreatePermission = await MiddlewareAuth.checkPermission(
@@ -287,6 +288,7 @@ class ServiceEmployee {
           }
           
           await EmployeePersonalDetail.create(sanitizedInput, { transaction });
+          await transaction.commit();
           return "Success Create Employee Information";
         }
       }
