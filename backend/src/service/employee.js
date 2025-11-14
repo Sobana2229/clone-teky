@@ -236,9 +236,60 @@ class ServiceEmployee {
     }
   }
 
-  static async update(input, organizationsUuid, uuid, auth, isPaymentInformation) {
+  static async update(input, organizationsUuid, uuid, auth, isPaymentInformation, isAddEmployee) {
     const transaction = await sequelize.transaction();
     try {
+      if(isAddEmployee){
+        const checking = await EmployeePersonalDetail.findOne({
+          where: {
+            employeeUuid: uuid, 
+            organizationUuid: organizationsUuid 
+          },
+          transaction
+        });
+        
+        // Sanitize empty date strings jadi null
+        const sanitizedInput = {
+          ...input,
+          probationEndDate: input.probationEndDate || null,
+          workPermitExpiry: input.workPermitExpiry || null,
+          dateOfExit: input.dateOfExit || null,
+          dateOfBirth: input.dateOfBirth || null,
+          employeeUuid: uuid, 
+          organizationUuid: organizationsUuid 
+        };
+        
+        if (checking) {
+          const hasEditPermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Basic And Personal Details", 
+            "Edit"
+          )
+          if (!hasEditPermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to edit`)
+              .build()
+          }
+          await checking.update(sanitizedInput, { transaction });
+          return "Success Edit Employee Information";
+        } else {
+          const hasCreatePermission = await MiddlewareAuth.checkPermission(
+            auth.roleUuid, 
+            "Basic And Personal Details", 
+            "Create"
+          )
+          if (!hasCreatePermission) {
+            throw new Throw()
+              .customCode(401)
+              .customMessage(`Unauthorized to create`)
+              .build()
+          }
+          
+          await EmployeePersonalDetail.create(sanitizedInput, { transaction });
+          return "Success Create Employee Information";
+        }
+      }
       if(isPaymentInformation){
         const checking = await PersonalDetailPaymentInformation.findOne({
           where: {
@@ -265,7 +316,8 @@ class ServiceEmployee {
             paymentMethod: input.personalDetailPaymentInformation.paymentMethod,
             bankName: input.personalDetailPaymentInformation.bankName,
             accountHolderName: input.personalDetailPaymentInformation.accountHolderName,
-            accountNumber: input.personalDetailPaymentInformation.accountNumber
+            accountNumber: input.personalDetailPaymentInformation.accountNumber,
+            accountType: input.personalDetailPaymentInformation.accountType,
           }, { transaction });
           await transaction.commit();
           return "Success Update Employee Payment Information";
@@ -288,7 +340,8 @@ class ServiceEmployee {
             paymentMethod: input.personalDetailPaymentInformation.paymentMethod,
             bankName: input.personalDetailPaymentInformation.bankName,
             accountHolderName: input.personalDetailPaymentInformation.accountHolderName,
-            accountNumber: input.personalDetailPaymentInformation.accountNumber
+            accountNumber: input.personalDetailPaymentInformation.accountNumber,
+            accountType: input.personalDetailPaymentInformation.accountType,
           }, { transaction });
           await transaction.commit();
           return "Success Create Employee Payment Information";

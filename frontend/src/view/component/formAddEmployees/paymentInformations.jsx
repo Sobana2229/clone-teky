@@ -1,14 +1,20 @@
 import { useState } from "react";
 import ButtonReusable from "../buttonReusable";
+import employeeStoreManagements from "../../../store/tdPayroll/employee";
+import { CustomToast } from "../customToast";
+import { toast } from "react-toastify";
+import { useLocation, useNavigate } from "react-router-dom";
 
-function PaymentInformations({submit, cancel, isAdding}) {
+function PaymentInformations({cancel, isAdding, uuid, setStepComplated}) {
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
+    const { updateEmployee, fetchEmployeePersonalDetail } = employeeStoreManagements();
     const [paymentMethod, setPaymentMethod] = useState("bank");
     const [bankDetails, setBankDetails] = useState({
       accountHolderName: "",
       bankName: "",
       accountNumber: "",
       reEnterAccountNumber: "",
-      ifsc: "",
       accountType: "savings"
     });
   
@@ -23,6 +29,128 @@ function PaymentInformations({submit, cancel, isAdding}) {
     const handlePaymentMethodChange = (method) => {
       setPaymentMethod(method);
     };
+
+    const handleSubmit = async () => { 
+        // Validation untuk Bank Transfer
+        if (paymentMethod === "Bank Transfer") {
+            if (!bankDetails.accountHolderName || bankDetails.accountHolderName.trim() === "") {
+                toast(<CustomToast message="Account Holder Name is required" status={"error"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                return;
+            }
+
+            if (!bankDetails.bankName || bankDetails.bankName.trim() === "") {
+                toast(<CustomToast message="Bank Name is required" status={"error"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                return;
+            }
+
+            if (!bankDetails.accountNumber || bankDetails.accountNumber.trim() === "") {
+                toast(<CustomToast message="Account Number is required" status={"error"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                return;
+            }
+
+            if (!bankDetails.reEnterAccountNumber || bankDetails.reEnterAccountNumber.trim() === "") {
+                toast(<CustomToast message="Please re-enter Account Number" status={"error"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                return;
+            }
+
+            // Validation: accountNumber harus sama dengan reEnterAccountNumber
+            if (bankDetails.accountNumber !== bankDetails.reEnterAccountNumber) {
+                toast(<CustomToast message="Account numbers do not match" status={"error"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                return;
+            }
+        }
+
+        const access_token = localStorage.getItem("accessToken");
+        const params = {
+            isPaymentInformation: true,
+        };
+        
+        // Format sesuai backend - wrap dalam personalDetailPaymentInformation
+        const formData = {
+            personalDetailPaymentInformation: {
+                paymentMethod: paymentMethod,
+                bankName: bankDetails.bankName,
+                accountHolderName: bankDetails.accountHolderName,
+                accountNumber: bankDetails.accountNumber,
+                accountType: bankDetails.accountType,
+            }
+        };
+        
+        const response = await updateEmployee(formData, access_token, uuid, params);
+        if(response){
+            await fetchEmployeePersonalDetail(access_token, uuid, "payment-information");
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            if (pathname == "/add-employees") {
+                setStepComplated(prev => {
+                    if (!prev.includes(4)) {
+                        return [...prev, 4];
+                    }
+                    return prev;
+                });
+                navigate("/employees");
+            }
+        }
+    };
     return (
         <>
         <div className={`${isAdding ? "w-full px-20" : "w-[60%]"} h-fit flex flex-col items-center justify-center pt-10 space-y-10`}>
@@ -32,7 +160,7 @@ function PaymentInformations({submit, cancel, isAdding}) {
             {/* Bank Transfer Option */}
             <div 
                 className="flex items-center justify-between border-b pb-5 cursor-pointer"
-                onClick={() => handlePaymentMethodChange("bank")}
+                onClick={() => handlePaymentMethodChange("Bank Transfer")}
             >
                 <div className="flex items-center space-x-4">
                     <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
@@ -50,9 +178,9 @@ function PaymentInformations({submit, cancel, isAdding}) {
                     </div>
                 </div>
                 <div 
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${paymentMethod === "bank" ? "bg-blue-500" : "bg-gray-200"}`}
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${paymentMethod === "Bank Transfer" ? "bg-blue-500" : "bg-gray-200"}`}
                 >
-                {paymentMethod === "bank" && (
+                {paymentMethod === "Bank Transfer" && (
                     <svg className="w-5 h-5 text-white" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                     </svg>
@@ -60,7 +188,7 @@ function PaymentInformations({submit, cancel, isAdding}) {
                 </div>
             </div>
             {/* Bank Form Fields - Only show if bank transfer is selected */}
-            {paymentMethod === "bank" && (
+            {paymentMethod === "Bank Transfer" && (
                 <div className="w-full space-y-6 py-4">
                 {/* Account Holder Name */}
                 <div className="w-full">
@@ -125,55 +253,42 @@ function PaymentInformations({submit, cancel, isAdding}) {
                 {/* IFSC and Account Type */}
                 <div className="w-full grid grid-cols-2 gap-4">
                     <div>
-                    <label className="block mb-2 font-medium">
-                        IFSC<span className="text-blue-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        name="ifsc"
-                        value={bankDetails.ifsc}
-                        onChange={handleBankDetailsChange}
-                        className="w-full p-3 border rounded-md"
-                        placeholder="AAAA0000000"
-                    />
-                    </div>
-                    <div>
-                    <label className="block mb-2 font-medium">
-                        Account Type<span className="text-blue-500">*</span>
-                    </label>
-                    <div className="flex items-center space-x-6 mt-3">
-                        <label className="flex items-center space-x-2">
-                        <input
-                            type="radio"
-                            name="accountType"
-                            value="current"
-                            checked={bankDetails.accountType === "current"}
-                            onChange={handleBankDetailsChange}
-                            className="w-4 h-4"
-                        />
-                        <span>Current</span>
+                        <label className="block mb-2 font-medium">
+                            Account Type<span className="text-blue-500">*</span>
                         </label>
-                        <label className="flex items-center space-x-2">
-                        <input
-                            type="radio"
-                            name="accountType"
-                            value="savings"
-                            checked={bankDetails.accountType === "savings"}
-                            onChange={handleBankDetailsChange}
-                            className="w-4 h-4"
-                        />
-                        <span>Savings</span>
-                        </label>
-                    </div>
+                        <div className="flex items-center space-x-6 mt-3">
+                            <label className="flex items-center space-x-2">
+                            <input
+                                type="radio"
+                                name="accountType"
+                                value="current"
+                                checked={bankDetails.accountType === "current"}
+                                onChange={handleBankDetailsChange}
+                                className="w-4 h-4"
+                            />
+                            <span>Current</span>
+                            </label>
+                            <label className="flex items-center space-x-2">
+                            <input
+                                type="radio"
+                                name="accountType"
+                                value="savings"
+                                checked={bankDetails.accountType === "savings"}
+                                onChange={handleBankDetailsChange}
+                                className="w-4 h-4"
+                            />
+                            <span>Savings</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
-                </div>
+            </div>
             )}
 
             {/* Cheque Option */}
             <div 
                 className="flex items-center justify-between border-b pb-5 cursor-pointer"
-                onClick={() => handlePaymentMethodChange("cheque")}
+                onClick={() => handlePaymentMethodChange("Cheque")}
             >
                 <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
@@ -188,9 +303,9 @@ function PaymentInformations({submit, cancel, isAdding}) {
                 </div>
                 </div>
                 <div 
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${paymentMethod === "cheque" ? "bg-blue-500" : "bg-gray-200"}`}
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${paymentMethod === "Cheque" ? "bg-blue-500" : "bg-gray-200"}`}
                 >
-                {paymentMethod === "cheque" && (
+                {paymentMethod === "Cheque" && (
                     <svg className="w-5 h-5 text-white" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                     </svg>
@@ -201,7 +316,7 @@ function PaymentInformations({submit, cancel, isAdding}) {
             {/* Cash Option */}
             <div 
                 className="flex items-center justify-between cursor-pointer"
-                onClick={() => handlePaymentMethodChange("cash")}
+                onClick={() => handlePaymentMethodChange("Cash")}
             >
                 <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
@@ -217,9 +332,9 @@ function PaymentInformations({submit, cancel, isAdding}) {
                 </div>
                 </div>
                 <div 
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${paymentMethod === "cash" ? "bg-blue-500" : "bg-gray-200"}`}
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${paymentMethod === "Cash" ? "bg-blue-500" : "bg-gray-200"}`}
                 >
-                {paymentMethod === "cash" && (
+                {paymentMethod === "Cash" && (
                     <svg className="w-5 h-5 text-white" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                     </svg>
@@ -228,7 +343,7 @@ function PaymentInformations({submit, cancel, isAdding}) {
             </div>
             </div>
             <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-                <ButtonReusable title={"save"} action={submit} />
+                <ButtonReusable title={"save"} action={handleSubmit} />
                 <ButtonReusable title={"cancel"} action={cancel} isBLue={false} />
             </div>
         </div>
