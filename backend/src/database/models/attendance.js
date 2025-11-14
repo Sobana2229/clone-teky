@@ -18,6 +18,10 @@ module.exports = (sequelize, DataTypes) => {
       Attendance.hasMany(models.AttendanceGracePeriodRule, { 
         foreignKey: 'attendanceUuid',
       });
+      Attendance.hasOne(models.EffectiveDayAttendancePlan, {
+        foreignKey: 'attendanceUuid',
+        as: 'attendancePlan'
+      });
     }
   }
   Attendance.init({
