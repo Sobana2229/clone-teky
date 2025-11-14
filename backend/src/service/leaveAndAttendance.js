@@ -2,7 +2,7 @@ if(!process.env.NODE_ENV) {
   require('dotenv').config({path: ['.env']})
 }
 
-const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations, EffectiveDayBreakPlan, EffectiveDayLeaveTypesPlan } = require('../database/models')
+const { WorkLocation, sequelize, City, State, Holiday, Shift, CoreHoursSlotShift, EligibilityCriteriaShift, Country, Departement, Designation, Attendance, AttendanceAndShift, AttendanceAndDepartment, AttendanceAndEmploymentType, AttendanceAndUser, EmploymentType, Employee, AttendancePolicy, WeekendScheduleShift, AttendanceGracePeriodRule, AttendanceGracePeriodRuleCondition, CriteriaBasedEmployees, LeaveTypes, AttendanceBreak, AttendanceBreakApplicableShift, LeaveTypeHoliday, LeaveTypeHolidayApplicableFor, Organizations, EffectiveDayBreakPlan, EffectiveDayLeaveTypesPlan, EffectiveDayAttendancePlan } = require('../database/models')
 const { Throw, List } = require('../../helper/response');
 const ValidationLeaveAndAttendance = require('../validations/leaveAndAttendance');
 const { Op } = require('sequelize');
@@ -196,17 +196,18 @@ class ServiceLeaveAndAttendance {
           ],
           transaction
         });
-      }else if(type == "attendance"){
+      } else if(type == "attendance"){
         const hasPermission = await MiddlewareAuth.checkPermission(
           auth.roleUuid,
           'Attendance Setting',
           'Full Access'
-        )
+        );
 
         if(!hasPermission) throw new Throw()
             .customCode(401)
             .customMessage(`Unauthorized to view`)
             .build();
+
         data = await Attendance.findOne({
           where: {
             uuid,
@@ -242,6 +243,10 @@ class ServiceLeaveAndAttendance {
                   as: 'gracePeriodRuleCondition'
                 }
               ]
+            },
+            {
+              model: EffectiveDayAttendancePlan,
+              as: 'attendancePlan'
             }
           ],
           transaction
@@ -591,25 +596,20 @@ class ServiceLeaveAndAttendance {
   static async createAttendance(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      // Validate duplicates for applicable entity
       if (input?.applicableTo && input?.selectValue?.length) {
         const selectValues = input.selectValue.map(item => item.value);
         if (input.applicableTo === "Shift") {
           const existingShifts = await AttendanceAndShift.findAll({
             where: {
               organizationUuid: organizationsUuid,
-              shiftUuid: {
-                [Op.in]: selectValues
-              }
+              shiftUuid: { [Op.in]: selectValues }
             },
-            include: [{
-              model: Attendance,
-              attributes: ['settingsName']
-            }],
+            include: [{ model: Attendance, attributes: ['settingsName'] }],
             transaction
           });
-
           if (existingShifts.length > 0) {
-            const duplicateShifts = existingShifts.map(item => 
+            const duplicateShifts = existingShifts.map(item =>
               `Shift UUID ${item.shiftUuid} already used in attendance "${item.Attendance.settingsName}"`
             ).join(', ');
             throw new Throw()
@@ -621,19 +621,13 @@ class ServiceLeaveAndAttendance {
           const existingDepartments = await AttendanceAndDepartment.findAll({
             where: {
               organizationUuid: organizationsUuid,
-              departmentUuid: {
-                [Op.in]: selectValues
-              }
+              departmentUuid: { [Op.in]: selectValues }
             },
-            include: [{
-              model: Attendance,
-              attributes: ['settingsName']
-            }],
+            include: [{ model: Attendance, attributes: ['settingsName'] }],
             transaction
           });
-
           if (existingDepartments.length > 0) {
-            const duplicateDepartments = existingDepartments.map(item => 
+            const duplicateDepartments = existingDepartments.map(item =>
               `Department UUID ${item.departmentUuid} already used in attendance "${item.Attendance.settingsName}"`
             ).join(', ');
             throw new Throw()
@@ -645,22 +639,15 @@ class ServiceLeaveAndAttendance {
           const existingEmploymentTypes = await AttendanceAndEmploymentType.findAll({
             where: {
               organizationUuid: organizationsUuid,
-              employmentTypeUuid: {
-                [Op.in]: selectValues
-              }
+              employmentTypeUuid: { [Op.in]: selectValues }
             },
-            include: [{
-              model: Attendance,
-              attributes: ['settingsName']
-            }],
+            include: [{ model: Attendance, attributes: ['settingsName'] }],
             transaction
           });
-
           if (existingEmploymentTypes.length > 0) {
-            const duplicateEmploymentTypes = existingEmploymentTypes.map(item => 
+            const duplicateEmploymentTypes = existingEmploymentTypes.map(item =>
               `Employment Type UUID ${item.employmentTypeUuid} already used in attendance "${item.Attendance.settingsName}"`
             ).join(', ');
-            
             throw new Throw()
               .customCode(400)
               .customMessage(`Duplicate employment type assignment: ${duplicateEmploymentTypes}`)
@@ -670,19 +657,13 @@ class ServiceLeaveAndAttendance {
           const existingUsers = await AttendanceAndUser.findAll({
             where: {
               organizationUuid: organizationsUuid,
-              employeeUuid: {
-                [Op.in]: selectValues
-              }
+              employeeUuid: { [Op.in]: selectValues }
             },
-            include: [{
-              model: Attendance,
-              attributes: ['settingsName']
-            }],
+            include: [{ model: Attendance, attributes: ['settingsName'] }],
             transaction
           });
-
           if (existingUsers.length > 0) {
-            const duplicateUsers = existingUsers.map(item => 
+            const duplicateUsers = existingUsers.map(item =>
               `Employee UUID ${item.employeeUuid} already used in attendance "${item.Attendance.settingsName}"`
             ).join(', ');
             throw new Throw()
@@ -692,6 +673,8 @@ class ServiceLeaveAndAttendance {
           }
         }
       }
+
+      // Validate unique settingsName within organization
       if (input.settingsName && input.settingsName.trim() !== '') {
         const existingAttendance = await Attendance.findOne({
           where: {
@@ -700,7 +683,6 @@ class ServiceLeaveAndAttendance {
           },
           transaction
         });
-
         if (existingAttendance) {
           throw new Throw()
             .customCode(400)
@@ -708,60 +690,82 @@ class ServiceLeaveAndAttendance {
             .build();
         }
       }
-      
-      const newestAttendance = await Attendance.create(
-        {
-          ...input,
-          organizationUuid: organizationsUuid,
-        },
-        { transaction }
-      );
-      if (input?.applicableTo === "Shift" && input?.selectValue?.length) {
-        for (const element of input.selectValue) {
-          await AttendanceAndShift.create(
-            {
-              organizationUuid: organizationsUuid,
-              attendanceUuid: newestAttendance.uuid,
-              shiftUuid: element?.value,
-            },
-            { transaction }
-          );
-        }
-      } else if (input?.applicableTo === "Department" && input?.selectValue?.length) {
-        for (const element of input.selectValue) {
-          await AttendanceAndDepartment.create(
-            {
-              organizationUuid: organizationsUuid,
-              attendanceUuid: newestAttendance.uuid,
-              departmentUuid: element?.value,
-            },
-            { transaction }
-          );
-        }
-      } else if (input?.applicableTo === "Employment Type" && input?.selectValue?.length) {
-        for (const element of input.selectValue) {
-          await AttendanceAndEmploymentType.create(
-            {
-              organizationUuid: organizationsUuid,
-              attendanceUuid: newestAttendance.uuid,
-              employmentTypeUuid: element?.value,
-            },
-            { transaction }
-          );
-        }
-      } else if (input?.applicableTo === "User" && input?.selectValue?.length) {
-        for (const element of input.selectValue) {
-          await AttendanceAndUser.create(
-            {
-              organizationUuid: organizationsUuid,
-              attendanceUuid: newestAttendance.uuid,
-              employeeUuid: element?.value,
-            },
-            { transaction }
-          );
+
+      // Create Attendance
+      const newestAttendance = await Attendance.create({
+        ...input,
+        organizationUuid: organizationsUuid,
+      }, { transaction });
+
+      // Scheduler create plan if effectiveDate future
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        if (effectiveDateFormatted !== today) {
+          await EffectiveDayAttendancePlan.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: newestAttendance.uuid,
+            settingsName: input.settingsName,
+            applicableTo: input.applicableTo,
+            workingHoursCalculation: input.workingHoursCalculation,
+            expectedHoursMode: input.expectedHoursMode,
+            hoursSettingMode: input.hoursSettingMode,
+            fullDayHours: input.fullDayHours,
+            halfDayHours: input.halfDayHours,
+            expectedHoursPerDay: input.expectedHoursPerDay,
+            allowOvertimeAndDeviation: input.allowOvertimeAndDeviation,
+            imposeMaximumHoursPerDay: input.imposeMaximumHoursPerDay,
+            maxHoursPerDay: input.maxHoursPerDay,
+            roundOff: input.roundOff,
+            roundOffFirstCheckIn: input.roundOffFirstCheckIn,
+            roundOffLastCheckOut: input.roundOffLastCheckOut,
+            roundOffWorkedHours: input.roundOffWorkedHours,
+            gracePeriodPolicy: input.gracePeriodPolicy,
+            regularizationPolicy: input.regularizationPolicy,
+            regularizationDaysLimit: input.regularizationDaysLimit,
+            restrictRegularizationDays: input.restrictRegularizationDays,
+            maxRegularizationDaysPerMonth: input.maxRegularizationDaysPerMonth,
+            effectiveDate: input.effectiveDate,
+          }, { transaction });
         }
       }
 
+      // Mapping applicableTo & selectValue
+      if (input?.applicableTo === "Shift" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndShift.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: newestAttendance.uuid,
+            shiftUuid: element?.value,
+          }, { transaction });
+        }
+      } else if (input?.applicableTo === "Department" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndDepartment.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: newestAttendance.uuid,
+            departmentUuid: element?.value,
+          }, { transaction });
+        }
+      } else if (input?.applicableTo === "Employment Type" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndEmploymentType.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: newestAttendance.uuid,
+            employmentTypeUuid: element?.value,
+          }, { transaction });
+        }
+      } else if (input?.applicableTo === "User" && input?.selectValue?.length) {
+        for (const element of input.selectValue) {
+          await AttendanceAndUser.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: newestAttendance.uuid,
+            employeeUuid: element?.value,
+          }, { transaction });
+        }
+      }
+
+      // Grace Period Policy insertion
       if (input?.gracePeriodPolicy && input?.gracePeriodRules?.length) {
         for (let ruleIndex = 0; ruleIndex < input.gracePeriodRules.length; ruleIndex++) {
           const rule = input.gracePeriodRules[ruleIndex];
@@ -781,11 +785,10 @@ class ServiceLeaveAndAttendance {
           if (rule.deviationConditions) {
             const conditionMapping = {
               'lateCheckIn': 'lateCheckIn',
-              'earlyCheckOut': 'earlyCheckOut', 
+              'earlyCheckOut': 'earlyCheckOut',
               'lessWorkingHours': 'lessWorkingHours',
               'lessCoreHours': 'lessCoreHours'
             };
-
             for (const [conditionKey, conditionData] of Object.entries(rule.deviationConditions)) {
               if (conditionData?.enabled) {
                 await AttendanceGracePeriodRuleCondition.create({
@@ -800,8 +803,267 @@ class ServiceLeaveAndAttendance {
           }
         }
       }
+
       await transaction.commit();
       return `success create ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async updateAttendance(input, organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      console.log(input);
+
+      const existingAttendance = await Attendance.findByPk(uuid, { transaction });
+      if (!existingAttendance) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Attendance Not Found")
+          .build();
+      }
+
+      const isToday = (date) => {
+        const now = new Date();
+        const compareDate = new Date(date);
+        return compareDate.getDate() === now.getDate() &&
+          compareDate.getMonth() === now.getMonth() &&
+          compareDate.getFullYear() === now.getFullYear();
+      };
+
+      if (input.effectiveDate) {
+        if (isToday(input.effectiveDate)) {
+          // kalau effectiveDate hari ini: pakai data dari plan (kalau ada), hapus rencana tsb
+          const existingPlan = await EffectiveDayAttendancePlan.findOne({
+            where: { attendanceUuid: uuid },
+            transaction
+          });
+
+          if (existingPlan) {
+            await existingAttendance.update({
+              settingsName: existingPlan.settingsName || input.settingsName || existingAttendance.settingsName,
+              applicableTo: existingPlan.applicableTo || input.applicableTo || existingAttendance.applicableTo,
+              workingHoursCalculation: existingPlan.workingHoursCalculation || input.workingHoursCalculation || existingAttendance.workingHoursCalculation,
+              expectedHoursMode: existingPlan.expectedHoursMode || input.expectedHoursMode || existingAttendance.expectedHoursMode,
+              hoursSettingMode: existingPlan.hoursSettingMode || input.hoursSettingMode || existingAttendance.hoursSettingMode,
+              fullDayHours: existingPlan.fullDayHours || input.fullDayHours || existingAttendance.fullDayHours,
+              halfDayHours: existingPlan.halfDayHours || input.halfDayHours || existingAttendance.halfDayHours,
+              expectedHoursPerDay: existingPlan.expectedHoursPerDay || input.expectedHoursPerDay || existingAttendance.expectedHoursPerDay,
+              allowOvertimeAndDeviation: existingPlan.allowOvertimeAndDeviation !== undefined ? existingPlan.allowOvertimeAndDeviation : input.allowOvertimeAndDeviation ?? existingAttendance.allowOvertimeAndDeviation,
+              imposeMaximumHoursPerDay: existingPlan.imposeMaximumHoursPerDay !== undefined ? existingPlan.imposeMaximumHoursPerDay : input.imposeMaximumHoursPerDay ?? existingAttendance.imposeMaximumHoursPerDay,
+              maxHoursPerDay: existingPlan.maxHoursPerDay || input.maxHoursPerDay || existingAttendance.maxHoursPerDay,
+              roundOff: existingPlan.roundOff !== undefined ? existingPlan.roundOff : input.roundOff ?? existingAttendance.roundOff,
+              roundOffFirstCheckIn: existingPlan.roundOffFirstCheckIn ?? input.roundOffFirstCheckIn ?? existingAttendance.roundOffFirstCheckIn,
+              roundOffLastCheckOut: existingPlan.roundOffLastCheckOut ?? input.roundOffLastCheckOut ?? existingAttendance.roundOffLastCheckOut,
+              roundOffWorkedHours: existingPlan.roundOffWorkedHours ?? input.roundOffWorkedHours ?? existingAttendance.roundOffWorkedHours,
+              gracePeriodPolicy: existingPlan.gracePeriodPolicy !== undefined ? existingPlan.gracePeriodPolicy : input.gracePeriodPolicy ?? existingAttendance.gracePeriodPolicy,
+              regularizationPolicy: existingPlan.regularizationPolicy || input.regularizationPolicy || existingAttendance.regularizationPolicy,
+              regularizationDaysLimit: existingPlan.regularizationDaysLimit ?? input.regularizationDaysLimit ?? existingAttendance.regularizationDaysLimit,
+              restrictRegularizationDays: existingPlan.restrictRegularizationDays ?? input.restrictRegularizationDays ?? existingAttendance.restrictRegularizationDays,
+              maxRegularizationDaysPerMonth: existingPlan.maxRegularizationDaysPerMonth ?? input.maxRegularizationDaysPerMonth ?? existingAttendance.maxRegularizationDaysPerMonth
+            }, { transaction });
+
+            await EffectiveDayAttendancePlan.destroy({
+              where: { uuid: existingPlan.uuid },
+              transaction
+            });
+          } else {
+            // jika plan tidak ada, update data langsung sesuai input
+            await existingAttendance.update({
+              ...input,
+              organizationUuid: organizationsUuid,
+            }, { transaction });
+          }
+        } else {
+          // jika effectiveDate bukan hari ini, update/create plan saja
+          const existingPlan = await EffectiveDayAttendancePlan.findOne({
+            where: { attendanceUuid: uuid },
+            transaction
+          });
+          if (existingPlan) {
+            await existingPlan.update({
+              ...input,
+              organizationUuid: organizationsUuid,
+              effectiveDate: input.effectiveDate
+            }, { transaction });
+          } else {
+            await EffectiveDayAttendancePlan.create({
+              ...input,
+              organizationUuid: organizationsUuid,
+              attendanceUuid: uuid,
+              effectiveDate: input.effectiveDate
+            }, { transaction });
+          }
+        }
+      } else {
+        // jika tidak ada effectiveDate, update data utama saja
+        await existingAttendance.update({
+          ...input,
+          organizationUuid: organizationsUuid,
+        }, { transaction });
+      }
+
+      // Update mappings relations (Shift, Department, EmploymentType, User)
+      if (input?.applicableTo === "Shift") {
+        await AttendanceAndShift.destroy({ where: { attendanceUuid: uuid }, transaction });
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndShift.create({
+              organizationUuid: organizationsUuid,
+              attendanceUuid: uuid,
+              shiftUuid: element?.value,
+            }, { transaction });
+          }
+        }
+      } else if (input?.applicableTo === "Department") {
+        await AttendanceAndDepartment.destroy({ where: { attendanceUuid: uuid }, transaction });
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndDepartment.create({
+              organizationUuid: organizationsUuid,
+              attendanceUuid: uuid,
+              departmentUuid: element?.value,
+            }, { transaction });
+          }
+        }
+      } else if (input?.applicableTo === "Employment Type") {
+        await AttendanceAndEmploymentType.destroy({ where: { attendanceUuid: uuid }, transaction });
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndEmploymentType.create({
+              organizationUuid: organizationsUuid,
+              attendanceUuid: uuid,
+              employmentTypeUuid: element?.value,
+            }, { transaction });
+          }
+        }
+      } else if (input?.applicableTo === "User") {
+        await AttendanceAndUser.destroy({ where: { attendanceUuid: uuid }, transaction });
+        if (input?.selectValue?.length) {
+          for (const element of input.selectValue) {
+            await AttendanceAndUser.create({
+              organizationUuid: organizationsUuid,
+              attendanceUuid: uuid,
+              employeeUuid: element?.value,
+            }, { transaction });
+          }
+        }
+      }
+
+      // Handle grace period rules and conditions
+      const existingRules = await AttendanceGracePeriodRule.findAll({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+      for (const rule of existingRules) {
+        await AttendanceGracePeriodRuleCondition.destroy({
+          where: { gracePeriodRuleUuid: rule.uuid },
+          transaction
+        });
+      }
+      await AttendanceGracePeriodRule.destroy({ where: { attendanceUuid: uuid }, transaction });
+      if (input?.gracePeriodPolicy && input?.gracePeriodRules?.length) {
+        for (let i = 0; i < input.gracePeriodRules.length; i++) {
+          const rule = input.gracePeriodRules[i];
+          const graceRule = await AttendanceGracePeriodRule.create({
+            organizationUuid: organizationsUuid,
+            attendanceUuid: uuid,
+            ruleOrder: i + 1,
+            deviationType: rule.deviationType,
+            deviationCount: rule.deviationCount,
+            timePeriod: rule.timePeriod,
+            multipleValue: rule.multipleValue,
+            multiplePeriod: rule.multiplePeriod,
+            deductDays: rule.deductDays,
+            leaveTypes: rule.leaveTypes
+          }, { transaction });
+          if (rule.deviationConditions) {
+            const conditionMapping = {
+              'lateCheckIn': 'lateCheckIn',
+              'earlyCheckOut': 'earlyCheckOut',
+              'lessWorkingHours': 'lessWorkingHours',
+              'lessCoreHours': 'lessCoreHours'
+            };
+            for (const [condKey, condData] of Object.entries(rule.deviationConditions)) {
+              if (condData?.enabled) {
+                await AttendanceGracePeriodRuleCondition.create({
+                  organizationUuid: organizationsUuid,
+                  gracePeriodRuleUuid: graceRule.uuid,
+                  conditionType: conditionMapping[condKey] || condKey,
+                  enabled: condData.enabled,
+                  time: condData.time
+                }, { transaction });
+              }
+            }
+          }
+        }
+      }
+
+      await transaction.commit();
+      return `success update ${type}`;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async deleteAttendance(organizationsUuid, type, uuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const existingAttendance = await Attendance.findByPk(uuid, { transaction });
+      if (!existingAttendance) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Attendance Not Found")
+          .build();
+      }
+
+      // Delete all associations linked to this attendance
+      await AttendanceAndShift.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await AttendanceAndDepartment.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await AttendanceAndEmploymentType.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      await AttendanceAndUser.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      // Delete all grace period rules and their conditions
+      const gracePeriodRules = await AttendanceGracePeriodRule.findAll({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      for (const rule of gracePeriodRules) {
+        await AttendanceGracePeriodRuleCondition.destroy({
+          where: { gracePeriodRuleUuid: rule.uuid },
+          transaction
+        });
+      }
+
+      await AttendanceGracePeriodRule.destroy({
+        where: { attendanceUuid: uuid },
+        transaction
+      });
+
+      // Finally delete the attendance record
+      await existingAttendance.destroy({ transaction });
+
+      await transaction.commit();
+      return `success delete ${type}`;
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -1973,159 +2235,6 @@ class ServiceLeaveAndAttendance {
     }
   }
 
-  static async updateAttendance(input, organizationsUuid, type, uuid) {
-    const transaction = await sequelize.transaction();
-    try {
-      const existingAttendance = await Attendance.findByPk(uuid, { transaction });
-      if (!existingAttendance) {
-        new Throw()
-          .customCode(404)
-          .customMessage("Attendance Not Found")
-          .build();
-      }
-
-      await existingAttendance.update({
-        ...input,
-        organizationUuid: organizationsUuid,
-      }, { transaction });
-
-      if (input?.applicableTo === "Shift") {
-        await AttendanceAndShift.destroy({
-          where: { attendanceUuid: uuid },
-          transaction
-        });
-        
-        if (input?.selectValue?.length) {
-          for (const element of input.selectValue) {
-            await AttendanceAndShift.create(
-              {
-                organizationUuid: organizationsUuid,
-                attendanceUuid: uuid,
-                shiftUuid: element?.value,
-              },
-              { transaction }
-            );
-          }
-        }
-      } else if (input?.applicableTo === "Department") {
-        await AttendanceAndDepartment.destroy({
-          where: { attendanceUuid: uuid },
-          transaction
-        });
-        
-        if (input?.selectValue?.length) {
-          for (const element of input.selectValue) {
-            await AttendanceAndDepartment.create(
-              {
-                organizationUuid: organizationsUuid,
-                attendanceUuid: uuid,
-                departmentUuid: element?.value,
-              },
-              { transaction }
-            );
-          }
-        }
-      } else if (input?.applicableTo === "Employment Type") {
-        await AttendanceAndEmploymentType.destroy({
-          where: { attendanceUuid: uuid },
-          transaction
-        });
-        
-        if (input?.selectValue?.length) {
-          for (const element of input.selectValue) {
-            await AttendanceAndEmploymentType.create(
-              {
-                organizationUuid: organizationsUuid,
-                attendanceUuid: uuid,
-                employmentTypeUuid: element?.value,
-              },
-              { transaction }
-            );
-          }
-        }
-      } else if (input?.applicableTo === "User") {
-        await AttendanceAndUser.destroy({
-          where: { attendanceUuid: uuid },
-          transaction
-        });
-        
-        if (input?.selectValue?.length) {
-          for (const element of input.selectValue) {
-            await AttendanceAndUser.create(
-              {
-                organizationUuid: organizationsUuid,
-                attendanceUuid: uuid,
-                employeeUuid: element?.value,
-              },
-              { transaction }
-            );
-          }
-        }
-      }
-      const existingRules = await AttendanceGracePeriodRule.findAll({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      for (const rule of existingRules) {
-        await AttendanceGracePeriodRuleCondition.destroy({
-          where: { gracePeriodRuleUuid: rule.uuid },
-          transaction
-        });
-      }
-
-      await AttendanceGracePeriodRule.destroy({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      if (input?.gracePeriodPolicy && input?.gracePeriodRules?.length) {
-        for (let ruleIndex = 0; ruleIndex < input.gracePeriodRules.length; ruleIndex++) {
-          const rule = input.gracePeriodRules[ruleIndex];
-          const gracePeriodRule = await AttendanceGracePeriodRule.create({
-            organizationUuid: organizationsUuid,
-            attendanceUuid: uuid,
-            ruleOrder: ruleIndex + 1,
-            deviationType: rule.deviationType,
-            deviationCount: rule.deviationCount,
-            timePeriod: rule.timePeriod,
-            multipleValue: rule.multipleValue,
-            multiplePeriod: rule.multiplePeriod,
-            deductDays: rule.deductDays,
-            leaveTypes: rule.leaveTypes
-          }, { transaction });
-
-          if (rule.deviationConditions) {
-            const conditionMapping = {
-              'lateCheckIn': 'lateCheckIn',
-              'earlyCheckOut': 'earlyCheckOut', 
-              'lessWorkingHours': 'lessWorkingHours',
-              'lessCoreHours': 'lessCoreHours'
-            };
-
-            for (const [conditionKey, conditionData] of Object.entries(rule.deviationConditions)) {
-              if (conditionData?.enabled) {
-                await AttendanceGracePeriodRuleCondition.create({
-                  organizationUuid: organizationsUuid,
-                  gracePeriodRuleUuid: gracePeriodRule.uuid,
-                  conditionType: conditionMapping[conditionKey] || conditionKey,
-                  enabled: conditionData.enabled,
-                  time: conditionData.time
-                }, { transaction });
-              }
-            }
-          }
-        }
-      }
-
-      await transaction.commit();
-      return `success update ${type}`;
-    } catch (error) {
-      await transaction.rollback();
-      throw error;
-    }
-  }
-
   static async deleteHoliday(organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -2169,64 +2278,6 @@ class ServiceLeaveAndAttendance {
         transaction,
       });
       await existingShift.destroy({ transaction });
-
-      await transaction.commit();
-      return `success delete ${type}`;
-    } catch (error) {
-      await transaction.rollback();
-      throw error;
-    }
-  }
-
-  static async deleteAttendance(organizationsUuid, type, uuid) {
-    const transaction = await sequelize.transaction();
-    try {
-      const existingAttendance = await Attendance.findByPk(uuid, { transaction });
-      if (!existingAttendance) {
-        new Throw()
-          .customCode(404)
-          .customMessage("Attendance Not Found")
-          .build();
-      }
-
-      await AttendanceAndShift.destroy({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      await AttendanceAndDepartment.destroy({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      await AttendanceAndEmploymentType.destroy({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      await AttendanceAndUser.destroy({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      const gracePeriodRules = await AttendanceGracePeriodRule.findAll({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      for (const rule of gracePeriodRules) {
-        await AttendanceGracePeriodRuleCondition.destroy({
-          where: { gracePeriodRuleUuid: rule.uuid },
-          transaction
-        });
-      }
-
-      await AttendanceGracePeriodRule.destroy({
-        where: { attendanceUuid: uuid },
-        transaction
-      });
-
-      await existingAttendance.destroy({ transaction });
 
       await transaction.commit();
       return `success delete ${type}`;
