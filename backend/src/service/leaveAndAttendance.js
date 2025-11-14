@@ -596,6 +596,18 @@ class ServiceLeaveAndAttendance {
   static async createAttendance(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        if (effectiveDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+      
       // Validate duplicates for applicable entity
       if (input?.applicableTo && input?.selectValue?.length) {
         const selectValues = input.selectValue.map(item => item.value);
@@ -815,6 +827,18 @@ class ServiceLeaveAndAttendance {
   static async updateAttendance(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        if (effectiveDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
       const existingAttendance = await Attendance.findByPk(uuid, { transaction });
       if (!existingAttendance) {
         throw new Throw()
@@ -1067,10 +1091,22 @@ class ServiceLeaveAndAttendance {
       throw error;
     }
   }
-
+  
   static async createLeaveTypes(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        if (effectiveDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
       // Step 1: Create LeaveType utama
       const newestLeaveType = await LeaveTypes.create({
         organizationUuid: organizationsUuid,
@@ -1241,6 +1277,18 @@ class ServiceLeaveAndAttendance {
   static async updateLeaveTypes(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        if (effectiveDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
       // Step 1: Find existing leave type
       const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
       if (!existingLeaveType) {
@@ -1548,6 +1596,18 @@ class ServiceLeaveAndAttendance {
   static async createAttendanceBreak(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        if (effectiveDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
       const newestAttendanceBreak = await AttendanceBreak.create({
         organizationUuid: organizationsUuid,
         name: input.name,
@@ -1605,6 +1665,18 @@ class ServiceLeaveAndAttendance {
   static async updateAttendanceBreak(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      if (input.effectiveDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
+        
+        if (effectiveDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
       const existingAttendanceBreak = await AttendanceBreak.findByPk(uuid, { transaction });
       if (!existingAttendanceBreak) {
         throw new Error("Attendance Break Not Found");
