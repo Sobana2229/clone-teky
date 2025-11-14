@@ -71,9 +71,10 @@ class ControllerEmployee {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      const { isPaymentInformation } = req.query;
+      const { isPaymentInformation, isAddEmployee } = req.query;
       const isPaymentInfo = isPaymentInformation === 'true';
-      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth, isPaymentInfo)
+      const addEmployee = isAddEmployee === 'true';
+      const response = await ServiceEmployee.update(req.body, organizationsUuid, uuid, req.auth, isPaymentInfo, addEmployee)
       new Response(response)
         .customCode(200)
         .build(res)

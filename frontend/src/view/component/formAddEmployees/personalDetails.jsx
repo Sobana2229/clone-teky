@@ -9,8 +9,18 @@ import Modal from "react-modal";
 import FormModal from "../formModal";
 import configurationStoreManagements from "../../../store/tdPayroll/configuration";
 import { CustomToast } from "../customToast";
+import { useLocation } from "react-router-dom";
 
-function PersonalDetails({cancel, uuid, isAdding, isPaymentInformation}) {
+function PersonalDetails({
+    cancel, 
+    setStep,
+    uuid, 
+    isAdding, 
+    isPaymentInformation, 
+    setStepComplated,
+    isAddEmployee
+}) {
+    const { pathname } = useLocation();
     const { updateEmployee, fetchEmployeePersonalDetail, dataEmployeePersonalDetail, dataEmployeePaymentInformation } = employeeStoreManagements();
     const { 
         designationOptions, 
@@ -509,7 +519,8 @@ function PersonalDetails({cancel, uuid, isAdding, isPaymentInformation}) {
     const handleSubmit = async () => { 
         const access_token = localStorage.getItem("accessToken");
         const params = {
-            isPaymentInformation
+            isPaymentInformation,
+            isAddEmployee
         };
         const response = await updateEmployee(formData, access_token, uuid, params);
         if(response){
@@ -528,6 +539,10 @@ function PersonalDetails({cancel, uuid, isAdding, isPaymentInformation}) {
                     padding: 0
                 }
             });
+            if (pathname == "/add-employees") {
+                setStepComplated(prev => [...prev, 3]);
+                setStep(4);
+            }
         }
     };
 

@@ -136,7 +136,14 @@ function FormEmployees() {
                     showSalaryDetail={showSalaryDetail}
                     setStepComplated={setStepComplated}
                 />)}
-                {step === 3 && (<PersonalDetails cancel={cancelForm} setStep={setStep} step={step} uuid={tempUuid} isAdding={true} setStepComplated={setStepComplated} />)}
+                {step === 3 && (<PersonalDetails 
+                    cancel={cancelForm} 
+                    setStep={setStep} 
+                    uuid={tempUuid} 
+                    isAdding={true} 
+                    setStepComplated={setStepComplated}
+                    isAddEmployee={true} 
+                />)}
                 {step === 4 && (<PaymentInformations submit={submitFormPaymentInformations} cancel={cancelForm} setStep={setStep} step={step} isAdding={true} setStepComplated={setStepComplated} />)}
             </div>
         </div>
