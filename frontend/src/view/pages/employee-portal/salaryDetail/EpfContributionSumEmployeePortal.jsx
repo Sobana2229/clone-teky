@@ -5,6 +5,8 @@ import dayjs from "dayjs";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import TableReusable from "../../../component/setting/tableReusable";
+import { epfContriButionHeaders, spkContributionDataDummy, spkContributionHeadersDummy, spkTotalDummy } from "../../../../../data/dummy";
 
 function EpfContributionSumEmployeePortal() {
     const { 
@@ -184,7 +186,7 @@ function EpfContributionSumEmployeePortal() {
     };
 
     const formatCurrency = (amount) => {
-        return `$${amount.toLocaleString()}`;
+        return `$${amount.toLocaleString()}.00`;
     };
 
     const handleDownloadPayslip = async () => {
@@ -322,6 +324,19 @@ function EpfContributionSumEmployeePortal() {
         }
     };
 
+    const formattedSpkContributionData = spkContributionDataDummy.map(item => {
+        const yourSpkContribution = formatCurrency(item.yourSpkContribution)
+        const spkEmployerContribution = formatCurrency(item.spkEmployerContribution)
+        const totalContribution = formatCurrency(item.totalContribution)
+        return {
+            month: item.month,
+            yourSpkContribution: yourSpkContribution,
+            spkEmployerContribution: spkEmployerContribution,
+            totalContribution: totalContribution
+        }
+    })
+
+
     if (loading) {
         return (
             <div className="w-full h-full bg-white flex items-center justify-center">
@@ -348,9 +363,9 @@ function EpfContributionSumEmployeePortal() {
             {/* Header Light Blue Bg */}
             <div
                 className="
-                    w-full h-1/4
+                    w-full flex-shrink-0
                     flex flex-col items-center justify-start
-                    p-8 gap-2"
+                    p-8 gap-8"
                 style={{ backgroundColor: "#f7faff" }}
             >
                 {/* First Row */}
@@ -366,14 +381,14 @@ function EpfContributionSumEmployeePortal() {
                     <div
                         className="
                             flex flex-row items-center justify-start
-                            w-3/5"
+                            flex-shrink-0"
                     >
                         <h3
                             className="
                             text-xl font-medium text-gray-600 uppercase tracking-wider
-                            w-full"
+                            whitespace-nowrap"
                         >
-                            EPF Contribution Summary
+                            SPK Contribution Summary
                         </h3>
                     </div>
 
@@ -382,14 +397,14 @@ function EpfContributionSumEmployeePortal() {
                     className="
                         flex items-center
                         border-l-2 border-gray-300
-                        w-full h-full
+                        flex-shrink-0
                         pl-[20px] gap-2"
                     >   
                         {/* Filter Icon */}
                         <Funnel size={16} className="text-gray-600" />
 
                         {/* Financial Year */}
-                        <span className="text-sm text-gray-600">Financial Year :</span>
+                        <span className="text-sm text-gray-600 whitespace-nowrap">Financial Year :</span>
                         
                         {/* Year Range */}
                         <div className="relative">
@@ -426,11 +441,12 @@ function EpfContributionSumEmployeePortal() {
                         </div>
                     </div>
                     
+                    {/* Download Button - Takes remaining space */}
                     <div
                         className="
                         flex items-center justify-end
-                        h-full w-full"
-                    
+                        flex-grow
+                        h-full"
                     >   
                         <button 
                             onClick={handleDownloadPayslip}
@@ -532,9 +548,9 @@ function EpfContributionSumEmployeePortal() {
             {/* Statutory Details */}
             <div
                 className="
-                    w-full h-1/4
+                    w-full flex-shrink-0
                     flex flex-row justify-start
-                    p-8 gap-2"
+                    pl-8 pt-4 pb-8"
             >
                 {/* Total Employer Contribution */}
                 <div
@@ -579,136 +595,53 @@ function EpfContributionSumEmployeePortal() {
                 </div>
             </div>
 
-            {/* NEXT IS HANDLIN MAIN CONTENT */}
+            {/* Main Content */}
             <div 
                 className="
                     flex flex-col
-                    w-full h-full
-                    overflow-y-auto    
-                    p-6"
-                
+                    w-full flex-grow
+                    overflow-hidden"
             >
+                {/* TABLE */}
+                <TableReusable
+                    dataHeaders={spkContributionHeadersDummy}
+                    dataTable={
+                        [
+                            // {
+                            //     formattedTotalYourContributionEpf: formatCurrency(totals.yourContribution.epf),
+                            //     formattedTotalYourContributionVpf: formatCurrency(totals.yourContribution.vpf),
+                            //     formattedTotalEmployerContributionEpf: formatCurrency(totals.employerContribution.epf),
+                            //     formattedTotalEmployerContributionEps: formatCurrency(totals.employerContribution.eps),
+                            // },
+                            // ...monthlyData.map(item => {
+                            //     const formattedYourContributionEpf = formatCurrency(item.yourContribution.epf);
+                            //     const formattedYourContributionVpf = formatCurrency(item.yourContribution.vpf);
+                            //     const formattedEmployerContributionEpf = formatCurrency(item.employerContribution.epf);
+                            //     const formattedEmployerContributionEps = formatCurrency(item.employerContribution.eps);
+                            //     return {
+                            //         month: item.month,
+                            //         yourContributionEpf: formattedYourContributionEpf,
+                            //         yourContributionVpf: formattedYourContributionVpf,
+                            //         employerContributionEpf: formattedEmployerContributionEpf,
+                            //         employerContributionEps: formattedEmployerContributionEps
+                            //     }
+                            // })
+                            {   
+                                yourSpkContribution: formatCurrency(spkTotalDummy.yourSpkContribution),
+                                spkEmployerContribution: formatCurrency(spkTotalDummy.spkEmployerContribution),
+                                totalContribution: formatCurrency(spkTotalDummy.totalContribution),
+                            },
+                            ...formattedSpkContributionData
+                            
+                             
+                            
+                        ]
+                    }
+                    tableFor={"epfContributionEmployeePortal"}
+                // handleEdit={handleEdit}
+                />
 
                 
-
-                {/* Header Section */}
-                <div className="mb-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <h1 className="text-xl font-semibold text-gray-900">
-                            For the year: {selectedYear}
-                        </h1>
-                        
-                    </div>
-                    <div className="w-full flex items-center justify-end">
-                        
-                    </div>
-                </div>
-
-                {/* Monthly Contribution Table */}
-                <div data-epf-content className="bg-white overflow-hidden">
-                    <div className="bg-white p-6 mb-6 space-y-10">
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            
-
-                           
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Total Employer Contribution */}
-                            <div>
-                                <p className="text-sm text-gray-600 mb-2">Total Employer Contribution</p>
-                                <div className="text-xl font-semibold text-gray-900">
-                                    {formatCurrency(summaryData.totalEmployerContribution)}
-                                </div>
-                            </div>
-
-                            {/* Your Total Contribution */}
-                            <div className="">
-                                <div>
-                                    <p className="text-sm text-gray-600 mb-2">Your Total Contribution</p>
-                                    <div className="text-xl font-semibold text-gray-900">
-                                        {formatCurrency(summaryData.yourTotalContribution)}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-200">
-                                <tr>
-                                    <th scope="col" className="px-6 py-3 text-left text-base font-medium uppercase tracking-wider">
-                                        
-                                    </th>
-                                    <th scope="col" colSpan={2} className="px-6 py-3 text-center text-base font-medium uppercase tracking-wider border-x border-gray-200">
-                                        Your Contribution
-                                    </th>
-                                    <th scope="col" colSpan={2} className="px-6 py-3 text-center text-base font-medium uppercase tracking-wider border-x border-gray-200">
-                                        Employer Contribution
-                                    </th>
-                                </tr>
-                                <tr className="bg-gray-200 border-t border-gray-200">
-                                    <th className="px-6 py-2 text-base font-medium uppercase">
-                                        Month
-                                    </th>
-                                    <th className="px-3 py-2 text-base font-medium uppercase text-center">
-                                        EPF
-                                    </th>
-                                    <th className="px-3 py-2 text-base font-medium uppercase text-center border-r border-gray-200">
-                                        VPF
-                                    </th>
-                                    <th className="px-3 py-2 text-base font-medium uppercase text-center">
-                                        EPF
-                                    </th>
-                                    <th className="px-3 py-2 text-base font-medium uppercase text-center border-r border-gray-200">
-                                        EPS
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {monthlyData.map((row, index) => (
-                                    <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-6 py-5 whitespace-nowrap text-base font-medium text-gray-900">
-                                            {row.month}
-                                        </td>
-                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center">
-                                            {formatCurrency(row.yourContribution.epf)}
-                                        </td>
-                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center border-r border-gray-200">
-                                            {formatCurrency(row.yourContribution.vpf)}
-                                        </td>
-                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center">
-                                            {formatCurrency(row.employerContribution.epf)}
-                                        </td>
-                                        <td className="px-3 py-5 whitespace-nowrap text-base text-gray-900 text-center border-r border-gray-200">
-                                            {formatCurrency(row.employerContribution.eps)}
-                                        </td>
-                                    </tr>
-                                ))}
-                                
-                                {/* Total Row */}
-                                <tr className="border-t-2 border-blue-200">
-                                    <td className="px-6 py-5 whitespace-nowrap text-base font-bold text-gray-900">
-                                        Total
-                                    </td>
-                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center">
-                                        {formatCurrency(totals.yourContribution.epf)}
-                                    </td>
-                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center border-r border-gray-200">
-                                        {formatCurrency(totals.yourContribution.vpf)}
-                                    </td>
-                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center">
-                                        {formatCurrency(totals.employerContribution.epf)}
-                                    </td>
-                                    <td className="px-3 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-center border-r border-gray-200">
-                                        {formatCurrency(totals.employerContribution.eps)}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
                     {/* Empty State */}
                     {monthlyData.length === 0 && (
                         <div className="text-center py-12">
@@ -718,7 +651,6 @@ function EpfContributionSumEmployeePortal() {
                             </div>
                         </div>
                     )}
-                </div>
             </div>
         </div>
     );

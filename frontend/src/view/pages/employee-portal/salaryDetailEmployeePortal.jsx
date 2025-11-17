@@ -13,6 +13,7 @@ function SalaryDetailEmployeePortal() {
   const navigate = useNavigate();
   const location = useLocation();
   const [showDropdown, setShowDropdown] = useState({});
+  const [showPayslipDetail, setShowPayslipDetail] = useState(false);
 
   // Map route path to tab value
   const getTabFromPath = (pathname) => {
@@ -20,7 +21,7 @@ function SalaryDetailEmployeePortal() {
     if (pathname.includes("/payslips")) return "Payslips";
     if (pathname.includes("/annual-earnings")) return "Annual Earnings";
     if (pathname.includes("/epf-contribution-summary"))
-      return "EPF Contribution Summary";
+      return "SPK Contribution Summary";
     if (pathname.includes("/employee-state-insurance-summary"))
       return "Employee State Insurance Summary";
     if (pathname.includes("/tn-labour-welfare-fund-summary"))
@@ -39,7 +40,7 @@ function SalaryDetailEmployeePortal() {
         return `${basePath}/payslips`;
       case "Annual Earnings":
         return `${basePath}/annual-earnings`;
-      case "EPF Contribution Summary":
+      case "SPK Contribution Summary":
         return `${basePath}/epf-contribution-summary`;
       case "Employee State Insurance Summary":
         return `${basePath}/employee-state-insurance-summary`;
@@ -83,20 +84,26 @@ function SalaryDetailEmployeePortal() {
       <HeaderReusable title={activeTab} />
 
       <div className="w-full flex-1 flex overflow-hidden">
-        {/* Sidebar */}
-        <div className="w-64 flex-shrink-0 border-r border-[#E5E7EB] h-full overflow-y-auto">
-          <SalaryDetailsSidebar
-            activeTab={activeTab}
-            onTabChange={handleTabChange}
-            showDropdown={showDropdown}
-            onToggleDropdown={handleToggleDropdown}
-          />
-        </div>
+        {/* Sidebar - Hide when showing payslip detail */}
+        {!showPayslipDetail && (
+          <div className="w-64 flex-shrink-0 border-r border-[#E5E7EB] h-full overflow-y-auto">
+            <SalaryDetailsSidebar
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              showDropdown={showDropdown}
+              onToggleDropdown={handleToggleDropdown}
+            />
+          </div>
+        )}
 
         {/* Main Content Area */}
         <div className="flex-1 overflow-y-auto bg-[#F9FAFB] h-full">
-          <div className="w-full h-full p-6">
-            <div className="w-full h-full bg-white rounded-lg shadow-sm overflow-hidden">
+          <div className={`w-full h-full ${showPayslipDetail ? "" : "p-6"}`}>
+            <div
+              className={`w-full h-full ${
+                showPayslipDetail ? "bg-white" : "bg-white rounded-lg shadow-sm"
+              } overflow-hidden`}
+            >
               {activeTab === "Salary Structure" && (
                 <SalaryStructureEmployeePortal />
               )}
@@ -104,12 +111,13 @@ function SalaryDetailEmployeePortal() {
                 <PayslipEmployeePortal
                   activeTab={activeTab}
                   onTabChange={handleTabChange}
+                  onShowPayslipDetail={setShowPayslipDetail}
                 />
               )}
               {activeTab === "Annual Earnings" && (
                 <AnnualEarningEmployeePortal />
               )}
-              {activeTab === "EPF Contribution Summary" && (
+              {activeTab === "SPK Contribution Summary" && (
                 <EpfContributionSumEmployeePortal />
               )}
               {activeTab === "Employee State Insurance Summary" && (

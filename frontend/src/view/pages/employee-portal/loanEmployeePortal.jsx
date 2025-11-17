@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import HeaderReusable from "../../component/setting/headerReusable";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../helper/globalHelper";
+import LoanListEmployeePortal from "../../component/loan/loanListEmployeePortal";
 
 function LoanEmployeePortal({employeeUuid=null}) {
     const { loanDataByUuid, getLoanByUuid } = loanStoreManagements();
@@ -73,11 +73,14 @@ function LoanEmployeePortal({employeeUuid=null}) {
     }) : [];
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start">
+        <div 
+            className="w-full h-full flex-col flex items-start justify-start"
+        >
             {checkPermission(user, "Loan Summary", "View") ? (
                 <>
-                    <HeaderReusable title={`Loan`} />
-                    <div className="w-full p-6 bg-white">
+                    <div 
+                        className="h-full w-full bg-gray-td-100"
+                    >
                         {/* Loading State */}
                         {!loanDataByUuid ? (
                             <div className="flex items-center justify-center h-64">
@@ -99,118 +102,127 @@ function LoanEmployeePortal({employeeUuid=null}) {
                                 </div>
                             </div>
                         ) : (
-                            <div className="space-y-6">
-                                {/* Loan Cards */}
-                                {processedLoans.map((loanData, index) => (
-                                    <div key={loanData.uuid || index} className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
-                                    {/* Header Section */}
-                                    <div className="flex justify-between items-start mb-6">
-                                        <div>
-                                            <div className="flex items-center gap-3 mb-2">
-                                                <h2 className="text-2xl font-bold text-gray-900">
-                                                    ₹{loanData.totalAmount.toLocaleString()}.00
-                                                </h2>
-                                                <span className="bg-blue-500 text-white px-3 py-1 rounded text-sm font-medium">
-                                                    OPEN
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-2 text-gray-600">
-                                                <span className="font-medium">{loanData.loanType}</span>
-                                                <span>•</span>
-                                                <span className="text-gray-500">{loanData.loanId}</span>
-                                            </div>
-                                        </div>
-                                        <div className="text-right">
-                                            <div className="text-gray-500 text-sm mb-1">
-                                                {loanData.completionPercentage}% Completed
-                                            </div>
-                                            <div className="w-32 bg-gray-200 rounded-full h-2">
-                                                <div 
-                                                    className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                                                    style={{ width: `${loanData.completionPercentage}%` }}
-                                                ></div>
-                                            </div>
-                                        </div>
-                                    </div>
+                            // <div className="space-y-6">
+                            //     {/* Loan Cards */}
+                            //     {processedLoans.map((loanData, index) => (
+                            //         <div key={loanData.uuid || index} className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+                            //         {/* Header Section */}
+                            //         <div className="flex justify-between items-start mb-6">
+                            //             <div>
+                            //                 <div className="flex items-center gap-3 mb-2">
+                            //                     <h2 className="text-2xl font-bold text-gray-900">
+                            //                         ₹{loanData.totalAmount.toLocaleString()}.00
+                            //                     </h2>
+                            //                     <span className="bg-blue-500 text-white px-3 py-1 rounded text-sm font-medium">
+                            //                         OPEN
+                            //                     </span>
+                            //                 </div>
+                            //                 <div className="flex items-center gap-2 text-gray-600">
+                            //                     <span className="font-medium">{loanData.loanType}</span>
+                            //                     <span>•</span>
+                            //                     <span className="text-gray-500">{loanData.loanId}</span>
+                            //                 </div>
+                            //             </div>
+                            //             <div className="text-right">
+                            //                 <div className="text-gray-500 text-sm mb-1">
+                            //                     {loanData.completionPercentage}% Completed
+                            //                 </div>
+                            //                 <div className="w-32 bg-gray-200 rounded-full h-2">
+                            //                     <div 
+                            //                         className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                            //                         style={{ width: `${loanData.completionPercentage}%` }}
+                            //                     ></div>
+                            //                 </div>
+                            //             </div>
+                            //         </div>
 
-                                    {/* Stats Section */}
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                                        <div>
-                                            <h3 className="text-gray-500 text-sm font-medium mb-2">
-                                                Instalment Amount
-                                            </h3>
-                                            <p className="text-2xl font-bold text-gray-900">
-                                                ₹{loanData.installmentAmount.toLocaleString()}.00
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <h3 className="text-gray-500 text-sm font-medium mb-2">
-                                                Amount Repaid
-                                            </h3>
-                                            <p className="text-2xl font-bold text-green-500">
-                                                ₹{loanData.amountRepaid.toLocaleString()}.00
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <h3 className="text-gray-500 text-sm font-medium mb-2">
-                                                Remaining Amount
-                                            </h3>
-                                            <p className="text-2xl font-bold text-red-500">
-                                                ₹{loanData.remainingAmount.toLocaleString()}.00
-                                            </p>
-                                        </div>
-                                    </div>
+                            //         {/* Stats Section */}
+                            //         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                            //             <div>
+                            //                 <h3 className="text-gray-500 text-sm font-medium mb-2">
+                            //                     Instalment Amount
+                            //                 </h3>
+                            //                 <p className="text-2xl font-bold text-gray-900">
+                            //                     ₹{loanData.installmentAmount.toLocaleString()}.00
+                            //                 </p>
+                            //             </div>
+                            //             <div>
+                            //                 <h3 className="text-gray-500 text-sm font-medium mb-2">
+                            //                     Amount Repaid
+                            //                 </h3>
+                            //                 <p className="text-2xl font-bold text-green-500">
+                            //                     ₹{loanData.amountRepaid.toLocaleString()}.00
+                            //                 </p>
+                            //             </div>
+                            //             <div>
+                            //                 <h3 className="text-gray-500 text-sm font-medium mb-2">
+                            //                     Remaining Amount
+                            //                 </h3>
+                            //                 <p className="text-2xl font-bold text-red-500">
+                            //                     ₹{loanData.remainingAmount.toLocaleString()}.00
+                            //                 </p>
+                            //             </div>
+                            //         </div>
 
-                                    {/* Timeline Section */}
-                                    <div className="flex items-center gap-6 text-gray-600 bg-gray-50 p-4 rounded-lg">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-4 h-4 bg-gray-400 rounded-sm flex items-center justify-center">
-                                                <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 8 8">
-                                                    <path d="M3 0l1.5 1.5L8 0v8L6.5 6.5 8 5H0l1.5 1.5L0 8V0z"/>
-                                                </svg>
-                                            </div>
-                                            <span className="text-sm">
-                                                <strong>Next Instalment:</strong> {loanData.nextInstallmentDate}
-                                            </span>
-                                            <span className="text-gray-400">
-                                                ({loanData.remainingInstallments} Remaining)
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span>•</span>
-                                            <span className="text-sm">
-                                                <strong>Closing Date:</strong> {loanData.closingDate}
-                                            </span>
-                                        </div>
-                                    </div>
+                            //         {/* Timeline Section */}
+                            //         <div className="flex items-center gap-6 text-gray-600 bg-gray-50 p-4 rounded-lg">
+                            //             <div className="flex items-center gap-2">
+                            //                 <div className="w-4 h-4 bg-gray-400 rounded-sm flex items-center justify-center">
+                            //                     <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 8 8">
+                            //                         <path d="M3 0l1.5 1.5L8 0v8L6.5 6.5 8 5H0l1.5 1.5L0 8V0z"/>
+                            //                     </svg>
+                            //                 </div>
+                            //                 <span className="text-sm">
+                            //                     <strong>Next Instalment:</strong> {loanData.nextInstallmentDate}
+                            //                 </span>
+                            //                 <span className="text-gray-400">
+                            //                     ({loanData.remainingInstallments} Remaining)
+                            //                 </span>
+                            //             </div>
+                            //             <div className="flex items-center gap-2">
+                            //                 <span>•</span>
+                            //                 <span className="text-sm">
+                            //                     <strong>Closing Date:</strong> {loanData.closingDate}
+                            //                 </span>
+                            //             </div>
+                            //         </div>
 
-                                    {/* Additional Info */}
-                                    <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                                        <div className="flex items-center gap-2 text-blue-700 mb-2">
-                                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"/>
-                                            </svg>
-                                            <span className="text-sm font-medium">
-                                                Loan Progress: {loanData.completionPercentage}% completed
-                                            </span>
-                                        </div>
-                                        <p className="text-blue-600 text-sm mb-1">
-                                            You have paid ₹{loanData.amountRepaid.toLocaleString()}.00 out of ₹{loanData.totalAmount.toLocaleString()}.00
-                                        </p>
-                                        <div className="text-xs text-blue-500 mt-2 space-y-1">
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                                <p><strong>Employee:</strong> {loanData.employeeName} ({loanData.employeeId})</p>
-                                                <p><strong>Disbursement Date:</strong> {loanData.disbursementDate}</p>
-                                                <p><strong>Paid Instalments:</strong> {loanData.paidInstalments}</p>
-                                                {loanData.reason && <p><strong>Reason:</strong> {loanData.reason}</p>}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                ))}
-                            </div>
+                            //         {/* Additional Info */}
+                            //         <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                            //             <div className="flex items-center gap-2 text-blue-700 mb-2">
+                            //                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            //                     <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd"/>
+                            //                 </svg>
+                            //                 <span className="text-sm font-medium">
+                            //                     Loan Progress: {loanData.completionPercentage}% completed
+                            //                 </span>
+                            //             </div>
+                            //             <p className="text-blue-600 text-sm mb-1">
+                            //                 You have paid ₹{loanData.amountRepaid.toLocaleString()}.00 out of ₹{loanData.totalAmount.toLocaleString()}.00
+                            //             </p>
+                            //             <div className="text-xs text-blue-500 mt-2 space-y-1">
+                            //                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            //                     <p><strong>Employee:</strong> {loanData.employeeName} ({loanData.employeeId})</p>
+                            //                     <p><strong>Disbursement Date:</strong> {loanData.disbursementDate}</p>
+                            //                     <p><strong>Paid Instalments:</strong> {loanData.paidInstalments}</p>
+                            //                     {loanData.reason && <p><strong>Reason:</strong> {loanData.reason}</p>}
+                            //                 </div>
+                            //             </div>
+                            //         </div>
+                            //     </div>
+                            //     ))}
+                            // </div>
+
+                            <LoanListEmployeePortal
+                                isAdvance={false}
+                                processedLoans={[
+                                    ...processedLoans,
+                                ]}
+                            />
+                                    
                         )}
                     </div>
+                    
                 </>
             ) : (
                 <p>No data available</p>

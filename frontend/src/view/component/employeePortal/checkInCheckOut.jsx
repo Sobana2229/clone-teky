@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Clock, SignIn, SignOut, Timer } from '@phosphor-icons/react';
+import { Clock, SignIn, SignInIcon, SignOut, SignOutIcon, Timer } from '@phosphor-icons/react';
 import { toast } from "react-toastify";
 import dayjs from 'dayjs';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
@@ -625,45 +625,290 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
   }
 
   return (
-    <div className="w-full flex flex-col items-center justify-center space-y-2">
-      <div className="text-green-400 text-sm font-medium">
+    <div className="w-full flex flex-col items-center justify-center gap-3">
+      <div className="text-teal-400 text-sm font-medium">
         {status}
       </div>
 
-      <div className="w-full flex flex-col items-center justify-center space-y-4">
-        <div className="w-full flex items-center justify-center space-x-2">
-          <div className="p-2 rounded-md bg-gray-300">
-            {formatTime(elapsedTime.hours)}
-          </div>
-          <h1 className='text-gray-300 space-x-2 text-xl'>:</h1>
-          <div className="p-2 rounded-md bg-gray-300">
-            {formatTime(elapsedTime.minutes)}
-          </div>
-          <h1 className='text-gray-300 space-x-2 text-xl'>:</h1>
-          <div className="p-2 rounded-md bg-gray-300">
-            {formatTime(elapsedTime.seconds)}
-          </div>
-        </div>
+      {/* Timer */}
+      <div className="flex items-center space-x-1">
+        <span className="text-teal-400 text-3xl tabular-nums">
+          {formatTime(elapsedTime.hours)}
+        </span>
+        <span className="text-teal-400 text-xl">:</span>
+        <span className="text-teal-400 text-3xl tabular-nums">
+          {formatTime(elapsedTime.minutes)}
+        </span>
+        <span className="text-teal-400 text-xl">:</span>
+        <span className="text-teal-400 text-3xl tabular-nums">
+          {formatTime(elapsedTime.seconds)}
+        </span>
+      </div>
 
-        <div className="flex items-center space-x-4">
-          {!isCheckedIn ? (
+      <div className="flex items-center space-x-4 text-xs text-white font-extralight uppercase tracking-wider">
+        <span>Hrs</span>
+        <span>Min</span>
+        <span>Sec</span>
+      </div>
+
+      {/* Action Buttons */}
+      <div
+        className="w-full flex flex-col items-center justify-center"
+      >
+        {/* Check-in/out Button */}
+        {!isCheckedIn ? (
+          <div className="w-full flex items-center justify-between relative" ref={dropdownRef}>
             <button
               onClick={handleCheckIn}
-              className="flex items-center space-x-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-md transition-colors duration-200"
+              className="
+              flex items-center justify-center space-x-2
+              py-3 w-full 
+              duration-300 
+              ease-in-out  
+              bg-gray-900 hover:bg-gray-950 text-teal-400 hover:text-teal-300"
             >
-              <SignIn size={20} />
-              <span className="text-sm font-medium">Check-in</span>
+              <SignInIcon size={20} weight='bold' />
+              <span className="text-md font-medium">Check-in</span>
             </button>
-          ) : (
+
+            {isBreakActive && (
+              <>
+                <button
+                  onClick={() => setIsBreakDropdownOpen(!isBreakDropdownOpen)}
+                  className="
+                  flex items-center justify-center space-x-2
+                  py-[5%] px-10 w-fit 
+                  duration-300 
+                  ease-in-out  
+                  bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300"
+                >
+                  <Clock size={20} />
+                </button>
+
+                {isBreakDropdownOpen && (
+                  <div className="absolute -top-[20%] left-[105%] mt-2 w-80 bg-gray-800 rounded-lg shadow-xl border border-gray-700 z-50 max-h-96 overflow-y-auto">
+                    <div className="px-4 py-3 border-b border-gray-700">
+                      <h3 className="text-base font-semibold text-white">
+                        Break Times
+                      </h3>
+                    </div>
+
+                    <div className="p-3 space-y-3">
+                      {employeeTodayBreakData ? (
+                        (() => {
+                          const breakItem = Array.isArray(employeeTodayBreakData)
+                            ? employeeTodayBreakData[0]
+                            : employeeTodayBreakData;
+
+                          const totalUsed = getTotalUsedTime();
+                          const remainingSeconds = getRemainingSeconds(breakItem);
+
+                          return (
+                            <div
+                              className="p-3 rounded-lg bg-gray-900 border border-gray-700 space-y-3"
+                              style={{ borderLeftWidth: '4px', borderLeftColor: breakItem.color }}
+                            >
+                              {/* Header */}
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                  <Timer size={18} style={{ color: breakItem.color }} />
+                                  <span className="text-sm font-medium text-white capitalize">
+                                    {breakItem.name}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`text-xs font-medium px-2.5 py-1 rounded-md ${breakItem.type === 'paid'
+                                    ? 'bg-teal-500/20 text-teal-400 border border-teal-500/30'
+                                    : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                                    }`}
+                                >
+                                  {breakItem.type === 'paid' ? 'Paid' : 'Unpaid'}
+                                </span>
+                              </div>
+
+                              {/* Timer Display */}
+                              <div className="flex items-center justify-center py-2">
+                                <div className="px-4 py-2 rounded-lg bg-gray-800 border border-gray-700">
+                                  <span className="text-2xl font-mono font-bold text-teal-400 tabular-nums">
+                                    {formatTimerDisplay(totalUsed)}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Stats */}
+                              <div className="flex items-center justify-between text-xs bg-gray-800 rounded-lg p-2">
+                                <div className="flex flex-col">
+                                  <span className="text-gray-400">Allowed</span>
+                                  <span className="font-semibold text-white mt-0.5">
+                                    {getAllowedMinutes(breakItem)} Min(s)
+                                  </span>
+                                </div>
+                                <div className="h-8 w-px bg-gray-700"></div>
+                                <div className="flex flex-col">
+                                  <span className="text-gray-400">Remaining</span>
+                                  <span className="font-semibold text-white mt-0.5">
+                                    {getRemainingMinutes(breakItem)} Min(s)
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Action Button */}
+                              <button
+                                onClick={() => isBreakActive ? handleStopBreak() : handleStartBreak()}
+                                disabled={!isBreakActive && remainingSeconds === 0}
+                                className={`w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${isBreakActive
+                                  ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30'
+                                  : remainingSeconds === 0
+                                    ? 'bg-gray-700 text-gray-500 border border-gray-600 cursor-not-allowed'
+                                    : 'bg-teal-500/20 text-teal-400 border border-teal-500/30 hover:bg-teal-500/30'
+                                  }`}
+                              >
+                                <Clock size={16} />
+                                <span>
+                                  {isBreakActive ? 'Stop Break' : 'Start Break'}
+                                </span>
+                              </button>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <div className="text-center py-8 text-sm text-gray-400">
+                          No breaks available for your shift today
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="w-full flex items-center justify-between relative" ref={dropdownRef}>
             <button
               onClick={handleCheckOut}
-              className="flex items-center space-x-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-md border-2 border-red-400 transition-colors duration-200"
+              className="
+              flex items-center justify-center space-x-2
+              py-3 w-full 
+              duration-300 
+              ease-in-out  
+              bg-gray-900 hover:bg-gray-950 text-red-500 hover:text-red-400"
             >
-              <SignOut size={20} />
-              <span className="text-sm font-medium">Check-out</span>
+              <SignOutIcon size={20} weight='bold' />
+              <span className="text-md font-medium">Check-out</span>
             </button>
-          )}
 
+            <button
+              onClick={() => setIsBreakDropdownOpen(!isBreakDropdownOpen)}
+              className="
+              flex items-center justify-center space-x-2
+              py-[5%] px-10 w-fit 
+              duration-300 
+              ease-in-out  
+              bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300"
+            >
+              <Clock size={20} />
+            </button>
+
+            {isBreakDropdownOpen && (
+              <div className="absolute -top-[20%] left-[105%] mt-2 w-80 bg-gray-800 rounded-lg shadow-xl border border-gray-700 z-50 max-h-96 overflow-y-auto">
+                <div className="px-4 py-3 border-b border-gray-700">
+                  <h3 className="text-base font-semibold text-white">
+                    Break Times
+                  </h3>
+                </div>
+
+                <div className="p-3 space-y-3">
+                  {employeeTodayBreakData ? (
+                    (() => {
+                      const breakItem = Array.isArray(employeeTodayBreakData)
+                        ? employeeTodayBreakData[0]
+                        : employeeTodayBreakData;
+
+                      const totalUsed = getTotalUsedTime();
+                      const remainingSeconds = getRemainingSeconds(breakItem);
+
+                      return (
+                        <div
+                          className="p-3 rounded-lg bg-gray-900 border border-gray-700 space-y-3"
+                          style={{ borderLeftWidth: '4px', borderLeftColor: breakItem.color }}
+                        >
+                          {/* Header */}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-2">
+                              <Timer size={18} style={{ color: breakItem.color }} />
+                              <span className="text-sm font-medium text-white capitalize">
+                                {breakItem.name}
+                              </span>
+                            </div>
+                            <span
+                              className={`text-xs font-medium px-2.5 py-1 rounded-md ${breakItem.type === 'paid'
+                                ? 'bg-teal-500/20 text-teal-400 border border-teal-500/30'
+                                : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                                }`}
+                            >
+                              {breakItem.type === 'paid' ? 'Paid' : 'Unpaid'}
+                            </span>
+                          </div>
+
+                          {/* Timer Display */}
+                          <div className="flex items-center justify-center py-2">
+                            <div className="px-4 py-2 rounded-lg bg-gray-800 border border-gray-700">
+                              <span className="text-2xl font-mono font-bold text-teal-400 tabular-nums">
+                                {formatTimerDisplay(totalUsed)}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Stats */}
+                          <div className="flex items-center justify-between text-xs bg-gray-800 rounded-lg p-2">
+                            <div className="flex flex-col">
+                              <span className="text-gray-400">Allowed</span>
+                              <span className="font-semibold text-white mt-0.5">
+                                {getAllowedMinutes(breakItem)} Min(s)
+                              </span>
+                            </div>
+                            <div className="h-8 w-px bg-gray-700"></div>
+                            <div className="flex flex-col">
+                              <span className="text-gray-400">Remaining</span>
+                              <span className="font-semibold text-white mt-0.5">
+                                {getRemainingMinutes(breakItem)} Min(s)
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Action Button */}
+                          <button
+                            onClick={() => isBreakActive ? handleStopBreak() : handleStartBreak()}
+                            disabled={!isBreakActive && remainingSeconds === 0}
+                            className={`w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${isBreakActive
+                              ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30'
+                              : remainingSeconds === 0
+                                ? 'bg-gray-700 text-gray-500 border border-gray-600 cursor-not-allowed'
+                                : 'bg-teal-500/20 text-teal-400 border border-teal-500/30 hover:bg-teal-500/30'
+                              }`}
+                          >
+                            <Clock size={16} />
+                            <span>
+                              {isBreakActive ? 'Stop Break' : 'Start Break'}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="text-center py-8 text-sm text-gray-400">
+                      No breaks available for your shift today
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* <div className="w-full flex flex-col items-center justify-center space-y-4">
+        <div className="flex items-center space-x-4">
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setIsBreakDropdownOpen(!isBreakDropdownOpen)}
@@ -763,7 +1008,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
             )}
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

@@ -414,11 +414,14 @@ function Layout() {
     validPaths.includes(location.pathname) ||
     matchPath("/add-employees/:id", location.pathname) ||
     matchPath("/employees/:id", location.pathname) ||
+    matchPath("/loan/:id", location.pathname) ||
+    matchPath("/advance-salary/:id", location.pathname) ||
     matchPath("/templates/:id", location.pathname) ||
     matchPath("/invite-employee/:token", location.pathname) ||
     matchPath("/invite-user/:token", location.pathname) ||
     matchPath("/invite-sender-email/:token", location.pathname) ||
-    location.pathname.startsWith("/employee-portal");
+    location.pathname.startsWith("/employee-portal") ||
+    location.pathname.startsWith("/reports/");
 
   const isLoginPage = ["/login", "/register", "/forgot-password"].includes(
     location.pathname

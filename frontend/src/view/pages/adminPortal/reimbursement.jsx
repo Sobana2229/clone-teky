@@ -105,23 +105,23 @@ function Reimbursement() {
             />
 
             {/* TABLE */}
-            <div className="relative" style={styles.tableWrapper}>
+            <div style={styles.tableWrapper}>
               <TableReusable
                 dataHeaders={reimbursementEmployeeApprovalHeaders}
                 dataTable={reimbursementEmployeeList?.list}
                 tableFor={"reimbursementEmployeeApproval"}
                 handleEdit={handleEdit}
               />
-              {/* PAGINATION */}
-              <div className="absolute bottom-5 right-5">
-                <PaginationPages
-                  totalPages={reimbursementEmployeeList?.totalPage}
-                  currentPage={currentPage}
-                  setCurrentPage={setCurrentPage}
-                />
-              </div>
             </div>
 
+            {/* PAGINATION */}
+            <div className="w-full absolute bottom-5 flex items-center justify-end">
+              <PaginationPages
+                totalPages={reimbursementEmployeeList?.totalPage}
+                currentPage={currentPage}
+                setCurrentPage={setCurrentPage}
+              />
+            </div>
           </>
         ) : (
             <div className="w-full flex-1 overflow-y-auto p-6">

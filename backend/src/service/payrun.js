@@ -12,20 +12,59 @@ const ServiceReport = require('./report');
 const MiddlewareAuth = require('../middlewares/auth');
 
 class ServicePayrun {
-  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid, auth) {
+  static async getNextMonth(organizationUuid, pagination, employeeUuid, year = null, uuid, auth, period = null) {
     const transaction = await sequelize.transaction();
     try {
       if (employeeUuid && !uuid) {
-        // =============== CASE A: Single Employee Historical Payslips ===============
-        const filterYear = year ? parseInt(year) : dayjs().year();
-        const dateFilter = {
-          paymentDate: {
-            [Op.between]: [
-              dayjs().year(filterYear).startOf('year').toDate(),
-              dayjs().year(filterYear).endOf('year').toDate()
-            ]
+        let dateFilter;
+        let filterYear;
+        let filterMonth = null;
+
+        if (period && typeof period === 'string' && period.match(/^\d{4}-\d{2}$/)) {
+          const periodDate = dayjs(period);
+          if (!periodDate.isValid()) {
+            filterYear = dayjs().year();
+            const startOfYear = dayjs(`${filterYear}-01-01`).startOf('day').toDate();
+            const endOfYear = dayjs(`${filterYear}-12-31`).endOf('day').toDate();
+            dateFilter = {
+              paymentDate: {
+                [Op.between]: [startOfYear, endOfYear]
+              }
+            };
+          } else {
+            filterYear = periodDate.year();
+            filterMonth = periodDate.month();
+
+            const startOfMonth = periodDate.startOf('month').toDate();
+            const endOfMonth = periodDate.endOf('month').toDate();
+
+            dateFilter = {
+              paymentDate: {
+                [Op.between]: [startOfMonth, endOfMonth]
+              }
+            };
           }
-        };
+        } else {
+          // Fallback to year filter for backward compatibility
+          if (year !== null && year !== undefined && year !== '') {
+            filterYear = typeof year === 'string' ? parseInt(year, 10) : parseInt(year);
+            // Validate year is a valid number
+            if (isNaN(filterYear) || filterYear < 2000 || filterYear > 2100) {
+              filterYear = dayjs().year();
+            }
+          } else {
+            filterYear = dayjs().year();
+          }
+
+          const startOfYear = dayjs(`${filterYear}-01-01`).startOf('day').toDate();
+          const endOfYear = dayjs(`${filterYear}-12-31`).endOf('day').toDate();
+
+          dateFilter = {
+            paymentDate: {
+              [Op.between]: [startOfYear, endOfYear]
+            }
+          };
+        }
         
         const checkPayruns = await Payrun.findAll({
           where: { organizationUuid, ...dateFilter },
@@ -63,10 +102,10 @@ class ServicePayrun {
 
         let historicalPayslips = [];
         
-        for (let month = 0; month < 12; month++) {
-          const monthDate = dayjs().year(filterYear).month(month).startOf('month').toDate();
-          const monthName = dayjs().year(filterYear).month(month).format('MMMM YYYY');
-          
+        if (filterMonth !== null) {
+          const monthDate = dayjs(`${filterYear}-${String(filterMonth + 1).padStart(2, '0')}-01`).startOf('month').toDate();
+          const monthName = dayjs(`${filterYear}-${String(filterMonth + 1).padStart(2, '0')}-01`).format('MMMM YYYY');
+
           historicalPayslips.push({
             month: monthName,
             monthDate: monthDate,
@@ -83,6 +122,28 @@ class ServicePayrun {
             hasPayslip: false,
             hasTaxWorksheet: false
           });
+        } else {
+          for (let month = 0; month < 12; month++) {
+            const monthDate = dayjs(`${filterYear}-${String(month + 1).padStart(2, '0')}-01`).startOf('month').toDate();
+            const monthName = dayjs(`${filterYear}-${String(month + 1).padStart(2, '0')}-01`).format('MMMM YYYY');
+
+            historicalPayslips.push({
+              month: monthName,
+              monthDate: monthDate,
+              employeeUuid: employeeUuid,
+              employeeName: employeeName,
+              paidDays: 30,
+              grossPay: 0,
+              deductions: 0,
+              taxes: 0,
+              reimbursements: 0,
+              netPay: 0,
+              payrunUuid: null,
+              payrunStatus: 'draft',
+              hasPayslip: false,
+              hasTaxWorksheet: false
+            });
+          }
         }
 
         if (checkPayruns.length > 0) {
@@ -99,8 +160,7 @@ class ServicePayrun {
               
               const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
               const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
-              
-              // ✅ CALCULATE LOANS DEDUCTION UNTUK BULAN INI
+
               const loansForEmployee = await Loan.findAll({
                 where: { 
                   employeeUuid, 
@@ -181,19 +241,22 @@ class ServicePayrun {
               const totalReimbursements = Array.from(reimbursementsMap.values())
                 .reduce((sum, amt) => sum + amt, 0);
               
-              const payrunMonth = dayjs(payrun.paymentDate).month();
-              const monthIndex = historicalPayslips.findIndex(item => 
-                dayjs(item.monthDate).month() === payrunMonth
-              );
+              const payrunYear = payrunDate.year();
+              const payrunMonth = payrunDate.month();
+
+              const monthIndex = historicalPayslips.findIndex(item => {
+                const itemDate = dayjs(item.monthDate);
+                return itemDate.year() === payrunYear && itemDate.month() === payrunMonth;
+              });
               
               if (monthIndex !== -1) {
                 historicalPayslips[monthIndex] = {
                   ...historicalPayslips[monthIndex],
                   monthDate: payrun.paymentDate,
                   grossPay,
-                  deductions: totalLoanDeduction,  // ← FIX: pake loan deduction, bukan totalEmployeeMonthly
+                  deductions: totalLoanDeduction, 
                   taxes,
-                  reimbursements: totalReimbursements,  // ← TETAP
+                  reimbursements: totalReimbursements, 
                   netPay,
                   payrunUuid: payrun.uuid,
                   payrunStatus: payrun.status,
@@ -298,8 +361,8 @@ class ServicePayrun {
         const dateFilter = {
           paymentDate: {
             [Op.between]: [
-              dayjs().year(filterYear).startOf('year').toDate(),
-              dayjs().year(filterYear).endOf('year').toDate()
+              dayjs(`${filterYear}-01-01`).startOf('day').toDate(),
+              dayjs(`${filterYear}-12-31`).endOf('day').toDate()
             ]
           }
         };
@@ -338,8 +401,9 @@ class ServicePayrun {
         let historicalPayslips = [];
 
         for (let month = 0; month < 12; month++) {
-          const monthDate = dayjs().year(filterYear).month(month).startOf('month').toDate();
-          const monthName = dayjs().year(filterYear).month(month).format('MMMM YYYY');
+          const monthStr = String(month + 1).padStart(2, '0');
+          const monthDate = dayjs(`${filterYear}-${monthStr}-01`).startOf('month').toDate();
+          const monthName = dayjs(`${filterYear}-${monthStr}-01`).format('MMMM YYYY');
 
           historicalPayslips.push({
             month: monthName,
