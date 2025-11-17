@@ -112,7 +112,7 @@ function SetupConfigurationSetting() {
 
     // Validasi activeIdx setiap kali filteredSettings berubah
     useEffect(() => {
-        if (activeIdx >= filteredSettings.length) {
+        if (activeIdx >= filteredSettings?.length) {
             setActiveIdx(0);
         }
     }, [filteredSettings]);
