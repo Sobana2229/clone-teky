@@ -662,6 +662,24 @@ export const reimbursementEmployeePortalHeaders = [
     ''
 ]
 
+export const loanEmployeePortalHeaders = [
+    "Loan Number",
+    "Loan Name",
+    "Status",
+    "Loan Amount",
+    "Amount Repaid",
+    "Remaining Amount",
+]
+
+export const advanceSalaryEmployeePortalHeaders = [
+    "Adv. Salary Number",
+    "Adv. Salary Name",
+    "Status",
+    "Adv. Salary Amount",
+    "Amount Repaid",
+    "Remaining Amount",
+]
+
 export const reimbursementEmployeeApprovalHeaders = [
     "claim number",
     "employee name",
@@ -670,6 +688,11 @@ export const reimbursementEmployeeApprovalHeaders = [
     "approved amount",
     "status",
 ]
+
+export const epfContriButionHeaders = {
+    headers_1: ["Your Contribution", "Employer Contribution"],
+    headers_2: ["Month", "EPF", "VPF", "EPF", "EPS"]
+}
 
 export const reimbursementEmployeeApprovalBillHeaders = [
     "Reimbursement Type",
@@ -856,4 +879,303 @@ export const optionFiscal = {
     'october-september': 'October – September',
     'november-october': 'November – October',
     'december-november': 'December – November',
+};
+
+export const annualEarningsDummy = {
+    earningsData: [
+        {
+            component: 'Basic',
+            ytdTotal: 2800000.00,
+            june: 40000.00,
+            may: 40000.00,
+            april: 40000.00,
+            march: 40000.00
+        },
+        {
+            component: 'House Rent Allowance',
+            ytdTotal: 56000.00,
+            june: 8000.00,
+            may: 8000.00,
+            april: 8000.00,
+            march: 8000.00
+        },
+        {
+            component: 'Conveyance Allowance',
+            ytdTotal: 35000.00,
+            june: 5000.00,
+            may: 5000.00,
+            april: 5000.00,
+            march: 5000.00
+        },
+        {
+            component: 'Fixed Allowance',
+            ytdTotal: 35175.00,
+            june: 5025.00,
+            may: 5025.00,
+            april: 5025.00,
+            march: 5025.00
+        },
+        {
+            component: 'Unclaimed Vehicle Maintenance Reimbursement',
+            ytdTotal: 42000.00,
+            june: 6000.00,
+            may: 6000.00,
+            april: 6000.00,
+            march: 6000.00
+        },
+        {
+            component: 'Unclaimed Dress',
+            ytdTotal: 3500.00,
+            june: 500.00,
+            may: 500.00,
+            april: 500.00,
+            march: 500.00
+        },
+        {
+            component: 'Transport Allowance %',
+            ytdTotal: 28000.00,
+            june: 4000.00,
+            may: 4000.00,
+            april: 4000.00,
+            march: 4000.00
+        },
+        {
+            component: 'Telephone Allowance %',
+            ytdTotal: 2800.00,
+            june: 400.00,
+            may: 400.00,
+            april: 400.00,
+            march: 400.00
+        }
+    ],
+    contributionsData: [
+        {
+            component: 'SPK Employer Contribution',
+            ytdTotal: 33600.00,
+            june: 4800.00,
+            may: 4800.00,
+            april: 4800.00,
+            march: 4800.00
+        },
+        {
+            component: 'SPK Employee Contribution',
+            ytdTotal: 33600.00,
+            june: 4800.00,
+            may: 4800.00,
+            april: 4800.00,
+            march: 4800.00
+        },
+        {
+            component: 'Zakath Sal',
+            ytdTotal: 2000.00,
+            june: 0.00,
+            may: 0.00,
+            april: 2000.00,
+            march: 0.00
+        }
+    ],
+    deductionsData: [
+        {
+            component: 'Business',
+            ytdTotal: 10000.00,
+            june: 2500.00,
+            may: 2500.00,
+            april: 2500.00,
+            march: 2500.00
+        },
+        {
+            component: 'Loan Deduction',
+            ytdTotal: 15000.00,
+            june: 3750.00,
+            may: 3750.00,
+            april: 3750.00,
+            march: 3750.00
+        }
+    ],
+    taxesData: [
+        {
+            component: 'Professional Tax',
+            ytdTotal: 1250.00,
+            june: 0.00,
+            may: 0.00,
+            april: 1250.00,
+            march: 0.00
+        },
+        {
+            component: 'Income Tax',
+            ytdTotal: 8000.00,
+            june: 2000.00,
+            may: 2000.00,
+            april: 2000.00,
+            march: 2000.00
+        }
+    ],
+    totalsData: {
+        totalEarnings: {
+            ytdTotal: 3002475.00,
+            june: 68925.00,
+            may: 68925.00,
+            april: 68925.00,
+            march: 68925.00
+        },
+        totalStatutories: {
+            ytdTotal: 69200.00,
+            june: 9600.00,
+            may: 9600.00,
+            april: 11600.00,
+            march: 9600.00
+        },
+        totalDeductions: {
+            ytdTotal: 25000.00,
+            june: 6250.00,
+            may: 6250.00,
+            april: 6250.00,
+            march: 6250.00
+        },
+        totalTaxes: {
+            ytdTotal: 9250.00,
+            june: 2000.00,
+            may: 2000.00,
+            april: 3250.00,
+            march: 2000.00
+        },
+        takeHome: {
+            ytdTotal: 2899025.00,
+            june: 51075.00,
+            may: 51075.00,
+            april: 47825.00,
+            march: 51075.00
+        }
+    }
+}
+
+export const loanEmployeePortalData = [
+    {
+        loanNumber: "LOAN - 00008",
+        loanName: "Business",
+        status: "Open",
+        loanAmount: 35000,
+        amountRepaid: 0,
+        remainingAmount: 35000
+    },
+    {
+        loanNumber: "LOAN - 00007",
+        loanName: "Business",
+        status: "Open",
+        loanAmount: 30000,
+        amountRepaid: 0,
+        remainingAmount: 30000
+    },
+    {
+        loanNumber: "LOAN - 00006",
+        loanName: "Business",
+        status: "Open",
+        loanAmount: 20000,
+        amountRepaid: 0,
+        remainingAmount: 20000
+    },
+    {
+        loanNumber: "LOAN - 00005",
+        loanName: "Car",
+        status: "Open",
+        loanAmount: 40000,
+        amountRepaid: 0,
+        remainingAmount: 40000
+    },
+    {
+        loanNumber: "LOAN - 00004",
+        loanName: "Car",
+        status: "Open",
+        loanAmount: 85000,
+        amountRepaid: 0,
+        remainingAmount: 85000
+    },
+    {
+        loanNumber: "LOAN - 00003",
+        loanName: "Bike",
+        status: "Open",
+        loanAmount: 45000,
+        amountRepaid: 0,
+        remainingAmount: 45000
+    },
+    {
+        loanNumber: "LOAN - 00002",
+        loanName: "Gold",
+        status: "Open",
+        loanAmount: 30000,
+        amountRepaid: 0,
+        remainingAmount: 30000
+    },
+    {
+        loanNumber: "LOAN - 00001",
+        loanName: "Home",
+        status: "Open",
+        loanAmount: 70000,
+        amountRepaid: 0,
+        remainingAmount: 70000
+    }
+];
+
+export const spkContributionDataDummy = [
+    {
+        month: "Apr 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "May 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "Jun 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "Jul 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "Aug 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "Sep 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "Oct 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+    {
+        month: "Nov 2025",
+        yourSpkContribution: 4800.00,
+        spkEmployerContribution: 1178.00,
+        totalContribution: 5978.00
+    },
+];
+export const spkContributionHeadersDummy = [
+    "Month",
+    "Your SPK Contribution",
+    "SPK Employer Contribution",
+    "Total Contribution"
+];
+
+export const spkTotalDummy = {
+    month: "Total",
+    yourSpkContribution: 33600.00,
+    spkEmployerContribution: 8246.00,
+    totalContribution: 41846.00
 };

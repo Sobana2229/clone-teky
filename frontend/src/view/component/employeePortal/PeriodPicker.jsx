@@ -7,6 +7,8 @@ function PeriodPicker({ selectedPeriod, onPeriodSelect, formatPeriodDisplay }) {
   const [currentView, setCurrentView] = useState("month"); // "month" or "year"
   const [viewYear, setViewYear] = useState(dayjs().year());
   const periodPickerRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
 
   // Generate months array
   const months = [
@@ -27,12 +29,42 @@ function PeriodPicker({ selectedPeriod, onPeriodSelect, formatPeriodDisplay }) {
   // Generate years array (viewYear ± 5 years)
   const years = Array.from({ length: 11 }, (_, i) => viewYear - 5 + i);
 
-  // Handle click outside period picker
+  // Calculate dropdown position when opened and update on scroll/resize
+  useEffect(() => {
+    if (showPeriodPicker && periodPickerRef.current) {
+      const updatePosition = () => {
+        if (periodPickerRef.current) {
+          const rect = periodPickerRef.current.getBoundingClientRect();
+          setDropdownPosition({
+            top: rect.bottom + window.scrollY + 8, // 8px for mt-2
+            left: rect.left + window.scrollX,
+          });
+        }
+      };
+
+      // Initial position
+      updatePosition();
+
+      // Update on scroll or resize
+      window.addEventListener("scroll", updatePosition, true);
+      window.addEventListener("resize", updatePosition);
+
+      return () => {
+        window.removeEventListener("scroll", updatePosition, true);
+        window.removeEventListener("resize", updatePosition);
+      };
+    }
+  }, [showPeriodPicker]);
+
+  // Handle click outside to close dropdown
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
+        showPeriodPicker &&
         periodPickerRef.current &&
-        !periodPickerRef.current.contains(event.target)
+        dropdownRef.current &&
+        !periodPickerRef.current.contains(event.target) &&
+        !dropdownRef.current.contains(event.target)
       ) {
         setShowPeriodPicker(false);
         setCurrentView("month");
@@ -52,6 +84,7 @@ function PeriodPicker({ selectedPeriod, onPeriodSelect, formatPeriodDisplay }) {
   const handlePeriodSelect = (year, month) => {
     const selectedDate = dayjs(`${year}-${String(month).padStart(2, "0")}-01`);
     onPeriodSelect(selectedDate.format("YYYY-MM"));
+    // Close dropdown after selection
     setShowPeriodPicker(false);
     setCurrentView("month");
   };
@@ -68,7 +101,9 @@ function PeriodPicker({ selectedPeriod, onPeriodSelect, formatPeriodDisplay }) {
         }}
         className="appearance-none cursor-pointer rounded-lg border border-transparent bg-transparent px-0 py-0 pr-0 text-sm font-semibold text-[#111827] focus:outline-none flex items-center gap-2"
       >
-        <span className="font-semibold">{formatPeriodDisplay(selectedPeriod)}</span>
+        <span className="font-semibold">
+          {formatPeriodDisplay(selectedPeriod)}
+        </span>
         <CaretDown
           size={10}
           className={`transition-transform text-[#9CA3AF] ${
@@ -79,7 +114,14 @@ function PeriodPicker({ selectedPeriod, onPeriodSelect, formatPeriodDisplay }) {
 
       {/* Period Picker Dropdown */}
       {showPeriodPicker && (
-        <div className="absolute top-full left-0 mt-2 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-50 w-80">
+        <div
+          ref={dropdownRef}
+          className="fixed bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-[9999] w-80"
+          style={{
+            top: `${dropdownPosition.top}px`,
+            left: `${dropdownPosition.left}px`,
+          }}
+        >
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]">
             {currentView === "month" ? (

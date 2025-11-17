@@ -38,7 +38,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   ];
   const sidebarEmployeePortal = [
     { title: "Home", to: "/employee-portal", icon: <HouseIcon size={20} />},
-    { title: "Salary Details", to: "/employee-portal/salary-Detail", icon: <MoneyIcon size={20} />},
+    { title: "Salary Details", to: "/employee-portal/salary-detail", icon: <MoneyIcon size={20} />},
     { title: "Leave & Attendance", to: "/employee-portal/leave-attendance", icon: <AddressBook size={20} />},
     { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
     // { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
@@ -76,31 +76,54 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         isSidebarOpen ? "w-[16.9%]" : "w-fit"
       } h-screen bg-[#21263B] flex flex-col items-center justify-between pt-14`}
     >
-      <div className="w-full h-[80%] space-y-5">
+      <div className="
+        flex flex-col flex-grow 
+        w-full 
+        space-y-5"
+      >
         {location.pathname.includes("/employee-portal") && (
           <>
-            <div className="w-full flex flex-col items-center justify-center">
-              <div className="w-20 h-20 rounded-full bg-yellow-300">
-                {/* img */}
+            <div 
+              className="w-full flex flex-col items-center justify-center space-y-4"
+            >
+              {/* Avatar with Initial */}
+              <div className="w-28 h-28 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center">
+                <span className="text-blue-400 text-5xl font-semibold">
+                  {user?.firstName?.charAt(0).toUpperCase() || 'U'}
+                </span>
               </div>
-              <div className="w-full flex flex-col items-center justify-center space-y-2">
-                <h1 className="text-white text-lg font-medium">
-                  {user?.firstName}
-                  {user?.middleName}
-                  {user?.lastName}
-                </h1>
-                <Link
-                  to="/employee-portal/profile-detail"
-                  className="text-white text-sm font-medium"
+
+              {/* User Info */}
+              <div className="w-full flex flex-col items-center justify-center">
+                <Link 
+                  to="/employee-portal/profile-detail" 
+                  className="
+                  text-white 
+                    hover:underline hover:text-blue-400
+                    text-lg font-medium 
+                    "
                 >
-                  View My Profiles
+                  {user?.firstName?.charAt(0).toUpperCase() + user?.firstName?.slice(1)}{" "} 
+                  {user?.middleName?.charAt(0).toUpperCase() + user?.middleName?.slice(1)}{" "} 
+                  {user?.lastName?.charAt(0).toUpperCase() + user?.lastName?.slice(1)}{" "}
+                   - {user?.employeeId || '2432'}
                 </Link>
+
+                <p className="text-gray-400 text-sm">
+                  {user?.Designation.name || 'Employee'}
+                </p>
               </div>
             </div>
-            <CheckInCheckOut isEmployeePortal={pathname.includes("/employee-portal")} />
+
+            {/* Clock */}
+            <div className="flex items-center justify-center"
+            >
+              <CheckInCheckOut isEmployeePortal={pathname.includes("/employee-portal")} />
+            </div>
           </>
         )}
-        <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-auto">
+        <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-auto"
+        >
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
             const isActive = menuActive === title;
             const isOpen = activeDropdown === title;

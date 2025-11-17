@@ -31,10 +31,10 @@ function SalaryDetailsSidebar({ activeTab, onTabChange, showDropdown, onToggleDr
     },
     {
       id: "epf-contribution",
-      label: "EPF Contribution Summary",
+      label: "SPK Contribution Summary",
       icon: FileText,
-      value: "EPF Contribution Summary",
-      hasDropdown: true,
+      value: "SPK Contribution Summary",
+      hasDropdown: false,
       subTabs: [
         "EPF Contribution Summary",
         "Employee State Insurance Summary",

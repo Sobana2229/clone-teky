@@ -9,8 +9,9 @@ import loanStoreManagements from "../../../store/tdPayroll/loan";
 import SimpleModalMessage from "../simpleModalMessage";
 import { CustomToast } from "../customToast";
 import { toast } from "react-toastify";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 
-function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate, setSelectedLoanData, isAdvance, loanNameUuid}) {
+function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate, setSelectedLoanData, isAdvance, loanNameUuid, isLoanEmployeePortal = false}) {
     const { getLoanByUuid, loanPaymentHistory, getLoan, deleteLoans } = loanStoreManagements();
     const [loanData, setLoanData] = useState({
         loanNumber: "",
@@ -39,6 +40,14 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     const [selectedEmployeeUuid, setSelectedEmployeeUuid] = useState("");
     const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
 
+    // Pie Chart State
+    const [pieChartData, setPieChartData] = useState([]);
+
+    const [{loanLabel, disbursementLabel}, setLabel] = useState({
+        loanLabel: isAdvance ? "Advance Salary" : "Loan",
+        disbursementLabel: isAdvance ? "Adv. Payment" : "Disbursement"
+    });
+
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         getLoanByUuid(access_token, data?.uuid, "loan-payment");
@@ -65,6 +74,18 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
             remainingAmount: data?.loanAmount - data?.amountRepaid,
             instalmentsRemaining: data?.paidOffInstalment
         })
+
+        setPieChartData([
+            { 
+                name: 'Amount Repaid', 
+                value: Number(data?.amountRepaid || 100), 
+                color: isAdvance ? '#38dab8' : '#ffb85c' 
+            },
+            { 
+                name: 'Remaining Amount', 
+                value: (data?.loanAmount - data?.amountRepaid) || 200, 
+                color: '#9ca3af' }
+        ]);
     }, [data])
 
     const formatCurrency = (amount) => {
@@ -163,7 +184,8 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
 
     return (
         <div className="w-full flex-col h-screen bg-gray-50 flex">
-            <div className="w-full flex items-center justify-between border-b border-gray-200 bg-white">
+            {!isLoanEmployeePortal ?(<div className="w-full flex items-center justify-between border-b border-gray-200 bg-white"
+        >
                 <div className="p-4 h-16 w-[23.9%] flex items-center justify-between border-r">
                     <div className="flex items-center space-x-2">
                         <h2 className="text-sm font-medium text-gray-700">All Loans</h2>
@@ -227,8 +249,24 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                         </div>
                     </div>
                 </div>
-            </div>
-            
+            </div>) :
+                (
+                    <div className="w-full flex items-center justify-between border-b border-gray-200 bg-white"
+                    >
+
+                        {/* Header */}
+                        <div className="p-4 w-full h-16 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <h1 className="text-lg font-medium text-gray-900">{loanData.loanNumber}</h1>
+                                <span className="bg-blue-td-500 text-white px-2 py-1 rounded text-xs font-medium">
+                                    {loanData.status}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+            {!isLoanEmployeePortal ? (
             <div className="w-full flex-1 flex overflow-y-auto bg-gray-td-300 p-5 overflow-hidden">
                 <div className="w-full flex h-full bg-white rounded-xl overflow-hidden">
                     {/* Left Sidebar */}
@@ -495,6 +533,151 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                     </div>
                 </div>
             </div>
+            ) : (
+                    <div className="w-full flex-1 flex overflow-y-auto bg-gray-td-100 p-5 overflow-hidden">
+                        <div className="w-full flex h-full bg-white rounded-xl overflow-hidden">
+
+                            {/* Main Content - Same as before */}
+                            <div className="w-full flex flex-col min-h-0 flex-1">
+                                <div className="flex-1 overflow-y-auto p-5 space-y-10">
+                                    
+                                    {/* Dashboard or Chart Section */}
+                                    <div className="w-full flex gap-3">
+                                        
+                                        {/* Left side - Pie Chart Container*/}
+                                        <div className="flex items-center justify-center bg-gray-td-50 rounded-lg p-8 flex-shrink-0">
+                                            <div className="relative w-48 h-48">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <PieChart>
+                                                        <Pie
+                                                            data={pieChartData}
+                                                            cx="50%"
+                                                            cy="50%"
+                                                            innerRadius={50}
+                                                            outerRadius={90}
+                                                            paddingAngle={2}
+                                                            dataKey="value"
+                                                            startAngle={90}
+                                                            endAngle={-270}
+                                                        >
+                                                            {pieChartData.map((entry, index) => (
+                                                                <Cell key={`cell-${index}`} fill={entry.color} />
+                                                            ))}
+                                                        </Pie>
+                                                    </PieChart>
+                                                </ResponsiveContainer>
+                                                <div className="absolute inset-0 flex items-center justify-center">
+                                                    <span className="text-2xl font-semibold text-gray-900">
+                                                        {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Right side - Grid of cards */}
+                                        <div className="flex-1 grid grid-cols-3 grid-rows-2 gap-3">
+                                            
+                                            {/* Row 1 - Three cards */}
+                                            
+                                            {/* Loan Amount */}
+                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-tl-2xl">
+                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">{loanLabel} Amount</h2>
+                                                <h2 className="text-gray-td-400 font-normal text-3xl">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format(data?.loanAmount ?? 0)}
+                                                </h2>
+                                            </div>
+
+                                            {/* Remaining Amount */}
+                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6">
+                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Remaining Amount</h2>
+                                                <h2 className="text-red-td-400 font-normal text-3xl">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
+                                                </h2>
+                                            </div>
+
+                                            {/* Instalments Remaining */}
+                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-tr-2xl">
+                                                <div className="flex items-center space-x-2 mb-1">
+                                                    <h2 className="text-gray-td-400 font-normal text-sm mb-1">Instalment(s) Remaining</h2>
+                                                    <Info size={16} className="text-gray-td-400" />
+                                                </div>
+                                                <h2 className="text-gray-td-400 font-normal text-3xl">
+                                                    {loanPaymentHistory?.paymentSchedule
+                                                        ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length
+                                                        : 0}
+                                                    <span className="text-gray-td-400 font-normal text-xl"> / {data?.paidOffInstalment}</span>
+                                                </h2>
+                                            </div>
+
+                                            {/* Row 2 - Two cards */}
+                                            
+                                            {/* Instalment Amount */}
+                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-bl-2xl">
+                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Instalment Amount</h2>
+                                                <h2 className="text-gray-td-400 font-normal text-3xl">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format(data?.instalmentAmount ?? 0)}
+                                                </h2>
+                                            </div>
+
+                                            {/* Amount Prepaid - Spans 2 columns */}
+                                            <div className="bg-gray-td-50 col-span-2 flex flex-col justify-center p-6 rounded-br-2xl">                                               
+                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Amount Prepaid</h2>
+                                                <h2 className="text-green-td-400 font-normal text-3xl">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format(data?.amountRepaid ?? 0)}
+                                                </h2>
+                                                <h2 className="text-gray-td-400 font-normal text-sm mt-1">
+                                                    Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
+                                                </h2>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="w-full flex flex-col items-start justify-start space-y-5">
+                                        <h1 className="text-xl font-normal">{loanLabel} Repayment Summary</h1>
+                                        <div className="w-full flex flex-col items-start justify-start">
+                                            <div className="w-1/4 h-40 bg-[#D9FBEA] rounded-xl">
+                                                <div className="w-full h-1/2 flex items-center justify-between p-5">
+                                                    <p>{disbursementLabel} Date</p>
+                                                    <p>{loanData?.disbursementDate}</p>
+                                                </div>
+                                                <div className="w-full h-0.5 bg-white"></div>
+                                                <div className="w-full h-1/2 flex items-center justify-between p-5">
+                                                    <p>{disbursementLabel} Date</p>
+                                                    <p>
+                                                        {dayjs(data?.disbursementDate)
+                                                            .add(data?.paidOffInstalment ?? 0, "month")
+                                                            .format("DD/MM/YYYY")}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* table history */}
+                                    <div className="w-full h-fit p-5">
+                                        <TableReusable
+                                            dataHeaders={loanDetailHeaders}
+                                            tableFor="loanDetails"
+                                            dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            )}
 
             <Modal
                 isOpen={showModalRecordPayment}

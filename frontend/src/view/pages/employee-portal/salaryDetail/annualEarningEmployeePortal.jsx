@@ -1,8 +1,41 @@
 import { useEffect, useState } from "react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { CaretDownIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, Funnel } from "@phosphor-icons/react";
 import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
 import dayjs from "dayjs";
+import TableReusable from "../../../component/setting/tableReusable";
+
+/* biar bisa break ke bawah labalnya */
+const CustomXAxisTick = ({ x, y, payload }) => {
+    const parts = payload.value.split(' ');
+    const month = parts[0]; // e.g., "Jan"
+    const year = parts[1];  // e.g., "2025"
+
+    return (
+        <g transform={`translate(${x},${y})`}>
+            <text
+                x={0}
+                y={0}
+                dy={16}
+                textAnchor="middle"
+                fill="#9ca3af"
+                fontSize={14}
+            >
+                {month}
+            </text>
+            <text
+                x={0}
+                y={0}
+                dy={32}
+                textAnchor="middle"
+                fill="#9ca3af"
+                fontSize={14}
+            >
+                {year}
+            </text>
+        </g>
+    );
+};
 
 function AnnualEarningEmployeePortal() {
     const { 
@@ -504,9 +537,8 @@ function AnnualEarningEmployeePortal() {
     const contributionsData = generateContributionsData(selectedYear);
     const deductionsData = generateDeductionsData(selectedYear);
     const totalsData = calculateTotals(earningsData, contributionsData, deductionsData, selectedYear);
-
     const formatCurrency = (amount) => {
-        return `₹${amount.toLocaleString()}`;
+        return `$${amount?.toLocaleString()}`;
     };
 
     // Get month column headers dynamically
@@ -515,7 +547,15 @@ function AnnualEarningEmployeePortal() {
             { key: `december${year}`, label: `December ${year}` },
             { key: `november${year}`, label: `November ${year}` },
             { key: `october${year}`, label: `October ${year}` },
-            { key: `september${year}`, label: `September ${year}` }
+            { key: `september${year}`, label: `September ${year}` },
+            { key: `august${year}`, label: `August ${year}` },
+            { key: `july${year}`, label: `July ${year}` },
+            { key: `june${year}`, label: `June ${year}` },
+            { key: `may${year}`, label: `May ${year}` },
+            { key: `april${year}`, label: `April ${year}` },
+            { key: `march${year}`, label: `March ${year}` },
+            { key: `february${year}`, label: `February ${year}` },
+            { key: `january${year}`, label: `January ${year}` }
         ];
     };
 
@@ -538,28 +578,61 @@ function AnnualEarningEmployeePortal() {
     }
 
     return (
-        <div className="w-full h-[890px] overflow-y-auto">
-            <div className="p-6">
+        <div 
+            className="
+            w-full h-full"
+        >
+
+            {/* Main Container */}
+            <div 
+                className="
+                flex flex-col
+                w-full h-full    
+                pt-6
+                overflow-y-auto"
+            >
                 {/* Header Section */}
-                <div className="mb-6">
-                    <div className="flex items-center justify-between mb-4">
+                <div 
+                    className="
+                        flex flex-col flex-shrink-0 justify-between
+                        px-8
+                        gap-4
+                        h-1/2"
+                >   
+
+                    {/* First Row */}
+                    <div 
+                        className="
+                            flex items-center justify-between"                        
+                    >
                         <h1 className="text-xl font-semibold text-gray-900">
-                            For the year: {selectedYear}
+                            For the financial year: {selectedYear}
                         </h1>
-                        <div className="flex items-center space-x-2">
-                            <span className="text-sm font-medium text-blue-600">▼</span>
-                            <span className="text-sm text-gray-600">Year :</span>
+
+                        {/* Year Dropdown */}
+                        <div
+                            className="
+                                flex items-center
+                                flex-shrink-0
+                                pl-[20px] gap-2"
+                        >
+                            {/* Filter Icon */}
+                            <Funnel size={16} className="text-gray-600" />
+
+                            {/* Financial Year */}
+                            <span className="text-sm text-gray-600 whitespace-nowrap">Financial Year :</span>
+
+                            {/* Year Range */}
                             <div className="relative">
                                 <button
                                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                                     className="flex items-center space-x-2 text-sm font-medium text-blue-600 hover:text-blue-700"
                                 >
                                     <span>{selectedYear}</span>
-                                    <CaretDownIcon 
-                                        size={16} 
-                                        className={`transition-transform duration-200 ${
-                                            isDropdownOpen ? 'rotate-180' : ''
-                                        }`}
+                                    <CaretDownIcon
+                                        size={16}
+                                        className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''
+                                            }`}
                                     />
                                 </button>
 
@@ -570,11 +643,10 @@ function AnnualEarningEmployeePortal() {
                                                 <button
                                                     key={year}
                                                     onClick={() => handleYearChange(year)}
-                                                    className={`block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
-                                                        selectedYear === year 
-                                                            ? 'bg-blue-50 text-blue-600' 
-                                                            : 'text-gray-700'
-                                                    }`}
+                                                    className={`block w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${selectedYear === year
+                                                        ? 'bg-blue-50 text-blue-600'
+                                                        : 'text-gray-700'
+                                                        }`}
                                                 >
                                                     {year}
                                                 </button>
@@ -586,191 +658,102 @@ function AnnualEarningEmployeePortal() {
                         </div>
                     </div>
 
+                    {/* Second Row */}
                     {/* Line Chart */}
-                    <div className="w-1/2 bg-white rounded-lg shadow-sm p-6 mb-6">
-                        <div className="h-64">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 40 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                                    <XAxis 
-                                        dataKey="month" 
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fontSize: 12, fill: '#666' }}
-                                        angle={-45}
-                                        textAnchor="end"
-                                        height={60}
-                                    />
-                                    <YAxis 
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fontSize: 12, fill: '#666' }}
-                                        domain={[0, 'dataMax + 10']}
-                                        tickFormatter={(value) => `${value}k`}
-                                    />
-                                    <Line 
-                                        type="monotone" 
-                                        dataKey="value" 
-                                        stroke="#3B82F6" 
-                                        strokeWidth={2}
-                                        dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
-                                        activeDot={{ r: 6, fill: '#1D4ED8' }}
-                                    />
-                                </LineChart>
-                            </ResponsiveContainer>
-                        </div>
+                    <div
+                        className="
+                            flex-grow
+                            w-full"
+                    >
+
+                        <ResponsiveContainer width="100%" height="100%"
+                        >
+                            <AreaChart
+                                data={chartData}
+                                margin={{ top: 20, right: 40, left: -25, bottom: 20 }}
+                            >
+                                {/* Subtle grid lines */}
+                                <CartesianGrid
+                                    strokeDasharray="0"
+                                    stroke="#e5e7eb"
+                                    horizontal={false}
+                                />
+
+                                {/* X-Axis styling */}
+                                <XAxis
+                                    dataKey="month"
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={<CustomXAxisTick />}
+                                    height={60}
+                                    dy={10}
+                                />
+
+                                {/* Y-Axis styling */}
+                                <YAxis
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{ fontSize: 14, fill: '#9ca3af' }}
+                                    domain={[0, (dataMax) => Math.ceil(dataMax * 1.2)]}
+                                    tickFormatter={(value) => `${value}`}
+                                    dx={-10}
+                                />
+
+                                {/* Color Fill: bisa gradient jg */}
+                                <defs>
+                                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#dbeafe" stopOpacity={0.6} />
+                                        <stop offset="95%" stopColor="#dbeafe" stopOpacity={0.6} />
+                                    </linearGradient>
+                                </defs>
+
+                                {/* Area with fill */}
+                                <Area
+                                    type="monotone"
+                                    dataKey="value"
+                                    stroke="#3b82f6"
+                                    strokeWidth={2}
+                                    fill="url(#colorValue)"
+                                    dot={{ fill: '#3b82f6', strokeWidth: 0, r: 3 }}
+                                    activeDot={{ r: 5, fill: '#2563eb', strokeWidth: 2, stroke: '#fff' }}
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+
                     </div>
                 </div>
 
                 {/* Earnings Table */}
-                <div className="w-1/2 bg-white rounded-lg shadow-sm overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-80">
-                                        Component
-                                    </th>
-                                    <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        YTD Total
-                                    </th>
-                                    {monthHeaders.map((header, index) => (
-                                        <th key={header.key} scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            {header.label}
-                                            {index === monthHeaders.length - 1 && (
-                                                <div className="flex items-center justify-end mt-1 space-x-1">
-                                                    <CaretLeftIcon size={12} className="text-gray-400 cursor-pointer hover:text-gray-600" />
-                                                    <CaretRightIcon size={12} className="text-gray-400 cursor-pointer hover:text-gray-600" />
-                                                </div>
-                                            )}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {/* Earnings Section */}
-                                <tr className="bg-gray-50">
-                                    <td colSpan={6} className="px-6 py-3 text-sm font-medium text-gray-900">
-                                        Earnings
-                                    </td>
-                                </tr>
-                                {earningsData.map((row, index) => (
-                                    <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 text-sm text-gray-900">{row.component}</td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right font-medium">
-                                            {formatCurrency(row.ytdTotal)}
-                                        </td>
-                                        {monthHeaders.map(header => (
-                                            <td key={header.key} className="px-6 py-4 text-sm text-gray-900 text-right">
-                                                {formatCurrency(row[header.key])}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                                
-                                {/* Total Earnings */}
-                                <tr className="bg-blue-50">
-                                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">Total Earnings</td>
-                                    <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalEarnings.ytdTotal)}
-                                    </td>
-                                    {monthHeaders.map(header => (
-                                        <td key={header.key} className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                            {formatCurrency(totalsData.totalEarnings[header.key])}
-                                        </td>
-                                    ))}
-                                </tr>
-
-                                {/* Contributions Section */}
-                                <tr className="bg-gray-50">
-                                    <td colSpan={6} className="px-6 py-3 text-sm font-medium text-gray-900">
-                                        Contributions
-                                    </td>
-                                </tr>
-                                {contributionsData.map((row, index) => (
-                                    <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 text-sm text-gray-900">{row.component}</td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right font-medium">
-                                            {formatCurrency(row.ytdTotal)}
-                                        </td>
-                                        {monthHeaders.map(header => (
-                                            <td key={header.key} className="px-6 py-4 text-sm text-gray-900 text-right">
-                                                {formatCurrency(row[header.key])}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-
-                                {/* Total Statutories */}
-                                <tr className="bg-green-50">
-                                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">Total Statutories</td>
-                                    <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalStatutories.ytdTotal)}
-                                    </td>
-                                    {monthHeaders.map(header => (
-                                        <td key={header.key} className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                            {formatCurrency(totalsData.totalStatutories[header.key])}
-                                        </td>
-                                    ))}
-                                </tr>
-
-                                {/* Deductions Section */}
-                                <tr className="bg-gray-50">
-                                    <td colSpan={6} className="px-6 py-3 text-sm font-medium text-gray-900">
-                                        Deductions
-                                    </td>
-                                </tr>
-                                {deductionsData.map((row, index) => (
-                                    <tr key={index} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 text-sm text-gray-900">{row.component}</td>
-                                        <td className="px-6 py-4 text-sm text-gray-900 text-right font-medium">
-                                            {formatCurrency(row.ytdTotal)}
-                                        </td>
-                                        {monthHeaders.map(header => (
-                                            <td key={header.key} className="px-6 py-4 text-sm text-gray-900 text-right">
-                                                {formatCurrency(row[header.key])}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-
-                                {/* Total Deductions */}
-                                <tr className="bg-red-50">
-                                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">Total Deductions</td>
-                                    <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
-                                        {formatCurrency(totalsData.totalDeductions.ytdTotal)}
-                                    </td>
-                                    {monthHeaders.map(header => (
-                                        <td key={header.key} className="px-6 py-4 text-sm font-medium text-gray-900 text-right">
-                                            {formatCurrency(totalsData.totalDeductions[header.key])}
-                                        </td>
-                                    ))}
-                                </tr>
-
-                                {/* Take Home */}
-                                <tr className="bg-emerald-50">
-                                    <td className="px-6 py-4 text-lg font-bold text-gray-900">Take Home</td>
-                                    <td className="px-6 py-4 text-lg font-bold text-emerald-700 text-right">
-                                        {formatCurrency(totalsData.takeHome.ytdTotal)}
-                                    </td>
-                                    {monthHeaders.map(header => (
-                                        <td key={header.key} className="px-6 py-4 text-base font-semibold text-gray-900 text-right">
-                                            {formatCurrency(totalsData.takeHome[header.key])}
-                                        </td>
-                                    ))}
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
+                <div className="
+                        flex-grow
+                        w-full
+                        flex
+                        flex-col
+                        bg-gray-100
+                        pl-4"
+                >   
+                       
                     {/* Empty State if no data */}
-                    {earningsData.length === 0 && (
+                    {/* earningsData.length === 0 */ false ? (
                         <div className="text-center py-12">
                             <div className="text-gray-500">
                                 <p className="text-lg font-medium">No earnings data found</p>
                                 <p className="text-sm mt-1">No annual earning data available for the selected year.</p>
                             </div>
                         </div>
+                    ) : (
+                    /* Table */
+                        <TableReusable 
+                            dataHeaders={monthHeaders}
+                            objectTable={{
+                                earningsData: earningsData,
+                                contributionsData: contributionsData,
+                                deductionsData: deductionsData,
+                                totalsData: totalsData
+                            }}
+                            formatFunction={formatCurrency}
+                            tableFor={"annualEarningsEmployeePortal"}
+                        />
                     )}
                 </div>
             </div>

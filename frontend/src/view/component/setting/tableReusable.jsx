@@ -1,5 +1,7 @@
 import {
   CaretDown,
+  CaretLeftIcon,
+  CaretRightIcon,
   CheckCircle,
   CheckFat,
   DoorOpen,
@@ -30,7 +32,9 @@ import ReimbursementTypeDropdown from "../employeePortal/ReimbursementTypeDropdo
 
 function TableReusable({
   dataHeaders = [],
+  objectHeaders = {},
   dataTable = [],
+  objectTable = {},
   tableFor,
   handleEdit,
   handleDelete,
@@ -41,6 +45,7 @@ function TableReusable({
   role,
   dataReimbursementEmployee,
   formatReimbursementName,
+  formatFunction = () => {},
 }) {
   const [openMenu, setOpenMenu] = useState(null);
   const menuRef = useRef(null);
@@ -50,6 +55,12 @@ function TableReusable({
   const [hoveredColumn, setHoveredColumn] = useState(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const dropdownRef = useRef(null);
+  const [scrollLeft, setScrollLeft] = useState(0);
+
+  /* for movable table */
+  const rightTableRef = useRef(null);
+  const [buttonPosition, setButtonPosition] = useState({ top: '50%' });
+
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -83,12 +94,378 @@ function TableReusable({
       ? dataHeaders?.slice(0, -1)
       : dataHeaders;
 
+  /* for movable table */
+  const scrollLeftAction = () => {
+    if (rightTableRef.current) {
+      const scrollAmount = rightTableRef.current.clientWidth * 0.12;
+      rightTableRef.current.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  const scrollRightAction = () => {
+    if (rightTableRef.current) {
+      const scrollAmount = rightTableRef.current.clientWidth * 0.12;
+      rightTableRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  const handleScroll = () => {
+    if (rightTableRef.current) {
+      setScrollLeft(rightTableRef.current.scrollLeft);
+    }
+  };
+
+  const handleRowMouseEnter = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const containerRect = rightTableRef.current.getBoundingClientRect();
+    const relativeTop = rect.top - containerRect.top + rect.height / 2;
+    setButtonPosition({ top: `${relativeTop}px` });
+  };
+
+  /* Sori pak sulit saya benerinnya takut nyenggol page lain, jd saya paksa gini */
+  if (tableFor === "annualEarningsEmployeePortal") {
+    return (
+      <div
+        className="max-h-full h-full w-full flex-grow"
+      >
+        <div className="flex min-h-full">
+          {/* Left Table - Fixed */}
+          <div
+            className="border-r border-gray-300 flex-shrink-0 w-[600px]"
+          >
+            <table className="border-collapse w-full">
+
+              {/* Earnings and YTD Headers */}
+              <thead className="bg-gray-100">
+                <tr className="border-b border-gray-200">
+                  <th className="px-6 text-left text-lg font-semibold text-gray-900 w-80" style={{ height: '72px' }}>
+                    Earnings
+                  </th>
+                  <th className="px-6 text-right text-lg font-semibold text-gray-900 w-40" style={{ height: '72px' }}>
+                    YTD Total
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-gray-100">
+
+                {/* Earnings Rows */}
+                {objectTable?.earningsData.map((row, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors" style={{ height: '52px' }}>
+                    <td className="px-6 text-md text-gray-700 align-middle">{row.component}</td>
+                    <td className="px-6 text-md text-gray-900 text-right font-medium align-middle">
+                      {formatFunction(row.ytdTotal)}
+                    </td>
+                  </tr>
+                ))}
+
+                {/* Total Earnings */}
+                <tr className="border-b-2 border-gray-300" style={{ height: '52px' }}>
+                  <td className="px-6 text-md font-semibold text-gray-900 align-middle">Total Earnings</td>
+                  <td className="px-6 text-md font-bold text-gray-900 text-right align-middle">
+                    {formatFunction(objectTable?.totalsData.totalEarnings.ytdTotal)}
+                  </td>
+                </tr>
+
+                {/* Contributions Title */}
+                <tr style={{ height: '52px' }}>
+                  <td className="px-6 text-lg font-medium text-gray-700 align-middle">Contributions</td>
+                  <td className="px-6 align-middle"></td>
+                </tr>
+
+                {/* Contributions Rows */}
+                {objectTable?.contributionsData.map((row, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors" style={{ height: '52px' }}>
+                    <td className="px-6 text-md text-gray-700 align-middle">{row.component}</td>
+                    <td className="px-6 text-md text-gray-900 text-right font-medium align-middle">
+                      {formatFunction(row.ytdTotal)}
+                    </td>
+                  </tr>
+                ))}
+
+                {/* Total Statutories */}
+                <tr className="border-b-2 border-gray-300" style={{ height: '52px' }}>
+                  <td className="px-6 text-md font-semibold text-gray-900 align-middle">Total Statutories</td>
+                  <td className="px-6 text-md font-bold text-gray-900 text-right align-middle">
+                    {formatFunction(objectTable?.totalsData.totalStatutories.ytdTotal)}
+                  </td>
+                </tr>
+
+                {/* Deductions Title */}
+                <tr style={{ height: '52px' }}>
+                  <td className="px-6 text-lg font-medium text-gray-700 align-middle">Deductions</td>
+                  <td className="px-6 align-middle"></td>
+                </tr>
+
+                {/* Deductions Rows */}
+                {objectTable?.deductionsData.map((row, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors" style={{ height: '52px' }}>
+                    <td className="px-6 text-md text-gray-700 align-middle">{row.component}</td>
+                    <td className="px-6 text-md text-gray-900 text-right font-medium align-middle">
+                      {formatFunction(row.ytdTotal)}
+                    </td>
+                  </tr>
+                ))}
+
+                {/* Total Deductions */}
+                <tr className="border-b-2 border-gray-300" style={{ height: '52px' }}>
+                  <td className="px-6 text-md font-semibold text-gray-900 align-middle">Total Deductions</td>
+                  <td className="px-6 text-md font-bold text-gray-900 text-right align-middle">
+                    {formatFunction(objectTable?.totalsData.totalDeductions.ytdTotal)}
+                  </td>
+                </tr>
+
+                {/* Take Home */}
+                <tr className="border-b-2 border-gray-300" style={{ height: '52px' }}>
+                  <td className="px-6 text-lg font-medium text-gray-700 align-middle">Take Home</td>
+                  <td className="px-6 text-md text-gray-900 text-right font-medium align-middle">
+                    {formatFunction(objectTable?.totalsData.takeHome.ytdTotal)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          {/* Right Table - Scrollable Horizontally */}
+          <div
+            ref={rightTableRef}
+            onScroll={handleScroll}
+            className="flex-1 overflow-x-auto relative"
+          >
+
+            {/* Left Scroll Button */}
+            <button
+              onClick={scrollLeftAction}
+              className="absolute z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
+              aria-label="Scroll left"
+              style={{
+                left: `${scrollLeft + 8}px`,
+                top: buttonPosition.top,
+                transform: 'translateY(-50%)',
+                pointerEvents: 'auto',
+                transition: 'top 0.2s ease-out'
+              }}
+            >
+              <CaretLeftIcon size={20} weight="bold" className="text-blue-600" />
+            </button>
+
+            {/* Right Scroll Button */}
+            <button
+              onClick={scrollRightAction}
+              className="absolute z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
+              aria-label="Scroll right"
+              style={{
+                right: `${-scrollLeft + 8}px`,
+                top: buttonPosition.top,
+                transform: 'translateY(-50%)',
+                pointerEvents: 'auto',
+                transition: 'top 0.2s ease-out'
+              }}
+            >
+              <CaretRightIcon size={20} weight="bold" className="text-blue-600" />
+            </button>
+
+            
+            <table className="border-collapse min-w-full">
+              {/* Month Headers */}
+              <thead className="bg-[#f7faff]">
+                <tr className="border-b border-gray-200">
+                  {dataHeaders.map((header, index) => (
+                    <th key={header.key} 
+                      className="
+                        border-r border-gray-200 
+                        px-6 
+                        text-right text-lg font-semibold text-gray-900 
+                        min-w-[200px]" 
+                      style={{ height: '72px' }}
+                    >
+                      <div className="flex flex-row gap-2 items-center justify-end h-full">
+                        <span>{header.label.split(" ")[0]}</span>
+                        <span>{header.label.split(" ")[1]}</span>
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody className="bg-white">
+                {/* Earnings Rows */}
+                {objectTable?.earningsData.map((row, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors" style={{ height: '52px' }}
+                    onMouseEnter={handleRowMouseEnter}
+                  >
+                    {dataHeaders.map(header => (
+                      <td key={header.key} className="border-r border-gray-200 px-6 text-md text-gray-900 text-right align-middle">
+                        {row[header.key] !== undefined ? formatFunction(row[header.key]) : "-"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+
+                {/* Total Earnings */}
+                <tr className="border-b-2 border-gray-300 bg-gray-50" style={{ height: '52px' }}>
+                  {dataHeaders.map(header => (
+                    <td key={header.key} className="border-r border-gray-200 px-6 text-md font-semibold text-gray-900 text-right align-middle">
+                      {objectTable?.totalsData.totalEarnings[header.key] !== undefined ? formatFunction(objectTable?.totalsData.totalEarnings[header.key]) : "-"}
+                    </td>
+                  ))}
+                </tr>
+
+                {/* Contributions Title */}
+                <tr style={{ height: '52px' }}>
+                  {dataHeaders.map(header => (
+                    <td key={header.key} className="border-r border-gray-200 px-6 align-middle"></td>
+                  ))}
+                </tr>
+
+                {/* Contributions Rows */}
+                {objectTable?.contributionsData.map((row, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors" style={{ height: '52px' }}
+                    onMouseEnter={handleRowMouseEnter}
+                  >
+                    {dataHeaders.map(header => (
+                      <td key={header.key} className="border-r border-gray-200 px-6 text-md text-gray-900 text-right align-middle">
+                        {row[header.key] !== undefined ? formatFunction(row[header.key]) : "-"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+
+                {/* Total Statutories */}
+                <tr className="border-b-2 border-gray-300 bg-gray-50" style={{ height: '52px' }}>
+                  {dataHeaders.map(header => (
+                    <td key={header.key} className="border-r border-gray-200 px-6 text-md font-semibold text-gray-900 text-right align-middle">
+                      {objectTable?.totalsData.totalStatutories[header.key] !== undefined ? formatFunction(objectTable?.totalsData.totalStatutories[header.key]) : "-"}
+                    </td>
+                  ))}
+                </tr>
+
+                {/* Deductions Title */}
+                <tr style={{ height: '52px' }}>
+                  {dataHeaders.map(header => (
+                    <td key={header.key} className="border-r border-gray-200 px-6 align-middle"></td>
+                  ))}
+                </tr>
+
+                {/* Deductions Rows */}
+                {objectTable?.deductionsData.map((row, index) => (
+                  <tr key={index} className="hover:bg-gray-50 transition-colors" style={{ height: '52px' }}
+                    onMouseEnter={handleRowMouseEnter}
+                  >
+                    {dataHeaders.map(header => (
+                      <td key={header.key} className="border-r border-gray-200 px-6 text-md text-gray-900 text-right align-middle">
+                        {row[header.key] !== undefined ? formatFunction(row[header.key]) : "-"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+
+                {/* Total Deductions */}
+                <tr className="border-b-2 border-gray-300 bg-gray-50" style={{ height: '52px' }}>
+                  {dataHeaders.map(header => (
+                    <td key={header.key} className="border-r border-gray-200 px-6 text-md font-semibold text-gray-900 text-right align-middle">
+                      {objectTable?.totalsData.totalDeductions[header.key] !== undefined ? formatFunction(objectTable?.totalsData.totalDeductions[header.key]) : "-"}
+                    </td>
+                  ))}
+                </tr>
+
+                {/* Take Home */}
+                <tr className="border-b-2 border-gray-300" style={{ height: '52px' }}>
+                  {dataHeaders.map(header => (
+                    <td key={header.key} className="border-r border-gray-200 px-6 text-md text-gray-900 text-right align-middle">
+                      {objectTable?.totalsData.takeHome[header.key] !== undefined ? formatFunction(objectTable?.totalsData.takeHome[header.key]) : "-"}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  else if (tableFor === "loanEmployeePortal") {
+    return (
+      /* Loan Employee Portal */
+      <table className="w-full">
+        {/* Headers */}
+        <thead>
+          <tr>
+            {dataHeaders?.map((el, idx) => (
+              <th
+                key={idx}
+                scope="col"
+                className={`px-6 py-5 bg-blue-td-50 text-base font-medium text-blue-td-600 uppercase tracking-wider border-b-[1px] ${
+                  idx >= 3 ? 'text-right' : 'text-left' /* numbers right aligned */
+                }`}
+              >
+                {el}
+              </th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {dataTable?.map((el, idx) => (
+            <tr
+              onClick={() => handleView(el?.loanId, "Loans", "loan")}
+              key={idx}
+              className="bg-white hover:bg-gray-50 cursor-pointer"
+            >
+              {/* Loan Number */}
+              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
+                {el?.loanId}
+              </td>
+
+              {/* Loan Name */}
+              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px] capitalize">
+                {el?.loanType}
+              </td>
+
+              {/* Status */}
+              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
+                <div className="flex flex-col items-start justify-start space-y-2">
+                  <div
+                    className={`py-0.5 px-3 capitalize rounded-full ${
+                      el?.totalAmount - el?.amountRepaid !== 0
+                        ? "bg-blue-td-50 text-blue-td-500"
+                        : "bg-gray-200 text-gray-500"
+                    }`}
+                  >
+                    {el?.totalAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
+                  </div>
+                </div>
+              </td>
+
+              {/* Loan Amount */}
+              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+                ${el?.totalAmount}
+              </td>
+
+              {/* Amount Repaid */}
+              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+                ${el?.amountRepaid}
+              </td>
+
+              {/* Remaining Amount */}
+              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+                ${el?.remainingAmount}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+
   return (
     <div
-      className={`w-full overflow-x-auto ${
-        tableFor === "reimbursementForm"
-          ? "overflow-y-visible"
-          : "overflow-y-auto h-[85%]"
+      className={`w-full max-h-full overflow-x-auto ${
+        tableFor === "reimbursementForm" ? 
+          "overflow-y-visible" :
+          tableFor !== "epfContributionEmployeePortal" &&
+          tableFor !== "loanEmployeePortal" ?
+          "overflow-y-auto h-[85%]" :
+          "overflow-y-auto flex-grow" 
       }`}
     >
       {tableFor === "Departments" ? (
@@ -631,7 +1008,8 @@ function TableReusable({
             ))}
           </tbody>
         </table>
-      ) : /* Reimbursements Claims Table */
+      ) : 
+      /* Reimbursements Claims Table */
       tableFor === "Reimbursements" ? (
         <table className="w-full table-auto">
           <thead>
@@ -811,24 +1189,28 @@ function TableReusable({
           </tbody>
         </table>
       ) : tableFor === "loanDetails" ? (
-        <table className="w-full table-auto">
-          <thead>
-            <tr>
-              {dataHeaders?.map((el, idx) => (
-                <th
-                  key={idx}
-                  scope="col"
-                  className="px-6 py-3 text-left text-base font-normal text-blue-td-500 uppercase tracking-wider border-b-[1px]"
-                >
-                  {el}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {dataTable?.map((el, idx) => (
-              <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
-                <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black flex items-center justify-center relative">
+       <table className="w-full">
+        <thead>
+          <tr>
+            {dataHeaders?.map((el, idx) => (
+              <th
+                key={idx}
+                scope="col"
+                className={`px-6 py-3 text-base font-normal text-blue-td-500 uppercase tracking-wider border-b-[1px] ${
+                  idx === 0 ? 'text-center' : idx === 1 ? 'text-left' : 'text-right'
+                }`}
+              >
+                {el}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {dataTable?.map((el, idx) => (
+            <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+              {/* Step/Status Column - Centered */}
+              <td className="px-6 py-4 whitespace-nowrap text-center text-base text-black">
+                <div className="flex items-center justify-center relative">
                   <div
                     className={`flex-col h-9 w-9 rounded-full ${
                       el?.status === "paid"
@@ -846,40 +1228,37 @@ function TableReusable({
                   {idx !== dataTable?.length - 1 && (
                     <div className="w-0.5 h-16 absolute -bottom-[70%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
                   )}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p>{dayjs(el?.date).format("DD/MM/YYYY")}</p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
-                  <div className="flex flex-col items-end justify-center space-y-2">
-                    <p>
-                      {el?.status === "paid"
-                        ? `$${el?.amountRepaid?.toLocaleString("en-US")}`
-                        : `$${el?.expectedAmount?.toLocaleString("en-US")}`}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 pe-[4%] whitespace-nowrap text-left text-base text-black">
-                  <div className="flex flex-col items-end justify-center space-y-2">
-                    <p>
-                      $
-                      {idx == dataTable?.length - 1
-                        ? `${el?.expectedAmount?.toLocaleString("en-US")}`
-                        : el?.totalAmountRepaid?.toLocaleString("en-US")}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 pe-[4%] py-4 whitespace-nowrap text-right text-base text-red-td-400">
-                  <div className="flex flex-col items-end justify-center space-y-2">
-                    <p>${el?.remainingAmount?.toLocaleString("en-US")}</p>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+              </td>
+
+              {/* Date Column - Left Aligned */}
+              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black">
+                {dayjs(el?.date).format("DD/MM/YYYY")}
+              </td>
+
+              {/* Amount Paid Column - Right Aligned */}
+              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black">
+                {el?.status === "paid"
+                  ? `$${el?.amountRepaid?.toLocaleString("en-US")}`
+                  : `$${el?.expectedAmount?.toLocaleString("en-US")}`}
+              </td>
+
+              {/* Total Amount Repaid Column - Right Aligned */}
+              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black">
+                $
+                {idx == dataTable?.length - 1
+                  ? `${el?.expectedAmount?.toLocaleString("en-US")}`
+                  : el?.totalAmountRepaid?.toLocaleString("en-US")}
+              </td>
+
+              {/* Remaining Amount Column - Right Aligned */}
+              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-red-td-400">
+                ${el?.remainingAmount?.toLocaleString("en-US")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       ) : tableFor === "shift" ? (
         <table className="w-full table-auto">
           <thead>
@@ -2844,7 +3223,96 @@ function TableReusable({
             </tr>
           </tbody>
         </table>
-      ) : (
+      ) : tableFor === "epfContributionEmployeePortal" ? (
+        /* EPF or SPK CONTRIBUTION EMPLOYEE PORTAL */
+        <table className="min-w-full border-collapse">
+          <thead className="bg-[#F5FAFF]">
+
+            {/* Headers 1 hidden at the moment*/}
+            {/* <tr>
+
+              <th
+                scope="col"
+                className="pt-2 pb-2 pl-8 pr-4 text-left text-[14px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#F5FAFF]"
+              >
+              Empty cell to align with Month position
+              </th>
+              
+              Your Contribution - spans 2 columns (EPF, VPF)
+              <th
+                colSpan={2}
+                scope="col"
+                className="pt-2 pb-2 px-6 text-center text-[14px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#F5FAFF]"
+              >
+                {objectHeaders.headers_1[0]}
+              </th>
+              
+              Employer Contribution - spans 2 columns (EPF, EPS)
+              <th
+                colSpan={2}
+                scope="col"
+                className="pt-2 pb-2 px-6 text-center text-[14px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#F5FAFF]"
+              >
+                {objectHeaders.headers_1[1]}
+              </th>
+            </tr> */}
+
+            {/* Headers 2 */}
+            <tr>
+              {dataHeaders.map((el, idx) => {
+                return (
+                  <th
+                    key={idx}
+                    scope="col"
+                    className={`pt-4 pb-4 px-12 ${idx === 0 ? 'text-left' : 'text-right'} text-base font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#F5FAFF]`}
+                  >
+                    {el}
+                  </th>
+                );
+              })}
+            </tr>
+            </thead>
+
+            <tbody className="bg-white">
+              {dataTable?.slice(1).map((row, index) => (
+                <tr 
+                  key={index} 
+                  className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                >
+                  <td className="px-12 pr-4 py-4 whitespace-nowrap text-base font-medium text-gray-700 text-left">
+                    {row.month}
+                  </td>
+                  <td className="px-12 py-4 whitespace-nowrap text-base font-medium text-gray-700 text-right">
+                    {row.yourSpkContribution}
+                  </td>
+                  <td className="px-12 py-4 whitespace-nowrap text-base font-medium text-gray-700 text-right">
+                    {row.spkEmployerContribution}
+                  </td>
+                  <td className="px-12 py-4 whitespace-nowrap text-base font-medium text-gray-700 text-right">
+                    {row.totalContribution}
+                  </td>
+                </tr>
+              ))}
+              
+              {/* Total Row */}
+              <tr className="bg-[#F5FAFF] border-t-2 border-[#1F87FF]/20 border-b border-gray-100 hover:bg-gray-50 cursor-pointer">
+                <td className="px-12 pr-4 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-left">
+                  Total
+                </td>
+                <td className="px-12 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-right">
+                  {dataTable?.[0]?.yourSpkContribution}
+                </td>
+                <td className="px-12 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-right">
+                  {dataTable?.[0]?.spkEmployerContribution}
+                </td>
+                <td className="px-12 py-5 whitespace-nowrap text-base font-bold text-gray-900 text-right">
+                  {dataTable?.[0]?.totalContribution}
+                </td>
+              </tr>
+            </tbody>
+            </table>
+      ) :
+      (
         <h1>What's table for?</h1>
       )}
     </div>

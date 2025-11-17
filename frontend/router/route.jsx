@@ -12,6 +12,8 @@ import LoanPages from "../src/view/pages/adminPortal/loan";
 import GivingPages from "../src/view/pages/adminPortal/giving";
 import DocumentPages from "../src/view/pages/adminPortal/documents";
 import ReportPages from "../src/view/pages/adminPortal/reports";
+import PayrollJournalSummary from "../src/view/pages/adminPortal/payrollJournalSummary";
+import PayrollSummary from "../src/view/pages/adminPortal/payrollSummary";
 import SettingPages from "../src/view/pages/adminPortal/settings";
 import FormEmployees from "../src/view/pages/adminPortal/formAddEmplyees/formEmployees";
 import TimesheetPage from "../src/view/pages/adminPortal/timesheetPage";
@@ -40,6 +42,9 @@ import RegularizationAttendance from "../src/view/pages/adminPortal/regularizati
 import LeaveApproval from "../src/view/pages/adminPortal/leaveApproval";
 import UserInvitationValidation from "../src/view/pages/auth/userInvitationValidation";
 import SubLayout from "../src/view/subLayout";
+import LoanEmployeePortalDetail from "../src/view/pages/employee-portal/loanEmployeeDetailPage";
+import AdvanceSalaryEmployeePortalDetail from "../src/view/pages/employee-portal/advanceSalaryEmployeeDetailPage";
+import AdvanceSalaryEmployeePortal from "../src/view/pages/employee-portal/advanceSalaryEmployeePortal";
 
 const isAuthenticated = () => {
   // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -148,6 +153,8 @@ const adminRoutes = [
   { path: "loan", element: <LoanPages /> },
   { path: "giving", element: <GivingPages /> },
   { path: "documents", element: <DocumentPages /> },
+  { path: "reports/payroll-journal-summary", element: <PayrollJournalSummary /> },
+  { path: "reports/payroll-summary", element: <PayrollSummary /> },
   { path: "reports", element: <ReportPages /> },
   { path: "setting", element: <SettingPages /> },
   { path: "add-employees", element: <FormEmployees /> },
@@ -164,6 +171,12 @@ const adminRoutesWithSubSidebar = [
   { path: "leave-approval", element: <LeaveApproval /> },
   { path: "regularization-attendance", element: <RegularizationAttendance /> },
 ];
+
+// employee portal routes with sub-sidebar
+const employeePortalWithSubSidebar = [
+  { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
+  { path: "employee-portal/advance-salary", element: <AdvanceSalaryEmployeePortal /> },
+]
 
 const employeePortalRoutes = [
   { path: "employee-portal", element: <HomeEmployeePortal /> },
@@ -208,11 +221,13 @@ const employeePortalRoutes = [
     element: <InvestmentsEmployeePortal />,
   },
   { path: "employee-portal/document", element: <DocumentEmployeePortal /> },
-  { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
+  // { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
   {
     path: "employee-portal/profile-detail",
     element: <ProfileEmployeePortal />,
   },
+  { path: "employee-portal/loan/:id", element: <LoanEmployeePortalDetail /> },
+  { path: "employee-portal/advance-salary/:id", element: <AdvanceSalaryEmployeePortalDetail /> },
 ];
 
 const router = createBrowserRouter([
@@ -240,6 +255,20 @@ const router = createBrowserRouter([
             <ProtectedRoute
               element={route.element}
               requiresPortalAccess={false}
+            />
+          ),
+        })),
+      },
+
+      // employee portal sub-sidebar routes
+      {
+        element: <SubLayout />,
+        children: employeePortalWithSubSidebar.map((route) => ({
+          path: route.path,
+          element: (
+            <ProtectedRoute
+              element={route.element}
+              requiresPortalAccess={true}
             />
           ),
         })),

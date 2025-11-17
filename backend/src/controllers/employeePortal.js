@@ -26,7 +26,8 @@ class ControllerEmployeePortal {
       } else if (type === "salary-structure"){
         response = await ServiceEmployee.getSalaryDetail(organizationsUuid, employeeUuid, year)
       } else if (type === "payslip-employee"){
-        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, employeeUuid, year, uuid, req.auth);
+        const yearParam = year ? (typeof year === 'string' ? parseInt(year, 10) : parseInt(year)) : null;
+        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, employeeUuid, yearParam, uuid, req.auth, period);
       } else if (type?.toLowerCase().includes("list")) {
         response = await ServiceEmployeePortal.list(organizationsUuid, employeeUuid, pagination, type, period)
       }

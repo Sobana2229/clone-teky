@@ -122,9 +122,9 @@ function SalaryStructureEmployeePortal() {
 
     // Data untuk pie chart
     const pieChartData = [
-        { name: 'Earnings', value: salaryData.breakdown.earnings, color: '#10B981' },
-        { name: 'Reimbursements', value: salaryData.breakdown.reimbursements, color: '#3B82F6' },
-        { name: 'Benefits', value: salaryData.breakdown.benefits, color: '#F59E0B' }
+        { name: 'Earnings', value: salaryData.breakdown.earnings, color: '#35d8b8' },
+        { name: 'Reimbursements', value: salaryData.breakdown.reimbursements, color: '#7ab4fc' },
+        { name: 'Benefits', value: salaryData.breakdown.benefits, color: '#febb65' }
     ];
 
     // EARNINGS: Basic + Fixed Allowance (only > 0)
@@ -160,7 +160,6 @@ function SalaryStructureEmployeePortal() {
             className="
                 flex flex-col
                 w-full h-full"
-            
         >
             {/* Header */}
             {/* <HeaderReusable
@@ -172,7 +171,6 @@ function SalaryStructureEmployeePortal() {
             <div className="
                 flex flex-col
                 w-full h-full
-                p-4
                 overflow-y-auto"
                 
             >
@@ -181,7 +179,7 @@ function SalaryStructureEmployeePortal() {
                 <div className="
                 flex flex-col
                 w-full h-auto
-                p-8 gap-2
+                p-4 gap-2
                 bg-white
                 rounded-lg"
                 
@@ -199,7 +197,7 @@ function SalaryStructureEmployeePortal() {
                         <div 
                             className="
                                     flex items-center justify-center
-                                    w-1/2 lg:w-1/4 h-64
+                                    w-1/4 lg:w-1/3 h-64
                                     rounded-lg
                                     bg-gray-td-100"
                             
@@ -216,9 +214,11 @@ function SalaryStructureEmployeePortal() {
                                             data={pieChartData}
                                             cx="50%"
                                             cy="50%"
-                                            innerRadius={40}
-                                            outerRadius={80}
+                                            innerRadius={50}
+                                            outerRadius={100}
                                             paddingAngle={2}
+                                            startAngle={90}
+                                            endAngle={-270}
                                             dataKey="value"
                                         >
                                             {pieChartData.map((entry, index) => (
@@ -238,8 +238,8 @@ function SalaryStructureEmployeePortal() {
                         {/* Numbers Container */}
                         <div 
                             className="
-                                    flex flex-col items-start justify-center
-                                    w-1/2 lg:w-1/2 h-auto lg:h-64
+                                    flex flex-col items-start justify-center flex-grow
+                                    h-auto lg:h-64
                                     bg-white
                                     gap-[4px]"
                             
@@ -265,7 +265,7 @@ function SalaryStructureEmployeePortal() {
                                         p-4"
                                     >
                                         <div className="
-                                            border-l-4 border-green-500 bg-gray-td-100
+                                            border-l-4 border-[#35d8b8] bg-gray-td-100
                                             w-full h-3/4
                                             pl-2"
                                         >
@@ -282,7 +282,7 @@ function SalaryStructureEmployeePortal() {
                                         p-4"
                                     >
                                         <div className="
-                                            border-l-4 border-blue-500 bg-gray-td-100
+                                            border-l-4 border-[#7ab4fc] bg-gray-td-100
                                             w-full h-3/4
                                             pl-2"
                                         >
@@ -299,7 +299,7 @@ function SalaryStructureEmployeePortal() {
                                         p-4"
                                     >
                                         <div className="
-                                            border-l-4 border-yellow-500 bg-gray-td-100
+                                            border-l-4 border-[#febb65] bg-gray-td-100
                                             w-full h-3/4
                                             pl-2"
                                         >
@@ -358,19 +358,17 @@ function SalaryStructureEmployeePortal() {
                         className="
                             flex flex-col items-center
                             w-full h-full"
-                        
                     >
 
                         {/* Container (rounded bordered) */}
                         <div
                             className="
                                 flex flex-col
-                                w-3/4
+                                w-full
                                 rounded-lg
                                 border-l-gray-100 border-2
                                 bg-white 
-                                p-6 gap-[24px]"
-                            
+                                p-12 gap-[24px]"
                         >
 
                             {/* Earnings Section - Basic + Fixed Allowance */}
