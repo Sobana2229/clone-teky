@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import HeaderReusable from "./setting/headerReusable";
 import { useNavigate } from "react-router-dom";
 import { useGetSubSideBarDetails } from "../hooks/useGetSubSideBarDetails";
-import subSidebarStoreManagements from "../../store/tdPayroll/setting/subSideBarStoreManagements";
+import subSidebarStoreManagements from "../../store/tdPayroll/setting/subSidebarStoreManagements";
 
 // this sub sidebar is copy from detail employee page
 function SubSideBar({children}) {
