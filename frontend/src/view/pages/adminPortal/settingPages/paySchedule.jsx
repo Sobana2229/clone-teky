@@ -22,12 +22,14 @@ function PaySchedule() {
     const currentYear = now.getFullYear();
     const nextMonth = (currentMonth + 1) % 12;
     const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear;
-    const filteredPayruns = payrunDataHistory?.filter(payrun => {
-        const paymentDate = new Date(payrun.paymentDate);
-        return paymentDate.getMonth() === nextMonth &&
-                paymentDate.getFullYear() === nextYear &&
-                payrun.status === 'paid';
-    });
+    const filteredPayruns = Array.isArray(payrunDataHistory) 
+        ? payrunDataHistory.filter(payrun => {
+            const paymentDate = new Date(payrun.paymentDate);
+            return paymentDate.getMonth() === nextMonth &&
+                    paymentDate.getFullYear() === nextYear &&
+                    payrun.status === 'paid';
+        })
+        : [];
 
     useEffect(() => {
         const params = {

@@ -112,10 +112,10 @@ function SetupConfigurationSetting() {
 
     // Validasi activeIdx setiap kali filteredSettings berubah
     useEffect(() => {
-        if (activeIdx >= filteredSettings?.length) {
+        if (filteredSettings && activeIdx >= filteredSettings.length) {
             setActiveIdx(0);
         }
-    }, [filteredSettings]);
+    }, [filteredSettings, activeIdx]);
 
     return (
         <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
@@ -126,7 +126,7 @@ function SetupConfigurationSetting() {
                         {/* Top bar buttons */}
                         <div className="w-full rounded-md bg-white p-3 flex items-center justify-between space-x-2 flex-shrink-0">
                             <div className="flex">
-                                {filteredSettings?.map((el, idx) => {
+                                {filteredSettings && filteredSettings.length > 0 && filteredSettings.map((el, idx) => {
                                     const isActive = idx === activeIdx;
                                     return (
                                         <button
