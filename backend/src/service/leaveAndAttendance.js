@@ -1694,8 +1694,7 @@ class ServiceLeaveAndAttendance {
       // Cek apakah ada effectiveDate
       if (input.effectiveDate) {
         // Cek apakah effectiveDate == today
-        // if (isToday(input.effectiveDate)) {
-        if (false) {
+        if (isToday(input.effectiveDate)) {
           // Ambil data dari EffectiveDayBreakPlan (kalo ada)
           const existingPlan = await EffectiveDayBreakPlan.findOne({
             where: { attendanceBreakUuid: uuid },
