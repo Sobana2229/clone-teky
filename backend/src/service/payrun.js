@@ -1504,15 +1504,11 @@ class ServicePayrun {
   static async getDetailEmployeePayrun(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
-      // **FIX: Import and extend dayjs plugins at the top**
       const isSameOrAfter = require('dayjs/plugin/isSameOrAfter');
       dayjs.extend(isSameOrAfter);
       
       const dataLoan = await Loan.findAll({
-        where: { 
-          employeeUuid: uuid, 
-          organizationUuid, 
-        },
+        where: { employeeUuid: uuid, organizationUuid },
         include: [{ model: LoanName }],
         transaction
       });
@@ -1520,25 +1516,10 @@ class ServicePayrun {
       const startOfMonth = dayjs().startOf("month").toDate();
       const endOfMonth = dayjs().endOf("month").toDate();
       const currentMonthYear = dayjs().format('YYYY-MM');
+
       const dataReimbursement = await ReimbursementEmployeePortal.findAll({
-        where: { 
-          employeeUuid: uuid, 
-          organizationUuid,
-          status: 'approve',
-          claimDate: {
-            [Op.between]: [startOfMonth, endOfMonth]
-          }
-        },
-        include: [{ 
-          model: ReimbursementEmployeePortalBill, 
-          as: 'bills',
-          include: [{
-            model: SalaryDetailComponent,
-            include: [{
-              model: SalaryComponentReimbursement
-            }]
-          }]
-        }],
+        where: { employeeUuid: uuid, organizationUuid, status: 'approve', claimDate: { [Op.between]: [startOfMonth, endOfMonth] } },
+        include: [{ model: ReimbursementEmployeePortalBill, as: 'bills', include: [{ model: SalaryDetailComponent, include: [{ model: SalaryComponentReimbursement }] }] }],
         transaction
       });
 
@@ -1551,434 +1532,157 @@ class ServicePayrun {
 
       const isLoanPausedThisMonth = async (loanUuid) => {
         const loanPause = await LoanPause.findOne({
-          where: {
-            loanUuid,
-            organizationUuid,
-            status: 'active',
-            [Op.or]: [
-              {
-                pauseInstalment: 'immediately',
-                resumeDate: {
-                  [Op.gte]: dayjs(currentMonthYear).startOf('month').toDate(),
-                  [Op.lte]: dayjs(currentMonthYear).endOf('month').toDate(),
-                },
-              },
-              {
-                pauseInstalment: 'scheduled',
-                pauseDate: { [Op.lte]: currentMonthYear },
-                resumeDate: { [Op.gte]: currentMonthYear },
-              },
-            ],
-          },
+          where: { loanUuid, organizationUuid, status: 'active', [Op.or]: [{ pauseInstalment: 'immediately', resumeDate: { [Op.gte]: dayjs(currentMonthYear).startOf('month').toDate(), [Op.lte]: dayjs(currentMonthYear).endOf('month').toDate() } }, { pauseInstalment: 'scheduled', pauseDate: { [Op.lte]: currentMonthYear }, resumeDate: { [Op.gte]: currentMonthYear } }] },
           transaction,
         });        
         return !!loanPause;
       };
 
-      // **FIX: Updated calculateLoanDeductions with proper plugin usage**
       const calculateLoanDeductions = async (loans) => {
         const results = [];
         const currentDate = dayjs();
-        const currentMonthStart = dayjs().startOf('month').toDate();
-        const currentMonthEnd = dayjs().endOf('month').toDate();
-        
-        // // **NEW: Batch query all existing payments for current month**
-        // const existingPaymentsThisMonth = await LoanPayment.findAll({
-        //   where: {
-        //     loanUuid: {
-        //       [Op.in]: loans.map(loan => loan.uuid)
-        //     },
-        //     employeeUuid: uuid,
-        //     organizationUuid,
-        //     payDate: {
-        //       [Op.gte]: currentMonthStart,
-        //       [Op.lte]: currentMonthEnd
-        //     }
-        //   },
-        //   transaction
-        // });
-
-        // // Create a Map for quick lookup
-        // const paymentMap = new Map();
-        // existingPaymentsThisMonth.forEach(payment => {
-        //   paymentMap.set(payment.loanUuid, payment);
-        // });
-        
         for (const loan of loans) {
           const disbursementDate = dayjs(loan.disbursementDate);
           const deductionStartDate = dayjs(loan.deductionStartDate);
           let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
-          
           const isLoanDisbursed = currentDate.isSameOrAfter(disbursementDate, 'day');
           const hasRemainingInstalments = loan.paidOffInstalment > 0;
-          
           if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
-            
-            // // **NEW: Check if payment exists using Map lookup**
-            // const existingPayment = paymentMap.get(loan.uuid);
-            
-            // if (existingPayment) {
-            //   // Payment exists, set amount to 0
-            //   results.push({
-            //     loanUuid: loan.uuid,
-            //     loanName: loan.LoanName.name,
-            //     instalmentAmount: 0, // Skip deduction
-            //     remainingInstalments: loan.paidOffInstalment,
-            //     totalLoanAmount: parseFloat(loan.loanAmount) || 0,
-            //     amountRepaid: parseFloat(loan.amountRepaid) || 0,
-            //     isPaused: false,
-            //     isDeductionStarted: true,
-            //     isAlreadyPaid: true,
-            //     paymentDate: existingPayment.payDate,
-            //     paymentAmount: parseFloat(existingPayment.amount) || 0,
-            //     disbursementDate: loan.disbursementDate,
-            //     deductionStartDate: loan.deductionStartDate
-            //   });
-            //   continue;
-            // }
-
-            // Continue with existing logic for loans without payments
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
             const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
-            
-            if (isPaused || !isDeductionStarted) {
-              instalmentAmount = 0;
-            }
-            
-            results.push({
-              loanUuid: loan.uuid,
-              loanName: loan.LoanName.name,
-              loanNumber: loan.loanNumber,
-              instalmentAmount: instalmentAmount,
-              remainingInstalments: loan.paidOffInstalment,
-              totalLoanAmount: parseFloat(loan.loanAmount) || 0,
-              amountRepaid: parseFloat(loan.amountRepaid) || 0,
-              isPaused: isPaused,
-              isDeductionStarted: isDeductionStarted,
-              isAlreadyPaid: false,
-              disbursementDate: loan.disbursementDate,
-              deductionStartDate: loan.deductionStartDate
-            });
+            if (isPaused || !isDeductionStarted) instalmentAmount = 0;
+            results.push({ loanUuid: loan.uuid, loanName: loan.LoanName.name, loanNumber: loan.loanNumber, instalmentAmount, remainingInstalments: loan.paidOffInstalment, totalLoanAmount: parseFloat(loan.loanAmount) || 0, amountRepaid: parseFloat(loan.amountRepaid) || 0, isPaused, isDeductionStarted, isAlreadyPaid: false, disbursementDate: loan.disbursementDate, deductionStartDate: loan.deductionStartDate });
           }
         }
         return results;
       };
 
-      // Calculate reimbursement amounts
       const calculateReimbursementDetails = (reimbursements) => {
         const reimbursementDetails = [];
         let totalReimbursementAmount = 0;
-
         reimbursements.forEach(reimbursement => {
           const approvedAmount = parseFloat(reimbursement.approvedAmount) || 0;
-          
           if (approvedAmount > 0) {
-            reimbursementDetails.push({
-              reimbursementUuid: reimbursement.uuid,
-              claimNumber: reimbursement.claimNumber,
-              claimDate: reimbursement.claimDate,
-              totalAmount: parseFloat(reimbursement.totalAmount) || 0,
-              approvedAmount: approvedAmount,
-              status: reimbursement.status,
-              billsCount: reimbursement.bills?.length || 0,
-              bills: reimbursement.bills?.map(bill => ({
-                billUuid: bill.uuid,
-                billNo: bill.billNo,
-                billDate: bill.billDate,
-                billAmount: parseFloat(bill.billAmount) || 0,
-                remarks: bill.remarks,
-                componentData: bill.SalaryDetailComponent?.SalaryComponentReimbursement
-              })) || []
-            });
-            
+            reimbursementDetails.push({ reimbursementUuid: reimbursement.uuid, claimNumber: reimbursement.claimNumber, claimDate: reimbursement.claimDate, totalAmount: parseFloat(reimbursement.totalAmount) || 0, approvedAmount, status: reimbursement.status, billsCount: reimbursement.bills?.length || 0, bills: reimbursement.bills?.map(bill => ({ billUuid: bill.uuid, billNo: bill.billNo, billDate: bill.billDate, billAmount: parseFloat(bill.billAmount) || 0, remarks: bill.remarks, componentData: bill.SalaryDetailComponent?.SalaryComponentReimbursement })) || [] });
             totalReimbursementAmount += approvedAmount;
           }
         });
-
-        return {
-          details: reimbursementDetails,
-          totalAmount: totalReimbursementAmount
-        };
+        return { details: reimbursementDetails, totalAmount: totalReimbursementAmount };
       };
+
       const loanDeductions = await calculateLoanDeductions(dataLoan);
       const totalLoanDeduction = loanDeductions.reduce((sum, loan) => sum + loan.instalmentAmount, 0);
-      
       const reimbursementDetails = calculateReimbursementDetails(dataReimbursement);
-
-      // **NEW: Fetch PaySchedule data**
-      const dataPaySchedule = await PaySchedule.findOne({
-        where: {
-          organizationUuid,
-        },
-        transaction
-      });
+      const dataPaySchedule = await PaySchedule.findOne({ where: { organizationUuid }, transaction });
 
       if (dataPayrunEmployeeSummary) {
         const plainData = dataPayrunEmployeeSummary.toJSON();
-        
-        // ✅ Check effectSpk flag (default true jika undefined/null)
         const shouldApplySpkAdjustment = plainData?.effectSpk !== false;
-        
-        // ✅ Check if there's a manual absent override from database
-        const hasManualAbsentOverride = plainData?.absent !== null && 
-                                        plainData?.absent !== undefined;
 
-        // ✅ NEW: Fetch allowance details dari SalaryDetail
         const dataSalaryDetailForAllowances = await SalaryDetail.findOne({
           where: { employeeUuid: uuid, organizationUuid },
-          attributes: [
-            'fixedAllowanceMonthly',
-            'hraMonthly',
-            'dearnessAllowanceMonthly',
-            'conveyanceAllowanceMonthly',
-            'childrenEducationAllowanceMonthly',
-            'hostelExpenditureAllowanceMonthly',
-            'transportAllowanceMonthly',
-            'helperAllowanceMonthly',
-            'travellingAllowanceMonthly',
-            'uniformAllowanceMonthly',
-            'dailyAllowanceMonthly',
-            'cityCompensatoryAllowanceMonthly',
-            'overtimeAllowanceMonthly',
-            'telephoneAllowanceMonthly',
-            'fixedMedicalAllowanceMonthly',
-            'projectAllowanceMonthly',
-            'foodAllowanceMonthly',
-            'holidayAllowanceMonthly',
-            'entertainmentAllowanceMonthly',
-            'foodCouponMonthly',
-            'researchAllowanceMonthly',
-            'booksAndPeriodicalsAllowanceMonthly',
-            'fuelAllowanceMonthly',
-            'driverAllowanceMonthly',
-            'leaveTravelAllowanceMonthly',
-            'vehicleMaintenanceAllowanceMonthly',
-            'telephoneAndInternetAllowanceMonthly',
-            'shiftAllowanceMonthly'
-          ],
+          attributes: ['fixedAllowanceMonthly', 'hraMonthly', 'dearnessAllowanceMonthly', 'conveyanceAllowanceMonthly', 'childrenEducationAllowanceMonthly', 'hostelExpenditureAllowanceMonthly', 'transportAllowanceMonthly', 'helperAllowanceMonthly', 'travellingAllowanceMonthly', 'uniformAllowanceMonthly', 'dailyAllowanceMonthly', 'cityCompensatoryAllowanceMonthly', 'overtimeAllowanceMonthly', 'telephoneAllowanceMonthly', 'fixedMedicalAllowanceMonthly', 'projectAllowanceMonthly', 'foodAllowanceMonthly', 'holidayAllowanceMonthly', 'entertainmentAllowanceMonthly', 'foodCouponMonthly', 'researchAllowanceMonthly', 'booksAndPeriodicalsAllowanceMonthly', 'fuelAllowanceMonthly', 'driverAllowanceMonthly', 'leaveTravelAllowanceMonthly', 'vehicleMaintenanceAllowanceMonthly', 'telephoneAndInternetAllowanceMonthly', 'shiftAllowanceMonthly'],
           transaction
         });
 
-        // ✅ Merge allowances dari SalaryDetail ke plainData
         if (dataSalaryDetailForAllowances) {
           const salaryDetailData = dataSalaryDetailForAllowances.toJSON();
           monthlyAttributesSalaryComponent.forEach(field => {
-            if (field !== 'basicMonthly') {
-              plainData[field] = parseFloat(salaryDetailData[field]) || parseFloat(plainData[field]) || 0;
-            }
+            if (field !== 'basicMonthly') plainData[field] = parseFloat(salaryDetailData[field]) || parseFloat(plainData[field]) || 0;
           });
         }
 
-        // ✅ UPDATED: Enhanced attendance-based salary adjustment calculation with manual absent override
         const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, lopDays, manualAbsentDays = null) => {
           try {
-            // Determine date range and calculation basis based on salaryCalculation
             let startDate, endDate, totalBaseDays, weekendTreatment;
-            
             if (paySchedule?.salaryCalculation === "organization") {
-              // Organization-based calculation - pure working days excluding weekends
               const monthStart = dayjs().startOf("month");
-              
-              // Find the end date that gives us exactly orgWorkingDays working days
               let currentDate = monthStart;
               let workingDaysCount = 0;
-              
-              // Count working days until we reach orgWorkingDays
               while (workingDaysCount < paySchedule.orgWorkingDays) {
-                // Check if current date is a working day (Mon-Fri)
                 const dayOfWeek = currentDate.day();
-                
-                // Skip weekends (0 = Sunday, 6 = Saturday)
-                if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-                  workingDaysCount++;
-                }
-                
-                // If we haven't reached the target, move to next day
-                if (workingDaysCount < paySchedule.orgWorkingDays) {
-                  currentDate = currentDate.add(1, 'day');
-                }
+                if (dayOfWeek !== 0 && dayOfWeek !== 6) workingDaysCount++;
+                if (workingDaysCount < paySchedule.orgWorkingDays) currentDate = currentDate.add(1, 'day');
               }
-              
               startDate = monthStart.format('DD-MMM-YYYY');
               endDate = currentDate.format('DD-MMM-YYYY');
-              totalBaseDays = paySchedule.orgWorkingDays; // Pure working days
-              weekendTreatment = 'unpaid'; // Weekends are unpaid in organization mode
-              
+              totalBaseDays = paySchedule.orgWorkingDays;
+              weekendTreatment = 'unpaid';
             } else {
-              // Calendar-based calculation (default)
               startDate = dayjs().startOf("month").format('DD-MMM-YYYY');
               endDate = dayjs().endOf("month").format('DD-MMM-YYYY');
               totalBaseDays = dayjs().daysInMonth();
-              weekendTreatment = 'paid'; // Weekends are paid in calendar mode
+              weekendTreatment = 'paid';
             }
             
-            // Fetch attendance data for determined date range
-            const attendanceData = await ServiceReport.getEmployeeAttendanceCalendar(
-              {
-                startDate: startDate,
-                endDate: endDate
-              },
-              organizationUuid,
-              employeeUuid
-            );
-            
-            // **UPDATED: Calculate attendance metrics with paid leave support**
-            const attendanceMetrics = {
-              totalDays: 0,
-              presentDays: 0,
-              weekendDays: 0,
-              halfDays: 0,
-              absentDays: 0,
-              originalAbsentDays: 0,
-              holidayDays: 0,
-              paidLeaveDays: 0,
-              unpaidLeaveDays: 0,
-              paidDaysEquivalent: 0,
-              salaryCalculationMode: paySchedule?.salaryCalculation || 'calendar',
-              baseDays: totalBaseDays,
-              weekendTreatment: weekendTreatment
-            };
+            const attendanceData = await ServiceReport.getEmployeeAttendanceCalendar({ startDate, endDate }, organizationUuid, employeeUuid);
+            const attendanceMetrics = { totalDays: 0, presentDays: 0, weekendDays: 0, halfDays: 0, absentDays: 0, originalAbsentDays: 0, holidayDays: 0, paidLeaveDays: 0, unpaidLeaveDays: 0, paidDaysEquivalent: 0, salaryCalculationMode: paySchedule?.salaryCalculation || 'calendar', baseDays: totalBaseDays, weekendTreatment };
 
-            // **UPDATED: Count each attendance status with leave support**
             Object.entries(attendanceData).forEach(([date, status]) => {
               attendanceMetrics.totalDays++;
-              
               switch (status.status) {
-                case 'present':
-                  attendanceMetrics.presentDays++;
-                  attendanceMetrics.paidDaysEquivalent += 1.0;
-                  break;
-                case 'weekend':
-                  attendanceMetrics.weekendDays++;
-                  if (weekendTreatment === 'paid') {
-                    attendanceMetrics.paidDaysEquivalent += 1.0;
-                  } else {
-                    attendanceMetrics.paidDaysEquivalent += 0.0;
-                  }
-                  break;
-                case 'holiday':
-                  attendanceMetrics.holidayDays++;
-                  attendanceMetrics.paidDaysEquivalent += 1.0; // Holidays are always paid
-                  break;
-                case 'paid-leave':
-                  attendanceMetrics.paidLeaveDays++;
-                  attendanceMetrics.paidDaysEquivalent += 1.0; // Paid leave = full day pay
-                  break;
-                case 'unpaid-leave':
-                  attendanceMetrics.unpaidLeaveDays++;
-                  attendanceMetrics.paidDaysEquivalent += 0.0; // Unpaid leave = no pay
-                  break;
-                case 'half-day':
-                  attendanceMetrics.halfDays++;
-                  attendanceMetrics.paidDaysEquivalent += 0.5;
-                  break;
-                case 'absent':
-                  attendanceMetrics.paidDaysEquivalent += 0.0;
-                  break;
-                case 'no-shift-assigned':
-                  attendanceMetrics.noShiftDays = (attendanceMetrics.noShiftDays || 0) + 1;
-                  attendanceMetrics.paidDaysEquivalent += 0.0; // No shift = no pay
-                  break;
-                default:
-                  attendanceMetrics.unknownStatusDays = (attendanceMetrics.unknownStatusDays || 0) + 1;
-                  attendanceMetrics.paidDaysEquivalent += 0.0; // Unknown status = no pay (safe default)
-                  break;
+                case 'present': attendanceMetrics.presentDays++; attendanceMetrics.paidDaysEquivalent += 1.0; break;
+                case 'weekend': attendanceMetrics.weekendDays++; if (weekendTreatment === 'paid') attendanceMetrics.paidDaysEquivalent += 1.0; break;
+                case 'holiday': attendanceMetrics.holidayDays++; attendanceMetrics.paidDaysEquivalent += 1.0; break;
+                case 'paid-leave': attendanceMetrics.paidLeaveDays++; attendanceMetrics.paidDaysEquivalent += 1.0; break;
+                case 'unpaid-leave': attendanceMetrics.unpaidLeaveDays++; break;
+                case 'half-day': attendanceMetrics.halfDays++; attendanceMetrics.paidDaysEquivalent += 0.5; break;
+                case 'no-shift-assigned': attendanceMetrics.noShiftDays = (attendanceMetrics.noShiftDays || 0) + 1; break;
+                default: attendanceMetrics.unknownStatusDays = (attendanceMetrics.unknownStatusDays || 0) + 1; break;
               }
             });
 
-            // ✅ FIXED: Calculate absent days based on formula: Total Days - Paid Days Equivalent
             attendanceMetrics.absentDays = attendanceMetrics.totalDays - attendanceMetrics.paidDaysEquivalent;
-            attendanceMetrics.originalAbsentDays = attendanceMetrics.absentDays; // Store original
+            attendanceMetrics.originalAbsentDays = attendanceMetrics.absentDays;
+            
+            const paidDaysBeforeManualAdjust = attendanceMetrics.paidDaysEquivalent;
 
-            // ✅ NEW: Apply manual absent adjustment if provided
             if (manualAbsentDays !== null && manualAbsentDays !== undefined) {
               const absentDifference = attendanceMetrics.originalAbsentDays - manualAbsentDays;
-              
-              // If manual absent is LESS than original, ADD to paidDaysEquivalent
               if (absentDifference > 0) {
                 attendanceMetrics.paidDaysEquivalent += absentDifference;
-                attendanceMetrics.absentDays = manualAbsentDays; // Update to manual value
+                attendanceMetrics.absentDays = manualAbsentDays;
               }
             }
 
-            // Calculate daily rate based on determined base days
             const dailyRate = parseFloat(basicMonthly) / totalBaseDays;
-            
-            // Calculate attendance-adjusted basic salary
             const attendanceAdjustedSalary = dailyRate * attendanceMetrics.paidDaysEquivalent;
             const salaryDeduction = parseFloat(basicMonthly) - attendanceAdjustedSalary;
-            
-            // NEW: Calculate LOP HERE (inside function)
             const effectiveLopDays = (lopDays && lopDays > 0) ? lopDays : 0;
             const paidDaysWithLop = attendanceMetrics.paidDaysEquivalent - effectiveLopDays;
             const adjustedBasicSalary = dailyRate * paidDaysWithLop;
             
-            return {
-              originalBasicSalary: parseFloat(basicMonthly),
-              adjustedBasicSalary: adjustedBasicSalary,
-              dailyRate: dailyRate,
-              totalDaysInMonth: totalBaseDays,
-              attendanceMetrics: attendanceMetrics,
-              attendanceAdjustedSalary: attendanceAdjustedSalary,
-              salaryDeduction: salaryDeduction,
-              attendanceData: attendanceData,
-              payScheduleInfo: {
-                salaryCalculation: paySchedule?.salaryCalculation || 'calendar',
-                orgWorkingDays: paySchedule?.orgWorkingDays || null,
-                dateRange: `${startDate} to ${endDate}`,
-                baseDays: totalBaseDays,
-                weekendTreatment: weekendTreatment
-              }
+            return { 
+              originalBasicSalary: parseFloat(basicMonthly), 
+              adjustedBasicSalary, 
+              paidDaysBeforeManualAdjust,
+              dailyRate, 
+              totalDaysInMonth: totalBaseDays, 
+              attendanceMetrics, 
+              attendanceAdjustedSalary, 
+              salaryDeduction, 
+              attendanceData, 
+              payScheduleInfo: { salaryCalculation: paySchedule?.salaryCalculation || 'calendar', orgWorkingDays: paySchedule?.orgWorkingDays || null, dateRange: `${startDate} to ${endDate}`, baseDays: totalBaseDays, weekendTreatment } 
             };
-            
           } catch (error) {
-            return {
-              originalBasicSalary: parseFloat(basicMonthly),
-              dailyRate: parseFloat(basicMonthly) / dayjs().daysInMonth(),
-              totalDaysInMonth: dayjs().daysInMonth(),
-              attendanceMetrics: null,
-              attendanceAdjustedSalary: parseFloat(basicMonthly),
-              salaryDeduction: 0,
-              attendanceData: null,
-              payScheduleInfo: null
-            };
+            return { originalBasicSalary: parseFloat(basicMonthly), adjustedBasicSalary: parseFloat(basicMonthly), paidDaysBeforeManualAdjust: 0, dailyRate: parseFloat(basicMonthly) / dayjs().daysInMonth(), totalDaysInMonth: dayjs().daysInMonth(), attendanceMetrics: null, attendanceAdjustedSalary: parseFloat(basicMonthly), salaryDeduction: 0, attendanceData: null, payScheduleInfo: null };
           }
         };
 
-        // ✅ Call with manual absent from database if exists
-        const attendanceAdjustment = await calculateAttendanceAdjustment(
-          plainData.employeeUuid, 
-          organizationUuid, 
-          plainData.basicMonthly,
-          dataPaySchedule,
-          plainData.lopDays,
-          hasManualAbsentOverride ? plainData.absent : null // ✅ Use database value
-        );
+        const attendanceAdjustment = await calculateAttendanceAdjustment(plainData.employeeUuid, organizationUuid, plainData.basicMonthly, dataPaySchedule, plainData.lopDays, plainData.absent);
 
-        // ✅ NEW: Calculate unexcused absent days dari attendance calendar
         const calculateUnexcusedAbsentDays = (attendanceData) => {
           let unexcusedAbsentDays = 0;
-          
           Object.entries(attendanceData || {}).forEach(([date, dayData]) => {
-            // Count absent days yang bukan karena leave/holiday
-            if (dayData.status === 'absent' && !dayData.isLeave && !dayData.isHoliday) {
-              unexcusedAbsentDays += 1;
-            }
+            if (dayData.status === 'absent' && !dayData.isLeave && !dayData.isHoliday) unexcusedAbsentDays += 1;
           });
-          
           return unexcusedAbsentDays;
         };
 
-        // ✅ Calculate unexcused absent days
         const unexcusedAbsentDays = calculateUnexcusedAbsentDays(attendanceAdjustment.attendanceData);
-        const effectiveLopDays = (plainData?.lopDays && plainData.lopDays > 0) 
-          ? plainData.lopDays 
-          : 0;
-
-        // ✅ FIXED: Calculate HRA dengan proper percentage
+        const effectiveLopDays = (plainData?.lopDays && plainData.lopDays > 0) ? plainData.lopDays : 0;
         const basicAdjusted = attendanceAdjustment.adjustedBasicSalary;
 
-        // ✅ Calculate gross pay dengan earnings breakdown yang benar
         const earningsBreakdown = {
           basicMonthly: basicAdjusted,
           fixedAllowanceMonthly: parseFloat(plainData.fixedAllowanceMonthly) || 0,
@@ -2012,39 +1716,21 @@ class ServicePayrun {
         };
 
         const grossPay = Object.values(earningsBreakdown).reduce((sum, val) => sum + val, 0);
-
-        const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
-                                  (parseFloat(plainData.commission) || 0) + 
-                                  (parseFloat(plainData.leaveEncashment) || 0);
-
+        const additionalEarnings = (parseFloat(plainData.bonus) || 0) + (parseFloat(plainData.commission) || 0) + (parseFloat(plainData.leaveEncashment) || 0);
         const totalGrossPay = grossPay + additionalEarnings + reimbursementDetails.totalAmount;
         const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
 
-        // ✅ Fetch SPK for benefit calculations
-        const dataSpk = await StatutoryComponentSpk.findOne({
-          where: { organizationUuid },
-          transaction,
-        });
+        const dataSpk = await StatutoryComponentSpk.findOne({ where: { organizationUuid }, transaction });
 
-        // ✅ CONDITIONAL SPK CALCULATION BASED ON effectSpk FLAG
-        // Jika effectSpk = true (default): pakai adjusted salary (kena LOP)
-        // Jika effectSpk = false: pakai original salary (gak kena LOP)
-        const spkBaseSalary = shouldApplySpkAdjustment 
-          ? Math.round(Number(attendanceAdjustment.adjustedBasicSalary))  // ✅ Pakai adjusted (dengan LOP)
-          : Math.round(Number(attendanceAdjustment.originalBasicSalary)); // ✅ Pakai original (tanpa LOP)
-
-        const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(
-          dataSpk, 
-          spkBaseSalary
-        );
+        const spkBaseSalary = Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.paidDaysBeforeManualAdjust);
+        const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
 
         const employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
         const employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
         const adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
         
-        // ✅ FIXED: NetPay calculation
         const netPay = totalGrossPay - (employeeContribution?.monthly || 0) - totalLoanDeduction;
 
         return {
@@ -2053,8 +1739,6 @@ class ServicePayrun {
             employeeUuid: plainData.employeeUuid,
             employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
             paidDays: attendanceAdjustment.attendanceMetrics?.paidDaysEquivalent || plainData.paidDay || 30,
-            
-            // ✅ NEW: Add detailed earnings breakdown
             earnings: {
               basicMonthly: basicAdjusted,
               fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
@@ -2084,7 +1768,7 @@ class ServicePayrun {
                 fuelAllowanceMonthly: parseFloat(plainData.fuelAllowanceMonthly) || 0,
                 driverAllowanceMonthly: parseFloat(plainData.driverAllowanceMonthly) || 0,
                 leaveTravelAllowanceMonthly: parseFloat(plainData.leaveTravelAllowanceMonthly) || 0,
-                vehicleMaintenanceAllowanceMonthly: parseFloat(plainData.vehicleMaintenanceMonthly) || 0,
+                vehicleMaintenanceAllowanceMonthly: parseFloat(plainData.vehicleMaintenanceAllowanceMonthly) || 0,
                 telephoneAndInternetAllowanceMonthly: parseFloat(plainData.telephoneAndInternetAllowanceMonthly) || 0,
                 shiftAllowanceMonthly: parseFloat(plainData.shiftAllowanceMonthly) || 0
               },
@@ -2092,25 +1776,20 @@ class ServicePayrun {
               commission: parseFloat(plainData.commission) || 0,
               leaveEncashment: parseFloat(plainData.leaveEncashment) || 0,
             },
-            
             grossPay: totalGrossPay,
             deductions: totalDeductions,
             taxes: 0,
-            benefits: benefits,
+            benefits,
             reimbursements: reimbursementDetails.totalAmount,
-            netPay: netPay,
-            
-            // ✅ LOP & Attendance details
+            netPay,
             lopDays: effectiveLopDays,
-            unexcusedAbsentDays: unexcusedAbsentDays,
+            unexcusedAbsentDays,
             absentDays: attendanceAdjustment.attendanceMetrics?.absentDays || 0,
             originalAbsentDays: attendanceAdjustment.attendanceMetrics?.originalAbsentDays || 0,
             originalBasicSalary: attendanceAdjustment.originalBasicSalary,
             attendanceAdjustedBasicSalary: attendanceAdjustment.adjustedBasicSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
             dailyRate: attendanceAdjustment.dailyRate,
-            
-            // ✅ NEW: Add SPK calculation info
             spkCalculationBase: spkBaseSalary,
             isSpkAffectedByAttendance: shouldApplySpkAdjustment
           },
@@ -2136,7 +1815,7 @@ class ServicePayrun {
           },
           loanDetails: loanDeductions,
           reimbursementDetails: reimbursementDetails.details,
-          totalLoanDeduction: totalLoanDeduction,
+          totalLoanDeduction,
           totalReimbursementAmount: reimbursementDetails.totalAmount,
           attendanceDetails: {
             totalDaysInMonth: attendanceAdjustment.totalDaysInMonth,
@@ -2148,56 +1827,29 @@ class ServicePayrun {
         };
       }
 
-      // Continue with existing salary detail logic if no payrun summary found...
       const dataSalaryDetailEmployee = await SalaryDetail.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         attributes: ['uuid', 'organizationUuid', 'employeeUuid', 'annualCTC', 'totalAnnual', ...monthlyAttributesSalaryComponent],
-        include: [
-          { model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'] },
-          { model: SalaryDetailComponent, where: { type: "Reimbursements" }, required: false }
-        ],
+        include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName'] }, { model: SalaryDetailComponent, where: { type: "Reimbursements" }, required: false }],
         transaction
       });
 
-      if (!dataSalaryDetailEmployee) {
-        await transaction.rollback();
-        return null;
-      }
+      if (!dataSalaryDetailEmployee) { await transaction.rollback(); return null; }
       
-      const checkEmployee = await Employee.findOne({
-        where: {
-          uuid: uuid,
-          organizationUuid: organizationUuid,
-        },
-        transaction,
-      });
-
+      const checkEmployee = await Employee.findOne({ where: { uuid, organizationUuid }, transaction });
       let dataSpk = null;
       const foreignOrNull = new Set(["Foreigner", null, undefined]);
       if (!checkEmployee || foreignOrNull.has(checkEmployee?.citizenCategory)) {
         dataSpk = null;
       } else {
-        dataSpk = await StatutoryComponentSpk.findOne({
-          where: { organizationUuid: organizationUuid },
-          transaction,
-        });
-
-        if (!dataSpk) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage("SPK not found for this organization")
-            .build();
-        }
+        dataSpk = await StatutoryComponentSpk.findOne({ where: { organizationUuid }, transaction });
+        if (!dataSpk) throw new Throw().customCode(404).customMessage("SPK not found for this organization").build();
       }
 
       const benefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round((Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual)) / 12));
-      
       const existingReimbursements = PayrollHelper.calculateReimbursements(dataSalaryDetailEmployee.SalaryDetailComponents);
-      
       const totalReimbursements = existingReimbursements + reimbursementDetails.totalAmount;
-      
       const payrollSummary = PayrollHelper.calculatePayrollSummary(dataSalaryDetailEmployee, benefitDetails, totalReimbursements, totalLoanDeduction);
-
       await transaction.commit();
 
       return {
@@ -2206,7 +1858,7 @@ class ServicePayrun {
         benefitDetails: PayrollHelper.formatBenefitDetails(dataSpk, benefitDetails),
         loanDetails: loanDeductions,
         reimbursementDetails: reimbursementDetails.details,
-        totalLoanDeduction: totalLoanDeduction,
+        totalLoanDeduction,
         totalReimbursementAmount: reimbursementDetails.totalAmount
       };
     } catch (error) {
