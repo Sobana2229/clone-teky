@@ -961,7 +961,7 @@ class ServiceReport {
               const leaveDateStr = currentLeaveDate.format('YYYY-MM-DD');
               leaveDates.set(leaveDateStr, {
                   uuid: leave.uuid,
-                  leaveTypeName: leave.LeaveTypes?.leaveName || 'Leave',
+                  leaveTypeName: leave?.LeaveType?.leaveName || 'Leave',
                   selectType: leave.LeaveTypes?.selectType || 'paid',
                   code: leave.LeaveTypes?.code || '',
                   description: leave.LeaveTypes?.description || '',
@@ -1239,7 +1239,7 @@ class ServiceReport {
           
           attendanceData[dateStr] = { 
             status: leaveStatus, 
-            type: `${leaveTypeDisplay} - ${leaveInfo.leaveTypeName}`,
+            type: `${leaveInfo.leaveTypeName} - ${leaveTypeDisplay}`,
             isLeave: true,
             hasShiftAssignment: !!shiftForDate,
             shiftInfo: shiftForDate,
