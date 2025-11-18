@@ -293,7 +293,7 @@ function FormAttendanceBreak({handleShowForm, section, data = {}, tempUuid, isUp
       const diffMs = to - from;
       const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
       const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-      return `${diffHrs.toString().padStart(2, '0')}.${Math.floor(diffMins/60*100).toString().padStart(2, '0')} hrs`;
+      return `${diffHrs.toString().padStart(2, '0')}.${diffMins.toString().padStart(2, '0')} hrs`;
     }
     return "00.00 hrs";
   };

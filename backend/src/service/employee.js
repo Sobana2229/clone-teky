@@ -142,7 +142,10 @@ class ServiceEmployee {
     const transaction = await sequelize.transaction();
     try {
       const employeeData = await Employee.findAll({
-        where: { organizationUuid },
+        where: { 
+          organizationUuid,
+          status: "active",
+        },
         include: [
           {model: EmployeePersonalDetail, attirbutes: ['idNumber']},
         ],

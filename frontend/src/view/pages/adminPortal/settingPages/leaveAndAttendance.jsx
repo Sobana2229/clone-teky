@@ -126,14 +126,14 @@ function LeaveAndAttendance() {
         if(sectionActive === "holiday") {
             const formData = {
                 name: response?.name || "",
-                date: response?.date ? dayjs(response.date).format('YYYY-MM-DD') : "",
+                date: response?.date ? dayjs(response?.date).format('YYYY-MM-DD') : "",
                 lassification: response?.classification || "Holiday",
                 description: response?.description || "",
                 reminderDays: response?.reminderDays || "",
                 notifyEmployees: response?.notifyEmployees || true,
                 reprocessLeaveApplications: response?.reprocessLeaveApplications || false,
-                applicableFor: response?.applicableFor && response.applicableFor.length > 0 
-                    ? transformApplicableForFromDatabase(response.applicableFor)
+                applicableFor: response?.applicableFor && response?.applicableFor.length > 0 
+                    ? transformApplicableForFromDatabase(response?.applicableFor)
                     : [{ field: 'Shift', value: [] }]
             };
             
@@ -166,7 +166,7 @@ function LeaveAndAttendance() {
                 weekendBasedOn: response?.weekendBasedOn || 'location',
                 halfWorkingDay: response?.halfWorkingDay || false,
                 weekendSchedule: response?.WeekendScheduleShifts 
-                    ? convertWeekendScheduleFromAPI(response.WeekendScheduleShifts)
+                    ? convertWeekendScheduleFromAPI(response?.WeekendScheduleShifts)
                     : getDefaultWeekendSchedule(),
                 eligibilityCriteria: transformEligibility(response?.EligibilityCriteriaShifts) || [{ field: 'Locations', value: [] }]
             }
@@ -226,10 +226,10 @@ function LeaveAndAttendance() {
                 restrictRegularizationDays: response?.restrictRegularizationDays || false,
                 maxRegularizationDaysPerMonth: response?.maxRegularizationDaysPerMonth || null,
                 effectiveDate: response?.attendancePlan?.effectiveDate 
-                    ? dayjs(response.attendancePlan.effectiveDate).format('YYYY-MM-DD') : "",
+                    ? dayjs(response?.attendancePlan.effectiveDate).format('YYYY-MM-DD') : "",
                 effectiveDateDisplay: response?.attendancePlan 
-                    ? dayjs(response.attendancePlan.effectiveDate).format('YYYY-MM-DD') 
-                    : dayjs(response.updatedAt).format('YYYY-MM-DD'),
+                    ? dayjs(response?.attendancePlan.effectiveDate).format('YYYY-MM-DD') 
+                    : dayjs(response?.updatedAt).format('YYYY-MM-DD'),
             };
             setTempUuid(uuid);
             setTempData(formData);
@@ -241,14 +241,14 @@ function LeaveAndAttendance() {
                 color: response?.color || "#3B82F6",
                 icon: response?.icon || "Coffee",
                 type: response?.type || "paid",
-                fromTime: response?.fromTime ? response.fromTime.substring(0, 5) : "", // ← FORMAT INI "14:00:00" → "14:00"
-                toTime: response?.toTime ? response.toTime.substring(0, 5) : "", // ← FORMAT INI "15:00:00" → "15:00"
+                fromTime: response?.fromTime ? response?.fromTime.substring(0, 5) : "", // ← FORMAT INI "14:00:00" → "14:00"
+                toTime: response?.toTime ? response?.toTime.substring(0, 5) : "", // ← FORMAT INI "15:00:00" → "15:00"
                 effectiveDate: response?.effectiveDayBreakPlan?.effectiveDate 
                     ? dayjs(response?.effectiveDayBreakPlan.effectiveDate).format('YYYY-MM-DD') 
                     : "",
                 applicableShifts: response?.applicableShifts || [],
                 typeDisplay: response?.effectiveDayBreakPlan?.type || response?.type,
-                effectiveDateDisplay: response?.effectiveDayBreakPlan ? dayjs(response.effectiveDayBreakPlan.effectiveDate).format('YYYY-MM-DD') : dayjs(response.updateAt).format('YYYY-MM-DD'),
+                effectiveDateDisplay: response?.effectiveDayBreakPlan ? dayjs(response?.effectiveDayBreakPlan.effectiveDate).format('YYYY-MM-DD') : dayjs(response?.updatedAt).format('YYYY-MM-DD'),
             } 
 
             setTempUuid(uuid);
@@ -294,8 +294,8 @@ function LeaveAndAttendance() {
                     ? dayjs(response?.expiryDate).format('YYYY-MM-DD') 
                     : "",
                 effectiveDateDisplay: response?.leaveTypePlan 
-                    ? dayjs(response.leaveTypePlan.effectiveDate).format('YYYY-MM-DD') 
-                    : dayjs(response.updatedAt).format('YYYY-MM-DD'),
+                    ? dayjs(response?.leaveTypePlan.effectiveDate).format('YYYY-MM-DD') 
+                    : dayjs(response?.updatedAt).format('YYYY-MM-DD'),
                 selectTypeDisplay: response?.leaveTypePlan?.selectType ?? response?.selectType ?? ""
             };
 

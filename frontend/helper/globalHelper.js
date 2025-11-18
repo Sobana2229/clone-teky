@@ -97,7 +97,7 @@ export const formatAttendanceResponse = (response) => {
     if (response?.AttendanceAndShifts?.length > 0) {
         result = response.AttendanceAndShifts.map(item => ({
             value: item.Shift?.uuid,
-            label: item.Shift?.name,
+            label: item.Shift?.name || item.Shift?.shiftName,
         }));
     }
 

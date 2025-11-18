@@ -1425,7 +1425,7 @@ class ServiceOrganization {
           await transaction.commit();
           return cityList.map(c => ({
             value: c?.City?.id,
-            label: c?.City?.name,
+            label: c?.workLocationName,
           }));
         }
       }
