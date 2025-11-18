@@ -38,8 +38,6 @@ function PayslipEmployeePortal({
   const [tempData, setTempData] = useState({});
   const [downloading, setDownloading] = useState(false);
 
-  console.log(dataPayslipEmployee, "???");
-  
   const handlePeriodSelect = (period) => {
     if (!period) return;
     const year = dayjs(period).year();
