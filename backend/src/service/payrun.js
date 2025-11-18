@@ -16,347 +16,6 @@ class ServicePayrun {
     const transaction = await sequelize.transaction();
     try {
       if (employeeUuid && !uuid) {
-        let dateFilter;
-        let filterYear;
-        let filterMonth = null;
-
-        if (period && typeof period === 'string' && period.match(/^\d{4}-\d{2}$/)) {
-          const periodDate = dayjs(period);
-          if (!periodDate.isValid()) {
-            filterYear = dayjs().year();
-            const startOfYear = dayjs(`${filterYear}-01-01`).startOf('day').toDate();
-            const endOfYear = dayjs(`${filterYear}-12-31`).endOf('day').toDate();
-            dateFilter = {
-              paymentDate: {
-                [Op.between]: [startOfYear, endOfYear]
-              }
-            };
-          } else {
-            filterYear = periodDate.year();
-            filterMonth = periodDate.month();
-
-            const startOfMonth = periodDate.startOf('month').toDate();
-            const endOfMonth = periodDate.endOf('month').toDate();
-
-            dateFilter = {
-              paymentDate: {
-                [Op.between]: [startOfMonth, endOfMonth]
-              }
-            };
-          }
-        } else {
-          // Fallback to year filter for backward compatibility
-          if (year !== null && year !== undefined && year !== '') {
-            filterYear = typeof year === 'string' ? parseInt(year, 10) : parseInt(year);
-            // Validate year is a valid number
-            if (isNaN(filterYear) || filterYear < 2000 || filterYear > 2100) {
-              filterYear = dayjs().year();
-            }
-          } else {
-            filterYear = dayjs().year();
-          }
-
-          const startOfYear = dayjs(`${filterYear}-01-01`).startOf('day').toDate();
-          const endOfYear = dayjs(`${filterYear}-12-31`).endOf('day').toDate();
-
-          dateFilter = {
-            paymentDate: {
-              [Op.between]: [startOfYear, endOfYear]
-            }
-          };
-        }
-        
-        const checkPayruns = await Payrun.findAll({
-          where: { organizationUuid, ...dateFilter },
-          attributes: ['uuid', 'status', 'paymentDate', 'createdAt'],
-          order: [['paymentDate', 'DESC']],
-          transaction
-        });
-        
-        const dataPaySchedule = await PaySchedule.findOne({
-          where: { organizationUuid },
-          // attributes: ['uuid', 'payDate'],
-          transaction
-        });
-
-        const employee = await Employee.findOne({
-          where: { uuid: employeeUuid },
-          attributes: ['firstName', 'middleName', 'lastName'],
-          transaction
-        });
-
-        const employeeName = employee 
-          ? `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim() 
-          : 'Unknown Employee';
-
-        const ALLOWANCE_FIELDS = [
-          'basicMonthly', 'hraMonthly', 'dearnessAllowanceMonthly', 'conveyanceAllowanceMonthly',
-          'childrenEducationAllowanceMonthly', 'hostelExpenditureAllowanceMonthly', 'transportAllowanceMonthly',
-          'helperAllowanceMonthly', 'travellingAllowanceMonthly', 'uniformAllowanceMonthly', 'dailyAllowanceMonthly',
-          'cityCompensatoryAllowanceMonthly', 'overtimeAllowanceMonthly', 'telephoneAllowanceMonthly',
-          'fixedMedicalAllowanceMonthly', 'projectAllowanceMonthly', 'foodAllowanceMonthly', 'holidayAllowanceMonthly',
-          'entertainmentAllowanceMonthly', 'foodCouponMonthly', 'researchAllowanceMonthly', 'booksAndPeriodicalsAllowanceMonthly',
-          'fuelAllowanceMonthly', 'driverAllowanceMonthly', 'leaveTravelAllowanceMonthly', 'vehicleMaintenanceAllowanceMonthly',
-          'telephoneAndInternetAllowanceMonthly', 'shiftAllowanceMonthly', 'fixedAllowanceMonthly'
-        ];
-
-        let historicalPayslips = [];
-        
-        if (filterMonth !== null) {
-          const monthDate = dayjs(`${filterYear}-${String(filterMonth + 1).padStart(2, '0')}-01`).startOf('month').toDate();
-          const monthName = dayjs(`${filterYear}-${String(filterMonth + 1).padStart(2, '0')}-01`).format('MMMM YYYY');
-
-          historicalPayslips.push({
-            month: monthName,
-            monthDate: monthDate,
-            employeeUuid: employeeUuid,
-            employeeName: employeeName,
-            paidDays: 30,
-            grossPay: 0,
-            deductions: 0,
-            taxes: 0,
-            reimbursements: 0,
-            netPay: 0,
-            payrunUuid: null,
-            payrunStatus: 'draft',
-            hasPayslip: false,
-            hasTaxWorksheet: false
-          });
-        } else {
-          for (let month = 0; month < 12; month++) {
-            const monthDate = dayjs(`${filterYear}-${String(month + 1).padStart(2, '0')}-01`).startOf('month').toDate();
-            const monthName = dayjs(`${filterYear}-${String(month + 1).padStart(2, '0')}-01`).format('MMMM YYYY');
-
-            historicalPayslips.push({
-              month: monthName,
-              monthDate: monthDate,
-              employeeUuid: employeeUuid,
-              employeeName: employeeName,
-              paidDays: 30,
-              grossPay: 0,
-              deductions: 0,
-              taxes: 0,
-              reimbursements: 0,
-              netPay: 0,
-              payrunUuid: null,
-              payrunStatus: 'draft',
-              hasPayslip: false,
-              hasTaxWorksheet: false
-            });
-          }
-        }
-
-        if (checkPayruns.length > 0) {
-          for (const payrun of checkPayruns) {
-            const payrunEmployee = await PayrunEmployeeSummary.findOne({
-              where: { payrunUuid: payrun.uuid, employeeUuid, organizationUuid },
-              transaction
-            });
-
-            if (payrunEmployee) {
-              const grossPay = ALLOWANCE_FIELDS.reduce((sum, field) => 
-                sum + parseFloat(payrunEmployee[field] || 0), 0
-              );
-              
-              const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
-              const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
-
-              const loansForEmployee = await Loan.findAll({
-                where: { 
-                  employeeUuid, 
-                  organizationUuid 
-                },
-                transaction
-              });
-
-              const payrunDate = dayjs(payrun.paymentDate);
-              let totalLoanDeduction = 0;
-
-              for (const loan of loansForEmployee) {
-                const disbursementDate = dayjs(loan.disbursementDate);
-                const deductionStartDate = dayjs(loan.deductionStartDate);
-                let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
-
-                const isLoanDisbursed = payrunDate.isSameOrAfter(disbursementDate, 'day');
-                const hasRemainingInstalments = loan.paidOffInstalment > 0;
-
-                if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
-                  const isDeductionStarted = payrunDate.isSameOrAfter(deductionStartDate, 'day');
-                  
-                  // Check pause
-                  const payrunMonth = payrunDate.format('YYYY-MM');
-                  const loanPause = await LoanPause.findOne({
-                    where: {
-                      loanUuid: loan.uuid,
-                      organizationUuid,
-                      status: 'active',
-                      [Op.or]: [
-                        {
-                          pauseInstalment: 'immediately',
-                          resumeDate: {
-                            [Op.gte]: payrunDate.startOf('month').toDate(),
-                            [Op.lte]: payrunDate.endOf('month').toDate(),
-                          },
-                        },
-                        {
-                          pauseInstalment: 'scheduled',
-                          pauseDate: { [Op.lte]: payrunMonth },
-                          resumeDate: { [Op.gte]: payrunMonth },
-                        },
-                      ],
-                    },
-                    transaction,
-                  });
-
-                  if (loanPause || !isDeductionStarted) {
-                    instalmentAmount = 0;
-                  }
-
-                  totalLoanDeduction += instalmentAmount;
-                }
-              }
-              
-              const salaryDetail = await SalaryDetail.findOne({
-                where: { organizationUuid, employeeUuid },
-                include: [{
-                  model: SalaryDetailComponent,
-                  where: { 
-                    type: 'Reimbursements',
-                    salaryDetailUuid: { [Op.ne]: null }
-                  },
-                  required: false
-                }],
-                transaction
-              });
-              
-              const reimbursementsMap = new Map();
-              salaryDetail?.SalaryDetailComponents?.forEach(comp => {
-                const uuid = comp.salaryComponentReimbursementUuid;
-                const amount = parseFloat(comp.amount || 0);
-                if (!reimbursementsMap.has(uuid)) {
-                  reimbursementsMap.set(uuid, amount);
-                }
-              });
-              
-              const totalReimbursements = Array.from(reimbursementsMap.values())
-                .reduce((sum, amt) => sum + amt, 0);
-              
-              const payrunYear = payrunDate.year();
-              const payrunMonth = payrunDate.month();
-
-              const monthIndex = historicalPayslips.findIndex(item => {
-                const itemDate = dayjs(item.monthDate);
-                return itemDate.year() === payrunYear && itemDate.month() === payrunMonth;
-              });
-              
-              if (monthIndex !== -1) {
-                historicalPayslips[monthIndex] = {
-                  ...historicalPayslips[monthIndex],
-                  monthDate: payrun.paymentDate,
-                  grossPay,
-                  deductions: totalLoanDeduction, 
-                  taxes,
-                  reimbursements: totalReimbursements, 
-                  netPay,
-                  payrunUuid: payrun.uuid,
-                  payrunStatus: payrun.status,
-                  hasPayslip: true,
-                  hasTaxWorksheet: taxes > 0
-                };
-              }
-            }
-          }
-        } else {
-          const dataSalaryDetailEmployee = await SalaryDetail.findOne({
-            where: { organizationUuid, employeeUuid },
-            include: [
-              {
-                model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
-              },
-              {
-                model: SalaryDetailComponent,
-                where: { type: "Reimbursements" },
-                required: false
-              }
-            ],
-            transaction
-          });
-
-          if (dataSalaryDetailEmployee) {
-            const grossMonthly = ALLOWANCE_FIELDS.reduce((sum, field) => 
-              sum + parseFloat(dataSalaryDetailEmployee[field] || 0), 0
-            );
-
-            const reimbursementsMap = new Map();
-            dataSalaryDetailEmployee.SalaryDetailComponents?.forEach(comp => {
-              const uuid = comp.salaryComponentReimbursementUuid;
-              const amount = parseFloat(comp.amount || 0);
-              if (!reimbursementsMap.has(uuid)) {
-                reimbursementsMap.set(uuid, amount);
-              }
-            });
-            
-            const reimbursementsMonthly = Array.from(reimbursementsMap.values())
-              .reduce((sum, amt) => sum + amt, 0);
-
-            const netMonthly = grossMonthly + reimbursementsMonthly;
-            
-            historicalPayslips = historicalPayslips.map(item => ({
-              ...item,
-              grossPay: Math.round(grossMonthly),
-              reimbursements: Math.round(reimbursementsMonthly),
-              netPay: Math.round(netMonthly)
-            }));
-          }
-        }
-
-        await transaction.commit();
-        
-        const totalGrossAnnual = historicalPayslips.reduce((sum, item) => sum + item.grossPay, 0);
-        const totalNetAnnual = historicalPayslips.reduce((sum, item) => sum + item.netPay, 0);
-        const totalDeductionsAnnual = historicalPayslips.reduce((sum, item) => sum + item.deductions, 0);
-        const totalReimbursementsAnnual = historicalPayslips.reduce((sum, item) => sum + item.reimbursements, 0);
-        const totalTaxesAnnual = historicalPayslips.reduce((sum, item) => sum + item.taxes, 0);
-
-        const averageGrossMonthly = Math.round(totalGrossAnnual / 12);
-        const averageNetMonthly = Math.round(totalNetAnnual / 12);
-        const averageDeductionsMonthly = Math.round(totalDeductionsAnnual / 12);
-        const averageTaxesMonthly = Math.round(totalTaxesAnnual / 12);
-        const averageReimbursementsMonthly = Math.round(totalReimbursementsAnnual / 12);
-        
-        return {
-          dataPaySchedule,
-          historicalPayslips,
-          totalGrossAnnual,
-          totalNetAnnual,
-          totalTaxesAnnual,
-          totalDeductionsAnnual,
-          totalReimbursementsAnnual,
-          averageGrossMonthly,
-          averageNetMonthly,
-          averageTaxesMonthly,
-          averageDeductionsMonthly,
-          averageReimbursementsMonthly,
-          countRecords: historicalPayslips.length,
-          listEmployees: historicalPayslips,
-          year: filterYear,
-          employeeUuid,
-          employeeName
-        };
-      } else if (uuid) {
-        const hasPermission = await MiddlewareAuth.checkPermission(
-          auth.roleUuid,
-          'Payslips',
-          'View'
-        );
-        
-        if (!hasPermission) {
-          throw new Throw()
-            .customCode(401)
-            .customMessage(`Unauthorized to view`)
-            .build();
-        }
         const filterYear = year ? parseInt(year) : dayjs().year();
         const dateFilter = {
           paymentDate: {
@@ -374,7 +33,7 @@ class ServicePayrun {
           },
           include: [
             {
-              model: PayrunRecordPayment,
+              model: PayrunRecordPayment
             }
           ],
           attributes: ['uuid', 'status', 'paymentDate', 'createdAt'],
@@ -384,7 +43,315 @@ class ServicePayrun {
 
         const dataPaySchedule = await PaySchedule.findOne({
           where: { organizationUuid },
-          // attributes: ['uuid', 'payDate'],
+          transaction
+        });
+
+        const employee = await Employee.findOne({
+          where: { uuid: employeeUuid },
+          attributes: ['firstName', 'middleName', 'lastName'],
+          transaction
+        });
+
+        const employeeName = employee
+          ? `${employee.firstName} ${employee.middleName || ""} ${employee.lastName || ""}`.trim()
+          : 'Unknown Employee';
+
+        let historicalPayslips = [];
+
+        for (let month = 0; month < 12; month++) {
+          const monthStr = String(month + 1).padStart(2, '0');
+          const monthDate = dayjs(`${filterYear}-${monthStr}-01`).startOf('month').toDate();
+          const monthName = dayjs(`${filterYear}-${monthStr}-01`).format('MMMM YYYY');
+
+          historicalPayslips.push({
+            month: monthName,
+            monthDate: monthDate,
+            employeeUuid: employeeUuid,
+            employeeName: employeeName,
+            paidDays: 30,
+            grossPay: 0,
+            deductions: 0,
+            earnings: [],
+            deductionsList: [],
+            taxes: 0,
+            reimbursements: 0,
+            netPay: 0,
+            lopDays: 0,
+            payrunUuid: null,
+            payrunStatus: 'draft',
+            hasPayslip: false,
+            hasTaxWorksheet: false,
+            payrunRecordPayments: {}
+          });
+        }
+
+        if (checkPayruns.length > 0) {
+          for (const payrun of checkPayruns) {
+            const payrunEmployee = await PayrunEmployeeSummary.findOne({
+              where: {
+                payrunUuid: payrun.uuid,
+                employeeUuid: employeeUuid,
+                organizationUuid
+              },
+              transaction
+            });
+
+            if (payrunEmployee) {
+              // ===== BUILD EARNINGS ARRAY =====
+              const basicMonthly = parseFloat(payrunEmployee.basic || 0);
+              const hraMonthly = parseFloat(payrunEmployee.hraMonthly || 0);
+              const dearnessAllowanceMonthly = parseFloat(payrunEmployee.dearnessAllowanceMonthly || 0);
+              const conveyanceAllowanceMonthly = parseFloat(payrunEmployee.conveyanceAllowanceMonthly || 0);
+              const childrenEducationAllowanceMonthly = parseFloat(payrunEmployee.childrenEducationAllowanceMonthly || 0);
+              const hostelExpenditureAllowanceMonthly = parseFloat(payrunEmployee.hostelExpenditureAllowanceMonthly || 0);
+              const transportAllowanceMonthly = parseFloat(payrunEmployee.transportAllowanceMonthly || 0);
+              const helperAllowanceMonthly = parseFloat(payrunEmployee.helperAllowanceMonthly || 0);
+              const travellingAllowanceMonthly = parseFloat(payrunEmployee.travellingAllowanceMonthly || 0);
+              const uniformAllowanceMonthly = parseFloat(payrunEmployee.uniformAllowanceMonthly || 0);
+              const dailyAllowanceMonthly = parseFloat(payrunEmployee.dailyAllowanceMonthly || 0);
+              const cityCompensatoryAllowanceMonthly = parseFloat(payrunEmployee.cityCompensatoryAllowanceMonthly || 0);
+              const overtimeAllowanceMonthly = parseFloat(payrunEmployee.overtimeAllowanceMonthly || 0);
+              const telephoneAllowanceMonthly = parseFloat(payrunEmployee.telephoneAllowanceMonthly || 0);
+              const fixedMedicalAllowanceMonthly = parseFloat(payrunEmployee.fixedMedicalAllowanceMonthly || 0);
+              const projectAllowanceMonthly = parseFloat(payrunEmployee.projectAllowanceMonthly || 0);
+              const foodAllowanceMonthly = parseFloat(payrunEmployee.foodAllowanceMonthly || 0);
+              const holidayAllowanceMonthly = parseFloat(payrunEmployee.holidayAllowanceMonthly || 0);
+              const entertainmentAllowanceMonthly = parseFloat(payrunEmployee.entertainmentAllowanceMonthly || 0);
+              const foodCouponMonthly = parseFloat(payrunEmployee.foodCouponMonthly || 0);
+              const researchAllowanceMonthly = parseFloat(payrunEmployee.researchAllowanceMonthly || 0);
+              const booksAndPeriodicalsAllowanceMonthly = parseFloat(payrunEmployee.booksAndPeriodicalsAllowanceMonthly || 0);
+              const fuelAllowanceMonthly = parseFloat(payrunEmployee.fuelAllowanceMonthly || 0);
+              const driverAllowanceMonthly = parseFloat(payrunEmployee.driverAllowanceMonthly || 0);
+              const leaveTravelAllowanceMonthly = parseFloat(payrunEmployee.leaveTravelAllowanceMonthly || 0);
+              const vehicleMaintenanceAllowanceMonthly = parseFloat(payrunEmployee.vehicleMaintenanceAllowanceMonthly || 0);
+              const telephoneAndInternetAllowanceMonthly = parseFloat(payrunEmployee.telephoneAndInternetAllowanceMonthly || 0);
+              const shiftAllowanceMonthly = parseFloat(payrunEmployee.shiftAllowanceMonthly || 0);
+              const fixedAllowanceMonthly = parseFloat(payrunEmployee.fixedAllowanceMonthly || 0);
+              const bonus = parseFloat(payrunEmployee.bonus || 0);
+              const commission = parseFloat(payrunEmployee.commission || 0);
+              const leaveEncashment = parseFloat(payrunEmployee.leaveEncashment || 0);
+
+              const earnings = [];
+              if (basicMonthly > 0) earnings.push({ label: "Basic", amount: basicMonthly });
+              if (hraMonthly > 0) earnings.push({ label: "House Rent Allowance", amount: hraMonthly });
+              if (dearnessAllowanceMonthly > 0) earnings.push({ label: "Dearness Allowance", amount: dearnessAllowanceMonthly });
+              if (conveyanceAllowanceMonthly > 0) earnings.push({ label: "Conveyance Allowance", amount: conveyanceAllowanceMonthly });
+              if (childrenEducationAllowanceMonthly > 0) earnings.push({ label: "Children Education Allowance", amount: childrenEducationAllowanceMonthly });
+              if (hostelExpenditureAllowanceMonthly > 0) earnings.push({ label: "Hostel Expenditure Allowance", amount: hostelExpenditureAllowanceMonthly });
+              if (transportAllowanceMonthly > 0) earnings.push({ label: "Transport Allowance", amount: transportAllowanceMonthly });
+              if (helperAllowanceMonthly > 0) earnings.push({ label: "Helper Allowance", amount: helperAllowanceMonthly });
+              if (travellingAllowanceMonthly > 0) earnings.push({ label: "Travelling Allowance", amount: travellingAllowanceMonthly });
+              if (uniformAllowanceMonthly > 0) earnings.push({ label: "Uniform Allowance", amount: uniformAllowanceMonthly });
+              if (dailyAllowanceMonthly > 0) earnings.push({ label: "Daily Allowance", amount: dailyAllowanceMonthly });
+              if (cityCompensatoryAllowanceMonthly > 0) earnings.push({ label: "City Compensatory Allowance", amount: cityCompensatoryAllowanceMonthly });
+              if (overtimeAllowanceMonthly > 0) earnings.push({ label: "Overtime Allowance", amount: overtimeAllowanceMonthly });
+              if (telephoneAllowanceMonthly > 0) earnings.push({ label: "Telephone Allowance", amount: telephoneAllowanceMonthly });
+              if (fixedMedicalAllowanceMonthly > 0) earnings.push({ label: "Fixed Medical Allowance", amount: fixedMedicalAllowanceMonthly });
+              if (projectAllowanceMonthly > 0) earnings.push({ label: "Project Allowance", amount: projectAllowanceMonthly });
+              if (foodAllowanceMonthly > 0) earnings.push({ label: "Food Allowance", amount: foodAllowanceMonthly });
+              if (holidayAllowanceMonthly > 0) earnings.push({ label: "Holiday Allowance", amount: holidayAllowanceMonthly });
+              if (entertainmentAllowanceMonthly > 0) earnings.push({ label: "Entertainment Allowance", amount: entertainmentAllowanceMonthly });
+              if (foodCouponMonthly > 0) earnings.push({ label: "Food Coupon", amount: foodCouponMonthly });
+              if (researchAllowanceMonthly > 0) earnings.push({ label: "Research Allowance", amount: researchAllowanceMonthly });
+              if (booksAndPeriodicalsAllowanceMonthly > 0) earnings.push({ label: "Books and Periodicals Allowance", amount: booksAndPeriodicalsAllowanceMonthly });
+              if (fuelAllowanceMonthly > 0) earnings.push({ label: "Fuel Allowance", amount: fuelAllowanceMonthly });
+              if (driverAllowanceMonthly > 0) earnings.push({ label: "Driver Allowance", amount: driverAllowanceMonthly });
+              if (leaveTravelAllowanceMonthly > 0) earnings.push({ label: "Leave Travel Allowance", amount: leaveTravelAllowanceMonthly });
+              if (vehicleMaintenanceAllowanceMonthly > 0) earnings.push({ label: "Vehicle Maintenance Allowance", amount: vehicleMaintenanceAllowanceMonthly });
+              if (telephoneAndInternetAllowanceMonthly > 0) earnings.push({ label: "Telephone and Internet Allowance", amount: telephoneAndInternetAllowanceMonthly });
+              if (shiftAllowanceMonthly > 0) earnings.push({ label: "Shift Allowance", amount: shiftAllowanceMonthly });
+              if (fixedAllowanceMonthly > 0) earnings.push({ label: "Fixed Allowance", amount: fixedAllowanceMonthly });
+              if (bonus > 0) earnings.push({ label: "Bonus", amount: bonus });
+              if (commission > 0) earnings.push({ label: "Commission", amount: commission });
+              if (leaveEncashment > 0) earnings.push({ label: "Leave Encashment", amount: leaveEncashment });
+
+              const grossPay =
+                basicMonthly + hraMonthly + dearnessAllowanceMonthly + conveyanceAllowanceMonthly +
+                childrenEducationAllowanceMonthly + hostelExpenditureAllowanceMonthly + transportAllowanceMonthly +
+                helperAllowanceMonthly + travellingAllowanceMonthly + uniformAllowanceMonthly + dailyAllowanceMonthly +
+                cityCompensatoryAllowanceMonthly + overtimeAllowanceMonthly + telephoneAllowanceMonthly +
+                fixedMedicalAllowanceMonthly + projectAllowanceMonthly + foodAllowanceMonthly + holidayAllowanceMonthly +
+                entertainmentAllowanceMonthly + foodCouponMonthly + researchAllowanceMonthly +
+                booksAndPeriodicalsAllowanceMonthly + fuelAllowanceMonthly + driverAllowanceMonthly +
+                leaveTravelAllowanceMonthly + vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly +
+                shiftAllowanceMonthly + fixedAllowanceMonthly + bonus + commission + leaveEncashment;
+
+              // ===== BUILD DEDUCTIONS ARRAY =====
+              const totalEmployeeMonthly = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
+              const totalEmployerMonthly = parseFloat(payrunEmployee.totalEmployerMonthly || 0);
+              const admin = parseFloat(payrunEmployee.admin || 0);
+
+              const deductionsList = [];
+              if (totalEmployeeMonthly > 0) deductionsList.push({ label: "Employee Contribution", amount: totalEmployeeMonthly });
+              if (totalEmployerMonthly > 0) deductionsList.push({ label: "Employer Contribution", amount: totalEmployerMonthly });
+              if (admin > 0) deductionsList.push({ label: "Admin Fees", amount: admin });
+
+              const findLoanPay = await LoanPayment.findAll({
+                where: {
+                  payrunUuid: payrun.uuid,
+                  employeeUuid: employeeUuid,
+                },
+                include: [
+                  { 
+                    model: Loan,
+                    include: [
+                      { model: LoanName }
+                    ],
+                  }
+                ],
+                transaction,
+              });
+
+              findLoanPay.forEach((item) => {
+                deductionsList.push({
+                  label: item.Loan?.LoanName?.name || 'Unknown Loan',
+                  amount: parseFloat(item.amount) || item.amount,
+                });
+              });
+
+              const deductions = deductionsList.reduce((total, item) => {
+                return total + (item.amount || 0);
+              }, 0);
+              const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
+              const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
+              const lopDays = parseInt(payrunEmployee.lopDays || 0);
+              const paidDays = parseFloat(payrunEmployee.paidDay || 30);
+
+              const payrunMonth = dayjs(payrun.paymentDate).month();
+              const monthIndex = historicalPayslips.findIndex(item =>
+                dayjs(item.monthDate).month() === payrunMonth
+              );
+
+              if (monthIndex !== -1) {
+                historicalPayslips[monthIndex] = {
+                  ...historicalPayslips[monthIndex],
+                  month: dayjs(payrun.paymentDate).format('MMMM YYYY'),
+                  monthDate: payrun.paymentDate,
+                  earnings,
+                  grossPay,
+                  deductions,
+                  deductionsList,
+                  taxes,
+                  reimbursements: 0,
+                  netPay,
+                  paidDays: Math.round(paidDays),
+                  lopDays,
+                  payrunUuid: payrun.uuid,
+                  payrunStatus: payrun.status,
+                  hasPayslip: true,
+                  hasTaxWorksheet: taxes > 0,
+                  payrunRecordPayments: payrun.PayrunRecordPayment || {}
+                };
+              }
+            }
+          }
+        } else {
+          const dataSalaryDetailEmployee = await SalaryDetail.findOne({
+            where: {
+              organizationUuid,
+              employeeUuid: employeeUuid
+            },
+            include: [
+              {
+                model: Employee,
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName']
+              },
+              {
+                model: SalaryDetailComponent,
+                where: { type: "Reimbursements" },
+                required: false
+              }
+            ],
+            transaction
+          });
+
+          if (dataSalaryDetailEmployee) {
+            const annualSalary = Number(dataSalaryDetailEmployee.annualCTC) || Number(dataSalaryDetailEmployee.totalAnnual);
+            const grossMonthly = Math.round(annualSalary / 12);
+
+            let reimbursementsMonthly = 0;
+            if (dataSalaryDetailEmployee.SalaryDetailComponents && dataSalaryDetailEmployee.SalaryDetailComponents.length > 0) {
+              dataSalaryDetailEmployee.SalaryDetailComponents.forEach(component => {
+                reimbursementsMonthly += parseFloat(component.amount) || 0;
+              });
+            }
+
+            const netMonthly = grossMonthly + reimbursementsMonthly;
+
+            historicalPayslips = historicalPayslips.map(item => ({
+              ...item,
+              earnings: [],
+              grossPay: grossMonthly,
+              deductionsList: [],
+              reimbursements: reimbursementsMonthly,
+              netPay: netMonthly,
+              hasPayslip: true,
+              payrunRecordPayments: {}
+            }));
+          }
+        }
+
+        await transaction.commit();
+
+        const totalGross = historicalPayslips.reduce((sum, i) => sum + i.grossPay, 0);
+        const totalNet = historicalPayslips.reduce((sum, i) => sum + i.netPay, 0);
+        const totalDeductions = historicalPayslips.reduce((sum, i) => sum + i.deductions, 0);
+        const totalReimbursements = historicalPayslips.reduce((sum, i) => sum + i.reimbursements, 0);
+        const totalTaxes = historicalPayslips.reduce((sum, i) => sum + i.taxes, 0);
+
+        return {
+          dataPaySchedule,
+          historicalPayslips,
+          totalNetMonthly: totalNet,
+          totalGrossMonthly: totalGross,
+          totalTaxesMonthly: totalTaxes,
+          totalDeductionsMonthly: totalDeductions,
+          totalReimbursementsMonthly: totalReimbursements,
+          countRecords: historicalPayslips.length,
+          listEmployees: historicalPayslips
+        };
+      }
+      else if (uuid) {
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Payslips',
+          'View'
+        );
+
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to view`)
+            .build();
+        }
+
+        const filterYear = year ? parseInt(year) : dayjs().year();
+        const dateFilter = {
+          paymentDate: {
+            [Op.between]: [
+              dayjs(`${filterYear}-01-01`).startOf('day').toDate(),
+              dayjs(`${filterYear}-12-31`).endOf('day').toDate()
+            ]
+          }
+        };
+
+        const checkPayruns = await Payrun.findAll({
+          where: {
+            organizationUuid,
+            ...dateFilter
+          },
+          include: [
+            {
+              model: PayrunRecordPayment
+            }
+          ],
+          attributes: ['uuid', 'status', 'paymentDate', 'createdAt'],
+          order: [['paymentDate', 'DESC']],
+          transaction
+        });
+
+        const dataPaySchedule = await PaySchedule.findOne({
+          where: { organizationUuid },
           transaction
         });
 
@@ -413,9 +380,12 @@ class ServicePayrun {
             paidDays: 30,
             grossPay: 0,
             deductions: 0,
+            earnings: [],
+            deductionsList: [],
             taxes: 0,
             reimbursements: 0,
             netPay: 0,
+            lopDays: 0,
             payrunUuid: null,
             payrunStatus: 'draft',
             hasPayslip: false,
@@ -436,26 +406,126 @@ class ServicePayrun {
             });
 
             if (payrunEmployee) {
-              const allowanceFields = [
-                'basicMonthly', 'hraMonthly', 'dearnessAllowanceMonthly', 'conveyanceAllowanceMonthly',
-                'childrenEducationAllowanceMonthly', 'hostelExpenditureAllowanceMonthly', 'transportAllowanceMonthly',
-                'helperAllowanceMonthly', 'travellingAllowanceMonthly', 'uniformAllowanceMonthly', 'dailyAllowanceMonthly',
-                'cityCompensatoryAllowanceMonthly', 'overtimeAllowanceMonthly', 'telephoneAllowanceMonthly',
-                'fixedMedicalAllowanceMonthly', 'projectAllowanceMonthly', 'foodAllowanceMonthly', 'holidayAllowanceMonthly',
-                'entertainmentAllowanceMonthly', 'foodCouponMonthly', 'researchAllowanceMonthly', 'booksAndPeriodicalsAllowanceMonthly',
-                'fuelAllowanceMonthly', 'driverAllowanceMonthly', 'leaveTravelAllowanceMonthly', 'vehicleMaintenanceAllowanceMonthly',
-                'telephoneAndInternetAllowanceMonthly', 'shiftAllowanceMonthly', 'fixedAllowanceMonthly'
-              ];
+              // ===== BUILD EARNINGS ARRAY =====
+              const basicMonthly = parseFloat(payrunEmployee.basic || 0);
+              const hraMonthly = parseFloat(payrunEmployee.hraMonthly || 0);
+              const dearnessAllowanceMonthly = parseFloat(payrunEmployee.dearnessAllowanceMonthly || 0);
+              const conveyanceAllowanceMonthly = parseFloat(payrunEmployee.conveyanceAllowanceMonthly || 0);
+              const childrenEducationAllowanceMonthly = parseFloat(payrunEmployee.childrenEducationAllowanceMonthly || 0);
+              const hostelExpenditureAllowanceMonthly = parseFloat(payrunEmployee.hostelExpenditureAllowanceMonthly || 0);
+              const transportAllowanceMonthly = parseFloat(payrunEmployee.transportAllowanceMonthly || 0);
+              const helperAllowanceMonthly = parseFloat(payrunEmployee.helperAllowanceMonthly || 0);
+              const travellingAllowanceMonthly = parseFloat(payrunEmployee.travellingAllowanceMonthly || 0);
+              const uniformAllowanceMonthly = parseFloat(payrunEmployee.uniformAllowanceMonthly || 0);
+              const dailyAllowanceMonthly = parseFloat(payrunEmployee.dailyAllowanceMonthly || 0);
+              const cityCompensatoryAllowanceMonthly = parseFloat(payrunEmployee.cityCompensatoryAllowanceMonthly || 0);
+              const overtimeAllowanceMonthly = parseFloat(payrunEmployee.overtimeAllowanceMonthly || 0);
+              const telephoneAllowanceMonthly = parseFloat(payrunEmployee.telephoneAllowanceMonthly || 0);
+              const fixedMedicalAllowanceMonthly = parseFloat(payrunEmployee.fixedMedicalAllowanceMonthly || 0);
+              const projectAllowanceMonthly = parseFloat(payrunEmployee.projectAllowanceMonthly || 0);
+              const foodAllowanceMonthly = parseFloat(payrunEmployee.foodAllowanceMonthly || 0);
+              const holidayAllowanceMonthly = parseFloat(payrunEmployee.holidayAllowanceMonthly || 0);
+              const entertainmentAllowanceMonthly = parseFloat(payrunEmployee.entertainmentAllowanceMonthly || 0);
+              const foodCouponMonthly = parseFloat(payrunEmployee.foodCouponMonthly || 0);
+              const researchAllowanceMonthly = parseFloat(payrunEmployee.researchAllowanceMonthly || 0);
+              const booksAndPeriodicalsAllowanceMonthly = parseFloat(payrunEmployee.booksAndPeriodicalsAllowanceMonthly || 0);
+              const fuelAllowanceMonthly = parseFloat(payrunEmployee.fuelAllowanceMonthly || 0);
+              const driverAllowanceMonthly = parseFloat(payrunEmployee.driverAllowanceMonthly || 0);
+              const leaveTravelAllowanceMonthly = parseFloat(payrunEmployee.leaveTravelAllowanceMonthly || 0);
+              const vehicleMaintenanceAllowanceMonthly = parseFloat(payrunEmployee.vehicleMaintenanceAllowanceMonthly || 0);
+              const telephoneAndInternetAllowanceMonthly = parseFloat(payrunEmployee.telephoneAndInternetAllowanceMonthly || 0);
+              const shiftAllowanceMonthly = parseFloat(payrunEmployee.shiftAllowanceMonthly || 0);
+              const fixedAllowanceMonthly = parseFloat(payrunEmployee.fixedAllowanceMonthly || 0);
+              const bonus = parseFloat(payrunEmployee.bonus || 0);
+              const commission = parseFloat(payrunEmployee.commission || 0);
+              const leaveEncashment = parseFloat(payrunEmployee.leaveEncashment || 0);
 
-              const grossPay = allowanceFields.reduce((sum, key) => sum + parseFloat(payrunEmployee[key] || 0), 0);
+              const earnings = [];
+              if (basicMonthly > 0) earnings.push({ label: "Basic", amount: basicMonthly });
+              if (hraMonthly > 0) earnings.push({ label: "House Rent Allowance", amount: hraMonthly });
+              if (dearnessAllowanceMonthly > 0) earnings.push({ label: "Dearness Allowance", amount: dearnessAllowanceMonthly });
+              if (conveyanceAllowanceMonthly > 0) earnings.push({ label: "Conveyance Allowance", amount: conveyanceAllowanceMonthly });
+              if (childrenEducationAllowanceMonthly > 0) earnings.push({ label: "Children Education Allowance", amount: childrenEducationAllowanceMonthly });
+              if (hostelExpenditureAllowanceMonthly > 0) earnings.push({ label: "Hostel Expenditure Allowance", amount: hostelExpenditureAllowanceMonthly });
+              if (transportAllowanceMonthly > 0) earnings.push({ label: "Transport Allowance", amount: transportAllowanceMonthly });
+              if (helperAllowanceMonthly > 0) earnings.push({ label: "Helper Allowance", amount: helperAllowanceMonthly });
+              if (travellingAllowanceMonthly > 0) earnings.push({ label: "Travelling Allowance", amount: travellingAllowanceMonthly });
+              if (uniformAllowanceMonthly > 0) earnings.push({ label: "Uniform Allowance", amount: uniformAllowanceMonthly });
+              if (dailyAllowanceMonthly > 0) earnings.push({ label: "Daily Allowance", amount: dailyAllowanceMonthly });
+              if (cityCompensatoryAllowanceMonthly > 0) earnings.push({ label: "City Compensatory Allowance", amount: cityCompensatoryAllowanceMonthly });
+              if (overtimeAllowanceMonthly > 0) earnings.push({ label: "Overtime Allowance", amount: overtimeAllowanceMonthly });
+              if (telephoneAllowanceMonthly > 0) earnings.push({ label: "Telephone Allowance", amount: telephoneAllowanceMonthly });
+              if (fixedMedicalAllowanceMonthly > 0) earnings.push({ label: "Fixed Medical Allowance", amount: fixedMedicalAllowanceMonthly });
+              if (projectAllowanceMonthly > 0) earnings.push({ label: "Project Allowance", amount: projectAllowanceMonthly });
+              if (foodAllowanceMonthly > 0) earnings.push({ label: "Food Allowance", amount: foodAllowanceMonthly });
+              if (holidayAllowanceMonthly > 0) earnings.push({ label: "Holiday Allowance", amount: holidayAllowanceMonthly });
+              if (entertainmentAllowanceMonthly > 0) earnings.push({ label: "Entertainment Allowance", amount: entertainmentAllowanceMonthly });
+              if (foodCouponMonthly > 0) earnings.push({ label: "Food Coupon", amount: foodCouponMonthly });
+              if (researchAllowanceMonthly > 0) earnings.push({ label: "Research Allowance", amount: researchAllowanceMonthly });
+              if (booksAndPeriodicalsAllowanceMonthly > 0) earnings.push({ label: "Books and Periodicals Allowance", amount: booksAndPeriodicalsAllowanceMonthly });
+              if (fuelAllowanceMonthly > 0) earnings.push({ label: "Fuel Allowance", amount: fuelAllowanceMonthly });
+              if (driverAllowanceMonthly > 0) earnings.push({ label: "Driver Allowance", amount: driverAllowanceMonthly });
+              if (leaveTravelAllowanceMonthly > 0) earnings.push({ label: "Leave Travel Allowance", amount: leaveTravelAllowanceMonthly });
+              if (vehicleMaintenanceAllowanceMonthly > 0) earnings.push({ label: "Vehicle Maintenance Allowance", amount: vehicleMaintenanceAllowanceMonthly });
+              if (telephoneAndInternetAllowanceMonthly > 0) earnings.push({ label: "Telephone and Internet Allowance", amount: telephoneAndInternetAllowanceMonthly });
+              if (shiftAllowanceMonthly > 0) earnings.push({ label: "Shift Allowance", amount: shiftAllowanceMonthly });
+              if (fixedAllowanceMonthly > 0) earnings.push({ label: "Fixed Allowance", amount: fixedAllowanceMonthly });
+              if (bonus > 0) earnings.push({ label: "Bonus", amount: bonus });
+              if (commission > 0) earnings.push({ label: "Commission", amount: commission });
+              if (leaveEncashment > 0) earnings.push({ label: "Leave Encashment", amount: leaveEncashment });
+
+              const grossPay =
+                basicMonthly + hraMonthly + dearnessAllowanceMonthly + conveyanceAllowanceMonthly +
+                childrenEducationAllowanceMonthly + hostelExpenditureAllowanceMonthly + transportAllowanceMonthly +
+                helperAllowanceMonthly + travellingAllowanceMonthly + uniformAllowanceMonthly + dailyAllowanceMonthly +
+                cityCompensatoryAllowanceMonthly + overtimeAllowanceMonthly + telephoneAllowanceMonthly +
+                fixedMedicalAllowanceMonthly + projectAllowanceMonthly + foodAllowanceMonthly + holidayAllowanceMonthly +
+                entertainmentAllowanceMonthly + foodCouponMonthly + researchAllowanceMonthly +
+                booksAndPeriodicalsAllowanceMonthly + fuelAllowanceMonthly + driverAllowanceMonthly +
+                leaveTravelAllowanceMonthly + vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly +
+                shiftAllowanceMonthly + fixedAllowanceMonthly + bonus + commission + leaveEncashment;
+
+              // ===== BUILD DEDUCTIONS ARRAY =====
+              const totalEmployeeMonthly = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
+              const totalEmployerMonthly = parseFloat(payrunEmployee.totalEmployerMonthly || 0);
+              const admin = parseFloat(payrunEmployee.admin || 0);
+
+              const deductionsList = [];
+              if (totalEmployeeMonthly > 0) deductionsList.push({ label: "Employee Contribution", amount: totalEmployeeMonthly });
+              if (totalEmployerMonthly > 0) deductionsList.push({ label: "Employer Contribution", amount: totalEmployerMonthly });
+              if (admin > 0) deductionsList.push({ label: "Admin Fees", amount: admin });
+
+              const findLoanPay = await LoanPayment.findAll({
+                where: {
+                  payrunUuid: payrun.uuid,
+                  employeeUuid: uuid,
+                },
+                include: [
+                  { 
+                    model: Loan,
+                    include: [
+                      { model: LoanName }
+                    ],
+                  }
+                ],
+                transaction,
+              });
+
+              // Loop dan format datanya
+              findLoanPay.forEach((item) => {
+                deductionsList.push({
+                  label: item.Loan?.LoanName?.name || 'Unknown Loan', // atau field yang benar
+                  amount: parseFloat(item.amount) || item.amount,
+                });
+              });
+
+              const deductions = deductionsList.reduce((total, item) => {
+                return total + (item.amount || 0);
+              }, 0);
               const netPay = parseFloat(payrunEmployee.netPayMonthly || 0);
-              const deductions = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
-              const taxes = 0;
-
-              let totalReimbursements = 0;
-              totalReimbursements += parseFloat(payrunEmployee.bonus || 0);
-              totalReimbursements += parseFloat(payrunEmployee.commission || 0);
-              totalReimbursements += parseFloat(payrunEmployee.leaveEncashment || 0);
+              const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
+              const lopDays = parseInt(payrunEmployee.lopDays || 0);
+              const paidDays = parseFloat(payrunEmployee.paidDay || 30);
 
               const payrunMonth = dayjs(payrun.paymentDate).month();
               const monthIndex = historicalPayslips.findIndex(item =>
@@ -465,16 +535,21 @@ class ServicePayrun {
               if (monthIndex !== -1) {
                 historicalPayslips[monthIndex] = {
                   ...historicalPayslips[monthIndex],
-                  monthDate: payrun.paymentDate, // idinis
+                  month: dayjs(payrun.paymentDate).format('MMMM YYYY'),
+                  monthDate: payrun.paymentDate,
+                  earnings,
                   grossPay,
                   deductions,
+                  deductionsList,
                   taxes,
-                  reimbursements: totalReimbursements,
+                  reimbursements: 0,
                   netPay,
+                  paidDays: Math.round(paidDays),
+                  lopDays,
                   payrunUuid: payrun.uuid,
                   payrunStatus: payrun.status,
                   hasPayslip: true,
-                  hasTaxWorksheet: true,
+                  hasTaxWorksheet: taxes > 0,
                   payrunRecordPayments: payrun.PayrunRecordPayment || {}
                 };
               }
@@ -515,9 +590,12 @@ class ServicePayrun {
 
             historicalPayslips = historicalPayslips.map(item => ({
               ...item,
+              earnings: [],
               grossPay: grossMonthly,
+              deductionsList: [],
               reimbursements: reimbursementsMonthly,
               netPay: netMonthly,
+              hasPayslip: true,
               payrunRecordPayments: {}
             }));
           }
@@ -542,7 +620,8 @@ class ServicePayrun {
           countRecords: historicalPayslips.length,
           listEmployees: historicalPayslips
         };
-      } else {
+      }
+      else {
         const { page, limit, offset } = pagination;
         const nextMonthStart = dayjs().add(1, 'month').startOf('month').toDate();
         const nextMonthEnd = dayjs().add(1, 'month').endOf('month').toDate();
@@ -2389,7 +2468,10 @@ class ServicePayrun {
       let result;
       if (existingSummary) {
         payrunSummaryPayload.isDraft = existingTransaction ? true : false;
-        result = await existingSummary.update(payrunSummaryPayload, { transaction });
+        result = await existingSummary.update({
+          ...payrunSummaryPayload,
+          basic: parseFloat(data.payrollCalculation?.earnings?.basicMonthly) || 0,
+        }, { transaction });
       } else {
         payrunSummaryPayload.isDraft = existingTransaction ? true : false;
         result = await PayrunEmployeeSummary.create(payrunSummaryPayload, { transaction });
@@ -3075,7 +3157,6 @@ class ServicePayrun {
               await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid, checkPayrun.uuid);
               
             } catch (error) {
-              console.error(`Error processing employee ${item?.employeeUuid}:`, error);
               throw error;
             }
           }

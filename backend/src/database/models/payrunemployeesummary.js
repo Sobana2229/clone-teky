@@ -72,6 +72,7 @@ module.exports = (sequelize, DataTypes) => {
     telephoneAndInternetAllowanceMonthly: DataTypes.DECIMAL,
     shiftAllowanceMonthly: DataTypes.DECIMAL,
     fixedAllowanceMonthly: DataTypes.DECIMAL,
+    basic: DataTypes.DECIMAL,
 
     // === Nett ===
     netPayMonthly: DataTypes.DECIMAL,

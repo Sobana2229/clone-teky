@@ -348,7 +348,8 @@ export const attendanceBreakLeaveAndAttandanceHeaders = ["Break name", "Time ran
 
 export const leaveTypeHolidayLeaveAndAttandanceHeaders = ["Name", "Date", "Location", "Shifts", "Classification", "Description", ""]
 
-export const attendanceLeaveAndAttandanceSidebar = ["Specific Policies", "Attendance Policy", "Break"]
+// export const attendanceLeaveAndAttandanceSidebar = ["Specific Policies", "Attendance Policy", "Break"]
+export const attendanceLeaveAndAttandanceSidebar = ["Specific Policies", "Break"]
 
 export const leaveTypesLeaveAndAttandanceSidebar = ["Leave and Policy", "Holiday"]
 
