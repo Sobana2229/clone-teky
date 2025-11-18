@@ -658,6 +658,7 @@ function FormReimbursementEmployeePortal({
                 isFocusRing={false}
                 isBorderLeft={true}
                 borderColor={"#DC2626"}
+                placeholder="Select an Employee"
               />
             )
               : (

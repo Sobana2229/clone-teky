@@ -434,9 +434,9 @@ export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status
 
 export const loanDetailHeaders = ["INSTALMENT STATUS", "INSTALMENT DATE", "AMOUNT REPAID", "TOTAL AMOUNT REPAID", "REMAINING AMOUNT"]
 
-export const regulationEmployeeHeaders = ["Date From", "Date To", "reason", "status", ""]
+export const regulationEmployeeHeaders = ["Employee Name", "From", "To", "status", ""]
 
-export const leaveEmployeeHeaders = ["employee name", "leave dates", "no. of days", "leave type", "reason", "status"]
+export const leaveEmployeeHeaders = ["employee name", "leave dates", "no. of days", "leave type", "reason for leave", "status"]
 
 export const loanPaymentModeList = ["Cheque", "Cash", "Bank Transfer", "Others"]
 

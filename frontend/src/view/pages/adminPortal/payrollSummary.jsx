@@ -146,10 +146,10 @@ function PayrollSummary() {
         key={`${sectionKey}-${index}`}
         className="bg-white transition-colors hover:bg-[#F9FAFB]"
       >
-        <td className="pl-6 pr-2 py-3 text-sm text-left text-[#374151] border-b border-[#E5E7EB]">
+        <td className="pl-8 pr-2 py-3 text-[16px] text-left text-[#374151] border-b border-[#E5E7EB]">
           {item.component}
         </td>
-        <td className="pl-2 pr-6 py-3 text-sm text-right text-[#374151] border-b border-[#E5E7EB]">
+        <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
           ${formatCurrency(item.amount)}
         </td>
       </tr>
@@ -159,19 +159,20 @@ function PayrollSummary() {
   // Helper function to render total row
   const renderTotalRow = (label, amount, fontSize = "18px") => {
     return (
-      <tr className="bg-white">
+      <tr className="bg-white relative">
         <td
-          className="pl-6 pr-2 py-3 text-[#374151] text-right"
+          className="pl-8 pr-2 py-3 text-[#374151] text-right relative"
           style={{ fontSize }}
         >
           {label}
+          <div className="absolute bottom-0 left-1/2 right-0 border-b border-[#E5E7EB]"></div>
         </td>
         <td
-          className="pl-2 pr-6 py-3 text-right text-[#374151] relative"
+          className="pl-2 pr-8 py-3 text-right text-[#374151] relative"
           style={{ fontSize }}
         >
-          <span className="relative z-10">${formatCurrency(amount)}</span>
-          <div className="absolute bottom-0 -left-2 right-0 border-b border-[#E5E7EB]"></div>
+          ${formatCurrency(amount)}
+          <div className="absolute bottom-0 left-0 right-0 border-b border-[#E5E7EB]"></div>
         </td>
       </tr>
     );
@@ -182,10 +183,10 @@ function PayrollSummary() {
     return (
       <>
         <tr className="bg-white">
-          <td className="pl-6 pr-2 py-3 text-sm text-left text-[#374151]">
+          <td className="pl-8 pr-2 py-3 text-[16px] text-left text-[#374151]">
             {title}
           </td>
-          <td className="pl-2 pr-6 py-3 text-sm text-right text-[#374151]"></td>
+          <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151]"></td>
         </tr>
         {renderSectionRows(items, sectionKey)}
         {renderTotalRow(`Total ${title}`, calculateTotal())}
@@ -222,8 +223,8 @@ function PayrollSummary() {
 
       {/* Scrollable Content Area */}
       <div className="flex-1 overflow-y-auto">
-        <div className="w-full h-full p-6">
-          <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-xl">
+        <div className="w-full p-6">
+          <div className="w-full flex-col flex items-start justify-start bg-white rounded-xl">
             <div className="w-full p-6">
               {/* Title Section */}
               <div className="text-center mb-8">
@@ -239,18 +240,18 @@ function PayrollSummary() {
               </div>
 
               {/* Pay Components Table */}
-              <div className="border border-[#E5E7EB] rounded-lg overflow-hidden mb-6">
-                <table className="w-full table-fixed">
+              <div className="mb-6 mx-6">
+                <table className="w-full">
                   <colgroup>
                     <col style={{ width: "65%" }} />
                     <col style={{ width: "35%" }} />
                   </colgroup>
                   <thead>
-                    <tr className="bg-[#F5FAFF] border-b border-[#E5E7EB]">
-                      <th className="pl-6 pr-2 py-4 text-left text-sm font-medium text-[#4A9EFF]">
+                    <tr className="bg-[#F5FAFF]">
+                      <th className="pl-8 pr-2 py-4 text-left text-sm font-medium text-[#4A9EFF]">
                         PAY COMPONENTS
                       </th>
-                      <th className="pl-2 pr-6 py-4 text-right text-sm font-medium text-[#4A9EFF]">
+                      <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF]">
                         AMOUNT
                       </th>
                     </tr>
@@ -258,10 +259,10 @@ function PayrollSummary() {
                   <tbody>
                     {/* Earnings Section */}
                     <tr className="bg-white">
-                      <td className="pl-6 pr-2 py-3 text-sm text-left text-[#374151]">
+                      <td className="pl-8 pr-2 py-3 text-[16px] text-left text-[#374151]">
                         Earnings
                       </td>
-                      <td className="pl-2 pr-6 py-3 text-sm text-right text-[#374151]"></td>
+                      <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151]"></td>
                     </tr>
                     {renderSectionRows(summaryData.earnings, "earnings")}
                     {renderTotalRow(
@@ -310,22 +311,24 @@ function PayrollSummary() {
                     )}
 
                     {/* Net Pay */}
-                    <tr className="bg-white">
+                    <tr className="bg-white border-b border-[#E5E7EB]">
                       <td
-                        className="pl-6 pr-2 py-3 text-left text-[#374151]"
+                        className="pl-8 pr-2 py-3 text-left text-[#374151]"
                         style={{ fontSize: "20px" }}
                       >
                         Net Pay
                       </td>
                       <td
-                        className="pl-2 pr-6 py-3 text-right text-[#374151] relative"
+                        className="pl-2 pr-8 py-3 text-right text-[#374151]"
                         style={{ fontSize: "20px" }}
                       >
-                        <span className="relative z-10">
-                          ${formatCurrency(summaryData.netPay)}
-                        </span>
-                        <div className="absolute bottom-0 -left-2 right-0 border-b border-[#E5E7EB]"></div>
+                        ${formatCurrency(summaryData.netPay)}
                       </td>
+                    </tr>
+                    {/* Empty row to maintain consistent background color below Net Pay border */}
+                    <tr className="bg-white">
+                      <td className="pl-8 pr-2 py-3"></td>
+                      <td className="pl-2 pr-8 py-3"></td>
                     </tr>
                   </tbody>
                 </table>

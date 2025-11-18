@@ -19,10 +19,10 @@ function JournalEntryTable({ title, date, entries, showTotal = true, showTotalWi
   return (
     <div className="mb-8">
       {/* Table */}
-      <div className="border border-[#E5E7EB] rounded-lg overflow-hidden">
+      <div>
         <table className="w-full">
           <thead>
-            <tr className="bg-[#F5FAFF] border-b border-[#E5E7EB]">
+            <tr className="bg-[#F5FAFF]">
               <th className="px-6 py-4 text-left text-sm font-medium text-[#4A9EFF]">
                 {date} - {title}
               </th>
@@ -36,31 +36,18 @@ function JournalEntryTable({ title, date, entries, showTotal = true, showTotalWi
           </thead>
           <tbody>
             {entries.map((entry, index) => {
-              const isLastRow = index === entries.length - 1 && !showTotal;
               return (
                 <tr
                   key={index}
                   className="bg-white transition-colors hover:bg-[#F9FAFB]"
                 >
-                  <td
-                    className={`px-6 py-5 text-left text-sm text-[#374151] ${
-                      isLastRow ? "" : "border-b border-[#E5E7EB]"
-                    }`}
-                  >
+                  <td className="px-6 py-5 text-left text-sm text-[#374151]">
                     <p className="truncate">{entry.account}</p>
                   </td>
-                  <td
-                    className={`px-6 py-5 text-right text-sm text-[#374151] ${
-                      isLastRow ? "" : "border-b border-[#E5E7EB]"
-                    }`}
-                  >
+                  <td className="px-6 py-5 text-right text-sm text-[#374151]">
                     <p>{formatCurrency(entry.debit)}</p>
                   </td>
-                  <td
-                    className={`px-6 py-5 text-right text-sm text-[#374151] ${
-                      isLastRow ? "" : "border-b border-[#E5E7EB]"
-                    }`}
-                  >
+                  <td className="px-6 py-5 text-right text-sm text-[#374151]">
                     <p>{formatCurrency(entry.credit)}</p>
                   </td>
                 </tr>
@@ -68,13 +55,13 @@ function JournalEntryTable({ title, date, entries, showTotal = true, showTotalWi
             })}
             {showTotal && (
               <tr className="bg-white transition-colors hover:bg-[#F9FAFB]">
-                <td className="px-6 py-5 text-left text-sm font-semibold text-[#374151] border-t-2 border-[#E5E7EB]">
+                <td className="px-6 py-5 text-left text-sm font-semibold text-[#374151]">
                   {!showTotalWithoutLabel && <p>Total</p>}
                 </td>
-                <td className="px-6 py-5 text-right text-sm font-semibold text-[#374151] border-t-2 border-[#E5E7EB]">
+                <td className="px-6 py-5 text-right text-sm font-semibold text-[#374151]">
                   <p>{formatCurrency(calculateTotalDebit())}</p>
                 </td>
-                <td className="px-6 py-5 text-right text-sm font-semibold text-[#374151] border-t-2 border-[#E5E7EB]">
+                <td className="px-6 py-5 text-right text-sm font-semibold text-[#374151]">
                   <p>{formatCurrency(calculateTotalCredit())}</p>
                 </td>
               </tr>

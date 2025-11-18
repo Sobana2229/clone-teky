@@ -26,25 +26,31 @@ class ServiceLeave {
           .customMessage("End date must be after or equal to start date")
           .build();
       }
+      
       const startDateObj = new Date(dateFrom);
       const endDateObj = new Date(dateTo);
       const timeDifference = endDateObj.getTime() - startDateObj.getTime();
       const dayCount = Math.floor(timeDifference / (1000 * 3600 * 24)) + 1;
+      
       const targetUuid = uuid ? uuid : employeeUuid;
+      
       const employee = await Employee.findOne({
         where: { uuid: targetUuid, organizationUuid },
         transaction
       });
+      
       if (!employee) {
         throw new Throw()
           .customCode(404)
           .customMessage("Employee not found")
           .build();
       }
+      
       const leaveType = await LeaveTypes.findOne({
         where: { uuid: leaveUuid },
         transaction
       });
+      
       if (!leaveType) {
         throw new Throw()
           .customCode(404)
@@ -73,10 +79,11 @@ class ServiceLeave {
       };
       const weekendNumbers = weekendDays.map(day => dayMapping[day]);
       const weekendConflicts = [];
+      
       let currentDate = new Date(startDateObj);
       while (currentDate <= endDateObj) {
-        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
-        const dateString = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD
+        const dayOfWeek = currentDate.getDay();
+        const dateString = currentDate.toISOString().split('T')[0];
         if (weekendNumbers.includes(dayOfWeek)) {
           const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === dayOfWeek);
           weekendConflicts.push({
@@ -85,7 +92,7 @@ class ServiceLeave {
           });
         }
         currentDate.setDate(currentDate.getDate() + 1);
-        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break; // 100 days
+        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break;
       }
 
       if (weekendConflicts?.length > 0) {
@@ -98,24 +105,36 @@ class ServiceLeave {
           .customMessage(`Cannot request leave on weekends: ${conflictMessages}. Working days are: ${workingDays.join(', ')}`)
           .build();
       }
+      
       const { Op } = LeaveEmployee.sequelize.Sequelize;
       const existingHoliday = await LeaveTypeHoliday.findOne({
         where: {
           organizationUuid,
           isActive: true,
-          [Op.and]: [
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+          [Op.or]: [
+            {
+              startDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              endDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { startDate: { [Op.lte]: startDateObj } },
+                { endDate: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
       });
 
       if (existingHoliday) {
-        const holidayDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+        const holidayStartString = new Date(existingHoliday.startDate).toISOString().split('T')[0];
+        const holidayEndString = new Date(existingHoliday.endDate).toISOString().split('T')[0];
         throw new Throw()
           .customCode(400)
-          .customMessage(`Cannot request leave on holiday: ${existingHoliday.name} (${holidayDateString})`)
+          .customMessage(`Cannot request leave on holiday: ${existingHoliday.name} (${holidayStartString} to ${holidayEndString})`)
           .build();
       }
 
@@ -124,11 +143,21 @@ class ServiceLeave {
           organizationUuid,
           employeeUuid: targetUuid,
           status: {
-            [Op.in]: ['pending', 'approved', 'draft']  // Active regulation statuses
+            [Op.in]: ['pending', 'approved', 'draft']
           },
-          [Op.and]: [
-            EmployeeRegilastion.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            EmployeeRegilastion.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          [Op.or]: [
+            {
+              dateFrom: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              dateTo: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { dateFrom: { [Op.lte]: startDateObj } },
+                { dateTo: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
@@ -149,11 +178,21 @@ class ServiceLeave {
           organizationUuid,
           employeeUuid: targetUuid,
           status: {
-            [Op.in]: ['pending', 'approved', 'draft']  // Active leave statuses
+            [Op.in]: ['pending', 'approved', 'draft']
           },
-          [Op.and]: [
-            LeaveEmployee.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            LeaveEmployee.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          [Op.or]: [
+            {
+              dateFrom: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              dateTo: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { dateFrom: { [Op.lte]: startDateObj } },
+                { dateTo: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
@@ -174,18 +213,16 @@ class ServiceLeave {
           organizationUuid,
           employeeUuid: targetUuid,
           leaveUuid,
-          status: 'approved'  // Only approved leaves count against balance
+          status: 'approved'
         },
         transaction,
       });
 
-      // Calculate used days for this leave type
       let usedDays = 0;
       for (let leave of approvedLeaves) {
         usedDays += leave.dayCount || 0;
       }
 
-      // Check available balance
       const totalDays = leaveType.leaveDays || 0;
       const available = totalDays - usedDays;
       
@@ -201,10 +238,13 @@ class ServiceLeave {
         'Leave',
         'Create'
       )
-      if(!hasPermission) throw new Throw()
+      
+      if(!hasPermission) {
+        throw new Throw()
           .customCode(401)
           .customMessage(`Unauthorized to create leave request`)
           .build();
+      }
 
       await LeaveEmployee.create({
         uuid: uuidv4(),
@@ -213,8 +253,8 @@ class ServiceLeave {
         leaveUuid,
         dayCount,
         status: 'pending',
-        dateFrom: dateFrom, // Direct string assignment
-        dateTo: dateTo,     // Direct string assignment
+        dateFrom: dateFrom,
+        dateTo: dateTo,
         reason
       }, { 
         transaction,
@@ -371,14 +411,12 @@ class ServiceLeave {
 
       if (input.status && !input.dateFrom && !input.dateTo && !input.reason && !input.leaveUuid) {   
         if (input.status === "canceled") {
-          // Canceled: siapa aja bisa cancel request sendiri
           await leaveRecord.update({
             status: input.status,
           }, { 
             transaction,
           });
         } else {
-          // Status lain (approve/reject): butuh permission
           const hasPermission = await MiddlewareAuth.checkPermission(
             auth.roleUuid,
             'Leave Requests',
@@ -412,11 +450,6 @@ class ServiceLeave {
           .build();
       }
 
-      // ===========================================
-      // DATE VALIDATION (NO DAYJS!)
-      // ===========================================
-
-      // Simple date comparison using strings (YYYY-MM-DD format)
       if (dateTo < dateFrom) {
         throw new Throw()
           .customCode(400)
@@ -424,7 +457,6 @@ class ServiceLeave {
           .build();
       }
 
-      // Calculate day count using native Date
       const startDateObj = new Date(dateFrom);
       const endDateObj = new Date(dateTo);
       const timeDifference = endDateObj.getTime() - startDateObj.getTime();
@@ -436,7 +468,9 @@ class ServiceLeave {
           .customMessage("Invalid date range")
           .build();
       }
+      
       const targetEmployeeUuid = employeeUuid || leaveRecord.employeeUuid;
+      
       const employee = await Employee.findOne({
         where: { 
           uuid: targetEmployeeUuid, 
@@ -486,13 +520,12 @@ class ServiceLeave {
       };
       const weekendNumbers = weekendDays.map(day => dayMapping[day]);
 
-      // Check if any date in the range falls on weekend using native Date
       const weekendConflicts = [];
       let currentDate = new Date(startDateObj);
 
       while (currentDate <= endDateObj) {
-        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
-        const dateString = currentDate.toISOString().split('T')[0]; // YYYY-MM-DD
+        const dayOfWeek = currentDate.getDay();
+        const dateString = currentDate.toISOString().split('T')[0];
         if (weekendNumbers.includes(dayOfWeek)) {
           const dayName = Object.keys(dayMapping).find(key => dayMapping[key] === dayOfWeek);
           weekendConflicts.push({
@@ -501,11 +534,9 @@ class ServiceLeave {
           });
         }
         
-        // Move to next day
         currentDate.setDate(currentDate.getDate() + 1);
         
-        // Safety break to prevent infinite loop
-        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break; // 100 days
+        if (currentDate - startDateObj > 100 * 24 * 60 * 60 * 1000) break;
       }
 
       if (weekendConflicts?.length > 0) {
@@ -524,19 +555,30 @@ class ServiceLeave {
         where: {
           organizationUuid,
           isActive: true,
-          [Op.and]: [
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+          [Op.or]: [
+            {
+              startDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              endDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { startDate: { [Op.lte]: startDateObj } },
+                { endDate: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
       });
 
       if (existingHoliday) {
-        const holidayDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+        const holidayStartString = new Date(existingHoliday.startDate).toISOString().split('T')[0];
+        const holidayEndString = new Date(existingHoliday.endDate).toISOString().split('T')[0];
         throw new Throw()
           .customCode(400)
-          .customMessage(`Cannot update leave request on holiday: ${existingHoliday.name} (${holidayDateString})`)
+          .customMessage(`Cannot update leave request on holiday: ${existingHoliday.name} (${holidayStartString} to ${holidayEndString})`)
           .build();
       }
 
@@ -545,11 +587,21 @@ class ServiceLeave {
           organizationUuid,
           employeeUuid: targetEmployeeUuid,
           status: {
-            [Op.in]: ['pending', 'approved', 'draft']  // Active regulation statuses
+            [Op.in]: ['pending', 'approved', 'draft']
           },
-          [Op.and]: [
-            EmployeeRegilastion.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            EmployeeRegilastion.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          [Op.or]: [
+            {
+              dateFrom: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              dateTo: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { dateFrom: { [Op.lte]: startDateObj } },
+                { dateTo: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
@@ -570,14 +622,24 @@ class ServiceLeave {
           organizationUuid,
           employeeUuid: targetEmployeeUuid,
           uuid: {
-            [Op.ne]: uuid  // Exclude current record being updated
+            [Op.ne]: uuid
           },
           status: {
-            [Op.in]: ['pending', 'approved', 'draft']  // Active leave statuses
+            [Op.in]: ['pending', 'approved', 'draft']
           },
-          [Op.and]: [
-            LeaveEmployee.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            LeaveEmployee.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          [Op.or]: [
+            {
+              dateFrom: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              dateTo: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { dateFrom: { [Op.lte]: startDateObj } },
+                { dateTo: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
@@ -598,21 +660,19 @@ class ServiceLeave {
           organizationUuid,
           employeeUuid: targetEmployeeUuid,
           leaveUuid: targetLeaveUuid,
-          status: 'approved',  // Only approved leaves count against balance
+          status: 'approved',
           uuid: { 
-            [Op.ne]: uuid // Exclude current record being updated
+            [Op.ne]: uuid
           }
         },
         transaction,
       });
 
-      // Calculate used days excluding current record
       let usedDays = 0;
       for (let leave of existingLeaves) {
         usedDays += leave.dayCount || 0;
       }
 
-      // Check available balance
       const totalDays = leaveType.leaveDays || 0;
       const available = totalDays - usedDays;
       
@@ -623,7 +683,6 @@ class ServiceLeave {
           .build();
       }
 
-      // Status lain (approve/reject): butuh permission
       const hasPermission = await MiddlewareAuth.checkPermission(
         auth.roleUuid,
         'Leave',
@@ -638,12 +697,12 @@ class ServiceLeave {
       }
 
       await leaveRecord.update({
-        dateFrom: dateFrom,        // Direct string assignment
-        dateTo: dateTo,            // Direct string assignment
+        dateFrom: dateFrom,
+        dateTo: dateTo,
         dayCount: dayCount,
         reason: reason,
         leaveUuid: targetLeaveUuid,
-        status: 'pending'          // Reset status to pending when updated
+        status: 'pending'
       }, { 
         transaction,
       });

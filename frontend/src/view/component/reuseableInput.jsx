@@ -199,11 +199,12 @@ function ReuseableInput({
               </div>
             )}
               <Select
+                isDisabled={isDisabled}
                 options={selectOptionsReact}
                 onChange={handleSelectChangeReact}
                 value={selectedValueReact}
                 className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                placeholder="Select an Employee"
+                placeholder={placeholder}
                 classNames={{
                   control: () => "!rounded-md !bg-white !h-full",
                   valueContainer: () => "!px-2 !py-1.5",
@@ -214,13 +215,13 @@ function ReuseableInput({
                   control: (base, state) => ({
                     ...base,
                     borderLeftWidth: '6px',
-                    borderLeftColor: '#B91C1C',
+                    borderLeftColor: borderColor || 'gray-td-300',
                     borderRadius: '6px',
-                    borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                    borderColor: '#d1d5db',
                     boxShadow: 'none',
                     '&:hover': {
                       borderColor: '#d1d5db',
-                      borderLeftColor: '#B91C1C',
+                      borderLeftColor: borderColor || '#1F87FF',
                     }
                   }),
                 }}
@@ -284,7 +285,7 @@ function ReuseableInput({
             style={getBorderLeftStyle()}
             className={`w-full ${
               flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
-            } py-2 border bg-white border-${borderColor ? borderColor : "gray-td-300"} rounded-md text-base focus:outline-none
+            } py-2 border bg-white rounded-md text-base focus:outline-none
               ${type == "number" && isDollar && "ps-10"}
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
               ${isBorderLeft ? "border-l-[6px]" : ""}`}
