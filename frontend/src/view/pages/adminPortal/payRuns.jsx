@@ -16,7 +16,7 @@ import { checkPermission } from "../../../../helper/globalHelper";
 import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySchedule";
 
 function PayRuns() {
-  const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun } = payrunStoreManagements();
+  const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun, deletePayrunHistory } = payrunStoreManagements();
   const { fetchPaySchedule, payScheduleData } = payScheduleStoreManagements();
   const [activeTab, setActiveTab] = useState(tabsPayRuns[0]);
   const { user } = authStoreManagements();
@@ -91,6 +91,28 @@ function PayRuns() {
       }
     }
   };
+  const handleDelete = async (uuid) => {
+      const access_token = localStorage.getItem("accessToken");
+      const response = await deletePayrunHistory(access_token, uuid);
+      if(response){ 
+          const params = {
+            limit: 10, 
+            page: currentPage,
+          };
+          await getPayrunData(access_token, params, "history");
+          toast(<CustomToast message={response} status={"success"} />, {
+              autoClose: 3000,
+              closeButton: false,
+              hideProgressBar: true,
+              position: "top-center",
+              style: {
+                  background: 'transparent',
+                  boxShadow: 'none',
+                  padding: 0
+              }
+          });
+      }
+    }
   return (
     <div className="w-full h-full flex-col flex items-start justify-start relative">
       {!showPrior ? (   
@@ -104,7 +126,7 @@ function PayRuns() {
                 )}
                 {activeTab === "Payroll History" && (
                   <>
-                    <TableReusable dataHeaders={payRunHeaders} dataTable={payrunDataHistory?.list} tableFor={"payrollHistory"} />
+                    <TableReusable dataHeaders={payRunHeaders} dataTable={payrunDataHistory?.list} tableFor={"payrollHistory"} handleDelete={handleDelete} />
                     <div className="w-full absolute bottom-5 flex items-center justify-end">
                       <PaginationPages totalPages={payrunDataHistory?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
                     </div>

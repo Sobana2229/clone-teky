@@ -10,6 +10,7 @@ route.get('/download-payrun', ControllerPayrun.downloadPayrun);
 route.get('/download-payrun-history', ControllerPayrun.getDownloadPayrunHistory);
 route.post('/prior-payrun-detail', ControllerPayrun.createPriorPayrunDetail);
 route.post('/prior-payrun', ControllerPayrun.createPriorPayrun);
+route.delete('/:uuid', ControllerPayrun.deletePayrun);
 route.get('/:type', ControllerPayrun.getData);
 route.post('/:uuid', ControllerPayrun.create);
 route.post('/prior-payrun-detail/:selectedPeriod', ControllerPayrun.createPriorPayrunDetail);

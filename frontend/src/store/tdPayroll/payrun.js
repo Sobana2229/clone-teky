@@ -56,6 +56,23 @@ const payrunStoreManagements = create((set, get) => ({
         }
     },
 
+    deletePayrunHistory: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = '/td-payroll/payrun/' + uuid
+            const {data: response} = await axios.delete(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     getDetailEmployeePayrun: async (access_token, uuid) => {
         set({ loading: true, error: null });
         try {

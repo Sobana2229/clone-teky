@@ -221,6 +221,31 @@ class ControllerPayrun {
     }
   }
 
+  static async deletePayrun(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      // const hasPermission = await MiddlewareAuth.checkPermission(
+      //   req.auth.roleUuid,
+      //   'Payroll Run',
+      //   'Create'
+      // );
+      
+      // if (!hasPermission) {
+      //   throw new Throw()
+      //     .customCode(401)
+      //     .customMessage(`Unauthorized to Create`)
+      //     .build();
+      // }
+      const response = await ServicePayrun.deletePayrun(organizationsUuid, uuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async createPriorPayrunDetail(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

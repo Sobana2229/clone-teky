@@ -3204,6 +3204,59 @@ class ServicePayrun {
     }
   }
 
+  static async deletePayrun(organizationsUuid, uuid) {
+     const transaction = await sequelize.transaction();
+    try {
+        const payrun = await Payrun.findOne({
+            where: {
+                uuid: uuid,
+                organizationUuid: organizationsUuid
+            },
+            transaction: transaction
+        });
+
+        if (!payrun) {
+            await transaction.rollback();
+            throw new Error("Payrun not found or does not belong to the organization");
+        }
+
+        // 1. Delete associated LoanPayments records FIRST, because of the foreign key constraint
+        await LoanPayment.destroy({
+            where: { payrunUuid: uuid },
+            transaction: transaction
+        });
+
+        // 2. Delete associated PayrunEmployeeSummary records
+        await PayrunEmployeeSummary.destroy({
+            where: { payrunUuid: uuid },
+            transaction: transaction
+        });
+
+        // 3. Delete associated PayrunRecordPayment record
+        await PayrunRecordPayment.destroy({
+            where: { payrunUuid: uuid },
+            transaction: transaction
+        });
+
+        // 4. Delete the main Payrun record
+        await Payrun.destroy({
+            where: {
+                uuid: uuid,
+                organizationUuid: organizationsUuid
+            },
+            transaction: transaction
+        });
+
+        await transaction.commit();
+
+        return "Success Delete Payrun";
+
+    } catch (error) {
+        await transaction.rollback();
+        throw error;
+    }
+  }
+
   static async deleteCacheDetailEmployee(organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {

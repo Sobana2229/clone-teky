@@ -598,7 +598,7 @@ export const payrunEarningOptions = [
 
 export const tabsPayRuns = ["Run Payroll", "Payroll History"];
 
-export const payRunHeaders = ["Payment Date", "Payroll Type", "Details", ""];
+export const payRunHeaders = ["Payment Date", "Payroll Type", "Details", "", ""];
 
 export const payRundummyData = [
     {
