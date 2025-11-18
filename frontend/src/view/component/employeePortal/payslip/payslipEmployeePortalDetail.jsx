@@ -9,6 +9,7 @@ import jsPDF from "jspdf";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import PeriodPicker from "../PeriodPicker";
 
+
 const PayslipEmployeePortalDetail = ({
   data,
   monthActive,
@@ -32,7 +33,8 @@ const PayslipEmployeePortalDetail = ({
   const [payslipListData, setPayslipListData] = useState(data || []);
   const [historicalPayslipsData, setHistoricalPayslipsData] = useState(null);
   const [lastFetchedUuid, setLastFetchedUuid] = useState(null);
-  const [lastFetchType, setLastFetchType] = useState(null); // 'list' or 'detail'
+  const [lastFetchType, setLastFetchType] = useState(null);
+
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
@@ -44,6 +46,7 @@ const PayslipEmployeePortalDetail = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+
   useEffect(() => {
     if (monthActive) {
       setSelectedMonth(monthActive);
@@ -54,6 +57,7 @@ const PayslipEmployeePortalDetail = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthActive, data]);
 
+
   useEffect(() => {
     if (
       selectedMonth?.payrunUuid &&
@@ -62,7 +66,7 @@ const PayslipEmployeePortalDetail = ({
       const access_token = localStorage.getItem("accessToken");
       setLastFetchedUuid(selectedMonth.payrunUuid);
       setLastFetchType("detail");
-      getPayslipEmployee(access_token, null, selectedMonth.payrunUuid);
+      getPayslipEmployee(access_token, null, null, selectedMonth.payrunUuid);
     } else if (selectedMonth && !selectedMonth.payrunUuid) {
       setDetailedPayslipData(null);
       setLastFetchedUuid(null);
@@ -70,6 +74,7 @@ const PayslipEmployeePortalDetail = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMonth?.payrunUuid]);
+
 
   useEffect(() => {
     if (
@@ -80,6 +85,7 @@ const PayslipEmployeePortalDetail = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataPayslipEmployee]);
+
 
   useEffect(() => {
     if (autoDownload && !hasAutoDownloaded && pdfMode && detailedPayslipData) {
@@ -94,11 +100,13 @@ const PayslipEmployeePortalDetail = ({
     }
   }, [autoDownload, hasAutoDownloaded, pdfMode, detailedPayslipData]);
 
+
   useEffect(() => {
     if (autoDownload && !pdfMode) {
       setPdfMode(true);
     }
   }, [autoDownload]);
+
 
   const getCurrentMonthData = () => {
     return (
@@ -107,7 +115,9 @@ const PayslipEmployeePortalDetail = ({
     );
   };
 
+
   const currentData = getCurrentMonthData();
+
 
   const formatCurrency = (value) => {
     if (!value && value !== 0) return "$0.00";
@@ -121,11 +131,13 @@ const PayslipEmployeePortalDetail = ({
     })}`;
   };
 
+
   const parseCurrency = (value) => {
     if (!value) return 0;
     if (typeof value === "number") return value;
     return parseFloat(value.replace(/[^0-9.-]+/g, "")) || 0;
   };
+
 
   const grossPay = parseCurrency(
     currentData.grossPay || currentData.originalData?.grossPay || 0
@@ -140,7 +152,19 @@ const PayslipEmployeePortalDetail = ({
     currentData.reimbursements || currentData.originalData?.reimbursements || 0
   );
 
+
   const getEarningsData = () => {
+    // ✅ PRIORITAS 1: dari originalData.earnings (response dari backend)
+    if (currentData?.originalData?.earnings && 
+        Array.isArray(currentData.originalData.earnings) && 
+        currentData.originalData.earnings.length > 0) {
+      return currentData.originalData.earnings.map(item => ({
+        label: item.label,
+        amount: parseFloat(item.amount) || 0
+      }));
+    }
+    
+    // ✅ PRIORITAS 2: dari detailedPayslipData
     if (detailedPayslipData) {
       const earnings = [];
       if (detailedPayslipData.basicMonthly) {
@@ -206,10 +230,13 @@ const PayslipEmployeePortalDetail = ({
         earnings.push({ label: "Reimbursements", amount: reimbursements });
       }
 
-      return earnings.length > 0 ? earnings : getDefaultEarnings();
+      if (earnings.length > 0) return earnings;
     }
+    
+    // ✅ PRIORITAS 3: Fallback dummy
     return getDefaultEarnings();
   };
+
 
   const getDefaultEarnings = () => {
     return [
@@ -222,7 +249,19 @@ const PayslipEmployeePortalDetail = ({
     ];
   };
 
+
   const getDeductionsData = () => {
+    // ✅ PRIORITAS 1: dari originalData.deductionsList (response dari backend)
+    if (currentData?.originalData?.deductionsList && 
+        Array.isArray(currentData.originalData.deductionsList) && 
+        currentData.originalData.deductionsList.length > 0) {
+      return currentData.originalData.deductionsList.map(item => ({
+        label: item.label,
+        amount: parseFloat(item.amount) || 0
+      }));
+    }
+    
+    // ✅ PRIORITAS 2: dari detailedPayslipData
     if (detailedPayslipData) {
       const deductionsList = [];
       if (detailedPayslipData.totalEmployeeMonthly) {
@@ -235,15 +274,13 @@ const PayslipEmployeePortalDetail = ({
           });
         }
       }
-      if (deductions > 0 && deductionsList.length === 0) {
-        return getDefaultDeductions();
-      }
-      return deductionsList.length > 0
-        ? deductionsList
-        : getDefaultDeductions();
+      if (deductionsList.length > 0) return deductionsList;
     }
+    
+    // ✅ PRIORITAS 3: Fallback dummy
     return getDefaultDeductions();
   };
+
 
   const getDefaultDeductions = () => {
     const business = Math.round(deductions * 0.35);
@@ -256,14 +293,17 @@ const PayslipEmployeePortalDetail = ({
     ];
   };
 
+
   const earningsData = getEarningsData();
   const deductionsData = getDeductionsData();
+
 
   const getMonthAbbreviation = () => {
     if (!selectedMonth?.month) return "";
     const monthDate = dayjs(selectedMonth.month, "MMMM YYYY");
     return monthDate.format("MMM YYYY").toUpperCase();
   };
+
 
   const DonutChart = ({ grossPay, deductions, takeHome }) => {
     const total = takeHome + deductions;
@@ -327,9 +367,11 @@ const PayslipEmployeePortalDetail = ({
     );
   };
 
+
   const handlePdfModeToggle = () => {
     setPdfMode(!pdfMode);
   };
+
 
   const handleDownloadPayslip = async () => {
     setDownloading(true);
@@ -404,6 +446,7 @@ const PayslipEmployeePortalDetail = ({
     }
   };
 
+
   const mapEmployeePersonalDetail = (detail) => {
     const emp = detail?.Employee ?? {};
     const org = detail?.Organization ?? {};
@@ -477,7 +520,9 @@ const PayslipEmployeePortalDetail = ({
     };
   };
 
+
   const mappedEmployee = mapEmployeePersonalDetail(dataEmployeePersonalDetail);
+
 
   const formatFinancialYear = (period) => {
     if (!period) return "";
@@ -487,6 +532,7 @@ const PayslipEmployeePortalDetail = ({
     return `${year} - ${String(month).padStart(2, "0")}`;
   };
 
+
   const formatCurrencyForData = (value) => {
     if (!value && value !== 0) return "$0.00";
     const numValue = parseFloat(value);
@@ -495,6 +541,7 @@ const PayslipEmployeePortalDetail = ({
       maximumFractionDigits: 2,
     })}`;
   };
+
 
   const generatePayslipData = (apiData) => {
     if (!apiData) {
@@ -519,6 +566,7 @@ const PayslipEmployeePortalDetail = ({
     return [];
   };
 
+
   useEffect(() => {
     if (selectedPeriod) {
       const access_token = localStorage.getItem("accessToken");
@@ -528,16 +576,14 @@ const PayslipEmployeePortalDetail = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod]);
 
+
   useEffect(() => {
-    // Hanya proses list jika fetch dengan period (bukan dengan UUID)
-    // Jika fetch dengan UUID tapi response adalah list, berarti tidak ada detail
     if (
       dataPayslipEmployee?.historicalPayslips &&
       Array.isArray(dataPayslipEmployee.historicalPayslips) &&
       dataPayslipEmployee.historicalPayslips.length > 0 &&
       !dataPayslipEmployee?.employee
     ) {
-      // Hanya update list jika ini adalah fetch dengan period (list fetch)
       if (lastFetchType === "list" || lastFetchType === null) {
         setHistoricalPayslipsData(dataPayslipEmployee.historicalPayslips);
         const generatedData = generatePayslipData(dataPayslipEmployee);
@@ -569,7 +615,6 @@ const PayslipEmployeePortalDetail = ({
           }
 
           if (monthToSelect) {
-            // Hanya update selectedMonth jika berbeda atau belum ada payrunUuid yang di-fetch
             if (
               !selectedMonth?.month ||
               selectedMonth.month !== monthToSelect.month ||
@@ -581,14 +626,13 @@ const PayslipEmployeePortalDetail = ({
           }
         }
       } else if (lastFetchType === "detail") {
-        // Jika fetch detail tapi dapat list, berarti tidak ada detail data
-        // Reset lastFetchType agar tidak loop
         setLastFetchType(null);
         setLastFetchedUuid(null);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataPayslipEmployee]);
+
 
   useEffect(() => {
     if (historicalPayslipsData && historicalPayslipsData.length > 0) {
@@ -600,6 +644,7 @@ const PayslipEmployeePortalDetail = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historicalPayslipsData, dataPayslipEmployee]);
+
 
   const handlePeriodSelect = (period) => {
     if (!period) return;
@@ -618,6 +663,7 @@ const PayslipEmployeePortalDetail = ({
       setSelectedMonth(payslipListData[0]);
     }
   };
+
 
   return (
     <div className="w-full h-full flex bg-[#F9FAFB] p-6">
@@ -804,8 +850,8 @@ const PayslipEmployeePortalDetail = ({
                       deductions: deductions,
                       earnings: earningsData,
                       deductionsList: deductionsData,
-                      paidDays: detailedPayslipData?.paidDays || 30,
-                      lopDays: detailedPayslipData?.lopDays || 0,
+                      paidDays: currentData.originalData?.paidDays || 30,
+                      lopDays: currentData.originalData?.lopDays || 0,
                     }}
                     employee={mappedEmployee}
                   />
@@ -820,8 +866,8 @@ const PayslipEmployeePortalDetail = ({
                         {selectedMonth?.month || "N/A"}
                       </h3>
                       <p className="text-sm text-[#6B7280]">
-                        Paid Days : {detailedPayslipData?.paidDays || 30} • LOP
-                        Days : {detailedPayslipData?.lopDays || 0}
+                        Paid Days : {currentData.originalData?.paidDays || 30} • LOP
+                        Days : {currentData.originalData?.lopDays || 0}
                       </p>
                     </div>
 
@@ -883,7 +929,6 @@ const PayslipEmployeePortalDetail = ({
                               <div></div>
                             )}
                           </td>
-                          {/* Deductions Column */}
                           <td className="px-6 py-4">
                             {deductionsData[index] ? (
                               <div className="flex justify-between items-center">
