@@ -462,7 +462,14 @@ function ElegantTemplate({
                       : ""}
                   </td>
                   <td className="px-6 py-3 text-gray-600">
-                    {deduction?.label ? toTitleCase(deduction.label) : ""}
+                    {
+                      deduction?.label
+                        ? (deduction.label.toLowerCase().includes("empl")
+                            ? "SPK " + toTitleCase(deduction.label)
+                            : toTitleCase(deduction.label)
+                          )
+                        : ""
+                    }
                   </td>
                   <td className="px-6 py-3 text-right font-medium">
                     {deduction?.amount
