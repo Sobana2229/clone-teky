@@ -1095,6 +1095,7 @@ class ServiceLeaveAndAttendance {
   static async createLeaveTypes(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
+      // Validasi effectiveDate
       if (input.effectiveDate) {
         const today = dayjs().format('YYYY-MM-DD');
         const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
@@ -1106,6 +1107,35 @@ class ServiceLeaveAndAttendance {
             .build();
         }
       }
+
+      // Validasi expiryDate
+      if (input.hasExpiryDate && input.expiryDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const expiryDateFormatted = dayjs(input.expiryDate).format('YYYY-MM-DD');
+        
+        if (expiryDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Expiry date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
+      // Step 0: Helper function - check if date is today
+      const isToday = (date) => {
+        const now = new Date();
+        const compareDate = new Date(date);
+        return compareDate.getDate() === now.getDate() &&
+              compareDate.getMonth() === now.getMonth() &&
+              compareDate.getFullYear() === now.getFullYear();
+      };
+
+      // Step 0b: Check if expiryDate is today - auto disable
+      // if (input.hasExpiryDate && input.expiryDate && isToday(input.expiryDate)) {
+      //   input.isActive = false;
+      //   input.expiryDate = null;
+      //   input.hasExpiryDate = false;
+      // }
 
       // Step 1: Create LeaveType utama
       const newestLeaveType = await LeaveTypes.create({
@@ -1277,6 +1307,7 @@ class ServiceLeaveAndAttendance {
   static async updateLeaveTypes(input, organizationsUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      // Validasi effectiveDate
       if (input.effectiveDate) {
         const today = dayjs().format('YYYY-MM-DD');
         const effectiveDateFormatted = dayjs(input.effectiveDate).format('YYYY-MM-DD');
@@ -1285,6 +1316,19 @@ class ServiceLeaveAndAttendance {
           throw new Throw()
             .customCode(400)
             .customMessage("Effective date cannot be a past day. Please select today or a future date")
+            .build();
+        }
+      }
+
+      // Validasi expiryDate
+      if (input.hasExpiryDate && input.expiryDate) {
+        const today = dayjs().format('YYYY-MM-DD');
+        const expiryDateFormatted = dayjs(input.expiryDate).format('YYYY-MM-DD');
+        
+        if (expiryDateFormatted < today) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage("Expiry date cannot be a past day. Please select today or a future date")
             .build();
         }
       }
@@ -1303,6 +1347,20 @@ class ServiceLeaveAndAttendance {
               compareDate.getMonth() === now.getMonth() &&
               compareDate.getFullYear() === now.getFullYear();
       };
+
+      // Step 2b: Check if expiryDate is today - auto disable leave type LANGSUNG
+      if (input.hasExpiryDate && input.expiryDate && isToday(input.expiryDate)) {
+        await existingLeaveType.update({
+          isActive: false,
+          expiryDate: null,
+          hasExpiryDate: false
+        }, { transaction });
+        
+        // Update input juga biar ga bentrok sama logic dibawah
+        input.isActive = false;
+        input.expiryDate = null;
+        input.hasExpiryDate = false;
+      }
 
       // Step 3: Handle effective date logic
       if (input.effectiveDate) {
@@ -1458,7 +1516,8 @@ class ServiceLeaveAndAttendance {
           postponeDays: input.postponeDays,
           postponePeriod: input.postponePeriod,
           hasExpiryDate: input.hasExpiryDate,
-          expiryDate: input.expiryDate
+          expiryDate: input.expiryDate,
+          isActive: input.isActive
         }, { transaction });
       }
 
