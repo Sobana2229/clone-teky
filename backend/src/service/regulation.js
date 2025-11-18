@@ -355,23 +355,24 @@ class ServiceRegulation {
       }
 
       if (input.status && !input.dateFrom && !input.dateTo && !input.reason) {   
-          const hasPermission = await MiddlewareAuth.checkPermission(
-            auth.roleUuid,
-            'Attendance Regularization Requests',
-            'Approve'
-          );
-          
-          if (!hasPermission) {
-            throw new Throw()
-              .customCode(401)
-              .customMessage(`Unauthorized to Approve Regularization Request`)
-              .build();
-          }
-          await regulation.update({
-            status: input.status,
-          }, { 
-            transaction,
-          });
+        const hasPermission = await MiddlewareAuth.checkPermission(
+          auth.roleUuid,
+          'Attendance Regularization Requests',
+          'Approve'
+        );
+        
+        if (!hasPermission) {
+          throw new Throw()
+            .customCode(401)
+            .customMessage(`Unauthorized to Approve Regularization Request`)
+            .build();
+        }
+        
+        await regulation.update({
+          status: input.status,
+        }, { 
+          transaction,
+        });
 
         await transaction.commit();
         return 'Employee regulation status updated successfully';
@@ -464,6 +465,7 @@ class ServiceRegulation {
       const endDateObj = new Date(dateTo);
       const weekendConflicts = [];
       let currentDate = new Date(startDateObj);
+      
       while (currentDate <= endDateObj) {
         const dayOfWeek = currentDate.getDay();
         const dateString = currentDate.toISOString().split('T')[0];
@@ -491,22 +493,35 @@ class ServiceRegulation {
           .build();
       }
 
+      const { Op } = EmployeeRegilastion.sequelize.Sequelize;
       const existingHoliday = await LeaveTypeHoliday.findOne({
         where: {
           organizationUuid,
           isActive: true,
-          [Op.and]: [
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+          [Op.or]: [
+            {
+              startDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              endDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { startDate: { [Op.lte]: startDateObj } },
+                { endDate: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
       });
+
       if (existingHoliday) {
-        const holidayDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+        const holidayStartString = new Date(existingHoliday.startDate).toISOString().split('T')[0];
+        const holidayEndString = new Date(existingHoliday.endDate).toISOString().split('T')[0];
         throw new Throw()
           .customCode(400)
-          .customMessage(`Cannot update regulation on holiday: ${existingHoliday.name} (${holidayDateString})`)
+          .customMessage(`Cannot update regulation on holiday: ${existingHoliday.name} (${holidayStartString} to ${holidayEndString})`)
           .build();
       }
 
@@ -517,13 +532,24 @@ class ServiceRegulation {
           status: {
             [Op.in]: ['pending', 'approved', 'draft']
           },
-          [Op.and]: [
-            LeaveEmployee.sequelize.literal(`DATE("dateFrom") <= '${dateTo}'`),
-            LeaveEmployee.sequelize.literal(`DATE("dateTo") >= '${dateFrom}'`)
+          [Op.or]: [
+            {
+              dateFrom: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              dateTo: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { dateFrom: { [Op.lte]: startDateObj } },
+                { dateTo: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
       });
+
       if (existingLeave) {
         const leaveFromString = new Date(existingLeave.dateFrom).toISOString().split('T')[0];
         const leaveToString = new Date(existingLeave.dateTo).toISOString().split('T')[0];
@@ -533,8 +559,6 @@ class ServiceRegulation {
           .build();
       }
 
-
-      // ✅ FIX: Check time conflict SEBELUM destroy details dan EXCLUDE current uuid
       if (details && Array.isArray(details) && details?.length > 0) {
         for (const [index, detail] of details.entries()) {
           
@@ -571,7 +595,6 @@ class ServiceRegulation {
           }
 
           const detailDate = dayjs(detail.date).format('YYYY-MM-DD');
-          // ✅ FIX: Extract TIME ONLY (remove date part)
           const newCheckInTime = detail.actualCheckIn 
             ? (detail.actualCheckIn.includes('T') ? detail.actualCheckIn.split('T')[1] : detail.actualCheckIn)
             : null;
@@ -579,7 +602,6 @@ class ServiceRegulation {
             ? (detail.actualCheckOut.includes('T') ? detail.actualCheckOut.split('T')[1] : detail.actualCheckOut)
             : null;
 
-          // ✅ Find existing details dari OTHER regulations (exclude current uuid)
           const existingDetails = await EmployeeRegilastionDetail.findAll({
             where: {
               organizationUuid,
@@ -589,7 +611,7 @@ class ServiceRegulation {
                 detailDate
               ),
               employeeRegilastionUuid: {
-                [Op.ne]: uuid  // EXCLUDE current regulation
+                [Op.ne]: uuid
               }
             },
             include: [{
@@ -608,7 +630,6 @@ class ServiceRegulation {
             const existingCheckIn = existing.actualCheckIn;
             const existingCheckOut = existing.actualCheckOut;
 
-            // ✅ Overlap logic: new.start < existing.end AND new.end > existing.start
             if (newCheckInTime < existingCheckOut && newCheckOutTime > existingCheckIn) {
               throw new Throw()
                 .customCode(400)

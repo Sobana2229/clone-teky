@@ -20,6 +20,7 @@ function PayslipEmployeePortal({
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // Initialize from URL params
   const urlPeriod = searchParams.get("period");
   const urlShowPayslip = searchParams.get("showPayslip") === "true";
 
@@ -38,11 +39,13 @@ function PayslipEmployeePortal({
   const [tempData, setTempData] = useState({});
   const [downloading, setDownloading] = useState(false);
 
+  // Handle period selection - send period (YYYY-MM) to API
   const handlePeriodSelect = (period) => {
     if (!period) return;
     const year = dayjs(period).year();
     setSelectedPeriod(period);
     setSelectedYear(year);
+    // Update URL with new period
     setSearchParams((prev) => {
       const newParams = new URLSearchParams(prev);
       newParams.set("period", period);
@@ -52,7 +55,9 @@ function PayslipEmployeePortal({
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
+    // Send period (YYYY-MM) to API, not just year
     if (selectedPeriod) {
+      // Update URL if not already set
       if (!urlPeriod || urlPeriod !== selectedPeriod) {
         setSearchParams((prev) => {
           const newParams = new URLSearchParams(prev);
@@ -60,11 +65,12 @@ function PayslipEmployeePortal({
           return newParams;
         });
       }
-      // ✅ Send period to API (backend akan expand date range)
       getPayslipEmployee(access_token, null, null, selectedPeriod);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod]);
 
+  // Format currency helper
   const formatCurrency = (value) => {
     if (!value && value !== 0) return "$0.00";
     const numValue = parseFloat(value);
@@ -75,10 +81,12 @@ function PayslipEmployeePortal({
   };
 
   const generatePayslipData = () => {
+    // Return empty array if no data available
     if (!dataPayslipEmployee) {
       return [];
     }
 
+    // Process historical payslips from API
     if (
       dataPayslipEmployee.historicalPayslips &&
       dataPayslipEmployee.historicalPayslips.length > 0
@@ -93,7 +101,7 @@ function PayslipEmployeePortal({
         hasTaxWorksheet: payslip.hasTaxWorksheet || false,
         payrunUuid: payslip.payrunUuid,
         payrunStatus: payslip.payrunStatus,
-        originalData: payslip,
+        originalData: payslip, // Keep original data for detail view
       }));
     }
 
@@ -105,9 +113,11 @@ function PayslipEmployeePortal({
   const handleEdit = (data, type) => {
     setTempData(data);
     setShowPayslip(true);
+    // Update URL to show payslip detail
     setSearchParams((prev) => {
       const newParams = new URLSearchParams(prev);
       newParams.set("showPayslip", "true");
+      // Also set month and payrunUuid if available
       if (data.month) {
         newParams.set("month", data.month);
       }
@@ -123,6 +133,7 @@ function PayslipEmployeePortal({
 
   const handleCancel = () => {
     setShowPayslip(false);
+    // Remove showPayslip from URL
     setSearchParams((prev) => {
       const newParams = new URLSearchParams(prev);
       newParams.delete("showPayslip");
@@ -135,24 +146,29 @@ function PayslipEmployeePortal({
     }
   };
 
+  // Fetch employee personal detail on mount
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
     fetchEmployeePersonalDetail(access_token, null, "employee-portal");
   }, []);
 
+  // Sync showPayslip state with URL param and find matching data from payslipData
   useEffect(() => {
     if (urlShowPayslip !== showPayslip) {
       setShowPayslip(urlShowPayslip);
+      // If URL has showPayslip=true but tempData is empty, try to set it from URL
       if (urlShowPayslip && !tempData.month) {
         const urlMonth = searchParams.get("month");
         const urlPayrunUuid = searchParams.get("payrunUuid");
         if (urlMonth && payslipData.length > 0) {
+          // Find matching data from payslipData
           const matchingData = payslipData.find(
             (item) => item.month === urlMonth
           );
           if (matchingData) {
             setTempData(matchingData);
           } else if (urlMonth) {
+            // If not found, use basic data from URL
             setTempData({ month: urlMonth, payrunUuid: urlPayrunUuid || null });
           }
         } else if (urlMonth) {
@@ -160,6 +176,7 @@ function PayslipEmployeePortal({
         }
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlShowPayslip, payslipData]);
 
   const handleDownload = async (data) => {
@@ -172,8 +189,10 @@ function PayslipEmployeePortal({
     try {
       const access_token = localStorage.getItem("accessToken");
 
+      // Fetch detailed payslip data
       await getPayslipEmployee(access_token, null, data.payrunUuid);
 
+      // Wait for data to be available - poll until data is ready
       let payslipDetail = null;
       let attempts = 0;
       const maxAttempts = 30;
@@ -199,6 +218,7 @@ function PayslipEmployeePortal({
         attempts++;
       }
 
+      // Final check
       const finalState = employeePortalStoreManagements.getState();
       payslipDetail = finalState.dataPayslipEmployee;
 
@@ -218,15 +238,19 @@ function PayslipEmployeePortal({
         return;
       }
 
+      // Use detailedPayslipData (same as payslipEmployeePortalDetail.jsx)
       const detailedPayslipData = payslipDetail.employee;
 
+      // Parse currency values (same as payslipEmployeePortalDetail.jsx)
       const parseCurrency = (value) => {
         if (!value) return 0;
         if (typeof value === "number") return value;
         return parseFloat(value.replace(/[^0-9.-]+/g, "")) || 0;
       };
 
-      // ✅ Use originalData.earnings and originalData.deductionsList if available
+      // Get gross pay, deductions, and take home (same as payslipEmployeePortalDetail.jsx)
+      // Use data from originalData (same as currentData.originalData in detail view)
+      // The data.originalData contains the raw data from historicalPayslips API response
       const grossPay = parseCurrency(data.originalData?.grossPay || 0);
       const deductions = parseCurrency(data.originalData?.deductions || 0);
       const netPay = parseCurrency(data.originalData?.netPay || 0);
@@ -234,31 +258,25 @@ function PayslipEmployeePortal({
         data.originalData?.reimbursements || 0
       );
 
+      // Prepare earnings data (same structure as payslipEmployeePortalDetail.jsx)
       const getEarningsData = () => {
-        // ✅ PRIORITY: Use earnings array from originalData if available
-        if (
-          data.originalData?.earnings &&
-          Array.isArray(data.originalData.earnings) &&
-          data.originalData.earnings.length > 0
-        ) {
-          return data.originalData.earnings;
-        }
-
-        // Fallback to building from detailedPayslipData
         if (detailedPayslipData) {
           const earnings = [];
+          // Add basic monthly
           if (detailedPayslipData.basicMonthly) {
             earnings.push({
               label: "Basic",
               amount: parseFloat(detailedPayslipData.basicMonthly) || 0,
             });
           }
+          // Add HRA
           if (detailedPayslipData.hraMonthly) {
             earnings.push({
               label: "House Rent Allowance",
               amount: parseFloat(detailedPayslipData.hraMonthly) || 0,
             });
           }
+          // Add Conveyance Allowance
           if (detailedPayslipData.conveyanceAllowanceMonthly) {
             earnings.push({
               label: "Conveyance Allowance",
@@ -266,7 +284,7 @@ function PayslipEmployeePortal({
                 parseFloat(detailedPayslipData.conveyanceAllowanceMonthly) || 0,
             });
           }
-
+          // Add other allowances if available
           const allowanceFields = [
             "dearnessAllowanceMonthly",
             "childrenEducationAllowanceMonthly",
@@ -307,6 +325,7 @@ function PayslipEmployeePortal({
             }
           });
 
+          // Add reimbursements if available
           if (reimbursements > 0) {
             earnings.push({ label: "Reimbursements", amount: reimbursements });
           }
@@ -332,19 +351,11 @@ function PayslipEmployeePortal({
 
       const earningsData = getEarningsData();
 
+      // Get deductions breakdown (same structure as payslipEmployeePortalDetail.jsx)
       const getDeductionsData = () => {
-        // ✅ PRIORITY: Use deductionsList array from originalData if available
-        if (
-          data.originalData?.deductionsList &&
-          Array.isArray(data.originalData.deductionsList) &&
-          data.originalData.deductionsList.length > 0
-        ) {
-          return data.originalData.deductionsList;
-        }
-
-        // Fallback
         if (detailedPayslipData) {
           const deductionsList = [];
+          // Add business deduction if available
           if (detailedPayslipData.totalEmployeeMonthly) {
             const employeeContribution =
               parseFloat(detailedPayslipData.totalEmployeeMonthly) || 0;
@@ -355,6 +366,7 @@ function PayslipEmployeePortal({
               });
             }
           }
+          // Add SPK contributions if available
           if (deductions > 0 && deductionsList.length === 0) {
             return getDefaultDeductions();
           }
@@ -378,6 +390,7 @@ function PayslipEmployeePortal({
 
       const deductionsData = getDeductionsData();
 
+      // Map employee personal detail (same structure as payslipEmployeePortalDetail.jsx)
       const mapEmployeePersonalDetail = (detail) => {
         const emp = detail?.Employee ?? {};
         const org = detail?.Organization ?? {};
@@ -455,6 +468,7 @@ function PayslipEmployeePortal({
         dataEmployeePersonalDetail
       );
 
+      // Create hidden container for PDF generation
       const hiddenContainer = document.createElement("div");
       hiddenContainer.style.position = "absolute";
       hiddenContainer.style.left = "-9999px";
@@ -463,6 +477,7 @@ function PayslipEmployeePortal({
       hiddenContainer.style.backgroundColor = "#ffffff";
       document.body.appendChild(hiddenContainer);
 
+      // Render payslip template
       const root = createRoot(hiddenContainer);
       root.render(
         <div data-payslip-content>
@@ -483,8 +498,10 @@ function PayslipEmployeePortal({
         </div>
       );
 
+      // Wait for rendering
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
+      // Generate PDF
       const payslipElement = hiddenContainer.querySelector(
         "[data-payslip-content]"
       );
@@ -510,15 +527,19 @@ function PayslipEmployeePortal({
         compress: true,
       });
 
+      // A4 dimensions in mm
       const pdfWidth = 210;
       const pdfHeight = 297;
 
+      // Calculate image dimensions to fit A4 width exactly
       const imgWidth = pdfWidth;
       const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
+      // Add image to PDF, splitting across pages if needed
       let heightLeft = imgHeight;
       let position = 0;
 
+      // Add first page
       pdf.addImage(
         imgData,
         "PNG",
@@ -530,6 +551,7 @@ function PayslipEmployeePortal({
         "FAST"
       );
 
+      // Add additional pages if content is taller than one page
       while (heightLeft >= pdfHeight) {
         position = position - pdfHeight;
         pdf.addPage();
@@ -550,6 +572,7 @@ function PayslipEmployeePortal({
       const fileName = `Payslip_${monthName}.pdf`;
       pdf.save(fileName);
 
+      // Cleanup
       root.unmount();
       document.body.removeChild(hiddenContainer);
     } catch (error) {
@@ -560,11 +583,12 @@ function PayslipEmployeePortal({
     }
   };
 
+  // Format financial year for display (from period YYYY-MM)
   const formatFinancialYear = (period) => {
     if (!period) return "";
     const date = dayjs(period);
     const year = date.year();
-    const month = date.month() + 1;
+    const month = date.month() + 1; // month is 0-indexed, so add 1
     return `${year} - ${String(month).padStart(2, "0")}`;
   };
 
@@ -572,6 +596,7 @@ function PayslipEmployeePortal({
     <div className="w-full h-full flex flex-col bg-white">
       {!showPayslip && (
         <>
+          {/* Financial Year Selector */}
           <div className="px-6 pt-6 pb-4">
             <div className="flex items-center gap-2 w-fit border-2 border-[#D1D5DB] rounded-lg px-3 py-1.5">
               <span className="inline-flex h-5 w-5 items-center justify-center text-[#9CA3AF]">
@@ -601,6 +626,7 @@ function PayslipEmployeePortal({
             </div>
           </div>
 
+          {/* Payslip Table Section */}
           <div className="flex-1 overflow-y-auto">
             <TableReusable
               dataHeaders={payslipEmployeePortalHeaders}
@@ -612,6 +638,7 @@ function PayslipEmployeePortal({
         </>
       )}
 
+      {/* Payslip detail */}
       {showPayslip && (
         <div className="w-full h-full overflow-hidden">
           <PayslipEmployeePortalDetail

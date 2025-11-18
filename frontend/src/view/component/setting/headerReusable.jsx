@@ -1,12 +1,12 @@
-import { ArrowLeftIcon, ArrowSquareLeft, DotsThree, Download, Plus} from "@phosphor-icons/react";
+import { ArrowSquareLeft, CaretDown, DotsThree, Download, Plus, X} from "@phosphor-icons/react";
 import TabNavigation from "./tabNavigation";
 import React, { useEffect, useRef, useState } from "react";
-import { dropDownSalaryComponents, statusShowGlobal } from "../../../../data/dummy";
+import { dropDownSalaryComponents, EmployeeHeadersoptionFilter, statusShowGlobal } from "../../../../data/dummy";
 import dayjs from "dayjs";
 import { checkPermission } from "../../../../helper/globalHelper";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel, isShowX=false, handleX=null, isHeaderDropDown=false, headerDropDownProps={}}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
@@ -45,7 +45,16 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                     <ArrowSquareLeft  />
                                 </button>
                             )}
+
+                            {isHeaderDropDown ? (
+                                <HeaderDropDown
+                                    filterFor={headerDropDownProps.filterFor}
+                                    filter={headerDropDownProps.filter}
+                                    setFilter={headerDropDownProps.setFilter}
+                                />
+                            ) : (
                             <h1 className="capitalize text-xl font-medium">{title}</h1>
+                            )}
                             {status && (
                                 <div
                                     className={`
@@ -155,7 +164,7 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                             )}
 
                             {isOption && (
-                                <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 rounded-md border relative" ref={dropdownRef}>
+                                <div onClick={() => setShowOption(!showOption)} className="text-gray-500 hover:bg-gray-100 p-1.5 py-2 rounded-md border relative" ref={dropdownRef}>
                                     <DotsThree className="text-xl" />
                                     {showOption && (
                                         <div className="w-[150px] mt-2 h-fit absolute right-0 top-full rounded-md border flex flex-col justify-start items-start bg-white p-1 z-50">
@@ -177,6 +186,16 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                             ))}
                                         </div>
                                     )}
+                                </div>
+                            )}
+
+                            {isShowX && (
+                                <div 
+                                    onClick={handleX} 
+                                    className="text-gray-500 hover:bg-gray-100 p-1.5 py-2 rounded-md border"
+                                >
+                                    <X size={20} />
+                                    
                                 </div>
                             )}
 
@@ -207,6 +226,67 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
             )}
         </>
   );
+}
+
+const HeaderDropDown = ({
+    filterFor = "",
+    filter = {},
+    setFilter = null,
+}) => {
+
+    const [isOpen, setIsOpen] = useState(false);
+    const [options, setOptions] = useState([]);
+
+    useEffect(() => {
+        const dummyOptions = 
+            (
+                filterFor === "claims" ||
+                filterFor === "leave requests" ||
+                filterFor === "regularization requests"
+            ) ?
+                EmployeeHeadersoptionFilter :
+                [];
+        setOptions(dummyOptions);
+
+    }, [filterFor])
+
+    const handleOptionSelect = (value) => {
+        if (setFilter) {
+            setFilter({ ...filter, status: value });
+        }
+        setIsOpen(false);
+    };
+
+    return (
+        <div className="relative">
+            <div
+                className="flex items-center space-x-2 cursor-pointer"
+                onClick={() => setIsOpen(!isOpen)}
+            >
+                <h2 className="text-xl font-medium text-gray-800 capitalize">
+                    {filter?.status} {filterFor}
+                </h2>
+                <CaretDown
+                    weight="fill"
+                    className={`text-lg transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                        }`}
+                />
+            </div>
+            {(isOpen) && (
+                <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-200 rounded-md shadow-lg z-10">
+                    {options?.map((option) => (
+                        <div
+                            key={option.value}
+                            className="px-4 py-2 hover:bg-gray-100 cursor-pointer capitalize"
+                            onClick={() => handleOptionSelect(option.value)}
+                        >
+                            {option.label}
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    )
 }
 
 export default HeaderReusable;

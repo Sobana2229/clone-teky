@@ -13,15 +13,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
 import Select from "react-select";
 import FilterPage from '../filterPage';
-import { X } from '@phosphor-icons/react';
-
-const styles = {
-    tableWrapper: {
-        width: "100%",
-        height: "100%",
-        padding: "0 40px 40px 40px",
-    }
-};
+import subSidebarStoreManagements from '../../../store/tdPayroll/setting/subSidebarStoreManagements';
 
 // ngikutin reimbursement employee portal
 const initialPeriodDayjs = dayjs().format("YYYY-MM")
@@ -29,6 +21,8 @@ const initialPeriodDayjs = dayjs().format("YYYY-MM")
 const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const { createLeave, getLeave, dataEmployeeLeave, updateLeave, getLeaveLimit, dataEmployeeLeaveList, getLeaveList, getOneLeave, dataEmployeeLeaveLimit } = employeePortalStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    const [combinedData, setCombinedData] = useState([]);
+    const { setSubSidebarState, resetSubSidebarState } = subSidebarStoreManagements();
     const {pathname} = useLocation();
     const { user } = authStoreManagements();
     const { id } = useParams();
@@ -43,10 +37,12 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         leaveUuid: null
     });
+    const [isLeaveDisabled, setIsLeaveDisabled] = useState(true);
 
     const [filter, setFilter] = useState({
         period: initialPeriodDayjs,
         employeeUuid: "",
+        status: "all",
     });
 
     const targetUuid = id ? id : employeeUuid;
@@ -77,6 +73,48 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         // }
     }, [targetUuid, targetFetch]);
 
+    // define what to show on header subsidebar
+    useEffect(() => {
+        defaultSubSidebarState();
+        return () => {
+            resetSubSidebarState();
+        };
+    }, [filter]);
+
+    // Check if employee selected then enable leave type select
+    useEffect(() => {
+        if (formData.employeeUuid) {
+            setIsLeaveDisabled(false);
+        }
+        else {
+            setIsLeaveDisabled(true);
+            setFormData(prev => ({
+                ...prev,
+                leaveUuid: ''
+            })) ;
+        }
+    }, [formData.employeeUuid]);
+
+    // Combine leave data with employee names
+    useEffect(() => {
+        if (
+            dataEmployeeLeaveList &&
+            dataEmployeesOptions
+        ) {
+            const combined =
+                dataEmployeeLeaveList.list.map(leave => {
+                    const employee =
+                        dataEmployeesOptions.find(emp => emp.value === leave.employeeUuid);
+
+                    return {
+                        ...leave,
+                        employeeName: employee ? employee.label : 'Unknown'
+                    };
+                });
+            setCombinedData(combined);
+        }
+    }, [dataEmployeeLeaveList, dataEmployeesOptions])
+
     const handleEmployeeSelect = async (selectedOption) => {
         setFormData(prev => ({
             ...prev,
@@ -86,6 +124,19 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         setTempUuid(selectedOption.value);
     };
 
+    const handleLeaveTypeSelect = async (selectedOption) => {
+        const value = selectedOption.value;
+        const access_token = localStorage.getItem("accessToken");
+        const params = {
+            tempUuid: tempUuid ? tempUuid : targetUuid
+        }
+        await getLeaveLimit(access_token, value, params)
+        setFormData(prev => ({
+            ...prev,
+            leaveUuid: selectedOption.value,
+        }))
+    }
+
     const getSelectedValue = (options, valueKey) => {
         if (!options || !Array.isArray(options)) return null;        
         return options.find(option => option.value === formData[valueKey]) || null;
@@ -93,13 +144,6 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
 
     const handleInputChange = async (e) => {
         const { name, value } = e.target;
-        if(name === "leaveUuid"){
-            const access_token = localStorage.getItem("accessToken");
-            const params = {
-                tempUuid: tempUuid ? tempUuid : targetUuid
-            }
-            await getLeaveLimit(access_token, value, params)
-        }
         setFormData(prev => ({
             ...prev,
             [name]: value
@@ -115,6 +159,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
             }
             response = await updateLeave(access_token, body, uuid);
         } else {
+            formSubSidebarState("edit");
             setShowForm(true);
             const leaveData = await getOneLeave(access_token, uuid)
             if (leaveData) {
@@ -182,6 +227,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                 },
             });
             resetForm();
+            defaultSubSidebarState();
         }
     };
 
@@ -204,82 +250,104 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const getDayName = (dateString) => {
         return dayjs(dateString).format("dddd");
     }
+    const fullDateWithMonthAbbrev = (dateString) => {
+        return dayjs(dateString).format('D MMM YYYY');
+    }
     const weekendChecks = () => {
-        return (getDayName(formData.dateFrom) === "Saturday" ||
+        return (
+            getDayName(formData.dateFrom) === "Saturday" ||
             getDayName(formData.dateFrom) === "Sunday" ||
             getDayName(formData.dateTo) === "Saturday" ||
-            getDayName(formData.dateTo) === "Sunday")
+            getDayName(formData.dateTo) === "Sunday"
+        )
     }
     const dayDiffs = () => {
-        return dayjs(formData.dateTo).diff(dayjs(formData.dateFrom), 'day')
+        let diff = (dayjs(formData.dateTo).diff(dayjs(formData.dateFrom), 'day') || 0) + 1;
+        if (diff < 0) diff = 0;
+        return diff;
+    }
+
+    const addLeave = () => {
+        formSubSidebarState("add");
+        setShowForm(true);
+        setIsEditMode(false);
+        setEditingUuid(null);
+    }
+
+    const handleCancel = () => {
+        defaultSubSidebarState();
+        resetForm();
+    }
+
+    const defaultSubSidebarState = () => {
+        // reset sub sidebar to "leave page default"
+        setSubSidebarState({
+            showSubSidebar: true,
+            showAddButton: true,
+            showX: true,
+            showThreeDots: true,
+            showHeaderDropDown: true,
+            forceHeaderLabel: "",
+            headerDropDownProps: {
+                filterFor: "leave requests",
+                filter: filter,
+                setFilter: setFilter,
+            },
+            addButtonFunction: addLeave,
+            cancelButtonFunction: handleCancel,
+        })
+    }
+
+    const formSubSidebarState = (action="add") => {
+        setSubSidebarState({
+            showSubSidebar: false,
+            showAddButton: false,
+            showX: true,
+            showThreeDots: false,
+            showHeaderDropDown: false,
+            forceHeaderLabel: action === "add" ? "Leave Request" : "Leave Request (Editing)"
+        });
     }
 
     return (
         <div className="
-                w-full h-full flex items-start justify-start relative overflow-x-hidden
+                w-full h-full flex items-start justify-start relative overflow-hidden
                 bg-gray-td-100"
         >
             {checkPermission(user, "Leave", "View") ? (
                 <div className="w-full h-full max-h-full"
                 >
                 
-                {/*header for employee portal and when showForm*/}
-                {(pathname === "/employee-portal/leave-attendance" || showForm) && (
-                    <div className="flex items-center justify-between p-6 border-b bg-white"
-                    >
-                        
-                        {/* TITLE */}
-                        <h1 className="text-xl font-semibold">
-                            {showForm ? `Leave Request` : `Leave`}
-                            {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
-                        </h1>
+                {/*header for employee portal and when showForm - deprecated, use headerReusable through subsidebar*/}
 
-                        {/* ADD LEAVES BUTTON */}
-
-                        <button 
-                            onClick={() => {
-                                if (showForm) {
-                                    resetForm();
-                                } else {
-                                    setShowForm(true);
-                                    setIsEditMode(false);
-                                    setEditingUuid(null);
-                                }
-                            }}
-                            className={showForm ? 
-                                `p-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors border` : 
-                                "px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                            }
-                        >
-                            {showForm ? 
-                                <X size={20} weight="bold" /> : 
-                                'Add Leaves'
-                            }
-                                
-                        </button>
-                    </div>
-                )}
-
-                
-
-                    <div className="w-full overflow-hidden relative"
+                    <div 
+                        className="
+                            w-full h-full
+                            overflow-hidden
+                        "
                     >
                         {!showForm && (
                             <>
                                 {/* FILTER BAR (conditional for leave-approval)*/}
                                 {pathname === "/leave-approval" && (
                                     <FilterPage
+                                        isHeader={false}
                                         filterFor="leave-approval"
-                                        addData={() => setShowForm(true)}
+                                        addData={null}
                                         setFilter={setFilter}
                                         filter={filter}
                                     />
                                 )}
 
-                                <div style={styles.tableWrapper}>
+                                <div 
+                                    className='
+                                        w-full h-full
+                                        p-10 pt-0
+                                    '
+                                >
                                     <TableReusable
                                         dataHeaders={leaveEmployeeHeaders}
-                                        dataTable={dataEmployeeLeaveList?.list}
+                                        dataTable={combinedData}
                                         tableFor="employeePortalLeave"
                                         handleEdit={handleEdit}
                                     />
@@ -296,7 +364,12 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                         )}
                         
                         {showForm && (
-                            <div className="max-w-full p-6 overflow-auto"
+                            <div 
+                                className="
+                                    max-w-full 
+                                    p-6 
+                                    overflow-auto
+                                "
                             >
                                 <div className="
                                     h-full 
@@ -311,14 +384,13 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                     <div
                                         className='
                                             w-2/3
-                                            flex
-                                            flex-col
+                                            flex flex-col flex-shrink-0
                                             gap-6'
                                     >
                                         {/* Employee Selection (only admin) ngambil dari regulation employee*/}
                                         {pathname == "/leave-approval" && (
                                             <div className="w-full">
-                                                <Select
+                                                {/* <Select
                                                     options={dataEmployeesOptions}
                                                     onChange={handleEmployeeSelect} // FIXED: Correct handler
                                                     value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
@@ -354,6 +426,22 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                                         }
                                                         return option.label.toLowerCase().includes(rawInput.toLowerCase());
                                                     }}
+                                                /> */}
+
+                                                <ReuseableInput
+                                                    label="Employee Name"
+                                                    id="employeeName"
+                                                    name="employeeName"
+                                                    as="react-select"
+                                                    selectOptionsReact={dataEmployeesOptions}
+                                                    handleSelectChangeReact={handleEmployeeSelect}
+                                                    selectedValueReact={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                                    isDisabled={false}
+                                                    required={false}
+                                                    isFocusRing={false}
+                                                    isBorderLeft={true}
+                                                    borderColor={"#DC2626"}
+                                                    placeholder="Select an Employee"
                                                 />
                                             </div>
                                         )}
@@ -361,51 +449,75 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                         {/* Leave Type */}
                                         <div className="w-full">
                                             <ReuseableInput
+                                                label="Leave Type"
                                                 id="leaveUuid"
                                                 name="leaveUuid"
-                                                value={formData.leaveUuid}
-                                                onChange={handleInputChange}
-                                                as="select"
+                                                as="react-select"
+                                                selectOptionsReact={
+                                                    dataEmployeeLeave.map((el) => ({
+                                                        value: el.uuid,
+                                                        label: el.leaveName,
+                                                        name: "leaveUuid",
+                                                    }))
+                                                }
+                                                handleSelectChangeReact={handleLeaveTypeSelect}
+                                                selectedValueReact={
+                                                    getSelectedValue(
+                                                        dataEmployeeLeave.map((el) => ({
+                                                            value: el.uuid,
+                                                            label: el.leaveName,
+                                                            name: "leaveUuid",
+                                                        })),
+                                                        'leaveUuid'
+                                                    )}
                                                 isFocusRing={false}
                                                 isBorderLeft={true}
-                                                borderColor={"red-td-500"}
-                                            >
-                                                <option value="" hidden>Select</option>
-                                                {dataEmployeeLeave?.map((el, idx) => (
-                                                    <option key={idx} value={el?.uuid} className="capitalize">
-                                                        {el?.leaveName}
-                                                    </option>
-                                                ))}
-                                            </ReuseableInput>
+                                                borderColor={isLeaveDisabled ? null : "#DC2626"}
+                                                placeholder="Select Leave Type"
+                                                isDisabled={isLeaveDisabled}
+                                            />
                                         </div>
 
                                         {/* Date Range */}
                                         <div
                                             className="w-full"
                                         >
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                Date Range <span className="text-red-500">*</span>
-                                            </label>
                                             <div className="grid grid-cols-2 gap-4 max-w-full w-full">
-                                                <input
+                                                <ReuseableInput
                                                     type="date"
-                                                    value={formData.dateFrom}
+                                                    label="From Date"
+                                                    id="dateFrom"
                                                     name="dateFrom"
+                                                    value={formData.dateFrom}
                                                     onChange={handleInputChange}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                    placeholder="Start Date"
+                                                    required={false}
+                                                    isDisabled={false}
+                                                    isFocusRing={false}
+                                                    isBorderLeft={true}
+                                                    borderColor={"#DC2626"}
                                                 />
-                                                <input
+                                                
+                                                <ReuseableInput
                                                     type="date"
-                                                    value={formData.dateTo}
+                                                    label="To Date"
+                                                    id="dateTo"
                                                     name="dateTo"
+                                                    value={formData.dateTo}
                                                     onChange={handleInputChange}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                    placeholder="End Date"
+                                                    required={false}
+                                                    isDisabled={false}
+                                                    isFocusRing={false}
+                                                    isBorderLeft={true}
+                                                    borderColor={"#DC2626"}
                                                 />
+
                                             </div>
                                         </div>
 
                                         {/* Remaining Days Info */}
-                                        {(dataEmployeeLeaveLimit && formData.leaveUuid) && (
+                                        {(dataEmployeeLeaveLimit && formData.leaveUuid && formData.dateFrom && formData.dateTo) && (
                                             <div
                                                 className="
                                                 w-full
@@ -435,8 +547,8 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                                     <div
                                                         className='w-1/2'
                                                     >
-                                                        <h1>{fullDate(formData.dateFrom)} - </h1>
-                                                        <h1>{fullDate(formData.dateTo)}</h1>
+                                                        <h1>{fullDate(formData?.dateFrom)} - </h1>
+                                                        <h1>{fullDate(formData?.dateTo)}</h1>
                                                     </div>
 
                                                     {/* weekend info */}
@@ -454,7 +566,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                                             required={false}
                                                             isFocusRing={false}
                                                             isBorderLeft={true}
-                                                            borderColor={weekendChecks() ? "red-td-500" : "gray-300"}
+                                                            borderColor={weekendChecks() ? "#DC2626" : "#D1D5DB"}
                                                         />
                                                     </div>
                                                 </div>
@@ -503,17 +615,17 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                         )}
 
                                         {/* Reason */}
-                                        <div className="w-full">
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                Reason <span className="text-red-500">*</span>
+                                        <div className="w-full space-y-2">
+                                            <label className="block text-base font-medium">
+                                                Reason {/* <span className="text-red-500">*</span> */}
                                             </label>
                                             <textarea
                                                 value={formData.reason}
                                                 name="reason"
                                                 onChange={handleInputChange}
-                                                rows={4}
+                                                rows={3}
                                                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                                placeholder="Enter reason for regulation..."
+                                                placeholder=""
                                             />
                                         </div>
 
@@ -526,7 +638,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                                 {isEditMode ? 'Update Leave' : 'Submit Leave'}
                                             </button>
                                             <button
-                                                onClick={resetForm}
+                                                onClick={handleCancel}
                                                 className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
                                             >
                                                 Cancel
@@ -534,174 +646,202 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                         </div>
                                     </div>
                                     
-                                    {/* Sick Leave Summary: still hardcode */}
-                                    <div
-                                        className="
-                                            w-1/3
-                                            bg-[#fefbf3]
+                                    {/* Sick Leave Summary */}
+                                    {(dataEmployeeLeaveLimit && formData.leaveUuid && formData.dateFrom && formData.dateTo) && (
+                                        <div
+                                            className="
+                                            flex flex-col flex-shrink-0 items-center
+                                            w-1/4 h-fit
                                             rounded-md
-                                            p-6
-                                            h-fit
-                                            flex
-                                            flex-col
-                                            items-center
-                                            gap-4"
-                                    >   
-
-                                        {/* Sick Leave */}
-                                        <div
-                                            className="
-                                                w-full 
-                                                text-start"
+                                            p-6 gap-4
+                                            bg-[#fefbf3]
+                                        "
                                         >
-                                            <h1
-                                                className="text-lg font-semibold"
-                                            >
-                                                Sick Leave Summary
-                                            </h1>
-                                            <h2
-                                                className="text-sm text-gray-600"
-                                            >
-                                                As of 11 Oct 2025
-                                            </h2>
-                                        </div>
 
-                                        {/* total days */}
-                                        <div
-                                            className="
-                                                w-full
-                                                flex
-                                                flex-col 
-                                                items-center 
-                                                justify-center"
-                                        >
+                                            {/* Sick Leave */}
                                             <div
                                                 className="
-                                                    flex
-                                                    flex-row
-                                                    items-center 
-                                                    justify-between 
-                                                    w-full
+                                                w-full 
+                                                text-start
+                                                border-b 
+                                                border-gray-300 
+                                                pb-4
                                                 "
                                             >
                                                 <h1
                                                     className="text-xl font-semibold"
                                                 >
-                                                    Total Days
+                                                    Sick Leave Summary
                                                 </h1>
-
-                                                <h1
-                                                    className="text-lg font-semibold"
+                                                <h2
+                                                    className="text-sm text-gray-600"
                                                 >
-                                                    15
-                                                </h1>
+                                                    As of {fullDateWithMonthAbbrev(formData?.dateFrom)}
+                                                </h2>
                                             </div>
 
+                                            {/* total days */}
                                             <div
                                                 className="
-                                                    flex
-                                                    flex-row
-                                                    items-center 
-                                                    justify-between 
-                                                    w-full
-                                                "
-
-                                            >
-                                                <h1>Available Days</h1>
-                                                <h1
-                                                    className="text-lg font-semibold"
-                                                >
-                                                    15
-                                                </h1>
-                                            </div>
-
-                                            <div
-                                                className="
-                                                    flex
-                                                    flex-row
-                                                    items-center 
-                                                    justify-between 
-                                                    w-full
-                                                "
-
-                                            >
-                                                <h1>Booked Now</h1>
-                                                <h1
-                                                    className="text-lg font-semibold"
-                                                >
-                                                    0
-                                                </h1>
-                                            </div>
-                                        </div>
-
-                                        {/* remaining balance */}
-                                        <div
-                                            className="
                                                 w-full
                                                 flex
                                                 flex-col 
                                                 items-center 
-                                                justify-center"
-                                        >
-                                            {/* remaining balance and leave info */}
-                                            <div
-                                                className="
+                                                justify-center
+                                                border-b 
+                                                border-gray-300 
+                                                pb-4 gap-2
+                                                "
+                                            >
+                                                <div
+                                                    className="
                                                     flex
                                                     flex-row
                                                     items-center 
                                                     justify-between 
                                                     w-full
                                                 "
-                                            >
-                                                <h1
-                                                    className="text-lg text-gray-600"
                                                 >
-                                                    Remaining Balance
-                                                </h1>
+                                                    <h1
+                                                        className="text-xl font-semibold"
+                                                    >
+                                                        Total Days
+                                                    </h1>
 
-                                                <h1
-                                                    className="text-lg font-semibold"
+                                                    <h1
+                                                        className="text-lg font-normal"
+                                                    >
+                                                        {dataEmployeeLeaveLimit?.balance?.allocatedDays}
+                                                    </h1>
+                                                </div>
+
+                                                <div
+                                                    className="
+                                                    mt-2
+                                                    flex
+                                                    flex-row
+                                                    items-center 
+                                                    justify-between 
+                                                    w-full
+                                                "
+
                                                 >
-                                                    15
-                                                </h1>
+                                                    <h1
+                                                        className="
+                                                            border-l-4 
+                                                            border-l-[#34dab3] 
+                                                            pl-1
+                                                        "
+                                                    >
+                                                        Available Days
+                                                    </h1>
+                                                    <h1
+                                                        className="text-lg font-normal"
+                                                    >
+                                                        {dataEmployeeLeaveLimit?.balance?.remainingDays}
+                                                    </h1>
+                                                </div>
+
+                                                <div
+                                                    className="
+                                                    flex
+                                                    flex-row
+                                                    items-center 
+                                                    justify-between 
+                                                    w-full
+                                                "
+
+                                                >
+                                                    <h1
+                                                        className="
+                                                            border-l-4 
+                                                            border-l-[#4a9eff] 
+                                                            pl-1
+                                                        "
+                                                    >
+                                                        Booked Now
+                                                    </h1>
+                                                    <h1
+                                                        className="text-lg font-normal"
+                                                    >
+                                                        {dayDiffs()}
+                                                    </h1>
+                                                </div>
                                             </div>
 
+                                            {/* remaining balance */}
                                             <div
                                                 className="
+                                                w-full
+                                                flex
+                                                flex-col 
+                                                items-center 
+                                                justify-center
+                                                border-b 
+                                                border-gray-300 
+                                                pb-4
+                                                "
+                                            >
+                                                {/* remaining balance and leave info */}
+                                                <div
+                                                    className="
+                                                    flex
+                                                    flex-row
+                                                    items-center 
+                                                    justify-between 
+                                                    w-full
+                                                "
+                                                >
+                                                    <h1
+                                                        className="text-lg text-gray-600"
+                                                    >
+                                                        Remaining Balance
+                                                    </h1>
+
+                                                    <h1
+                                                        className="text-lg font-normal"
+                                                    >
+                                                        {dataEmployeeLeaveLimit?.balance?.remainingDays - dayDiffs() < 0 ? 0 : dataEmployeeLeaveLimit?.balance?.remainingDays - dayDiffs()}
+                                                    </h1>
+                                                </div>
+
+                                                <div
+                                                    className="
                                                     flex
                                                     flex-row
                                                     items-center 
                                                     justify-between 
                                                     w-full
                                                 ">
-                                                <h2
-                                                    className="text-sm text-gray-600"
-                                                >
-                                                    As of 11 Oct 2025
-                                                </h2>
+                                                    <h2
+                                                        className="text-sm text-gray-600"
+                                                    >
+                                                        As of {fullDateWithMonthAbbrev(formData?.dateTo)}
+                                                    </h2>
+                                                </div>
                                             </div>
-                                        </div>
 
-                                        {/* yearly projection */}
-                                        <div
-                                            className="
+                                            {/* yearly projection */}
+                                            <div
+                                                className="
                                                 mt-4
                                                 w-full
-                                                bg-[#f1d093]
+                                                bg-[#ffd08f]
                                                 p-4
                                                 border-l-8
-                                                border-l-[#d0801c]"
-                                        >
-                                            <div className="w-full text-start">
-                                                <h1 className="text-lg font-semibold">
-                                                    Yearly Projection (2025-12-31)
-                                                </h1>
-                                                <h2 className="text-sm text-gray-600">
-                                                    Estimated Balance: 15 Days
-                                                </h2>
+                                                border-l-[#ff8800]"
+                                            >
+                                                <div className="w-full text-start">
+                                                    <h1 className="text-lg font-semibold">
+                                                        Yearly Projection (2025-12-31)
+                                                    </h1>
+                                                    <h2 className="text-sm text-gray-600">
+                                                        Estimated Balance: {dataEmployeeLeaveLimit?.balance?.remainingDays} Days
+                                                    </h2>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                         )}

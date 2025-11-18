@@ -1,9 +1,8 @@
-import { Briefcase, Calendar, CalendarCheck, Receipt, Users } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import HeaderReusable from "./setting/headerReusable";
 import { useNavigate } from "react-router-dom";
-import { useGetSubSideBarDetails } from "../hooks/useGetSubSideBarDetails";
 import subSidebarStoreManagements from "../../store/tdPayroll/setting/subSidebarStoreManagements";
+import { useGetSubSideBarDetails } from "../hooks/useGetSubSideBarDetails";
 
 // this sub sidebar is copy from detail employee page
 function SubSideBar({children}) {
@@ -14,7 +13,20 @@ function SubSideBar({children}) {
     } = useGetSubSideBarDetails();
     
     const [activeTab, setActiveTab] = useState({});
-    const { activeTab: savedActiveTab, setSubSidebarState } = subSidebarStoreManagements();
+
+    const { 
+        activeTab: savedActiveTab, 
+        showSubSidebar,
+        showX,
+        showAddButton,
+        showThreeDots,
+        showHeaderDropDown,
+        setSubSidebarState,
+        forceHeaderLabel,
+        addButtonFunction,
+        cancelButtonFunction,
+        headerDropDownProps,
+    } = subSidebarStoreManagements();
 
     useEffect(() => {
         if (!menuItems?.length) return;
@@ -27,28 +39,116 @@ function SubSideBar({children}) {
         navigate(initialActive?.to);
     }, [menuItems])
 
-    const onTabChange = (menuItem) => {
-        setActiveTab(menuItem);
-        navigate(menuItem.to);
-    }
-
     // save last active tab to zustand after unmount
     useEffect(() => {
         return () => {
             setSubSidebarState({ activeTab: activeTab?.title });
         };
     }, [activeTab]);
+
+    const onTabChange = (menuItem) => {
+        setActiveTab(menuItem);
+        navigate(menuItem.to);
+    }
+
+    console.log(activeTab);
     
+
     return (
         <div
-            className="w-full h-full bg-[#F9FAFB] flex flex-col overflow-hidden"
+            className="
+                w-full h-full 
+                bg-[#F9FAFB] 
+                flex flex-col overflow-hidden
+                pt-16
+            "
         >
 
             {/* Top Bar with Title - STICKY HEADER */}
             <div
-                className="flex-shrink-0 sticky top-0 z-10 bg-[#F9FAFB]"
+                className="
+                    w-full
+                    flex flex-row flex-shrink-0
+                    pr-6
+                    items-center justify-between 
+                    sticky top-0 z-10 
+                    bg-white
+                    border-2 border-t-gray-300
+                "
             >
-                <HeaderReusable title={activeTab.title} />
+                
+                <HeaderReusable
+                    title={forceHeaderLabel || activeTab.headerLabel ||activeTab.title}
+                    isAddData={showAddButton}
+                    isOption={showThreeDots}
+                    isShowX={showX}
+                    isHeaderDropDown={showHeaderDropDown}
+                    addDataTitle={activeTab?.addButtonLabel || activeTab?.title}
+                    handleShowModal={addButtonFunction}
+                    fileOptions={["", "Import Data", "Export Data"]}
+                    handleOption={null}
+                    handleX={cancelButtonFunction}
+                    headerDropDownProps={headerDropDownProps}
+                />
+
+                {/* Action Buttons - deprecated, just use header reusable*/}
+                {/* <div
+                    className="flex items-center gap-3"
+                >
+                    {showAddButton && addButtonFunction && activeTab?.addButtonLabel && (
+                        <button
+                            onClick={addButtonFunction}
+                            className="
+                            h-[46px]
+                            flex items-center
+                            px-4
+                            bg-blue-600 text-white text-lg
+                            rounded-md 
+                            whitespace-nowrap
+                            hover:bg-blue-700 transition-colors
+                        "
+                        >
+                            {activeTab?.addButtonLabel}
+                        </button>
+                    )}
+
+                    {showThreeDots && (
+                        <div 
+                            className="relative" 
+                            ref={dropdownRef}
+                        >
+                            <button
+                                onClick={toggleDropdown}
+                                className="
+                                    h-[46px]
+                                    flex items-center
+                                    px-1
+                                    text-gray-500 text-lg
+                                    bg-white hover:bg-gray-50 transition-colors
+                                    rounded-md border-2
+                                "
+                            >
+                                <DotsThree className="text-[40px]" />
+                            </button>
+
+                            {isOpenOptions && (
+                                <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                    {["Import data", "Export data"].map(el => {
+                                        return (
+                                            <button
+                                                key={el}
+                                                onClick={() => handleMenuClick(el)}
+                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                            >
+                                                <span>{el}</span>
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div> */}
             </div>
 
             {/* Side Bar and Main Content Wrapper */}
@@ -56,7 +156,12 @@ function SubSideBar({children}) {
                 className="w-full flex-1 flex overflow-hidden"
             >
                 {/* Side Bar - STICKY */}
-                <div className="w-64 flex-shrink-0 border-r border-[#E5E7EB] overflow-y-auto">
+                <div className={`
+                        ${showSubSidebar ? "w-64" : "w-0"} 
+                        flex-shrink-0 
+                        border-r border-[#E5E7EB] 
+                        overflow-y-auto`}
+                >
                     <div className="w-full h-full bg-[#E5E7EB] flex flex-col">
                         {/* Header - Title inside sidebar */}
                         <div className="px-6 py-6">
@@ -96,8 +201,9 @@ function SubSideBar({children}) {
                     </div>
                 </div>
 
-                {/* Main Content - SCROLLABLE */}
-                <div className="flex-1 overflow-y-auto">
+                {/* Main Content - DONT SCROLLABLE => let each page do the scroll logic */}
+                <div className="w-full flex-grow flex-1"
+                >
                     {children}
                 </div>
             </div>

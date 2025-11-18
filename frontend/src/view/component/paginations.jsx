@@ -44,7 +44,9 @@ function PaginationPages({ totalPages = 0, currentPage = 1, setCurrentPage }) {
   };
 
   return (
-    <div className="h-7 w-fit flex rounded-lg overflow-hidden space-x-2">
+    <div 
+        className="h-7 w-fit flex rounded-lg overflow-hidden space-x-2"
+    >
         {/* Previous button */}
         <button
             className={`w-7 h-full shadow-sm flex items-center justify-center rounded-md`}

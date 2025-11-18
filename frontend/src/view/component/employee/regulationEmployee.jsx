@@ -10,10 +10,16 @@ import authStoreManagements from '../../../store/tdPayroll/auth';
 import { useLocation, useParams } from 'react-router-dom';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
 import Select from "react-select";
+import subSidebarStoreManagements from '../../../store/tdPayroll/setting/subSidebarStoreManagements';
+import FilterPage from '../filterPage';
+
+// ngikutin reimbursement employee portal
+const initialPeriodDayjs = dayjs().format("YYYY-MM")
 
 const RegulationEmployee = ({employeeUuid, fetchType}) => {
     const { createRegulation, getRegulation, dataEmployeeRegulationList, updateRegulation, getOneRegulation } = employeePortalStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    const [combinedData, setCombinedData] = useState([]);
     const {pathname} = useLocation();
     const { id } = useParams();
     const { user } = authStoreManagements();
@@ -28,6 +34,12 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         actualHours: {}
     });
+    const [filter, setFilter] = useState({
+        period: initialPeriodDayjs,
+        employeeUuid: "",
+        status: "all",
+    });
+
     const targetUuid = id ? id : employeeUuid;
 
     useEffect(() => {
@@ -36,6 +48,26 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             getEmployeeOverview(access_token, "employeeOptions");
         }
     }, []);
+
+    // Combine leave data with employee names
+    useEffect(() => {
+        if (
+            dataEmployeeRegulationList &&
+            dataEmployeesOptions
+        ) {
+            const combined =
+                dataEmployeeRegulationList.list.map(regulation => {
+                    const employee =
+                        dataEmployeesOptions.find(emp => emp.value === regulation.employeeUuid);
+
+                    return {
+                        ...regulation,
+                        employeeName: employee ? employee.label : 'Unknown'
+                    };
+                });
+            setCombinedData(combined);
+        }
+    }, [dataEmployeeRegulationList, dataEmployeesOptions])
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -163,6 +195,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     })) || []
                     };
                     
+                    formSubSidebarState("edit");
                     populateFormFromResponse(formattedResponse);
                     setIsEditMode(true);
                     setEditingUuid(uuid);
@@ -310,6 +343,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                         padding: 0,
                     },
                 });
+                defaultSubSidebarState();
                 resetForm();
             }
         } catch (error) {
@@ -366,10 +400,75 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         return dates;
     };
 
+    const addRegularization = () => {
+        setShowForm(true);
+        setIsEditMode(false);
+        setEditingUuid(null);
+        formSubSidebarState("add");
+    }
+
+    const handleCancel = () => {
+        resetForm();
+        defaultSubSidebarState();
+    }
+
+    // Sub side bar state management
+    const { setSubSidebarState, resetSubSidebarState } = subSidebarStoreManagements();
+
+    // define what to show on header subsidebar
+    useEffect(() => {
+        defaultSubSidebarState();
+        return () => {
+            resetSubSidebarState();
+        };
+    }, [filter]);
+
+    const defaultSubSidebarState = () => {
+        // reset sub sidebar to "regularization default"
+        setSubSidebarState({
+            showSubSidebar: true,
+            showAddButton: true,
+            showX: true,
+            showThreeDots: true,
+            showHeaderDropDown: true,
+            forceHeaderLabel: "",
+            headerDropDownProps: {
+                filterFor: "regularization requests",
+                filter: filter,
+                setFilter: setFilter,
+            },
+            addButtonFunction: addRegularization,
+            cancelButtonFunction: handleCancel,
+        })
+    }
+
+    const formSubSidebarState = (action="add") => {
+        setSubSidebarState({
+            showSubSidebar: false,
+            showAddButton: false,
+            showX: true,
+            showThreeDots: false,
+            showHeaderDropDown: false,
+            forceHeaderLabel: action === "add" ? "Add Regularization" : "Regularization Request (Editing)"
+        });
+    }
+
     return (
-        <div className="w-full h-full flex items-start justify-start p-4 relative overflow-x-hidden">
-            <div className="bg-white rounded-lg shadow-lg w-full">
-                <div className="flex items-center justify-between p-6 border-b">
+        <div 
+            className="
+                w-full h-full 
+                flex items-start justify-start
+                overflow-hidden
+                bg-gray-td-100
+            "
+        >
+            <div 
+                className="
+                    w-full h-full
+                    flex flex-col
+                "
+            >
+                {/* <div className="flex items-center justify-between p-6 border-b">
                     <h1 className="text-xl font-semibold">
                         Employee Regulation
                         {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
@@ -388,26 +487,52 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     >
                         {showForm ? 'Cancel' : 'Add Regulation'}
                     </button>
-                </div>
+                </div> */}
 
-                <div className={`${isEditMode ? "h-fit" : "h-[800px]"} w-full overflow-y-auto relative`}>
-                    {!showForm && (
-                        <>
-                            <TableReusable 
-                                dataHeaders={regulationEmployeeHeaders} 
-                                dataTable={dataEmployeeRegulationList?.list} 
-                                tableFor="employeePortalRegulation" 
-                                handleEdit={handleEdit} 
-                                role={user?.role?.name} 
+                {!showForm && (
+                    <div
+                        className="
+                        flex flex-col flex-1
+                        h-full w-full
+                        relative
+                        "
+                    >
+
+                        {pathname === "/regularization-attendance" && (
+                            <FilterPage
+                                isHeader={false}
+                                filterFor="leave-approval" /* same filter as leave-approval */
+                                addData={null}
+                                setFilter={setFilter}
+                                filter={filter}
                             />
-                            <div className="w-full absolute bottom-5 flex items-center justify-end">
-                                <PaginationPages 
-                                    totalPages={dataEmployeeRegulationList?.totalPages} 
-                                    currentPage={currentPage} 
-                                    setCurrentPage={setCurrentPage} 
-                                />
-                            </div>
-                        </>
+                        )}
+
+                        <div
+                            className='
+                                flex flex-col
+                                w-full h-full
+                                p-10 pt-0
+                                overflow-hidden
+                            '
+                        >
+                            <TableReusable
+                                dataHeaders={regulationEmployeeHeaders}
+                                dataTable={combinedData}
+                                tableFor="employeePortalRegulation"
+                                handleEdit={handleEdit}
+                                role={user?.role?.name}
+                            />
+                        </div>
+
+                        <div className="w-full absolute bottom-5 flex items-center justify-end">
+                            <PaginationPages
+                                totalPages={dataEmployeeRegulationList?.totalPages}
+                                currentPage={currentPage}
+                                setCurrentPage={setCurrentPage}
+                            />
+                        </div>
+                    </div>
                     )}
                     
                     {showForm && (
@@ -625,7 +750,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                         {isEditMode ? 'Update Regulation' : 'Submit Regulation'}
                                     </button>
                                     <button
-                                        onClick={resetForm}
+                                        onClick={handleCancel}
                                         className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
                                     >
                                         Cancel
@@ -634,7 +759,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                             </div>
                         </div>
                     )}
-                </div>
+                
             </div>
         </div>
     );

@@ -8,7 +8,7 @@ import SubSideBar from "./component/subSideBar";
 const SubLayout = () => {
     return (
         <div 
-            className="flex w-full h-screen"
+            className="flex w-full h-full"
         >
             <SubSideBar 
                 children={<Outlet />}

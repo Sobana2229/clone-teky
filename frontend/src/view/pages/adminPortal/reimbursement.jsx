@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import reimbursementStoreManagements from "../../../store/tdPayroll/approval/reimbursement";
 import PaginationPages from "../../component/paginations";
 import TableReusable from "../../component/setting/tableReusable";
-import HeaderReusable from "../../component/setting/headerReusable";
 import { reimbursementEmployeeApprovalHeaders } from "../../../../data/dummy";
 import { toast } from "react-toastify";
 import { CustomToast } from "../../component/customToast";
@@ -10,6 +9,7 @@ import authStoreManagements from "../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../helper/globalHelper";
 import FilterPage from "../../component/filterPage";
 import FormReimbursementEmployeePortal from "../../component/employeePortal/formReimbursement";
+import subSidebarStoreManagements from "../../../store/tdPayroll/setting/subSidebarStoreManagements";
 
 const styles = {
   tableWrapper: {
@@ -31,10 +31,13 @@ function Reimbursement() {
   const [showForm, setShowForm] = useState(false);
 
   const { user } = authStoreManagements();
+  const { setSubSidebarState, resetSubSidebarState } = subSidebarStoreManagements();
+
 
   const [filter, setFilter] = useState({
     period: "",
     employeeUuid: "",
+    status: "all",
   });
 
   useEffect(() => {
@@ -48,10 +51,17 @@ function Reimbursement() {
         ...filter,
         page: currentPage,
       };
-
       getReimbursementEmployeeList(access_token, 'reimbursement', params);
     }
   }, [filter, currentPage]);
+  
+  // define what to show on header subsidebar
+  useEffect(() => {
+    defaultSubSidebarState();
+    return () => {
+      resetSubSidebarState();
+    };
+  }, [filter]);
 
   const handleEdit = async (uuid, type, amountApproved) => {
     const access_token = localStorage.getItem("accessToken");
@@ -74,32 +84,62 @@ function Reimbursement() {
       });    
     }
   }
+
+
   const handleCancel = () => {
+    defaultSubSidebarState();
     setShowForm(false);
   }
+  
   const addReimbursement = () => {
+    setSubSidebarState({ 
+      showSubSidebar: false,
+      showAddButton: false,
+      showX: true,
+      showThreeDots: false,
+      showHeaderDropDown: false,
+      forceHeaderLabel: "New Claim" 
+    });
     setShowForm(true);
   }
+
+  const defaultSubSidebarState = () => {
+    // reset sub sidebar to "reimbursement page default"
+    setSubSidebarState({
+      showSubSidebar: true,
+      showAddButton: true,
+      showX: true,
+      showThreeDots: true,
+      showHeaderDropDown: true,
+      forceHeaderLabel: "",
+      headerDropDownProps: {
+        filterFor: "claims",
+        filter: filter,
+        setFilter: setFilter,
+      },
+      addButtonFunction: addReimbursement,
+      cancelButtonFunction: handleCancel,
+    })
+  }
+
 
   return (
     <div 
       className="
-        w-full 
-        h-full 
-        flex-col 
-        flex 
-        items-start 
-        justify-start 
-        bg-gray-td-100"
+        w-full h-full 
+        flex flex-col items-start justify-start 
+        bg-gray-td-100
+      "
     >
       {checkPermission(user, "Reimbursements", "View") ? (
         
         !showForm ? (
-          <>
+          <div className="w-full flex-1 flex flex-col overflow-hidden relative">
             {/* FILTER BAR */}
             <FilterPage
+              isHeader={false}
               filterFor="claims"
-              addData={addReimbursement}
+              addData={null}
               setFilter={setFilter}
               filter={filter}
             />
@@ -115,14 +155,14 @@ function Reimbursement() {
             </div>
 
             {/* PAGINATION */}
-            <div className="w-full absolute bottom-5 flex items-center justify-end">
+            <div className="absolute bottom-5 right-10 flex items-center justify-end">
               <PaginationPages
                 totalPages={reimbursementEmployeeList?.totalPage}
                 currentPage={currentPage}
                 setCurrentPage={setCurrentPage}
               />
             </div>
-          </>
+          </div>
         ) : (
             <div className="w-full flex-1 overflow-y-auto p-6">
               <FormReimbursementEmployeePortal
