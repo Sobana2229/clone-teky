@@ -35,8 +35,6 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
     // **FIX: Populate form data when in update mode**
     useEffect(() => {
         if (isUpdate && data) {
-            console.log("Populating form data for update:", data);
-            
             setFormData({
                 loanNameUuid: data.loanNameUuid || "",
                 employeeUuid: data.employeeUuid || "", 

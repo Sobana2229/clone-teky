@@ -21,7 +21,6 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showModalPrevFile, setShowModalPrevFile] = useState(false);
   const [selectedPayslipData, setSelectedPayslipData] = useState(null);
-  console.log(dataPayslipEmployee, "!@#>!>@#");
   
   // Generate years array
   const generateYears = () => {

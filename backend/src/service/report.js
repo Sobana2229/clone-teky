@@ -765,9 +765,8 @@ class ServiceReport {
         transaction
       });
 
-      // Filter: ambil yang tidak punya future plan
       const applicableBreaksForEmployee = attendanceBreaks
-        .filter(breakItem => !breakItem.effectiveDayBreakPlan)  // ← hanya yang null
+        .filter(breakItem => !breakItem.effectiveDayBreakPlan)
         .filter(breakItem => {
           return breakItem.applicableShifts.some(breakShift => 
             eligibleShifts.some(employeeShift => 
@@ -812,9 +811,24 @@ class ServiceReport {
       const dataHoliday = await LeaveTypeHoliday.findAll({
           where: {
               organizationUuid,
-              date: {
-                  [Op.between]: [parsedStartDate, parsedEndDate],
-              },
+              [Op.or]: [
+                  {
+                      startDate: {
+                          [Op.between]: [parsedStartDate, parsedEndDate]
+                      }
+                  },
+                  {
+                      endDate: {
+                          [Op.between]: [parsedStartDate, parsedEndDate]
+                      }
+                  },
+                  {
+                      [Op.and]: [
+                          { startDate: { [Op.lte]: parsedStartDate } },
+                          { endDate: { [Op.gte]: parsedEndDate } }
+                      ]
+                  }
+              ],
               isActive: true
           },
           include: [
@@ -961,7 +975,7 @@ class ServiceReport {
               const leaveDateStr = currentLeaveDate.format('YYYY-MM-DD');
               leaveDates.set(leaveDateStr, {
                   uuid: leave.uuid,
-                  leaveTypeName: leave.LeaveTypes?.leaveName || 'Leave',
+                  leaveTypeName: leave?.LeaveType?.leaveName || 'Leave',
                   selectType: leave.LeaveTypes?.selectType || 'paid',
                   code: leave.LeaveTypes?.code || '',
                   description: leave.LeaveTypes?.description || '',
@@ -980,26 +994,33 @@ class ServiceReport {
 
       const holidayDates = new Map();
       applicableHolidays.forEach(holiday => {
-          const holidayDateStr = dayjs(holiday.date).format('YYYY-MM-DD');
-          holidayDates.set(holidayDateStr, {
-              uuid: holiday.uuid,
-              name: holiday.name,
-              classification: holiday.classification,
-              description: holiday.description,
-              date: holiday.date,
-              isEligible: true,
-              applicableFor: holiday.applicableFor || [],
-              eligibilityDetails: {
-                  shiftBased: holiday.applicableFor?.some(criteria => 
-                      criteria.field === 'Shift' && criteria.shiftUuid && criteria.shiftUuid.trim() !== ''
-                  ) || false,
-                  departmentBased: holiday.applicableFor?.some(criteria => 
-                      (criteria.field === 'Department' || criteria.field === 'Departments') &&
-                      criteria.departmentUuid && criteria.departmentUuid.trim() !== ''
-                  ) || false,
-                  universalHoliday: false
-              }
-          });
+          let currentHolidayDate = dayjs(holiday.startDate);
+          const endHolidayDate = dayjs(holiday.endDate);
+          
+          while (currentHolidayDate.isBefore(endHolidayDate) || currentHolidayDate.isSame(endHolidayDate, 'day')) {
+              const holidayDateStr = currentHolidayDate.format('YYYY-MM-DD');
+              holidayDates.set(holidayDateStr, {
+                  uuid: holiday.uuid,
+                  name: holiday.name,
+                  classification: holiday.classification,
+                  description: holiday.description,
+                  startDate: holiday.startDate,
+                  endDate: holiday.endDate,
+                  isEligible: true,
+                  applicableFor: holiday.applicableFor || [],
+                  eligibilityDetails: {
+                      shiftBased: holiday.applicableFor?.some(criteria => 
+                          criteria.field === 'Shift' && criteria.shiftUuid && criteria.shiftUuid.trim() !== ''
+                      ) || false,
+                      departmentBased: holiday.applicableFor?.some(criteria => 
+                          (criteria.field === 'Department' || criteria.field === 'Departments') &&
+                          criteria.departmentUuid && criteria.departmentUuid.trim() !== ''
+                      ) || false,
+                      universalHoliday: false
+                  }
+              });
+              currentHolidayDate = currentHolidayDate.add(1, 'day');
+          }
       });
 
       const calculateTotalHours = (attendanceRecords) => {
@@ -1213,10 +1234,14 @@ class ServiceReport {
           return grouped;
       };
 
+      const convertDecimalToHHMM = (decimalHours) => {
+          const hours = Math.floor(decimalHours);
+          const minutes = Math.round((decimalHours - hours) * 60);
+          return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+      };
+
       const attendanceByDate = groupAttendanceByDate(attendanceRecords);
       const breaksByDate = groupBreaksByDate(breakEmployeeRecords);
-      
-      // const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
       
       const start = dayjs(startDate, 'DD-MMM-YYYY');
       const end = dayjs(endDate, 'DD-MMM-YYYY');
@@ -1227,8 +1252,6 @@ class ServiceReport {
         const dateStr = current.format('YYYY-MM-DD');
         
         const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
-        
-        // GET BREAK POLICY FOR THIS DATE
         const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
         
         if (leaveDates.has(dateStr)) {
@@ -1239,7 +1262,7 @@ class ServiceReport {
           
           attendanceData[dateStr] = { 
             status: leaveStatus, 
-            type: `${leaveTypeDisplay} - ${leaveInfo.leaveTypeName}`,
+            type: `${leaveInfo.leaveTypeName} - ${leaveTypeDisplay}`,
             isLeave: true,
             hasShiftAssignment: !!shiftForDate,
             shiftInfo: shiftForDate,
@@ -1282,7 +1305,8 @@ class ServiceReport {
               name: holidayInfo.name,
               classification: holidayInfo.classification,
               description: holidayInfo.description,
-              date: holidayInfo.date,
+              startDate: holidayInfo.startDate,
+              endDate: holidayInfo.endDate,
               eligibilityDetails: holidayInfo.eligibilityDetails
             }
           };
@@ -1293,7 +1317,6 @@ class ServiceReport {
           const dayBreakRecords = breaksByDate[dateStr] || [];
           
           if (!shiftForDate) {
-            // Split break hours by type
             let paidBreakHours = 0;
             let unpaidBreakHours = 0;
             
@@ -1387,7 +1410,6 @@ class ServiceReport {
                 policyToTime: employeeBreakPolicy.toTime,
                 policyColor: employeeBreakPolicy.color,
                 policyIcon: employeeBreakPolicy.icon,
-                // ✅ HAPUS: policyEffectiveDate: employeeBreakPolicy.effectiveDate,
                 actualUsage: dayBreakRecords.map(record => ({
                   breakEmployeeUuid: record.uuid,
                   checkIn: record.checkIn,
@@ -1439,7 +1461,7 @@ class ServiceReport {
                 checkOut: record.checkOut,
                 breakDuration: convertDecimalToHHMM(breakDurationHours),
                 breakDurationMinutes: breakDurationMinutes,
-                type: record.type, // ← Actual type from BreakEmployee
+                type: record.type,
                 policyName: employeeBreakPolicy?.name
               };
             });

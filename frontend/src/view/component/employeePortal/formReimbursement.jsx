@@ -61,7 +61,6 @@ function FormReimbursementEmployeePortal({
   const datePickerRefs = useRef({});
 
   const { pathname } = useLocation();
-  console.log("formData>>>", formData)
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");

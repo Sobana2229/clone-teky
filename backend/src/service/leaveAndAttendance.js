@@ -1888,12 +1888,15 @@ class ServiceLeaveAndAttendance {
   static async createLeaveTypeHoliday(input, organizationsUuid, type) {
     const transaction = await sequelize.transaction();
     try {
-      const inputDateString = input.date;
+      const inputStartDate = input.startDate;
+      const inputEndDate = input.endDate;
+
       const existingHoliday = await LeaveTypeHoliday.findOne({
         where: {
           organizationUuid: organizationsUuid,
-          [LeaveTypeHoliday.sequelize.Sequelize.Op.and]: [
-            LeaveTypeHoliday.sequelize.literal(`DATE("date") = '${inputDateString}'`)
+          [LeaveTypeHoliday.sequelize.Sequelize.Op.or]: [
+            LeaveTypeHoliday.sequelize.literal(`DATE("startDate") = '${inputStartDate}'`),
+            LeaveTypeHoliday.sequelize.literal(`DATE("endDate") = '${inputEndDate}'`)
           ]
         },
         transaction,
@@ -1902,14 +1905,15 @@ class ServiceLeaveAndAttendance {
       if (existingHoliday) {
         throw new Throw()
           .customCode(400)
-          .customMessage(`Holiday already exists for date ${inputDateString}: "${existingHoliday.name}". Cannot create duplicate holiday on the same date.`)
+          .customMessage(`Holiday already exists for date range ${inputStartDate} to ${inputEndDate}: "${existingHoliday.name}". Cannot create duplicate holiday on the same dates.`)
           .build();
       }
 
       const newestHoliday = await LeaveTypeHoliday.create({
         organizationUuid: organizationsUuid,
         name: input.name,
-        date: input.date,
+        startDate: input.startDate,
+        endDate: input.endDate,
         classification: input.classification,
         description: input.description,
         reminderDays: input.reminderDays,
@@ -1976,18 +1980,24 @@ class ServiceLeaveAndAttendance {
           .customMessage("Holiday not found")
           .build();
       }
-      const inputDateString = input.date;
-      const currentDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
-      const isDateChanging = inputDateString !== currentDateString;
+
+      const inputStartDate = input.startDate;
+      const inputEndDate = input.endDate;
+      const currentStartDate = new Date(existingHoliday.startDate).toISOString().split('T')[0];
+      const currentEndDate = new Date(existingHoliday.endDate).toISOString().split('T')[0];
+      
+      const isDateChanging = inputStartDate !== currentStartDate || inputEndDate !== currentEndDate;
+
       if (isDateChanging) {
         const duplicateHoliday = await LeaveTypeHoliday.findOne({
           where: {
             organizationUuid: organizationsUuid,
             uuid: {
-              [LeaveTypeHoliday.sequelize.Sequelize.Op.ne]: uuid  // Exclude current holiday
+              [LeaveTypeHoliday.sequelize.Sequelize.Op.ne]: uuid
             },
-            [LeaveTypeHoliday.sequelize.Sequelize.Op.and]: [
-              LeaveTypeHoliday.sequelize.literal(`DATE("date") = '${inputDateString}'`)
+            [LeaveTypeHoliday.sequelize.Sequelize.Op.or]: [
+              LeaveTypeHoliday.sequelize.literal(`DATE("startDate") = '${inputStartDate}'`),
+              LeaveTypeHoliday.sequelize.literal(`DATE("endDate") = '${inputEndDate}'`)
             ]
           },
           transaction,
@@ -1996,13 +2006,15 @@ class ServiceLeaveAndAttendance {
         if (duplicateHoliday) {
           throw new Throw()
             .customCode(400)
-            .customMessage(`Holiday already exists for date ${inputDateString}: "${duplicateHoliday.name}". Cannot update to duplicate date.`)
+            .customMessage(`Holiday already exists for date range ${inputStartDate} to ${inputEndDate}: "${duplicateHoliday.name}". Cannot update to duplicate dates.`)
             .build();
         }
       }
+
       await existingHoliday.update({
         name: input.name,
-        date: input.date,  // Direct string assignment (consistent with create)
+        startDate: input.startDate,
+        endDate: input.endDate,
         classification: input.classification,
         description: input.description,
         reminderDays: input.reminderDays,

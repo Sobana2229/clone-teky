@@ -2165,6 +2165,10 @@ class ServiceEmployee {
             model: Organizations,
             as: "organizationDetail",
             attributes: ["countryId", "cityId"]
+          },
+          {
+            model: WorkLocation,
+            attributes: ["uuid", "cityId", "workLocationName"]
           }
         ],
         transaction
@@ -2175,11 +2179,14 @@ class ServiceEmployee {
         return null;
       }
 
+      const filterCityId = employee?.WorkLocation?.cityId || employee?.organizationDetail?.cityId;
+
       const eligibilityCriteria = await EligibilityCriteriaShift.findAll({
         where: {
+          organizationUuid,
           [Op.or]: [
             { departmentUuid: employee.departementUuid },
-            { cityId: employee?.organizationDetail?.cityId }
+            { cityId: filterCityId }
           ]
         },
         attributes: ['uuid', 'shiftUuid', 'departmentUuid', 'cityId', 'field'],
@@ -2187,7 +2194,8 @@ class ServiceEmployee {
       });
 
       const shiftUuids = eligibilityCriteria.map(ec => ec.shiftUuid).filter(Boolean);
-      if (shiftUuids.length === 0) {
+      const uniqueShiftUuids = [...new Set(shiftUuids)];
+      if (uniqueShiftUuids.length === 0) {
         employee.dataValues.availableShifts = [];
         await transaction.commit();
         return employee;
@@ -2195,7 +2203,7 @@ class ServiceEmployee {
 
       const shifts = await Shift.findAll({
         where: {
-          uuid: { [Op.in]: shiftUuids }
+          uuid: { [Op.in]: uniqueShiftUuids }
         },
         attributes: ["uuid", "shiftName", "fromTime", "toTime", "color"],
         transaction

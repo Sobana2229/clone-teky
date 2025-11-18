@@ -343,7 +343,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 </div>
                             </div>
                         )}
-                        {showLopInput && (
+                        {/* {showLopInput && ( */}
                             <>
                                {/* Effect SPK Toggle */}
                                 <div className="w-full flex justify-between items-center gap-2">
@@ -362,7 +362,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     </div>
                                 </div>
                             </>
-                        )}
+                        {/* )} */}
                     </div>
                 </div>
 

@@ -164,7 +164,6 @@ function ElegantTemplate({
           totalEmployeeBenefits: 0,
           totalEmployerBenefits: 0
         };
-  console.log(payrollData);
 
   useEffect(() => {
     let formatTotalEarnings, formatTotalDeductions;

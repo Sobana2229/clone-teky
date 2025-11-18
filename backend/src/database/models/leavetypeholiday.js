@@ -38,7 +38,10 @@ module.exports = (sequelize, DataTypes) => {
     name: {
       type: DataTypes.STRING,
     },
-    date: {
+    startDate: {
+      type: DataTypes.DATE,
+    },
+    endDate: {
       type: DataTypes.DATE,
     },
     classification: {
