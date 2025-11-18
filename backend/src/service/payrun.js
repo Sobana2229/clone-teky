@@ -495,6 +495,40 @@ class ServicePayrun {
               if (totalEmployerMonthly > 0) deductionsList.push({ label: "Employer Contribution", amount: totalEmployerMonthly });
               if (admin > 0) deductionsList.push({ label: "Admin Fees", amount: admin });
 
+              const startOfMonth = dayjs().startOf("month").toDate();
+              const endOfMonth = dayjs().endOf("month").toDate();
+              const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+                where: { 
+                  employeeUuid: uuid, 
+                  organizationUuid,
+                  status: 'approve',
+                  claimDate: {
+                    [Op.between]: [startOfMonth, endOfMonth]
+                  }
+                },
+                include: [{ 
+                  model: ReimbursementEmployeePortalBill, 
+                  as: 'bills',
+                  include: [{
+                    model: SalaryDetailComponent,
+                    include: [{
+                      model: SalaryComponentReimbursement
+                    }]
+                  }]
+                }],
+                transaction
+              });
+
+              dataReimbursement.forEach(reimbursement => {
+                const approvedAmount = parseFloat(reimbursement.approvedAmount) || 0;
+                if (approvedAmount > 0) {
+                  earnings.push({
+                    amount: approvedAmount,
+                    label: `${reimbursement?.bills?.[0]?.componentData?.nameIn || 'Component'} (${reimbursement?.claimNumber})`,
+                  });
+                }
+              });
+
               const findLoanPay = await LoanPayment.findAll({
                 where: {
                   payrunUuid: payrun.uuid,
