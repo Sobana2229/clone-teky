@@ -126,7 +126,8 @@ function LeaveAndAttendance() {
         if(sectionActive === "holiday") {
             const formData = {
                 name: response?.name || "",
-                date: response?.date ? dayjs(response?.date).format('YYYY-MM-DD') : "",
+                startDate: response?.startDate ? dayjs(response?.startDate).format('YYYY-MM-DD') : "",
+                endDate: response?.endDate ? dayjs(response?.endDate).format('YYYY-MM-DD') : "",
                 lassification: response?.classification || "Holiday",
                 description: response?.description || "",
                 reminderDays: response?.reminderDays || "",

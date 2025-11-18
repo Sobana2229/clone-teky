@@ -14,7 +14,8 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
   } = organizationStoreManagements();
   const [formData, setFormData] = useState({
     name: data.name || "",
-    date: data.date || "",
+    startDate: data.startDate || "",
+    endDate: data.endDate || "",
     applicableFor: data.applicableFor || [{ field: 'Shift', value: [] }],
     classification: data.classification || "Holiday",
     description: data.description || "",
@@ -29,6 +30,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
   const reminderOptions = Array.from({ length: 30 }, (_, i) => i + 1);
 
 
+
   useEffect(() => {
     if(shiftOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
@@ -36,12 +38,14 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     }
   }, []);
 
+
   useEffect(() => {
     if(cityOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchOrganizationSetting("city", access_token, false, null, true);
     }
   }, []);
+
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -70,12 +74,14 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     };
   }, [showDropdown]);
 
+
   const toggleDropdown = (key) => {
     setShowDropdown(prev => ({
       ...prev,
       [key]: !prev[key]
     }));
   };
+
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -85,16 +91,16 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     }));
   };
 
+
   const getOptionsForField = (fieldType) => {
     switch(fieldType) {
       case 'Shift':
         return shiftOptions || [];
-      // case 'Locations':
-      //   return cityOptions || [];
       default:
         return [];
     }
   };
+
 
   const getAllSelectedValues = (excludeIndex = -1) => {
     const selectedValues = [];
@@ -108,6 +114,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     return selectedValues;
   };
 
+
   const getSelectedFields = (excludeIndex = -1) => {
     const selectedFields = [];
     formData.applicableFor.forEach((criteria, index) => {
@@ -117,6 +124,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     });
     return selectedFields;
   };
+
 
   const addCriteria = () => {
     const availableFields = fieldOptionsApplicableFor.filter(field => 
@@ -131,12 +139,14 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     }
   };
 
+
   const removeCriteria = (index) => {
     setFormData(prev => ({
       ...prev,
       applicableFor: prev.applicableFor.filter((_, i) => i !== index)
     }));
   };
+
 
   const handleCriteriaChange = (index, field, value) => {
     const updatedCriteria = [...formData.applicableFor];
@@ -155,6 +165,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     }
   };
 
+
   const handleValueSelect = (index, selectedOption) => {
     const currentValues = formData.applicableFor[index].value || [];
     const isAlreadySelected = currentValues.some(item => item.value === selectedOption.value);
@@ -165,11 +176,13 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     }
   };
 
+
   const removeSelectedValue = (criteriaIndex, valueToRemove) => {
     const currentValues = formData.applicableFor[criteriaIndex].value || [];
     const newValues = currentValues.filter(item => item.value !== valueToRemove.value);
     handleCriteriaChange(criteriaIndex, 'value', newValues);
   };
+
 
   const handleSubmit = async () => {
     const access_token = localStorage.getItem("accessToken");
@@ -192,6 +205,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     }
   };
 
+
   return (
     <div className="w-full h-screen overflow-y-auto flex items-start justify-normal pb-32">
       <div className="w-1/2">
@@ -211,19 +225,36 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
             />
           </div>
 
-          {/* Date */}
+
+          {/* Start Date */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
-              Date <span className="text-red-500">*</span>
+              Start Date <span className="text-red-500">*</span>
             </label>
             <input
               type="date"
-              name="date"
-              value={formData.date}
+              name="startDate"
+              value={formData.startDate}
               onChange={handleChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
+
+
+          {/* End Date */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              End Date <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="date"
+              name="endDate"
+              value={formData.endDate}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
 
           {/* Applicable for */}
           <div className="space-y-4">
@@ -274,8 +305,10 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
                       )}
                     </div>
 
+
                     {/* Is */}
                     <span className="text-sm text-gray-700">is</span>
+
 
                     {/* Value Multi-Select Dropdown */}
                     <div 
@@ -347,6 +380,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
                       )}
                     </div>
 
+
                     {/* Remove Button */}
                     {formData.applicableFor?.length > 1 && (
                       <button
@@ -361,6 +395,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
                 );
               })}
 
+
               {/* Add Criteria Button */}
               {formData.applicableFor?.length < fieldOptionsApplicableFor.length && (
                 <button
@@ -374,6 +409,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
               )}
             </div>
           </div>
+
 
           {/* Classification */}
           <div className="space-y-2">
@@ -411,6 +447,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
             </div>
           </div>
 
+
           {/* Description */}
           <div className="space-y-2">
             <label className="block text-sm font-medium text-gray-700">
@@ -425,6 +462,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
               placeholder="Enter description"
             />
           </div>
+
 
           {/* Reminder Days */}
           <div className="space-y-2">
@@ -464,6 +502,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
             </div>
           </div>
 
+
           {/* Checkboxes */}
           <div className="space-y-4">
             <label className="flex items-start">
@@ -482,6 +521,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
               </div>
             </label>
 
+
             <label className="flex items-center">
               <input
                 type="checkbox"
@@ -498,6 +538,7 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
           <div className="">
             <p>Note : Shift based holiday will override the location based holiday</p>
           </div>
+
 
           {/* Form Actions */}
           <div className="flex items-center justify-start space-x-4 p-6 border-t bg-white flex-shrink-0">
@@ -517,5 +558,6 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
     </div>
   );
 }
+
 
 export default FormLeaveTypeHoliday;
