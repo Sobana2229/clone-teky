@@ -16,6 +16,7 @@ function EmployeesPage() {
   const {pathname} = useLocation();
   const { dataEmployees, loading, fetchEmployeeList, totalPage, updateEmployee } = employeeStoreManagements();
   const [currentPage, setCurrentPage] = useState(1);
+  const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   const [filter, setFilter] = useState({
     workLocationUuid: "",
     designationUuid: "",
@@ -71,6 +72,11 @@ function EmployeesPage() {
   const addEmployees = () => {
     navigate("/add-employees");
   }
+
+  const filteredEmployees = showIncompleteOnly 
+    ? dataEmployees?.list?.filter(emp => !emp?.EmployeePersonalDetail)
+    : dataEmployees?.list;
+    
   return (
     <div className={`w-full h-screen flex items-start justify-center pt-12 overflow-hidden bg-gray-td-100`}>
       {loading ? 
@@ -87,7 +93,14 @@ function EmployeesPage() {
           </div>
         ) : (
           <div className="w-full h-full flex flex-col">
-            <FilterPage filterFor="employee" addData={addEmployees} setFilter={setFilter} filter={filter} />
+            <FilterPage 
+              filterFor="employee" 
+              addData={addEmployees} 
+              setFilter={setFilter} 
+              filter={filter}
+              showIncompleteOnly={showIncompleteOnly}
+              setShowIncompleteOnly={setShowIncompleteOnly}
+            />
             {loading ? (
               <div className="w-full h-[500px] flex items-center justify-center">
                 <div className="h-20 w-20">
@@ -125,7 +138,7 @@ function EmployeesPage() {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {dataEmployees?.list?.map((employee) => (
+                      {filteredEmployees?.map((employee) => (
                         <tr key={employee["uuid"]} className={
                           !employee["EmployeePersonalDetail"] ? "bg-[#FFF9F2]" : undefined
                         }>

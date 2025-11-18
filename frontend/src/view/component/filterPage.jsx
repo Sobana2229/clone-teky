@@ -25,7 +25,9 @@ function FilterPage({
     filter = {},
     onlyAll = false,
     isAll = false,
-    isHeader = true
+    isHeader = true,
+    showIncompleteOnly = false,
+    setShowIncompleteOnly = undefined
 }) {
     const { designationOptions, departementOptions, fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
@@ -183,13 +185,21 @@ function FilterPage({
                     <div className="flex items-center space-x-5">
                         <div className="flex items-center justify-center space-x-3">
                             {filterFor == "employee" && (
-                                <div className="flex items-center justify-center text-orange-500 bg-orange-100 relative rounded-md">
-                                    <button className="text-lg flex items-center justify-between">
-                                        <p className="px-4 py-2 capitalize">Incomplete Employee</p>
-                                        <div className="flex items-center justify-center px-2 py-1 border-l-2 border-l-orange-200">
-                                            <CaretDown size={20} />
-                                        </div>
-                                    </button>
+                                <div className={`flex items-center justify-center text-orange-500 relative rounded-md ${
+                                showIncompleteOnly ? 'bg-orange-100' : 'bg-white border border-orange-500'
+                                }`}>
+                                <button 
+                                    className="text-lg flex items-center justify-between"
+                                    onClick={() => setShowIncompleteOnly?.(!showIncompleteOnly)} // 🔥 TOGGLE INCOMPLETE
+                                >
+                                    <p className="px-4 py-2 capitalize">Incomplete Employee</p>
+                                    <div className="flex items-center justify-center px-2 py-1 border-l-2 border-l-orange-200">
+                                    <CaretDown 
+                                        size={20} 
+                                        className={`transition-transform ${showIncompleteOnly ? 'rotate-180' : ''}`}
+                                    />
+                                    </div>
+                                </button>
                                 </div>
                             )}
 
