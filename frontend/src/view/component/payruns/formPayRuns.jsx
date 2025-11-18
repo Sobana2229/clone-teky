@@ -116,6 +116,13 @@ function FormPayRuns({ handleBack }) {
     if(response){
       const access_token = localStorage.getItem("accessToken");
       await getPayrunData(access_token);
+      if(formData?.data?.currentMonthStatus == "paymentDue"){
+        const params = {
+          limit: 10, 
+          page: 1,
+        };
+        await getPayrunData(access_token, params, "history");
+      }
       toast(<CustomToast message={response} status={"success"} />, {
           autoClose: 3000,
           closeButton: false,

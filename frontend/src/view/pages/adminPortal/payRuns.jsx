@@ -100,6 +100,7 @@ function PayRuns() {
             page: currentPage,
           };
           await getPayrunData(access_token, params, "history");
+          await getPayrunData(access_token);
           toast(<CustomToast message={response} status={"success"} />, {
               autoClose: 3000,
               closeButton: false,
