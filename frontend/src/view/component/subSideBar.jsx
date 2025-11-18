@@ -51,9 +51,6 @@ function SubSideBar({children}) {
         navigate(menuItem.to);
     }
 
-    console.log(activeTab);
-    
-
     return (
         <div
             className="
