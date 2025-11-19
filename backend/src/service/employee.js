@@ -144,7 +144,7 @@ class ServiceEmployee {
       const employeeData = await Employee.findAll({
         where: { 
           organizationUuid,
-          status: "active",
+          stepComplated: 3,
         },
         include: [
           {model: EmployeePersonalDetail, attirbutes: ['idNumber']},
