@@ -1724,7 +1724,13 @@ class ServicePayrun {
 
         const dataSpk = await StatutoryComponentSpk.findOne({ where: { organizationUuid }, transaction });
 
-        const spkBaseSalary = Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.paidDaysBeforeManualAdjust);
+        // ✅ CONDITIONAL SPK CALCULATION BASED ON effectSpk FLAG
+        // Jika effectSpk = true (default): pakai adjusted paidDaysEquivalent (termasuk absent days adjustment)
+        // Jika effectSpk = false: pakai original paidDaysBeforeManualAdjust (default, tanpa adjustment)
+        const spkBaseSalary = shouldApplySpkAdjustment
+          ? Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent) // ✅ Pakai adjusted (dengan absent days adjustment)
+          : Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.paidDaysBeforeManualAdjust); // ✅ Pakai original (default, tanpa adjustment)
+
         const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
 
         const employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
