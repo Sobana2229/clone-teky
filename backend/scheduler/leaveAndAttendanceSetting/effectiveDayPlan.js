@@ -1,5 +1,9 @@
 require('dotenv').config({path: ['../../.env']})
 const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+const timezone = require('dayjs/plugin/timezone');
+dayjs.extend(utc);
+dayjs.extend(timezone);
 const cron = require('node-cron');
 const { LeaveTypes, EffectiveDayLeaveTypesPlan, Attendance, EffectiveDayAttendancePlan, AttendanceBreak, EffectiveDayBreakPlan, sequelize } = require('../../src/database/models');
 const { Op } = require('sequelize');
@@ -8,8 +12,9 @@ cron.schedule('0 0 * * *', async () => { // 00:00
 // cron.schedule('*/10 * * * * *', async () => {
     const transaction = await sequelize.transaction();
     try {
-        const today = dayjs().format('YYYY-MM-DD');
-        console.log('Starting Scheduler at:', dayjs().format('YYYY-MM-DD HH:mm:ss'));
+        // Use Asia/Jakarta timezone explicitly to get the correct date
+        const today = dayjs().tz('Asia/Jakarta').format('YYYY-MM-DD');
+        console.log('Starting Scheduler at:', dayjs().tz('Asia/Jakarta').format('YYYY-MM-DD HH:mm:ss'));
         console.log('Looking for effective plans on:', today);
 
         // ========== LEAVE TYPES SCHEDULER ==========
@@ -219,7 +224,7 @@ cron.schedule('0 0 * * *', async () => { // 00:00
 
         // ========== COMMIT TRANSACTION ==========
         await transaction.commit();
-        console.log('\nAll schedulers done!', dayjs().format('YYYY-MM-DD HH:mm:ss'));
+        console.log('\nAll schedulers done!', dayjs().tz('Asia/Jakarta').format('YYYY-MM-DD HH:mm:ss'));
 
     } catch (error) {
         await transaction.rollback();
