@@ -9,6 +9,10 @@ const { Op } = require('sequelize');
 const { parseCSVFromRequest, createWeekendScheduleData } = require('../../helper/globalHalper');
 const MiddlewareAuth = require('../middlewares/auth');
 const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+const timezone = require('dayjs/plugin/timezone');
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 class ServiceLeaveAndAttendance {
   static async list(pagination, organizationsUuid, type, auth) {
@@ -848,11 +852,9 @@ class ServiceLeaveAndAttendance {
       }
 
       const isToday = (date) => {
-        const now = new Date();
-        const compareDate = new Date(date);
-        return compareDate.getDate() === now.getDate() &&
-          compareDate.getMonth() === now.getMonth() &&
-          compareDate.getFullYear() === now.getFullYear();
+        const now = dayjs().tz('Asia/Jakarta');
+        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
       if (input.effectiveDate) {
@@ -1123,11 +1125,9 @@ class ServiceLeaveAndAttendance {
 
       // Step 0: Helper function - check if date is today
       const isToday = (date) => {
-        const now = new Date();
-        const compareDate = new Date(date);
-        return compareDate.getDate() === now.getDate() &&
-              compareDate.getMonth() === now.getMonth() &&
-              compareDate.getFullYear() === now.getFullYear();
+        const now = dayjs().tz('Asia/Jakarta');
+        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
       // Step 0b: Check if expiryDate is today - auto disable
@@ -1341,11 +1341,9 @@ class ServiceLeaveAndAttendance {
 
       // Step 2: Helper function - check if date is today
       const isToday = (date) => {
-        const now = new Date();
-        const compareDate = new Date(date);
-        return compareDate.getDate() === now.getDate() &&
-              compareDate.getMonth() === now.getMonth() &&
-              compareDate.getFullYear() === now.getFullYear();
+        const now = dayjs().tz('Asia/Jakarta');
+        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
       // Step 2b: Check if expiryDate is today - auto disable leave type LANGSUNG
@@ -1743,11 +1741,9 @@ class ServiceLeaveAndAttendance {
 
       // Helper function: check if date is today
       const isToday = (date) => {
-        const now = new Date();
-        const compareDate = new Date(date);
-        return compareDate.getDate() === now.getDate() &&
-              compareDate.getMonth() === now.getMonth() &&
-              compareDate.getFullYear() === now.getFullYear();
+        const now = dayjs().tz('Asia/Jakarta');
+        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
       // Cek apakah ada effectiveDate
