@@ -394,9 +394,8 @@ function TableReusable({
               <th
                 key={idx}
                 scope="col"
-                className={`px-6 py-5 bg-blue-td-50 text-base font-medium text-blue-td-600 uppercase tracking-wider border-b-[1px] ${
-                  idx >= 3 ? 'text-right' : 'text-left' /* numbers right aligned */
-                }`}
+                className={`px-6 py-5 bg-blue-td-50 text-base font-medium text-blue-td-600 uppercase tracking-wider border-b-[1px] ${idx >= 3 ? 'text-right' : 'text-left' /* numbers right aligned */
+                  }`}
               >
                 {el}
               </th>
@@ -425,11 +424,10 @@ function TableReusable({
               <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
                 <div className="flex flex-col items-start justify-start space-y-2">
                   <div
-                    className={`py-0.5 px-3 capitalize rounded-full ${
-                      el?.totalAmount - el?.amountRepaid !== 0
+                    className={`py-0.5 px-3 capitalize rounded-full ${el?.totalAmount - el?.amountRepaid !== 0
                         ? "bg-blue-td-50 text-blue-td-500"
                         : "bg-gray-200 text-gray-500"
-                    }`}
+                      }`}
                   >
                     {el?.totalAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
                   </div>
@@ -456,6 +454,130 @@ function TableReusable({
       </table>
     )
   }
+  else if (tableFor === "employeePortalRegulation") {
+    return (
+      <div className="h-full w-full overflow-hidden rounded-lg">
+        <div className="h-full overflow-auto">
+          <table className="w-full table-fixed">
+            <thead className="sticky top-0 bg-blue-50 z-10">
+              <tr>
+                {dataHeaders?.map(
+                  (el, idx) => (
+                    // idx !== dataHeaders?.length - 1 && (
+                    <th
+                      key={idx}
+                      scope="col"
+                      className="px-6 py-4 text-left text-sm font-semibold text-blue-500 uppercase tracking-wide"
+                    >
+                      {el}
+                    </th>
+                  )
+                  // )
+                )}
+              </tr>
+            </thead>
+            <tbody className="bg-white">
+              {dataTable?.map((el, idx) => (
+                <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
+                  {/* Employee Name */}
+                  <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                    <div className="flex flex-col items-start justify-start space-y-2">
+                      <p className="text-blue-500 text-sm font-normal">
+                        {el?.employeeName}
+                      </p>
+                    </div>
+                  </td>
+
+                  {/* From */}
+                  <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                    <div className="flex flex-col items-start justify-start space-y-2">
+                      <p className="text-black text-sm font-normal">
+                        {dayjs(el?.dateFrom).format("DD/MM/YYYY")}
+                      </p>
+                    </div>
+                  </td>
+
+                  {/* To */}
+                  <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                    <div className="flex flex-col items-start justify-start space-y-2">
+                      <p className="text-black text-sm font-normal">
+                        {dayjs(el?.dateTo).format("DD/MM/YYYY")}
+                      </p>
+                    </div>
+                  </td>
+
+                  {/* Status */}
+                  <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
+                    <div className="flex flex-col items-start justify-start space-y-2">
+                      <span
+                        className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize ${(el?.status).toLowerCase() === "approved" ? "bg-green-100 text-green-700" :
+                          (el?.status).toLowerCase() === "pending" ? "bg-[#FFF3E0] text-[#DB6E00]"
+                            : "bg-red-100 text-red-700"
+                          }`}
+                      >
+                        {el?.status}
+                      </span>
+                    </div>
+                  </td>
+
+                  {!pathname?.includes("employee-portal") ? (
+
+                    /* Action */
+                    <td
+                      className={`text-black flex items-center justify-center ${(el?.status !== "pending" || el?.status !== "draft") &&
+                        "border-b-[1px]"
+                        } py-2.5 space-x-2`}
+                    >
+                      <>
+                        {el?.status === "pending" || el?.status === "draft" ? (
+                          <>
+                            <button
+                              onClick={() => handleEdit(el.uuid, "approved")}
+                              className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                            >
+                              <CheckFat size={16} className="text-gray-600" />
+                            </button>
+                            <button
+                              onClick={() => handleEdit(el.uuid, "rejected")}
+                              className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                            >
+                              <X size={16} className="text-gray-600" />
+                            </button>
+                          </>
+                        ) : (
+                          <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
+                            <button
+                              onClick={() => handleEdit(el.uuid, "edit")}
+                              className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                            >
+                              <PenIcon size={16} className="text-gray-600" />
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    </td>
+                  ) : (
+                    <td className="px-6 py-4 whitespace-nowrap text-left border-b-[1px]">
+                      {(el?.status === "pending" || el?.status === "draft") && (
+                        <button
+                          onClick={() => handleEdit(el.uuid, "canceled")}
+                          className="rounded-full border-[1px] px-3 py-1 flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
+
+
 
   return (
     <div
@@ -2469,7 +2591,7 @@ function TableReusable({
                 {/* submitted date */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
                   <p className="text-gray-800 text-sm font-normal">
-                    {el?.claimDate?.toLocaleString("en-US")}
+                    {dayjs(el?.claimDate).format("DD/MM/YYYY")}
                   </p>
                 </td>
 
@@ -2545,111 +2667,9 @@ function TableReusable({
             ))}
           </tbody>
         </table>
-      ) : tableFor === "employeePortalRegulation" ? (
-        <table className="w-full table-auto">
-          <thead>
-            <tr>
-              {dataHeaders?.map(
-                (el, idx) => (
-                  // idx !== dataHeaders?.length - 1 && (
-                  <th
-                    key={idx}
-                    scope="col"
-                    className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider border-b-[1px]"
-                  >
-                    {el}
-                  </th>
-                )
-                // )
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {dataTable?.map((el, idx) => (
-              <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.dateFrom}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.dateTo}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.reason}
-                    </p>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
-                  <div className="flex flex-col items-start justify-start space-y-2">
-                    <p className="text-black text-sm font-normal">
-                      {el?.status}
-                    </p>
-                  </div>
-                </td>
-
-                {!pathname?.includes("employee-portal") ? (
-                  <td
-                    className={`text-black flex items-center justify-center ${
-                      (el?.status !== "pending" || el?.status !== "draft") &&
-                      "border-b-[1px]"
-                    } py-2.5 space-x-2`}
-                  >
-                    <>
-                      {el?.status === "pending" || el?.status === "draft" ? (
-                        <>
-                          <button
-                            onClick={() => handleEdit(el.uuid, "approved")}
-                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                          >
-                            <CheckFat size={16} className="text-gray-600" />
-                          </button>
-                          <button
-                            onClick={() => handleEdit(el.uuid, "rejected")}
-                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                          >
-                            <X size={16} className="text-gray-600" />
-                          </button>
-                        </>
-                      ) : (
-                        <div className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500">
-                          <button
-                            onClick={() => handleEdit(el.uuid, "edit")}
-                            className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                          >
-                            <PenIcon size={16} className="text-gray-600" />
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  </td>
-                ) : (
-                  <td className="px-6 py-4 whitespace-nowrap text-left border-b-[1px]">
-                    {(el?.status === "pending" || el?.status === "draft") && (
-                      <button
-                        onClick={() => handleEdit(el.uuid, "canceled")}
-                        className="rounded-full border-[1px] px-3 py-1 flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
       ) : tableFor === "employeePortalLeave" ? (
         /* TABLE LEAVE EMPLOYEE AND LEAVE APPROVAL */
-        <table className="w-full table-fixed rounded-lg bg-blue-50">
+        <table className="w-full table-fixed rounded-lg bg-blue-50 border border-gray-td-100">
           <thead>
             <tr>
               {dataHeaders?.map(
@@ -2675,7 +2695,7 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <p className="text-blue-500 text-sm font-normal">
-                      {el?.LeaveType?.leaveName}
+                      {el?.employeeName}
                     </p>
                   </div>
                 </td>
@@ -2703,7 +2723,7 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <p className="text-black text-sm font-normal capitalize">
-                      {el?.LeaveType.selectType}
+                      {el?.LeaveType.leaveName}
                     </p>
                   </div>
                 </td>
@@ -2722,8 +2742,8 @@ function TableReusable({
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <span
                       className={`px-4 py-1.5 rounded-full text-sm font-medium capitalize ${
-                        el?.status === "approve" ? "bg-green-100 text-green-700" :
-                          el?.status === "pending"? "bg-[#FFF3E0] text-[#DB6E00]"
+                        (el?.status).toLowerCase() === "approved" ? "bg-green-100 text-green-700" :
+                          (el?.status).toLowerCase() === "pending"? "bg-[#FFF3E0] text-[#DB6E00]"
                           : "bg-red-100 text-red-700"
                         }`}
                     >
@@ -3050,52 +3070,54 @@ function TableReusable({
                       />
                     </div>
                   </td>
-                  {/* Approved Amount */}
-                  <td
-                    className={`py-4 whitespace-nowrap text-right px-6 ${
-                      !isLastRow ? "border-b border-[#E5E7EB]" : ""
-                    }`}
-                  >
-                    <div className="relative inline-block w-full max-w-[175px]">
-                      <div className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
-                        <span className="text-sm font-medium text-[#111827]">
-                          $
-                        </span>
+                  {/* Approved Amount - Only show for admin */}
+                  {!formProps?.hideApprovedAmount && (
+                    <td
+                      className={`py-4 whitespace-nowrap text-right px-6 ${
+                        !isLastRow ? "border-b border-[#E5E7EB]" : ""
+                      }`}
+                    >
+                      <div className="relative inline-block w-full max-w-[175px]">
+                        <div className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
+                          <span className="text-sm font-medium text-[#111827]">
+                            $
+                          </span>
+                        </div>
+                        <input
+                          type="number"
+                          value={bill.approvedAmount || ""}
+                          disabled
+                          placeholder="0"
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Only allow numbers and decimal point
+                            if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                              formProps?.handleBillChange(
+                                index,
+                                "approvedAmount",
+                                parseFloat(value) || 0
+                              );
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            // Prevent 'e', 'E', '+', '-' characters
+                            if (
+                              e.key === "e" ||
+                              e.key === "E" ||
+                              e.key === "+" ||
+                              e.key === "-"
+                            ) {
+                              e.preventDefault();
+                            }
+                          }}
+                          className="w-full pl-[35px] pr-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"
+                          min="0"
+                          step="0.01"
+                          required
+                        />
                       </div>
-                      <input
-                        type="number"
-                        value={bill.approvedAmount || ""}
-                        disabled
-                        placeholder="0"
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          // Only allow numbers and decimal point
-                          if (value === "" || /^\d*\.?\d*$/.test(value)) {
-                            formProps?.handleBillChange(
-                              index,
-                              "approvedAmount",
-                              parseFloat(value) || 0
-                            );
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          // Prevent 'e', 'E', '+', '-' characters
-                          if (
-                            e.key === "e" ||
-                            e.key === "E" ||
-                            e.key === "+" ||
-                            e.key === "-"
-                          ) {
-                            e.preventDefault();
-                          }
-                        }}
-                        className="w-full pl-[35px] pr-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"
-                        min="0"
-                        step="0.01"
-                        required
-                      />
-                    </div>
-                  </td>
+                    </td>
+                  )}
                   {/* Attachments */}
                   <td
                     className={`py-4 px-6 ${

@@ -9,9 +9,9 @@ import { CustomToast } from '../customToast';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import { useLocation, useParams } from 'react-router-dom';
 import employeeStoreManagements from '../../../store/tdPayroll/employee';
-import Select from "react-select";
 import subSidebarStoreManagements from '../../../store/tdPayroll/setting/subSidebarStoreManagements';
 import FilterPage from '../filterPage';
+import ReuseableInput from '../reuseableInput';
 
 // ngikutin reimbursement employee portal
 const initialPeriodDayjs = dayjs().format("YYYY-MM")
@@ -68,6 +68,40 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             setCombinedData(combined);
         }
     }, [dataEmployeeRegulationList, dataEmployeesOptions])
+
+    // Populate actualHours form with initial range date
+    useEffect(() => {
+        const currActualHoursForm = JSON.stringify(formData.actualHours);
+        const empty = JSON.stringify({});
+
+        if (currActualHoursForm === empty) {
+            getDateRange().forEach(date => {
+                const attendance = attendanceData[date];
+                const actualHour = formData.actualHours[date];
+                
+                
+                // Actual Hours Check-In
+                const actualHour_checkInDate = actualHour?.checkInDate || date;
+                const actualHour_checkInHour = actualHour?.checkInTime?.split(':')[0] || '02';
+                const actualHour_checkInMinute = actualHour?.checkInTime?.split(':')[1] || '00';
+                const actualHour_checkInAmPm = actualHour?.checkInAmPm || 'AM';
+               
+                handleActualHourChange(date, 'checkInDate', actualHour_checkInDate);
+                handleActualHourChange(date, 'checkInTime', `${actualHour_checkInHour}:${actualHour_checkInMinute}`);
+                handleActualHourChange(date, 'checkInAmPm', actualHour_checkInAmPm);
+
+                // Actual Hours Check-Out
+                const actualHour_checkOutDate = actualHour?.checkOutDate || date;
+                const actualHour_checkOutHour = actualHour?.checkOutTime?.split(':')[0] || '03';
+                const actualHour_checkOutMinute = actualHour?.checkOutTime?.split(':')[1] || '00';
+                const actualHour_checkOutAmPm = actualHour?.checkOutAmPm || 'PM';
+
+                handleActualHourChange(date, 'checkOutDate', actualHour_checkOutDate);
+                handleActualHourChange(date, 'checkOutTime', `${actualHour_checkOutHour}:${actualHour_checkOutMinute}`);
+                handleActualHourChange(date, 'checkOutAmPm', actualHour_checkOutAmPm);
+            });
+        }
+    }, [attendanceData, formData.dateFrom, formData.dateTo]);
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -536,11 +570,25 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     )}
                     
                     {showForm && (
-                        <div className="max-w-full p-6">
-                            <div className="space-y-6">
-                                {pathname == "/regularization-attendance" && (
-                                    <div className="w-1/4">
-                                        <Select
+                        <div 
+                            className="
+                                h-full w-full p-6
+                                overflow-y-auto
+                            "
+                        >
+                            <div 
+                                className="
+                                    h-full w-full
+                                    flex flex-col
+                                    space-y-6
+                                    bg-white p-6 rounded-lg shadow-md
+                                "
+                            >
+
+                            {/* Employee Select */}
+                            {pathname == "/regularization-attendance" && (
+                                <div className="flex w-1/4 pr-2">
+                                    {/* <Select
                                             options={dataEmployeesOptions}
                                             onChange={handleEmployeeSelect}
                                             value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
@@ -576,10 +624,27 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                                 }
                                                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
                                             }}
-                                        />
-                                    </div>
+                                        /> */}
+
+                                    <ReuseableInput
+                                        label="Employee Name"
+                                        id="employeeName"
+                                        name="employeeName"
+                                        as="react-select"
+                                        selectOptionsReact={dataEmployeesOptions}
+                                        handleSelectChangeReact={handleEmployeeSelect}
+                                        selectedValueReact={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                        isDisabled={false}
+                                        required={false}
+                                        isFocusRing={false}
+                                        isBorderLeft={true}
+                                        borderColor={"#DC2626"}
+                                        placeholder="Select an Employee"
+                                    />
+
+                                </div>
                                 )}
-                                <div>
+                                {/* <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Date Range <span className="text-red-500">*</span>
                                     </label>
@@ -597,138 +662,366 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         />
                                     </div>
+                                </div> */}
+                            {/* Date Range */}
+                            <div
+                                className="
+                                    flex flex-row
+                                    gap-4
+                                    w-1/2
+                                "
+                            >
+                                <div
+                                    className="w-1/2"
+                                >
+                                    <ReuseableInput
+                                        type="date"
+                                        label="From Date"
+                                        id="dateFrom"
+                                        name="dateFrom"
+                                        value={formData.dateFrom}
+                                        onChange={(e) => handleInputChange('dateFrom', e.target.value)}
+                                        placeholder="Start Date"
+                                        required={false}
+                                        isDisabled={false}
+                                        isFocusRing={false}
+                                        isBorderLeft={true}
+                                        borderColor={"#DC2626"}
+                                    />
                                 </div>
 
+                                <div
+                                    className="w-1/2"
+                                >
+                                    <ReuseableInput
+                                        type="date"
+                                        label="To Date"
+                                        id="dateTo"
+                                        name="dateTo"
+                                        value={formData.dateTo}
+                                        onChange={(e) => handleInputChange('dateTo', e.target.value)}
+                                        placeholder="End Date"
+                                        required={false}
+                                        isDisabled={false}
+                                        isFocusRing={false}
+                                        isBorderLeft={true}
+                                        borderColor={"#DC2626"}
+                                    />
+                                </div>
+
+                               
+                            </div>
+
                                 {formData.dateFrom && formData.dateTo && (
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full border-collapse bg-white">
-                                            <thead>
-                                                <tr className="bg-gray-50">
-                                                    <th className="border border-gray-200 px-4 py-3 text-left text-sm font-medium text-gray-700">Date</th>
-                                                    <th className="border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700" colSpan="2">Logged Hours</th>
-                                                    <th className="border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700" colSpan="4">Actual Hours</th>
-                                                </tr>
-                                                <tr className="bg-gray-50">
-                                                    <th className="border border-gray-200 px-4 py-2"></th>
-                                                    <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-In</th>
-                                                    <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-Out</th>
-                                                    <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-In</th>
-                                                    <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600"></th>
-                                                    <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-Out</th>
-                                                    <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600"></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {getDateRange().map((date) => {
-                                                    const attendance = attendanceData[date];
-                                                    const actualHour = formData.actualHours[date];
+                                    // <div className="overflow-x-auto">
+                                    //     <table className="w-full border-collapse bg-white">
+                                    //         <thead>
+                                    //             <tr className="bg-gray-50">
+                                    //                 <th className="border border-gray-200 px-4 py-3 text-left text-sm font-medium text-gray-700">Date</th>
+                                    //                 <th className="border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700" colSpan="2">Logged Hours</th>
+                                    //                 <th className="border border-gray-200 px-4 py-3 text-center text-sm font-medium text-gray-700" colSpan="4">Actual Hours</th>
+                                    //             </tr>
+                                    //             <tr className="bg-gray-50">
+                                    //                 <th className="border border-gray-200 px-4 py-2"></th>
+                                    //                 <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-In</th>
+                                    //                 <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-Out</th>
+                                    //                 <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-In</th>
+                                    //                 <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600"></th>
+                                    //                 <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600">Check-Out</th>
+                                    //                 <th className="border border-gray-200 px-4 py-2 text-xs text-gray-600"></th>
+                                    //             </tr>
+                                    //         </thead>
+                                    //         <tbody>
+                                    //             {getDateRange().map((date) => {
+                                    //                 const attendance = attendanceData[date];
+                                    //                 const actualHour = formData.actualHours[date];
                                                     
-                                                    return (
-                                                        <tr key={date}>
-                                                            <td className="border border-gray-200 px-4 py-3">
-                                                                <div className="font-medium">{getDayName(date)}</div>
-                                                                <div className="text-xs text-gray-500">{formatDate(date)}</div>
-                                                            </td>
+                                    //                 return (
+                                    //                     <tr key={date}>
+                                    //                         <td className="border border-gray-200 px-4 py-3">
+                                    //                             <div className="font-medium">{getDayName(date)}</div>
+                                    //                             <div className="text-xs text-gray-500">{formatDate(date)}</div>
+                                    //                         </td>
                                                             
-                                                            <td className="border border-gray-200 px-4 py-3 text-center text-sm">
-                                                                {attendance?.checkIn ? dayjs(attendance.checkIn).format('HH:mm A') : '-'}
-                                                            </td>
-                                                            <td className="border border-gray-200 px-4 py-3 text-center text-sm">
-                                                                {attendance?.checkOut ? dayjs(attendance.checkOut).format('HH:mm A') : '-'}
-                                                            </td>
+                                    //                         <td className="border border-gray-200 px-4 py-3 text-center text-sm">
+                                    //                             {attendance?.checkIn ? dayjs(attendance.checkIn).format('HH:mm A') : '-'}
+                                    //                         </td>
+                                    //                         <td className="border border-gray-200 px-4 py-3 text-center text-sm">
+                                    //                             {attendance?.checkOut ? dayjs(attendance.checkOut).format('HH:mm A') : '-'}
+                                    //                         </td>
                                                             
-                                                            <td className="border border-gray-200 px-2 py-3">
-                                                                <div className="flex gap-1">
-                                                                    <select
-                                                                        value={actualHour?.checkInTime?.split(':')[0] || '12'}
-                                                                        onChange={(e) => {
-                                                                            const minute = actualHour?.checkInTime?.split(':')[1] || '00';
-                                                                            handleActualHourChange(date, 'checkInTime', `${e.target.value}:${minute}`);
-                                                                        }}
-                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
-                                                                    >
-                                                                        {Array.from({length: 12}, (_, i) => {
-                                                                            const hour = (i + 1).toString().padStart(2, '0');
-                                                                            return <option key={hour} value={hour}>{hour}</option>;
-                                                                        })}
-                                                                    </select>
-                                                                    <span className="text-xs self-center">:</span>
-                                                                    <select
-                                                                        value={actualHour?.checkInTime?.split(':')[1] || '00'}
-                                                                        onChange={(e) => {
-                                                                            const hour = actualHour?.checkInTime?.split(':')[0] || '12';
-                                                                            handleActualHourChange(date, 'checkInTime', `${hour}:${e.target.value}`);
-                                                                        }}
-                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
-                                                                    >
-                                                                        {Array.from({length: 60}, (_, i) => {
-                                                                            const minute = i.toString().padStart(2, '0');
-                                                                            return <option key={minute} value={minute}>{minute}</option>;
-                                                                        })}
-                                                                    </select>
-                                                                </div>
-                                                            </td>
-                                                            <td className="border border-gray-200 px-2 py-3">
+                                    //                         <td className="border border-gray-200 px-2 py-3">
+                                    //                             <div className="flex gap-1">
+                                    //                                 <select
+                                    //                                     value={actualHour?.checkInTime?.split(':')[0] || '12'}
+                                    //                                     onChange={(e) => {
+                                    //                                         const minute = actualHour?.checkInTime?.split(':')[1] || '00';
+                                    //                                         handleActualHourChange(date, 'checkInTime', `${e.target.value}:${minute}`);
+                                    //                                     }}
+                                    //                                     className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                    //                                 >
+                                    //                                     {Array.from({length: 12}, (_, i) => {
+                                    //                                         const hour = (i + 1).toString().padStart(2, '0');
+                                    //                                         return <option key={hour} value={hour}>{hour}</option>;
+                                    //                                     })}
+                                    //                                 </select>
+                                    //                                 <span className="text-xs self-center">:</span>
+                                    //                                 <select
+                                    //                                     value={actualHour?.checkInTime?.split(':')[1] || '00'}
+                                    //                                     onChange={(e) => {
+                                    //                                         const hour = actualHour?.checkInTime?.split(':')[0] || '12';
+                                    //                                         handleActualHourChange(date, 'checkInTime', `${hour}:${e.target.value}`);
+                                    //                                     }}
+                                    //                                     className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                    //                                 >
+                                    //                                     {Array.from({length: 60}, (_, i) => {
+                                    //                                         const minute = i.toString().padStart(2, '0');
+                                    //                                         return <option key={minute} value={minute}>{minute}</option>;
+                                    //                                     })}
+                                    //                                 </select>
+                                    //                             </div>
+                                    //                         </td>
+                                    //                         <td className="border border-gray-200 px-2 py-3">
+                                    //                             <select
+                                    //                                 value={actualHour?.checkInAmPm || 'AM'}
+                                    //                                 onChange={(e) => handleActualHourChange(date, 'checkInAmPm', e.target.value)}
+                                    //                                 className="w-full text-xs border border-gray-300 rounded px-2 py-1"
+                                    //                             >
+                                    //                                 <option value="AM">AM</option>
+                                    //                                 <option value="PM">PM</option>
+                                    //                             </select>
+                                    //                         </td>
+                                                            
+                                    //                         <td className="border border-gray-200 px-2 py-3">
+                                    //                             <div className="flex gap-1">
+                                    //                                 <select
+                                    //                                     value={actualHour?.checkOutTime?.split(':')[0] || '12'}
+                                    //                                     onChange={(e) => {
+                                    //                                         const minute = actualHour?.checkOutTime?.split(':')[1] || '00';
+                                    //                                         handleActualHourChange(date, 'checkOutTime', `${e.target.value}:${minute}`);
+                                    //                                     }}
+                                    //                                     className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                    //                                 >
+                                    //                                     {Array.from({length: 12}, (_, i) => {
+                                    //                                         const hour = (i + 1).toString().padStart(2, '0');
+                                    //                                         return <option key={hour} value={hour}>{hour}</option>;
+                                    //                                     })}
+                                    //                                 </select>
+                                    //                                 <span className="text-xs self-center">:</span>
+                                    //                                 <select
+                                    //                                     value={actualHour?.checkOutTime?.split(':')[1] || '00'}
+                                    //                                     onChange={(e) => {
+                                    //                                         const hour = actualHour?.checkOutTime?.split(':')[0] || '12';
+                                    //                                         handleActualHourChange(date, 'checkOutTime', `${hour}:${e.target.value}`);
+                                    //                                     }}
+                                    //                                     className="w-full text-xs border border-gray-300 rounded px-1 py-1"
+                                    //                                 >
+                                    //                                     {Array.from({length: 60}, (_, i) => {
+                                    //                                         const minute = i.toString().padStart(2, '0');
+                                    //                                         return <option key={minute} value={minute}>{minute}</option>;
+                                    //                                     })}
+                                    //                                 </select>
+                                    //                             </div>
+                                    //                         </td>
+                                    //                         <td className="border border-gray-200 px-2 py-3">
+                                    //                             <select
+                                    //                                 value={actualHour?.checkOutAmPm || 'AM'}
+                                    //                                 onChange={(e) => handleActualHourChange(date, 'checkOutAmPm', e.target.value)}
+                                    //                                 className="w-full text-xs border border-gray-300 rounded px-2 py-1"
+                                    //                             >
+                                    //                                 <option value="AM">AM</option>
+                                    //                                 <option value="PM">PM</option>
+                                    //                             </select>
+                                    //                         </td>
+                                    //                     </tr>
+                                    //                 );
+                                    //             })}
+                                    //         </tbody>
+                                    //     </table>
+                                    // </div>
+
+                                <div 
+                                    className="
+                                        max-h-[500px] 
+                                        overflow-y-auto 
+                                        border border-gray-300 
+                                        bg-white
+                                        rounded-xl
+                                    "
+                                >
+                                    <table 
+                                        className="
+                                            w-full 
+                                            border-collapse 
+                                            bg-white
+                                            relative
+                                        "
+                                    >
+                                        <thead
+                                            className='
+                                                sticky top-0 z-10
+                                                bg-white
+                                                shadow-[0_1px_0_0_rgb(209,213,219)]
+                                            '
+                                        >
+                                            {/* Main header row */}
+                                            <tr className="border-b border-gray-300 shadow-[0_1px_0_0_rgb(209,213,219)]">
+                                                <th className="bg-white border-r border-gray-300 px-6 py-4 text-center text-sm font-normal text-gray-700 uppercase tracking-wider" rowSpan="2">
+                                                    Attendance Date
+                                                </th>
+                                                <th className="bg-white border-r border-gray-300 px-6 py-4 text-center text-sm font-normal text-gray-700 uppercase tracking-wider" colSpan="2">
+                                                    Logged Hours
+                                                </th>
+                                                <th className="bg-white px-6 py-4 text-center text-sm font-normal text-gray-700 uppercase tracking-wider" colSpan="4">
+                                                    Actual Hours
+                                                </th>
+                                            </tr>
+
+                                            {/* Sub-header row */}
+                                            <tr>
+                                                <th className="border-r border-gray-300 px-6 py-3 text-sm font-normal text-gray-600 uppercase">Check-In</th>
+                                                <th className="border-r border-gray-300 px-6 py-3 text-sm font-normal text-gray-600 uppercase">Check-Out</th>
+                                                <th className="border-r border-gray-300 px-6 py-3 text-sm font-normal text-gray-600 uppercase" colSpan="2">Check-In</th>
+                                                <th className="px-6 py-3 text-sm font-normal text-gray-600 uppercase" colSpan="2">Check-Out</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {getDateRange().map((date) => {
+                                                const attendance = attendanceData[date];
+                                                const actualHour = formData.actualHours[date];
+
+                                                return (
+                                                    <tr key={date} className="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                                                        {/* Date column */}
+                                                        <td className="border-r border-gray-300 px-6 py-4">
+                                                            <div className="text-center text-sm font-normal text-gray-700">
+                                                                {formatDate(date)} ({getDayName(date)})
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Logged Hours - Check-In */}
+                                                        <td className="border-r border-gray-300 px-6 py-4 text-center text-sm text-gray-700">
+                                                            {attendance?.checkIn ? dayjs(attendance.checkIn).format('HH:mm A') : '-'}
+                                                        </td>
+
+                                                        {/* Logged Hours - Check-Out */}
+                                                        <td className="border-r border-gray-300 px-6 py-4 text-center text-sm text-gray-700">
+                                                            {attendance?.checkOut ? dayjs(attendance.checkOut).format('HH:mm A') : '-'}
+                                                        </td>
+
+                                                        {/* Actual Hours - Check-In Date */}
+                                                        <td className="border-r border-gray-300 px-4 py-4 w-40">
+                                                            <input
+                                                                type="date"
+                                                                value={actualHour?.checkInDate || date}
+                                                                onChange={(e) => handleActualHourChange(date, 'checkInDate', e.target.value)}
+                                                                className="w-36 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                            />
+                                                        </td>
+
+                                                        {/* Actual Hours - Check-In Time */}
+                                                        <td className="border-r border-gray-300 px-4 py-4 w-40">
+                                                            <div className="flex items-center gap-1">
+                                                                <select
+                                                                    value={actualHour?.checkInTime?.split(':')[0] || '02'}
+                                                                    onChange={(e) => {
+                                                                        const minute = actualHour?.checkInTime?.split(':')[1] || '00';
+                                                                        handleActualHourChange(date, 'checkInTime', `${e.target.value}:${minute}`);
+                                                                    }}
+                                                                    className="w-12 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-1 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                                >
+                                                                    {Array.from({ length: 12 }, (_, i) => {
+                                                                        const hour = (i + 1).toString().padStart(2, '0');
+                                                                        return <option key={hour} value={hour}>{hour}</option>;
+                                                                    })}
+                                                                </select>
+                                                                <span className="text-center text-sm font-normal text-gray-700">:</span>
+                                                                <select
+                                                                    value={actualHour?.checkInTime?.split(':')[1] || '00'}
+                                                                    onChange={(e) => {
+                                                                        const hour = actualHour?.checkInTime?.split(':')[0] || '02';
+                                                                        handleActualHourChange(date, 'checkInTime', `${hour}:${e.target.value}`);
+                                                                    }}
+                                                                    className="w-12 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-1 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                                >
+                                                                    {Array.from({ length: 60 }, (_, i) => {
+                                                                        const minute = i.toString().padStart(2, '0');
+                                                                        return <option key={minute} value={minute}>{minute}</option>;
+                                                                    })}
+                                                                </select>
+
                                                                 <select
                                                                     value={actualHour?.checkInAmPm || 'AM'}
                                                                     onChange={(e) => handleActualHourChange(date, 'checkInAmPm', e.target.value)}
-                                                                    className="w-full text-xs border border-gray-300 rounded px-2 py-1"
+                                                                    className="ml-2 w-14 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-1 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                                                 >
                                                                     <option value="AM">AM</option>
                                                                     <option value="PM">PM</option>
                                                                 </select>
-                                                            </td>
-                                                            
-                                                            <td className="border border-gray-200 px-2 py-3">
-                                                                <div className="flex gap-1">
-                                                                    <select
-                                                                        value={actualHour?.checkOutTime?.split(':')[0] || '12'}
-                                                                        onChange={(e) => {
-                                                                            const minute = actualHour?.checkOutTime?.split(':')[1] || '00';
-                                                                            handleActualHourChange(date, 'checkOutTime', `${e.target.value}:${minute}`);
-                                                                        }}
-                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
-                                                                    >
-                                                                        {Array.from({length: 12}, (_, i) => {
-                                                                            const hour = (i + 1).toString().padStart(2, '0');
-                                                                            return <option key={hour} value={hour}>{hour}</option>;
-                                                                        })}
-                                                                    </select>
-                                                                    <span className="text-xs self-center">:</span>
-                                                                    <select
-                                                                        value={actualHour?.checkOutTime?.split(':')[1] || '00'}
-                                                                        onChange={(e) => {
-                                                                            const hour = actualHour?.checkOutTime?.split(':')[0] || '12';
-                                                                            handleActualHourChange(date, 'checkOutTime', `${hour}:${e.target.value}`);
-                                                                        }}
-                                                                        className="w-full text-xs border border-gray-300 rounded px-1 py-1"
-                                                                    >
-                                                                        {Array.from({length: 60}, (_, i) => {
-                                                                            const minute = i.toString().padStart(2, '0');
-                                                                            return <option key={minute} value={minute}>{minute}</option>;
-                                                                        })}
-                                                                    </select>
-                                                                </div>
-                                                            </td>
-                                                            <td className="border border-gray-200 px-2 py-3">
+                                                            </div>
+                                                        </td>
+
+                                                        {/* Actual Hours - Check-Out Date */}
+                                                        <td className="border-r border-gray-300 px-4 py-4 w-40">
+                                                            <input
+                                                                type="date"
+                                                                value={actualHour?.checkOutDate || date}
+                                                                onChange={(e) => handleActualHourChange(date, 'checkOutDate', e.target.value)}
+                                                                className="w-36 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                            />
+                                                        </td>
+
+                                                        {/* Actual Hours - Check-Out Time */}
+                                                        <td className="px-4 py-4 w-40">
+                                                            <div className="flex items-center gap-1">
+                                                                <select
+                                                                    value={actualHour?.checkOutTime?.split(':')[0] || '06'}
+                                                                    onChange={(e) => {
+                                                                        const minute = actualHour?.checkOutTime?.split(':')[1] || '30';
+                                                                        handleActualHourChange(date, 'checkOutTime', `${e.target.value}:${minute}`);
+                                                                    }}
+                                                                    className="w-12 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-1 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                                >
+                                                                    {Array.from({ length: 12 }, (_, i) => {
+                                                                        const hour = (i + 1).toString().padStart(2, '0');
+                                                                        return <option key={hour} value={hour}>{hour}</option>;
+                                                                    })}
+                                                                </select>
+                                                                <span className="text-center text-sm font-normal text-gray-700">:</span>
+                                                                <select
+                                                                    value={actualHour?.checkOutTime?.split(':')[1] || '30'}
+                                                                    onChange={(e) => {
+                                                                        const hour = actualHour?.checkOutTime?.split(':')[0] || '06';
+                                                                        handleActualHourChange(date, 'checkOutTime', `${hour}:${e.target.value}`);
+                                                                    }}
+                                                                    className="w-12 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-1 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                                >
+                                                                    {Array.from({ length: 60 }, (_, i) => {
+                                                                        const minute = i.toString().padStart(2, '0');
+                                                                        return <option key={minute} value={minute}>{minute}</option>;
+                                                                    })}
+                                                                </select>
                                                                 <select
                                                                     value={actualHour?.checkOutAmPm || 'AM'}
                                                                     onChange={(e) => handleActualHourChange(date, 'checkOutAmPm', e.target.value)}
-                                                                    className="w-full text-xs border border-gray-300 rounded px-2 py-1"
+                                                                    className="ml-2 w-14 text-center text-sm font-normal text-gray-700 border border-gray-300 rounded px-1 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                                                 >
                                                                     <option value="AM">AM</option>
                                                                     <option value="PM">PM</option>
                                                                 </select>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+
                                 )}
 
-                                <div>
+                                {/* Reason */}
+                                {/* <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-2">
                                         Reason <span className="text-red-500">*</span>
                                     </label>
@@ -739,7 +1032,29 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                                         placeholder="Enter reason for regulation..."
                                     />
-                                </div>
+                                </div> */}
+                            <div className="w-1/2 space-y-2">
+                                <label className="block text-base font-medium">
+                                    Reason
+                                </label>
+
+                                <textarea
+                                    value={formData.reason}
+                                    name="reason"
+                                    onChange={(e) => handleInputChange('reason', e.target.value)}
+                                    rows={2}
+                                    className="
+                                        w-full 
+                                        px-3 py-2 
+                                        border border-gray-300
+                                        border-l-[6px] border-l-[#DC2626]
+                                        rounded-md 
+                                        focus:outline-none focus:ring-2 focus:ring-blue-500
+                                    "
+                                    placeholder=""
+                                />
+
+                            </div>
 
                                 <div className="flex justify-start space-x-4 pt-4 border-t border-gray-200">
                                     <button

@@ -83,7 +83,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
 
     // Check if employee selected then enable leave type select
     useEffect(() => {
-        if (formData.employeeUuid) {
+        if (formData.employeeUuid || pathname !== "/leave-approval") { /* pake path dulu demi employee, kalo di admin mesti select employee dlu */
             setIsLeaveDisabled(false);
         }
         else {
@@ -310,9 +310,9 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
     }
 
     return (
-        <div className="
+        <div className={`
                 w-full h-full flex items-start justify-start relative overflow-hidden
-                bg-gray-td-100"
+                ${pathname === "/leave-approval" ? "bg-gray-td-100" : ""}`}
         >
             {checkPermission(user, "Leave", "View") ? (
                 <div className="w-full h-full max-h-full"
@@ -320,12 +320,41 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                 
                 {/*header for employee portal and when showForm - deprecated, use headerReusable through subsidebar*/}
 
-                    <div 
+                    <div
                         className="
                             w-full h-full
                             overflow-hidden
                         "
                     >
+                        {pathname !== "/leave-approval" && (
+                            <div
+                                className="
+                                    w-full
+                                    pl-10 pr-10 pb-2
+                                "
+                            >
+                                <div className="flex items-center justify-between p-6 border-b bg-white rounded-lg shadow-sm">
+                                    <h1 className="text-xl font-semibold">
+                                        Leaves
+                                        {isEditMode && <span className="text-sm text-blue-600 ml-2">(Editing)</span>}
+                                    </h1>
+                                    <button
+                                        onClick={() => {
+                                            if (showForm) {
+                                                resetForm();
+                                            } else {
+                                                setShowForm(true);
+                                                setIsEditMode(false);
+                                                setEditingUuid(null);
+                                            }
+                                        }}
+                                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                                    >
+                                        {showForm ? 'Cancel' : 'Add Leaves'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                         {!showForm && (
                             <>
                                 {/* FILTER BAR (conditional for leave-approval)*/}
@@ -367,7 +396,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                             <div 
                                 className="
                                     max-w-full 
-                                    p-6 
+                                    p-6 pr-11 pl-11
                                     overflow-auto
                                 "
                             >

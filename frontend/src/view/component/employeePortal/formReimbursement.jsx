@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useRef } from "react";
-import ButtonReusable from "../buttonReusable";
 import ReuseableInput from "../reuseableInput";
 import TableReusable from "../setting/tableReusable";
 import employeePortalStoreManagements from "../../../store/tdPayroll/employeePortal";
@@ -17,7 +16,7 @@ import {
   PlusSquare,
   Trash,
 } from "@phosphor-icons/react";
-import { useLocation } from 'react-router-dom';
+import { useLocation } from "react-router-dom";
 
 function FormReimbursementEmployeePortal({
   handleCancel,
@@ -32,16 +31,16 @@ function FormReimbursementEmployeePortal({
     loading,
     modifyReimbursementEmployee,
   } = employeePortalStoreManagements();
-  const { 
-    fetchEmployeePersonalDetail, 
+  const {
+    fetchEmployeePersonalDetail,
     dataEmployeePersonalDetail,
     getEmployeeOverview,
-    dataEmployeesOptions
+    dataEmployeesOptions,
   } = employeeStoreManagements();
-    
+
   const { user } = authStoreManagements();
   const [formData, setFormData] = useState({
-    claimDate: dayjs().format("DD-MM-YYYY"),
+    claimDate: dayjs().format("YYYY-MM-DD"),
     bills: [
       {
         reimbursementUuid: "",
@@ -62,14 +61,21 @@ function FormReimbursementEmployeePortal({
 
   const { pathname } = useLocation();
 
+  // Check if user is employee (not admin)
+  // Employee portal pathname or user without admin permissions
+  const isEmployee =
+    pathname === "/employee-portal/reimbursement" ||
+    (user?.role?.permissions?.length === 0 &&
+      user?.role?.name !== "SUPER_ADMIN" &&
+      user?.role?.name !== "ORGANIZATION_ADMIN");
+
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
 
     // handle admin can access employee selection
     if (pathname === "/employee-portal/reimbursement") {
       fetchEmployeePersonalDetail(access_token, null, "employee-portal");
-    }
-    else if (pathname === "/reimbursement") {
+    } else if (pathname === "/reimbursement") {
       if (!dataEmployeesOptions) {
         getEmployeeOverview(access_token, "employeeOptions");
       }
@@ -118,7 +124,7 @@ function FormReimbursementEmployeePortal({
       // FALLBACK: Old single record structure (backward compatibility)
       setFormData({
         claimDate: data.claimDate
-          ? dayjs(data.claimDate).format("DD-MM-YYYY")
+          ? dayjs(data.claimDate).format("YYYY-MM-DD")
           : "",
         bills: [
           {
@@ -154,7 +160,7 @@ function FormReimbursementEmployeePortal({
     } else {
       // CREATE MODE - reset to initial state
       setFormData({
-        claimDate: dayjs().format("DD-MM-YYYY"),
+        claimDate: dayjs().format("YYYY-MM-DD"),
         bills: [
           {
             reimbursementUuid: "",
@@ -174,24 +180,23 @@ function FormReimbursementEmployeePortal({
 
   const handleClaimDateChange = (e) => {
     const val = e.target.value;
-    // Allow only digits and dashes, format as dd-MM-yyyy
-    const cleaned = val.replace(/[^\d-]/g, "");
-    if (cleaned.length <= 10) {
-      setFormData({
-        ...formData,
-        claimDate: cleaned,
-      });
-    }
+    // Date input type="date" already handles YYYY-MM-DD format
+    setFormData({
+      ...formData,
+      claimDate: val,
+    });
   };
   const handleEmployeeSelect = async (selectedOption) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       employeeUuid: selectedOption.value,
-    }))
+    }));
   };
   const getSelectedValue = (options, valueKey) => {
     if (!options || !Array.isArray(options)) return null;
-    return options.find(option => option.value === formData[valueKey]) || null;
+    return (
+      options.find((option) => option.value === formData[valueKey]) || null
+    );
   };
 
   // Helper function to capitalize each word
@@ -389,7 +394,7 @@ function FormReimbursementEmployeePortal({
       const insertIndex = index + 1;
       const newBills = [...formData.bills];
       newBills.splice(insertIndex, 0, duplicatedBill);
-      
+
       setFormData({
         ...formData,
         bills: newBills,
@@ -450,14 +455,55 @@ function FormReimbursementEmployeePortal({
     const payload = new FormData();
     const access_token = localStorage.getItem("accessToken");
 
-    // Convert claimDate from dd-MM-yyyy to YYYY-MM-DD for API
+    // Validate and format claimDate to YYYY-MM-DD for API
     let claimDateFormatted = formData.claimDate;
-    if (formData.claimDate && formData.claimDate.includes("-")) {
-      const parts = formData.claimDate.split("-");
+    if (!claimDateFormatted || claimDateFormatted.trim() === "") {
+      toast(<CustomToast message="Claim Date is required" status={"error"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: "transparent",
+          boxShadow: "none",
+          padding: 0,
+        },
+      });
+      return;
+    }
+
+    // If date is in DD-MM-YYYY format, convert to YYYY-MM-DD
+    if (claimDateFormatted.includes("-")) {
+      const parts = claimDateFormatted.split("-");
       if (parts.length === 3) {
-        claimDateFormatted = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        // Check if format is DD-MM-YYYY (first part is > 12)
+        if (parseInt(parts[0]) > 12 && parseInt(parts[0]) <= 31) {
+          claimDateFormatted = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        // Otherwise assume it's already YYYY-MM-DD
       }
     }
+
+    // Validate the date is valid
+    const dateObj = dayjs(claimDateFormatted);
+    if (!dateObj.isValid()) {
+      toast(
+        <CustomToast message="Invalid Claim Date format" status={"error"} />,
+        {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+          style: {
+            background: "transparent",
+            boxShadow: "none",
+            padding: 0,
+          },
+        }
+      );
+      return;
+    }
+
     payload.append("claimDate", claimDateFormatted);
 
     // NO recordUuid for parent-child structure
@@ -521,7 +567,7 @@ function FormReimbursementEmployeePortal({
       });
 
       setFormData({
-        claimDate: dayjs().format("DD-MM-YYYY"),
+        claimDate: dayjs().format("YYYY-MM-DD"),
         bills: [
           {
             reimbursementUuid: "",
@@ -642,7 +688,6 @@ function FormReimbursementEmployeePortal({
         {/* Employee Details Section */}
         <div className="w-full mb-8">
           <div className="grid grid-cols-2 gap-6">
-            
             {/* handle admin can access employee selection */}
             {pathname == "/reimbursement" ? (
               <ReuseableInput
@@ -652,7 +697,10 @@ function FormReimbursementEmployeePortal({
                 as="react-select"
                 selectOptionsReact={dataEmployeesOptions}
                 handleSelectChangeReact={handleEmployeeSelect}
-                selectedValueReact={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                selectedValueReact={getSelectedValue(
+                  dataEmployeesOptions,
+                  "employeeUuid"
+                )}
                 isDisabled={false}
                 required={false}
                 isFocusRing={false}
@@ -660,20 +708,19 @@ function FormReimbursementEmployeePortal({
                 borderColor={"#DC2626"}
                 placeholder="Select an Employee"
               />
-            )
-              : (
-                <ReuseableInput
-                  label="Employee Name"
-                  id="employeeName"
-                  name="employeeName"
-                  value={getEmployeeName()}
-                  isDisabled={true}
-                  required={false}
-                  isFocusRing={false}
-                  isBorderLeft={true}
-                  borderColor={"#6B7280"}
-                />
-              )}
+            ) : (
+              <ReuseableInput
+                label="Employee Name"
+                id="employeeName"
+                name="employeeName"
+                value={getEmployeeName()}
+                isDisabled={true}
+                required={false}
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"#6B7280"}
+              />
+            )}
             <div className="w-fit min-w-[150px]">
               <ReuseableInput
                 type="date"
@@ -682,7 +729,7 @@ function FormReimbursementEmployeePortal({
                 name="claimDate"
                 value={formData.claimDate}
                 onChange={handleClaimDateChange}
-                placeholder="dd-MM-yyyy"
+                placeholder="YYYY-MM-DD"
                 required={false}
                 isDisabled={false}
                 isFocusRing={false}
@@ -703,7 +750,8 @@ function FormReimbursementEmployeePortal({
                 "BILL DATE",
                 "BILL NUMBER",
                 "CLAIM AMOUNT*",
-                "APPROVED AMOUNT*",
+                // Hide APPROVED AMOUNT for employees (only show for admin)
+                ...(isEmployee ? [] : ["APPROVED AMOUNT*"]),
                 "ATTACHMENTS",
               ]}
               dataTable={formData.bills}
@@ -732,6 +780,8 @@ function FormReimbursementEmployeePortal({
                 PlusSquare,
                 previewImages,
                 removeImage,
+                // Flag to hide approved amount column for employees
+                hideApprovedAmount: isEmployee,
               }}
             />
           </div>

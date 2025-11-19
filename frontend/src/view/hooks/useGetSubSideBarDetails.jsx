@@ -2,7 +2,7 @@ import { Briefcase, Calendar, CalendarCheck, Receipt, WalletIcon } from "@phosph
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-export const useGetSubSideBarDetails = () => {
+export const useGetSubSidebarDetails = () => {
     const pathname = useLocation().pathname;
     // console.log("pathName bossss", pathname)
     const [headers, setHeaders] = useState("Home");
@@ -28,10 +28,10 @@ export const useGetSubSideBarDetails = () => {
         ) {
             setHeaders("Approvals");
             setMenuItems([
-                { title: "Reimbursement", to: "/reimbursement", icon: <Receipt size={20} /> },
+                { title: "Reimbursement", to: "/reimbursement", icon: <Receipt size={20} />, addButtonLabel: "Add Claims", headerLabel: "Claims" },
                 { title: "Salary Revision", to: "/salary-revision", icon: <Briefcase size={20} /> },
-                { title: "Leave", to: "/leave-approval", icon: <Calendar size={20} /> },
-                { title: "Attendance", to: "/regularization-attendance", icon: <CalendarCheck size={20} /> },
+                { title: "Leave", to: "/leave-approval", icon: <Calendar size={20} />, addButtonLabel: "Leave Request", headerLabel: "Leave Requests" },
+                { title: "Attendance", to: "/regularization-attendance", icon: <CalendarCheck size={20} />, addButtonLabel: "Add Regularization", headerLabel: "Regularization Requests" },
             ]);
         }
     }, [])
