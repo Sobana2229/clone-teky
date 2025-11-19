@@ -2,15 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import HeaderReusable from "./setting/headerReusable";
 import { useNavigate } from "react-router-dom";
 import subSidebarStoreManagements from "../../store/tdPayroll/setting/subSidebarStoreManagements";
-import { useGetSubSideBarDetails } from "../hooks/useGetSubSideBarDetails";
-
+import { useGetSubSidebarDetails } from "../hooks/useGetSubSidebarDetails";
 // this sub sidebar is copy from detail employee page
 function SubSideBar({children}) {
     const navigate = useNavigate();
     const {
         menuItems,
         headers,
-    } = useGetSubSideBarDetails();
+    } = useGetSubSidebarDetails();
     
     const [activeTab, setActiveTab] = useState({});
 
@@ -80,7 +79,7 @@ function SubSideBar({children}) {
                     isOption={showThreeDots}
                     isShowX={showX}
                     isHeaderDropDown={showHeaderDropDown}
-                    addDataTitle={activeTab?.addButtonLabel || activeTab?.title}
+                    addDataTitle={activeTab?.addButtonLabel}
                     handleShowModal={addButtonFunction}
                     fileOptions={["", "Import Data", "Export Data"]}
                     handleOption={null}

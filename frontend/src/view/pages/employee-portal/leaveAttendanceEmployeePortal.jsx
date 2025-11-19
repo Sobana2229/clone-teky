@@ -39,7 +39,12 @@ function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
           ) }
 
           {/* Tab Content */}
-          <div className="bg-white h-full p-6">
+          <div 
+            className="
+            h-full p-6
+            bg-gray-100 
+            "
+          >
             {activeTab === "Attendance Summary" && (
               <>
                 {/* Toggle Tracking / Regularization */}
