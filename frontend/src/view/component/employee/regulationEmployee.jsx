@@ -531,6 +531,18 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                         relative
                         "
                     >
+                        {/* ✅ Add Button for Employee Portal (when not using SubSideBar) */}
+                        {pathname.includes("/employee-portal") && !pathname.includes("/regularization-attendance") && (
+                            <div className="w-full flex items-center justify-between p-6 border-b bg-white">
+                                <h1 className="text-xl font-semibold">Regularization Requests</h1>
+                                <button
+                                    onClick={addRegularization}
+                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                                >
+                                    Add Regularization
+                                </button>
+                            </div>
+                        )}
 
                         {pathname === "/regularization-attendance" && (
                             <FilterPage

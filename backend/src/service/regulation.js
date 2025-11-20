@@ -115,18 +115,29 @@ class ServiceRegulation {
         where: {
           organizationUuid,
           isActive: true,
-          [Op.and]: [
-            EmployeeRegilastion.sequelize.literal(`DATE("date") >= '${dateFrom}'`),
-            EmployeeRegilastion.sequelize.literal(`DATE("date") <= '${dateTo}'`)
+          [Op.or]: [
+            {
+              startDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              endDate: { [Op.between]: [startDateObj, endDateObj] }
+            },
+            {
+              [Op.and]: [
+                { startDate: { [Op.lte]: startDateObj } },
+                { endDate: { [Op.gte]: endDateObj } }
+              ]
+            }
           ]
         },
         transaction,
       });
       if (existingHoliday) {
-        const holidayDateString = new Date(existingHoliday.date).toISOString().split('T')[0];
+        const holidayStartString = new Date(existingHoliday.startDate).toISOString().split('T')[0];
+        const holidayEndString = new Date(existingHoliday.endDate).toISOString().split('T')[0];
         throw new Throw()
           .customCode(400)
-          .customMessage(`Cannot create regulation on holiday: ${existingHoliday.name} (${holidayDateString})`)
+          .customMessage(`Cannot create regulation on holiday: ${existingHoliday.holidayName} (${holidayStartString} to ${holidayEndString})`)
           .build();
       }
 
@@ -183,14 +194,16 @@ class ServiceRegulation {
               .build();
           }
 
-          if (detail.date < dateFrom || detail.date > dateTo) {
+          // ✅ FIX: Use formatted dates for comparison
+          const detailDateFormatted = dayjs(detail.date).format('YYYY-MM-DD');
+          if (detailDateFormatted < dateFromFormatted || detailDateFormatted > dateToFormatted) {
             throw new Throw()
               .customCode(400)
-              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFrom} to ${dateTo}`)
+              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFromFormatted} to ${dateToFormatted}`)
               .build();
           }
 
-          const detailDate = dayjs(detail.date).format('YYYY-MM-DD');
+          const detailDate = detailDateFormatted;
           // ✅ FIX: Extract TIME ONLY (remove date part)
           const newCheckInTime = detail.actualCheckIn 
             ? (detail.actualCheckIn.includes('T') ? detail.actualCheckIn.split('T')[1] : detail.actualCheckIn)
@@ -203,8 +216,8 @@ class ServiceRegulation {
           const existingDetails = await EmployeeRegilastionDetail.findAll({
             where: {
               organizationUuid,
-              date: EmployeeRegilastion.sequelize.where(
-                EmployeeRegilastion.sequelize.fn('DATE', EmployeeRegilastion.sequelize.col('date')),
+              date: EmployeeRegilastionDetail.sequelize.where(
+                EmployeeRegilastionDetail.sequelize.fn('DATE', EmployeeRegilastionDetail.sequelize.col('date')),
                 Op.eq,
                 detailDate
               )
@@ -521,7 +534,7 @@ class ServiceRegulation {
         const holidayEndString = new Date(existingHoliday.endDate).toISOString().split('T')[0];
         throw new Throw()
           .customCode(400)
-          .customMessage(`Cannot update regulation on holiday: ${existingHoliday.name} (${holidayStartString} to ${holidayEndString})`)
+          .customMessage(`Cannot update regulation on holiday: ${existingHoliday.holidayName} (${holidayStartString} to ${holidayEndString})`)
           .build();
       }
 
@@ -587,14 +600,16 @@ class ServiceRegulation {
               .build();
           }
 
-          if (detail.date < dateFrom || detail.date > dateTo) {
+          // ✅ FIX: Use formatted dates for comparison
+          const detailDateFormatted = dayjs(detail.date).format('YYYY-MM-DD');
+          if (detailDateFormatted < dateFromFormatted || detailDateFormatted > dateToFormatted) {
             throw new Throw()
               .customCode(400)
-              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFrom} to ${dateTo}`)
+              .customMessage(`Detail ${index + 1}: date ${detail.date} must be within regulation period ${dateFromFormatted} to ${dateToFormatted}`)
               .build();
           }
 
-          const detailDate = dayjs(detail.date).format('YYYY-MM-DD');
+          const detailDate = detailDateFormatted;
           const newCheckInTime = detail.actualCheckIn 
             ? (detail.actualCheckIn.includes('T') ? detail.actualCheckIn.split('T')[1] : detail.actualCheckIn)
             : null;
@@ -605,8 +620,8 @@ class ServiceRegulation {
           const existingDetails = await EmployeeRegilastionDetail.findAll({
             where: {
               organizationUuid,
-              date: EmployeeRegilastion.sequelize.where(
-                EmployeeRegilastion.sequelize.fn('DATE', EmployeeRegilastion.sequelize.col('date')),
+              date: EmployeeRegilastionDetail.sequelize.where(
+                EmployeeRegilastionDetail.sequelize.fn('DATE', EmployeeRegilastionDetail.sequelize.col('date')),
                 Op.eq,
                 detailDate
               ),

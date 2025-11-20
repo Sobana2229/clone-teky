@@ -34,6 +34,14 @@ export const useGetSubSidebarDetails = () => {
                 { title: "Attendance", to: "/regularization-attendance", icon: <CalendarCheck size={20} />, addButtonLabel: "Add Regularization", headerLabel: "Regularization Requests" },
             ]);
         }
+        
+        // ✅ Employee Portal: Handle leave-attendance path for regularization
+        else if (pathname === "/employee-portal/leave-attendance") {
+            setHeaders("Leave & Attendance");
+            setMenuItems([
+                { title: "Attendance", to: "/employee-portal/leave-attendance", icon: <CalendarCheck size={20} />, addButtonLabel: "Add Regularization", headerLabel: "Regularization Requests" },
+            ]);
+        }
     }, [])
 
     return { headers, menuItems };
