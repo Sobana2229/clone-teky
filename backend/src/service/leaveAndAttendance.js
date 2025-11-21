@@ -1123,6 +1123,50 @@ class ServiceLeaveAndAttendance {
         }
       }
 
+      // Validasi shift duplikat untuk criteria-based employees
+      if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
+        const shiftCriteria = input.criteriaBasedEmployees.find(c => c.field === "Shift");
+        if (shiftCriteria && shiftCriteria.value?.length > 0) {
+          const shiftUuids = shiftCriteria.value.map(s => s.value).filter(Boolean);
+          
+          if (shiftUuids.length > 0) {
+            // Cek apakah shift sudah digunakan oleh leave type lain
+            const existingShifts = await CriteriaBasedEmployees.findAll({
+              where: {
+                organizationUuid: organizationsUuid,
+                field: "Shift",
+                shiftUuid: { [Op.in]: shiftUuids }
+              },
+              include: [
+                {
+                  model: Shift,
+                  attributes: ['uuid', 'shiftName']
+                },
+                {
+                  model: LeaveTypes,
+                  as: 'leaveType',
+                  attributes: ['uuid', 'leaveName']
+                }
+              ],
+              transaction
+            });
+
+            if (existingShifts.length > 0) {
+              const duplicateShifts = existingShifts.map(es => {
+                const shiftName = es.Shift?.shiftName || 'Unknown';
+                const leaveName = es.leaveType?.leaveName || 'Unknown';
+                return `${shiftName} (already used by leave type: ${leaveName})`;
+              });
+              
+              throw new Throw()
+                .customCode(400)
+                .customMessage(`Selected shifts are already used by other leave types: ${duplicateShifts.join(', ')}`)
+                .build();
+            }
+          }
+        }
+      }
+
       // Step 0: Helper function - check if date is today
       const isToday = (date) => {
         const now = dayjs().tz('Asia/Jakarta');
@@ -1337,6 +1381,51 @@ class ServiceLeaveAndAttendance {
       const existingLeaveType = await LeaveTypes.findByPk(uuid, { transaction });
       if (!existingLeaveType) {
         throw new Error("Leave Type Not Found");
+      }
+
+      // Validasi shift duplikat untuk criteria-based employees (exclude current leave type)
+      if (input.applicableTo === 'criteria-based' && input.criteriaBasedEmployees?.length > 0) {
+        const shiftCriteria = input.criteriaBasedEmployees.find(c => c.field === "Shift");
+        if (shiftCriteria && shiftCriteria.value?.length > 0) {
+          const shiftUuids = shiftCriteria.value.map(s => s.value).filter(Boolean);
+          
+          if (shiftUuids.length > 0) {
+            // Cek apakah shift sudah digunakan oleh leave type lain (exclude current leave type)
+            const existingShifts = await CriteriaBasedEmployees.findAll({
+              where: {
+                organizationUuid: organizationsUuid,
+                field: "Shift",
+                shiftUuid: { [Op.in]: shiftUuids },
+                leaveTypeUuid: { [Op.ne]: uuid } // Exclude current leave type
+              },
+              include: [
+                {
+                  model: Shift,
+                  attributes: ['uuid', 'shiftName']
+                },
+                {
+                  model: LeaveTypes,
+                  as: 'leaveType',
+                  attributes: ['uuid', 'leaveName']
+                }
+              ],
+              transaction
+            });
+
+            if (existingShifts.length > 0) {
+              const duplicateShifts = existingShifts.map(es => {
+                const shiftName = es.Shift?.shiftName || 'Unknown';
+                const leaveName = es.leaveType?.leaveName || 'Unknown';
+                return `${shiftName} (already used by leave type: ${leaveName})`;
+              });
+              
+              throw new Throw()
+                .customCode(400)
+                .customMessage(`Selected shifts are already used by other leave types: ${duplicateShifts.join(', ')}`)
+                .build();
+            }
+          }
+        }
       }
 
       // Step 2: Helper function - check if date is today
