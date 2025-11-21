@@ -219,7 +219,7 @@ function OrganisationSetting() {
                 </div>
             ) : (
                 <>
-                    {(showFormOrganizationProfiles == "organisation profile" || showFormOrganizationProfiles == "organisation address" || showFormOrganizationProfiles == "organisation bank Detail" || showFormOrganizationProfiles == "contact person") && (
+                    {showFormOrganizationProfiles == "organisation form" && (
                         <OrganisationProfileForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} />
                     )}
                     {showFormOrganizationProfiles == "Work Locations" && (
