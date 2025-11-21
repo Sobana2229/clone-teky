@@ -359,28 +359,27 @@ export const sumAllHours = (attendance) => {
     
     let totalMinutes = 0;
 
-    // Sum check-in/out hours
-    if (attendance.checkInOutRecords?.length > 0) {
+    // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
+    if (attendance.regulationDetails?.length > 0) {
+        attendance.regulationDetails.forEach(regulation => {
+            totalMinutes += regulation.hoursWorked * 60;
+        });
+    } else if (attendance.checkInOutRecords?.length > 0) {
         attendance.checkInOutRecords.forEach(record => {
             const [hours, minutes] = record.hoursWorked.split(':').map(Number);
             totalMinutes += hours * 60 + minutes;
         });
     }
 
-    // Sum break hours
+    // Break hours: hanya paid yang di-sum, unpaid/null diabaikan (tidak di-sum)
     if (attendance.breakRecords?.length > 0) {
         attendance.breakRecords.forEach(breakRecord => {
-            if (breakRecord.breakDuration) {
+            // Hanya sum jika type = "paid"
+            if (breakRecord.type === 'paid' && breakRecord.breakDuration) {
                 const [hours, minutes] = breakRecord.breakDuration.split(':').map(Number);
                 totalMinutes += hours * 60 + minutes;
             }
-        });
-    }
-
-    // Sum regulation hours
-    if (attendance.regulationDetails?.length > 0) {
-        attendance.regulationDetails.forEach(regulation => {
-            totalMinutes += regulation.hoursWorked * 60;
+            // unpaid atau null diabaikan (tidak di-sum)
         });
     }
 
