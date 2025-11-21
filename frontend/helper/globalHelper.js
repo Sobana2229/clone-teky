@@ -162,7 +162,7 @@ export const processEligibilityCriteria = (eligibilityCriteriaShifts) => {
 
 export const transformCriteriaBasedEmployees = (criteriaData) => {
   if (!criteriaData || criteriaData.length === 0) {
-    return [{ field: 'Locations', value: [] }];
+    return [{ field: 'Shift', value: [] }];
   }
   const groupedCriteria = criteriaData.reduce((acc, item) => {
     if (!acc[item.field]) {
@@ -170,7 +170,7 @@ export const transformCriteriaBasedEmployees = (criteriaData) => {
     }
     if (item.field === 'Locations' && item.City) {
       acc[item.field].push({
-        value: item.City.uuid,
+        value: item.City.id,
         label: item.City.name
       });
     } else if (item.field === 'Departments' && item.Departement) {
@@ -182,6 +182,11 @@ export const transformCriteriaBasedEmployees = (criteriaData) => {
       acc[item.field].push({
         value: item.Designation.uuid,
         label: item.Designation.name
+      });
+    } else if (item.field === 'Shift' && item.Shift) {
+      acc[item.field].push({
+        value: item.Shift.uuid,
+        label: item.Shift.shiftName
       });
     } else if (item.field === 'Gender') {
       acc[item.field].push({
@@ -359,28 +364,27 @@ export const sumAllHours = (attendance) => {
     
     let totalMinutes = 0;
 
-    // Sum check-in/out hours
-    if (attendance.checkInOutRecords?.length > 0) {
+    // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
+    if (attendance.regulationDetails?.length > 0) {
+        attendance.regulationDetails.forEach(regulation => {
+            totalMinutes += regulation.hoursWorked * 60;
+        });
+    } else if (attendance.checkInOutRecords?.length > 0) {
         attendance.checkInOutRecords.forEach(record => {
             const [hours, minutes] = record.hoursWorked.split(':').map(Number);
             totalMinutes += hours * 60 + minutes;
         });
     }
 
-    // Sum break hours
+    // Break hours: hanya paid yang di-sum, unpaid/null diabaikan (tidak di-sum)
     if (attendance.breakRecords?.length > 0) {
         attendance.breakRecords.forEach(breakRecord => {
-            if (breakRecord.breakDuration) {
+            // Hanya sum jika type = "paid"
+            if (breakRecord.type === 'paid' && breakRecord.breakDuration) {
                 const [hours, minutes] = breakRecord.breakDuration.split(':').map(Number);
                 totalMinutes += hours * 60 + minutes;
             }
-        });
-    }
-
-    // Sum regulation hours
-    if (attendance.regulationDetails?.length > 0) {
-        attendance.regulationDetails.forEach(regulation => {
-            totalMinutes += regulation.hoursWorked * 60;
+            // unpaid atau null diabaikan (tidak di-sum)
         });
     }
 

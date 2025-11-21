@@ -20,6 +20,7 @@ import FormModal from "../formModal";
 import ButtonReusable from "../buttonReusable";
 import ReuseableInput from "../reuseableInput";
 import { CustomToast } from "../customToast";
+import leaveAndAttendanceStoreManagements from "../../../store/tdPayroll/setting/leaveAndAttendance";
 
 function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrganizationProfiles}) {
     const { loading, fetchoOganizationDetail, organizationDetail, updateOganizationDetail, createOrganizationSetting, natureOfBusinessOptions, fetchOrganizationSetting, bankNameOptions, designationOptions } = organizationStoreManagements();
@@ -35,6 +36,10 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         phoneNumberData, 
         fetchPhoneNumberData
     } = configurationStoreManagements();
+    const { 
+        fetchWorkLocationOptions,
+        workLocationOptions 
+    } = leaveAndAttendanceStoreManagements();
     const {pathname} = useLocation();
     const [formData, setFormData] = useState({
         name: "",
@@ -69,6 +74,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         firstName: "",
         lastName: "",
         phoneContactPerson: "",
+        workLocationUuid: "",
     });
     const [logoPreview, setLogoPreview] = useState(null);
     const [existingLogo, setExistingLogo] = useState(null);
@@ -81,6 +87,13 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
             fetchPhoneNumberData();
         }
     }, [phoneNumberData.length, fetchPhoneNumberData]);
+
+    useEffect(() => {
+        if(!Array.isArray(workLocationOptions) || workLocationOptions?.length === 0) {
+            const access_token = localStorage.getItem("accessToken");
+            fetchWorkLocationOptions(access_token);
+        }
+    }, [workLocationOptions]);
 
     useEffect(() => {
         if(designationOptions?.length === 0) {
@@ -179,6 +192,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                 firstName: organizationDetail?.firstName || "",
                 lastName: organizationDetail?.lastName || "",
                 phoneContactPerson: organizationDetail?.phoneContactPerson || "",
+                workLocationUuid: organizationDetail?.workLocationUuid || "",
             }));
 
             if (organizationDetail.State?.id && (!city || city.length === 0)) {
@@ -291,6 +305,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         data.append("firstName", formData.firstName || "");
         data.append("lastName", formData.lastName || "");
         data.append("phoneContactPerson", formData.phoneContactPerson || "");
+        data.append("workLocationUuid", formData.workLocationUuid || "");
         const token = localStorage.getItem("accessToken");
         const response = await updateOganizationDetail(data, token);
         if(response){
@@ -442,12 +457,12 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
     );
     
     return (
-        <div className="w-full flex-1 flex flex-col items-start justify-start p-5 bg-gray-td-200 overflow-y-auto">
+        <div className="w-full flex-1 flex flex-col items-start justify-start bg-gray-td-200 overflow-y-auto">
             <div className="w-full flex-1 p-5 bg-white rounded-md">
                 <div className="w-full space-y-10">
                     <div className="w-1/2 flex flex-col space-y-10">
-                        {showFormOrganizationProfiles === "organisation profile" ? (
-                            <div className="w-full flex flex-col space-y-5">
+                        {/* Organisation Profile Section */}
+                        <div className="w-full flex flex-col space-y-5">
                                 {/* Organisation Logo */}
                                 <div className="mb-6 flex flex-col space-y-2">
                                     <label className="block text-base font-light">Organisation Logo</label>
@@ -707,13 +722,14 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                         ))}
                                     </ReuseableInput>
                                 </div>
-                            </div>
-                        ) : showFormOrganizationProfiles === "organisation address" ? (
-                            <div className="w-full space-y-5">
-                                <label className="block text-xl font-bold">
-                                    Organisation Address<span className="text-blue-td-500">*</span>
-                                </label>
-                                <div className="w-full flex flex-col space-y-5">
+                        </div>
+
+                        {/* Organisation Address Section */}
+                        <div className="w-full space-y-5">
+                            <label className="block text-xl font-bold">
+                                Organisation Address<span className="text-blue-td-500">*</span>
+                            </label>
+                            <div className="w-full flex flex-col space-y-5">
                                     {/* Work Location Name */}
                                     <div className="flex-1 min-w-64 space-y-2">
                                         <ReuseableInput
@@ -828,14 +844,15 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                             flagIso={formData?.flagIso}
                                         />
                                     </div>
-                                </div>
                             </div>
-                        ) : showFormOrganizationProfiles === "organisation bank Detail" ? (
-                            <div className="w-full space-y-5">
-                                <label className="block text-xl font-bold">
-                                    Organisation Bank Details<span className="text-blue-td-500">*</span>
-                                </label>
-                                <div className="w-full flex flex-col space-y-5">
+                        </div>
+
+                        {/* Organisation Bank Details Section */}
+                        <div className="w-full space-y-5">
+                            <label className="block text-xl font-bold">
+                                Organisation Bank Details<span className="text-blue-td-500">*</span>
+                            </label>
+                            <div className="w-full flex flex-col space-y-5">
                                     <div className="flex-1 min-w-64 space-y-2">
                                         {/* bank Name */}
                                         <Select
@@ -938,14 +955,15 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                             iconFor={"location"}
                                         />
                                     </div>
-                                </div>
                             </div>
-                        ) : showFormOrganizationProfiles === "contact person" ? (
-                            <div className="w-full space-y-5">
-                                <label className="block text-xl font-bold">
-                                    Contact Person<span className="text-blue-td-500">*</span>
-                                </label>
-                                <div className="w-full flex flex-col space-y-5">
+                        </div>
+
+                        {/* Contact Person Section */}
+                        <div className="w-full space-y-5">
+                            <label className="block text-xl font-bold">
+                                Contact Person<span className="text-blue-td-500">*</span>
+                            </label>
+                            <div className="w-full flex flex-col space-y-5">
                                     {/* name */}
                                     <div className="flex flex-wrap gap-4">
                                         {/* First Name */}
@@ -993,8 +1011,8 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                                     Option: (props) => (
                                                     <CustomOption
                                                         props={props}
-                                                        onCreateNew={() => setModalBankName(true)}
-                                                        createNewLabel="New Nature of Business"
+                                                        onCreateNew={() => setModalDesignation(true)}
+                                                        createNewLabel="New Designation"
                                                     />
                                                     ),
                                                 }}
@@ -1064,9 +1082,41 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                                             />
                                         </div>
                                     </div>
+                            </div>
+                        </div>
+
+                        {/* Filling Address Section */}
+                        <div className="w-full space-y-5">
+                            <label className="block text-xl font-bold">
+                                Filling Address<span className="text-blue-td-500">*</span>
+                            </label>
+                            <div className="w-full flex flex-col space-y-5">
+                                <div className="flex-1 min-w-64 space-y-2">
+                                    <label htmlFor="workLocationUuid" className="block text-base font-light">
+                                        Selecting Filing Location<span className="text-blue-td-500">*</span>
+                                    </label>
+                                    <ReuseableInput
+                                        id="workLocationUuid"
+                                        name="workLocationUuid"
+                                        value={formData.workLocationUuid}
+                                        onChange={handleInputChange}
+                                        required
+                                        as="select"
+                                        isIcon={true}
+                                        iconFor={"location"}
+                                    >
+                                        <option value="" disabled hidden>Select Filing Location</option>
+                                        {workLocationOptions?.map((el) => (
+                                            <option key={el?.value} value={el?.value}>{el?.label}</option>
+                                        ))}
+                                    </ReuseableInput>
+                                    <div className="text-xs text-gray-500 mt-2">
+                                        <p><strong>Note:</strong> Your filing address should be one of your work locations.</p>
+                                        <p>To use a new address, simply add it in <span className="text-blue-500">Settings &gt; Work Locations</span>.</p>
+                                    </div>
                                 </div>
                             </div>
-                        ) : null}
+                        </div>
                     </div>
                     {/* Submit Button */}
                     <div className="w-1/2 flex items-center justify-between pt-5 border-t-[1px]">

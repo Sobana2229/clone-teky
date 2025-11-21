@@ -80,6 +80,16 @@ function FormLeaveType({handleShowForm, section, data = {}, tempUuid, isUpdate=f
     };
   }, []);
 
+  // Update criteriaBasedEmployees saat data berubah (untuk edit)
+  useEffect(() => {
+    if (isUpdate && data?.criteriaBasedEmployees) {
+      setFormData(prev => ({
+        ...prev,
+        criteriaBasedEmployees: data.criteriaBasedEmployees.length > 0 ? data.criteriaBasedEmployees : [{ field: 'Shift', value: [] }]
+      }));
+    }
+  }, [isUpdate, data?.criteriaBasedEmployees]);
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({

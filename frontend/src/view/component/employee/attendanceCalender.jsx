@@ -136,13 +136,15 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
             });
         }
 
-        // Break hours SELALU ditambah (paid break)
+        // Break hours: hanya paid yang di-sum, unpaid/null diabaikan (tidak di-sum)
         if (attendance.breakRecords?.length > 0) {
             attendance.breakRecords.forEach(breakRecord => {
+                // Hanya sum jika type = "paid"
                 if (breakRecord.type === 'paid' && breakRecord.breakDuration) {
                     const [hours, minutes] = breakRecord.breakDuration.split(':').map(Number);
                     totalMinutes += hours * 60 + minutes;
                 }
+                // unpaid atau null diabaikan (tidak di-sum)
             });
         }
 

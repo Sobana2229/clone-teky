@@ -25,5 +25,5 @@ export const SideBarSettings = [
     { title: "Backup Data"},
 ];
 
-export const OrganisationTopBarSettings = [ "Organisation Profile", "Work Locations", "Departments", "Designations" ]
+export const OrganisationTopBarSettings = [ "Organisation Overview", "Organisation Profile", "Work Locations", "Departments", "Designations" ]
 export const SetupConfigurationTopBarSettings = [ "Pay Schedule", "Tax Details", "Statutory Components" ]

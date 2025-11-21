@@ -6,7 +6,7 @@ import dayjs from "dayjs";
 import { checkPermission } from "../../../../helper/globalHelper";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 
-function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel, isShowX=false, handleX=null, isHeaderDropDown=false, headerDropDownProps={}}) {
+function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false, needIconAddData=false, needTabs=false, tabs=[], activeTab, setActiveTab, isTabsNotTittle=false, handleShowModal, handleShowUploadForm, showUploadFile=false, setShowForm, handleBack, status, fileOptions, handleOption, isOption=false, dateExecute, handleCancel, isShowX=false, handleX=null, isHeaderDropDown=false, headerDropDownProps={}, rightActions=null}) {
     const [showDropdown, setShowDropdown] = useState(false);
     const [showOption, setShowOption] = useState(false);
     const dropdownRef = useRef(null);
@@ -203,6 +203,12 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                                 <button onClick={() => {
                                     handleShowUploadForm()
                                 }} className="h-10 w-10 capitalize flex items-center justify-center border-[1px] rounded-md"><Download className="text-xl" /></button>
+                            )}
+
+                            {rightActions && (
+                                <div className="flex items-center justify-center space-x-4">
+                                    {rightActions}
+                                </div>
                             )}
                         </div>
                     </div>

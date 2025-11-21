@@ -202,7 +202,7 @@ function OrganisationProfile({handleShowForm}) {
                 <div className="w-full h-fit grid grid-cols-[2fr_1fr] grid-rows-[min-content] gap-5">
                     {/* Organisation Logo */}
                     <div className="flex-1 bg-white p-5 rounded-md relative">
-                        <button onClick={() => handleShowForm("organisation profile")} className="absolute top-3 right-3">
+                        <button onClick={() => handleShowForm("organisation form")} className="absolute top-3 right-3">
                             <NotePencilIcon className="text-3xl" />
                         </button>
                         {/* Organisation Logo */}
@@ -376,7 +376,7 @@ function OrganisationProfile({handleShowForm}) {
                     
                     {/* Organisation Address */}
                     <div className="flex-1 bg-white p-5 rounded-md relative">
-                        <button onClick={() => handleShowForm("organisation address")} className="absolute top-3 right-3">
+                        <button onClick={() => handleShowForm("organisation form")} className="absolute top-3 right-3">
                             <NotePencilIcon className="text-3xl" />
                         </button>
                         <label className="block text-lg font-medium">Organisation Address</label>
@@ -429,7 +429,7 @@ function OrganisationProfile({handleShowForm}) {
 
                     {/* Contact Person */}
                     <div className="bg-white border border-gray-td-200 rounded-lg p-6 shadow-sm relative">
-                    <button onClick={() => handleShowForm("contact person")} className="absolute top-3 right-3">
+                    <button onClick={() => handleShowForm("organisation form")} className="absolute top-3 right-3">
                             <NotePencilIcon className="text-3xl" />
                         </button>
                         <label className="block text-lg font-medium">Contact Person</label>
@@ -464,7 +464,7 @@ function OrganisationProfile({handleShowForm}) {
 
                     {/* Organisation Bank Details */}
                     <div className="flex-1 bg-white p-5 rounded-md relative">
-                        <button onClick={() => handleShowForm("organisation bank Detail")} className="absolute top-3 right-3">
+                        <button onClick={() => handleShowForm("organisation form")} className="absolute top-3 right-3">
                             <NotePencilIcon className="text-3xl" />
                         </button>
                         <label className="block text-lg font-medium">Organisation Bank Details</label>
@@ -571,7 +571,7 @@ function OrganisationProfile({handleShowForm}) {
 
                     {/* Filling Address */}
                     <div className="flex-1 bg-white p-5 rounded-md relative">
-                        <button onClick={() => setModalFillingAddress(true)} className="absolute top-3 right-3">
+                        <button onClick={() => handleShowForm("organisation form")} className="absolute top-3 right-3">
                             <NotePencilIcon className="text-3xl" />
                         </button>
                         <label className="block text-lg font-medium">Filling Address</label>

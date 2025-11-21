@@ -154,8 +154,8 @@ function SetupConfigurationSetting() {
                 </div>
             ) : (
                 <>
-                    {(showSetupConfiguration == "organisation profile" || showSetupConfiguration == "organisation address" || showSetupConfiguration == "organisation bank Detail" || showSetupConfiguration == "contact person") && (
-                        <OrganisationProfileForm setShowSetupConfiguration={setShowSetupConfiguration} showSetupConfiguration={showSetupConfiguration} />
+                    {showSetupConfiguration == "organisation form" && (
+                        <OrganisationProfileForm setShowFormOrganizationProfiles={setShowSetupConfiguration} showFormOrganizationProfiles={showSetupConfiguration} />
                     )}
                     {showSetupConfiguration == "Work Locations" && (
                         <WorkLocationForm setShowSetupConfiguration={setShowSetupConfiguration} showSetupConfiguration={showSetupConfiguration} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />

@@ -21,13 +21,23 @@ function RunPayroll({setShowForm, handleCreate}) {
     }, []);
 
     const shouldShowPayrun = () => {
+        // Jika status sudah "paid", tidak perlu ditampilkan lagi
+        if (payrunThisMonth?.checkPayrun?.status === "paid") {
+            return false;
+        }
+
         const today = dayjs();
-        const todayDate = today.date();        
+        const todayDate = today.date();
+        
         if (payrunThisMonth?.dataPaySchedule?.payOn === "day") {
-            return todayDate === parseInt(payrunThisMonth?.dataPaySchedule?.payDay);
+            const payDay = parseInt(payrunThisMonth?.dataPaySchedule?.payDay);
+            // Tampilkan payrun mulai dari payDay sampai status menjadi "paid"
+            return todayDate >= payDay;
         } else {
+            // Untuk last day of month
             const lastDayOfMonth = today.endOf('month').date();
-            return todayDate === lastDayOfMonth;
+            // Tampilkan payrun mulai dari lastDayOfMonth sampai status menjadi "paid"
+            return todayDate >= lastDayOfMonth;
         }
     };
     return (
