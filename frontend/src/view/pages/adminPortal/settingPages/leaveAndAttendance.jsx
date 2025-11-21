@@ -282,7 +282,7 @@ function LeaveAndAttendance() {
                 futureDaysLimit: response?.futureDaysLimit || null,
                 applicableTo: response?.applicableTo || "all-employees",
                 criteriaBasedEmployees: transformCriteriaBasedEmployees(response?.CriteriaBasedEmployees) || [
-                    { field: 'Locations', value: [] }
+                    { field: 'Shift', value: [] }
                 ],
                 postponeLeaveCredits: response?.postponeLeaveCredits || false,
                 postponeDays: response?.postponeDays || null,

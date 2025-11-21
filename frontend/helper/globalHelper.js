@@ -162,7 +162,7 @@ export const processEligibilityCriteria = (eligibilityCriteriaShifts) => {
 
 export const transformCriteriaBasedEmployees = (criteriaData) => {
   if (!criteriaData || criteriaData.length === 0) {
-    return [{ field: 'Locations', value: [] }];
+    return [{ field: 'Shift', value: [] }];
   }
   const groupedCriteria = criteriaData.reduce((acc, item) => {
     if (!acc[item.field]) {
@@ -170,7 +170,7 @@ export const transformCriteriaBasedEmployees = (criteriaData) => {
     }
     if (item.field === 'Locations' && item.City) {
       acc[item.field].push({
-        value: item.City.uuid,
+        value: item.City.id,
         label: item.City.name
       });
     } else if (item.field === 'Departments' && item.Departement) {
@@ -182,6 +182,11 @@ export const transformCriteriaBasedEmployees = (criteriaData) => {
       acc[item.field].push({
         value: item.Designation.uuid,
         label: item.Designation.name
+      });
+    } else if (item.field === 'Shift' && item.Shift) {
+      acc[item.field].push({
+        value: item.Shift.uuid,
+        label: item.Shift.shiftName
       });
     } else if (item.field === 'Gender') {
       acc[item.field].push({

@@ -109,7 +109,7 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
     const addCriteria = () => {
         setFormData(prev => ({
             ...prev,
-            criteriaBasedEmployees: [...prev.criteriaBasedEmployees, { field: 'Locations', value: [] }]
+            criteriaBasedEmployees: [...prev.criteriaBasedEmployees, { field: 'Shift', value: [] }]
         }));
     };
 
@@ -234,7 +234,7 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
                                         ))
                                     ) : (
                                         <span className="text-gray-400 text-sm">
-                                            Select {criteria.field === 'Departments' ? 'Departments' : 'Locations'}
+                                            Select {criteria.field === 'Departments' ? 'Departments' : criteria.field === 'Shift' ? 'Shifts' : criteria.field === 'Designations' ? 'Designations' : 'Locations'}
                                         </span>
                                     )}
                                     <svg className="w-4 h-4 ml-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -267,7 +267,7 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
                                                 })
                                         ) : (
                                             <div className="px-3 py-2 text-sm text-gray-500">
-                                                {criteria.field === 'Departments' ? 'No departments available' : 'No locations available'}
+                                                {criteria.field === 'Departments' ? 'No departments available' : criteria.field === 'Shift' ? 'No shifts available' : criteria.field === 'Designations' ? 'No designations available' : 'No locations available'}
                                             </div>
                                         )}
                                     </div>
