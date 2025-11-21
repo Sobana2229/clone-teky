@@ -160,7 +160,7 @@ function OrganisationSetting() {
                 {/* Sidebar */}
                 <div className="w-64 flex-shrink-0 bg-white rounded-md m-2 p-3 flex flex-col space-y-2 h-full overflow-y-auto">
                     {filteredSettings?.map((el, idx) => {
-                        const isActive = idx === activeIdx && !showFormOrganizationProfiles;
+                        const isActive = (el === "Organisation Profile" && showFormOrganizationProfiles == "organisation form") || (idx === activeIdx && !showFormOrganizationProfiles);
                         return (
                             <button
                                 key={idx}
