@@ -131,7 +131,7 @@ function OrganisationSetting() {
         }
     };
 
-    const rightActions = activeIdx !== 0 && filteredSettings[activeIdx] !== "Organisation Overview" ? (
+    const rightActions = activeIdx !== 0 && filteredSettings[activeIdx] !== "Organisation Overview" && filteredSettings[activeIdx] !== "Organisation Profile" ? (
         <>
             <button 
                 onClick={handleAddButtonClick} 
@@ -156,77 +156,81 @@ function OrganisationSetting() {
                 handleBack={() => navigate(-1)} 
                 rightActions={rightActions}
             />
-            {!showFormOrganizationProfiles ? (
-                <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 min-h-0" style={{ height: 'calc(100vh - 7.5rem)' }}>
-                    {/* Sidebar */}
-                    <div className="w-64 flex-shrink-0 bg-white rounded-md m-2 p-3 flex flex-col space-y-2 h-full overflow-y-auto">
-                        {filteredSettings?.map((el, idx) => {
-                            const isActive = idx === activeIdx;
-                            return (
-                                <button
-                                    key={idx}
-                                    onClick={() => setActiveIdx(idx)}
-                                    className={`w-full py-2 px-4 rounded-md transition-all text-left ${
-                                        isActive
-                                            ? "bg-blue-td-500 text-white shadow-md shadow-blue-td-300"
-                                            : "bg-white hover:bg-gray-50"
-                                    }`}
-                                >
-                                    {el}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {/* Content area */}
-                    <div className="flex-1 overflow-y-auto flex items-start justify-start px-2 py-2 min-h-0 h-full">
-                        <div className="w-full rounded-md">
-                            {(filteredSettings[activeIdx] === "Organisation Overview" || filteredSettings[activeIdx] === "Organisation Profile") && (
-                                <OrganisationProfile handleShowForm={handleShowForm} />
-                            )}
-                            {filteredSettings[activeIdx] === "Work Locations" && (
-                                <WorkLocations 
-                                    handleShowFormWorkLocations={handleShowForm} 
-                                    setIsUpdate={setIsUpdate} 
-                                    setTempUuid={setTempUuid} 
-                                    setFormData={setFormData} 
-                                    tempUuid={tempUuid} 
-                                    setShowUploadFile={setShowUploadFile} 
-                                    showUploadFile={showUploadFile} 
-                                />
-                            )}
-                            {filteredSettings[activeIdx] === "Departments" && (
-                                <Departments 
-                                    handleShowFormDepartments={handleShowForm} 
-                                    setIsUpdate={setIsUpdate} 
-                                    setTempUuid={setTempUuid} 
-                                    setFormData={setFormData} 
-                                    setShowUploadFile={setShowUploadFile} 
-                                    showUploadFile={showUploadFile} 
-                                />
-                            )}
-                            {filteredSettings[activeIdx] === "Designations" && (
-                                <Designations 
-                                    handleShowFormDepartments={handleShowForm} 
-                                    setIsUpdate={setIsUpdate} 
-                                    setTempUuid={setTempUuid} 
-                                    setFormData={setFormData} 
-                                    setShowUploadFile={setShowUploadFile} 
-                                    showUploadFile={showUploadFile} 
-                                />
-                            )}
-                        </div>
+            <div className="w-full flex-1 flex items-start justify-start bg-gray-td-200 min-h-0" style={{ height: 'calc(100vh - 7.5rem)' }}>
+                {/* Sidebar */}
+                <div className="w-64 flex-shrink-0 bg-white rounded-md m-2 p-3 flex flex-col space-y-2 h-full overflow-y-auto">
+                    {filteredSettings?.map((el, idx) => {
+                        const isActive = idx === activeIdx && !showFormOrganizationProfiles;
+                        return (
+                            <button
+                                key={idx}
+                                onClick={() => {
+                                    if (el === "Organisation Profile") {
+                                        handleShowForm("organisation form");
+                                    } else {
+                                        setActiveIdx(idx);
+                                        setShowFormOrganizationProfiles("");
+                                    }
+                                }}
+                                className={`w-full py-2 px-4 rounded-md transition-all text-left ${
+                                    isActive
+                                        ? "bg-blue-td-500 text-white shadow-md shadow-blue-td-300"
+                                        : "bg-white hover:bg-gray-50"
+                                }`}
+                            >
+                                {el}
+                            </button>
+                        );
+                    })}
+                </div>
+                {/* Content area */}
+                <div className="flex-1 overflow-y-auto flex items-start justify-start px-2 py-2 min-h-0 h-full">
+                    <div className="w-full rounded-md">
+                        {showFormOrganizationProfiles == "organisation form" ? (
+                            <OrganisationProfileForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} />
+                        ) : showFormOrganizationProfiles == "Work Locations" ? (
+                            <WorkLocationForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
+                        ) : (
+                            <>
+                                {(filteredSettings[activeIdx] === "Organisation Overview" || filteredSettings[activeIdx] === "Organisation Profile") && (
+                                    <OrganisationProfile handleShowForm={handleShowForm} />
+                                )}
+                                {filteredSettings[activeIdx] === "Work Locations" && (
+                                    <WorkLocations 
+                                        handleShowFormWorkLocations={handleShowForm} 
+                                        setIsUpdate={setIsUpdate} 
+                                        setTempUuid={setTempUuid} 
+                                        setFormData={setFormData} 
+                                        tempUuid={tempUuid} 
+                                        setShowUploadFile={setShowUploadFile} 
+                                        showUploadFile={showUploadFile} 
+                                    />
+                                )}
+                                {filteredSettings[activeIdx] === "Departments" && (
+                                    <Departments 
+                                        handleShowFormDepartments={handleShowForm} 
+                                        setIsUpdate={setIsUpdate} 
+                                        setTempUuid={setTempUuid} 
+                                        setFormData={setFormData} 
+                                        setShowUploadFile={setShowUploadFile} 
+                                        showUploadFile={showUploadFile} 
+                                    />
+                                )}
+                                {filteredSettings[activeIdx] === "Designations" && (
+                                    <Designations 
+                                        handleShowFormDepartments={handleShowForm} 
+                                        setIsUpdate={setIsUpdate} 
+                                        setTempUuid={setTempUuid} 
+                                        setFormData={setFormData} 
+                                        setShowUploadFile={setShowUploadFile} 
+                                        showUploadFile={showUploadFile} 
+                                    />
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
-            ) : (
-                <>
-                    {showFormOrganizationProfiles == "organisation form" && (
-                        <OrganisationProfileForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} />
-                    )}
-                    {showFormOrganizationProfiles == "Work Locations" && (
-                        <WorkLocationForm setShowFormOrganizationProfiles={setShowFormOrganizationProfiles} showFormOrganizationProfiles={showFormOrganizationProfiles} data={formData} isUpdate={isUpdate} tempUuid={tempUuid} setTempUuid={setTempUuid} />
-                    )}
-                </>
-            )}
+            </div>
 
             <Modal
                 isOpen={modalDepartement}
