@@ -13,9 +13,9 @@ function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
   ];
 
   return (
-    <div className="w-full h-screen bg-gray-100 flex items-center justify-center">
+    <div className="w-full h-full bg-gray-100 flex items-center justify-center">
       <div className="w-full h-full overflow-y-auto">
-        <div className="bg-white shadow-sm">
+        <div className="w-full h-full bg-white shadow-sm">
           {/* Tab Navigation */}
           {!employeeUuid && (
             <div className="border-b border-gray-200">
@@ -41,14 +41,26 @@ function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
           {/* Tab Content */}
           <div 
             className="
+            flex flex-grow flex-col
             h-full p-6
             bg-gray-100 
             "
           >
             {activeTab === "Attendance Summary" && (
-              <>
+              <div
+                className="w-full h-full 
+                flex flex-grow flex-col items-start justify-start 
+                overflow-hidden
+                "
+              >
                 {/* Toggle Tracking / Regularization */}
-                <div className="flex items-center bg-gray-100 rounded-full w-fit p-1">
+                <div 
+                  className="
+                    flex items-center 
+                    bg-gray-100 rounded-full 
+                    w-fit p-1
+                  "
+                >
                   <button
                     onClick={() => setActiveSubTab("Tracking")}
                     className={`px-4 py-2 text-sm rounded-full transition
@@ -78,7 +90,7 @@ function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
                   <AttendanceCalender isEmployeePortal={employeeUuid ? false : true} employeeUuid={employeeUuid} />
                 )}
                 {activeSubTab === "Regularization" && <RegulationEmployee employeeUuid={employeeUuid} type={type} />}
-              </>
+              </div>
             )}
 
             {activeTab === "Leave Summary" && <LeaveEmployee employeeUuid={employeeUuid} type={type} />}

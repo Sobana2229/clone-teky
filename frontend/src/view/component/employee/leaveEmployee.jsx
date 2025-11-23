@@ -250,6 +250,9 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
     const getDayName = (dateString) => {
         return dayjs(dateString).format("dddd");
     }
+    const getYear = (dateString) => {
+        return dayjs(dateString).format("YYYY");
+    }
     const fullDateWithMonthAbbrev = (dateString) => {
         return dayjs(dateString).format('D MMM YYYY');
     }
@@ -862,7 +865,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                                             >
                                                 <div className="w-full text-start">
                                                     <h1 className="text-lg font-semibold">
-                                                        Yearly Projection (2025-12-31)
+                                                        Yearly Projection ({getYear(formData?.dateTo)}-12-31)
                                                     </h1>
                                                     <h2 className="text-sm text-gray-600">
                                                         Estimated Balance: {dataEmployeeLeaveLimit?.balance?.remainingDays} Days

@@ -34,13 +34,15 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         reason: '',
         actualHours: {}
     });
+
     const [filter, setFilter] = useState({
         period: initialPeriodDayjs,
         employeeUuid: "",
         status: "all",
     });
-
+    
     const targetUuid = id ? id : employeeUuid;
+    // console.log("QC form data", {formData, targetUuid})
 
     useEffect(() => {
         if (!dataEmployeesOptions) {
@@ -493,8 +495,8 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                 w-full h-full 
                 flex items-start justify-start
                 overflow-hidden
-                bg-gray-td-100
             "
+
         >
             <div 
                 className="
@@ -523,6 +525,26 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     </button>
                 </div> */}
 
+                {/* ✅ Add Button for Employee Portal (when not using SubSideBar) */}
+                {pathname.includes("/employee-portal") && !pathname.includes("/regularization-attendance") && (
+                    <div
+                        className="
+                            w-full 
+                            flex items-center justify-between 
+                            p-6 mb-2 mt-2
+                            rounded-lg shadow-sm 
+                            border-b bg-white
+                        "
+                    >
+                        <h1 className="text-xl font-semibold">Regularization Requests</h1>
+                        <button
+                            onClick={showForm ? handleCancel : addRegularization}
+                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                        >
+                            {showForm ? 'Cancel' : 'Add Regularization'}
+                        </button>
+                    </div>
+                )}
                 {!showForm && (
                     <div
                         className="
@@ -531,18 +553,6 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                         relative
                         "
                     >
-                        {/* ✅ Add Button for Employee Portal (when not using SubSideBar) */}
-                        {pathname.includes("/employee-portal") && !pathname.includes("/regularization-attendance") && (
-                            <div className="w-full flex items-center justify-between p-6 border-b bg-white">
-                                <h1 className="text-xl font-semibold">Regularization Requests</h1>
-                                <button
-                                    onClick={addRegularization}
-                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-                                >
-                                    Add Regularization
-                                </button>
-                            </div>
-                        )}
 
                         {pathname === "/regularization-attendance" && (
                             <FilterPage
@@ -553,14 +563,14 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                                 filter={filter}
                             />
                         )}
-
+                        
                         <div
-                            className='
+                            className={`
                                 flex flex-col
                                 w-full h-full
-                                p-10 pt-0
                                 overflow-hidden
-                            '
+                                ${pathname.includes("/employee-portal") && "pb-32"} 
+                            `}
                         >
                             <TableReusable
                                 dataHeaders={regulationEmployeeHeaders}
@@ -584,7 +594,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                     {showForm && (
                         <div 
                             className="
-                                h-full w-full p-6
+                                h-full w-full
                                 overflow-y-auto
                             "
                         >
