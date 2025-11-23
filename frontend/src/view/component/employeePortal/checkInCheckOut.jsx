@@ -662,6 +662,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               onClick={handleCheckIn}
               className="
               flex items-center justify-center space-x-2
+              h-12
               py-3 w-full 
               duration-300 
               ease-in-out  
@@ -677,10 +678,13 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
                   onClick={() => setIsBreakDropdownOpen(!isBreakDropdownOpen)}
                   className="
                   flex items-center justify-center space-x-2
-                  py-[5%] px-10 w-fit 
+                  h-12
+                  py-3 px-10 w-fit 
                   duration-300 
                   ease-in-out  
-                  bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300"
+                  bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300
+                  border-l-2 border-[#21263B]
+                  "
                 >
                   <Clock size={20} />
                 </button>
@@ -788,6 +792,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               onClick={handleCheckOut}
               className="
               flex items-center justify-center space-x-2
+              h-12
               py-3 w-full 
               duration-300 
               ease-in-out  
@@ -801,10 +806,13 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               onClick={() => setIsBreakDropdownOpen(!isBreakDropdownOpen)}
               className="
               flex items-center justify-center space-x-2
-              py-[5%] px-10 w-fit 
+              h-12
+              py-3 px-10 w-fit 
               duration-300 
               ease-in-out  
-              bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300"
+              bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300
+              border-l-2 border-[#21263B]
+              "
             >
               <Clock size={20} />
             </button>

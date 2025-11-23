@@ -14,6 +14,8 @@ import DocumentPages from "../src/view/pages/adminPortal/documents";
 import ReportPages from "../src/view/pages/adminPortal/reports";
 import PayrollJournalSummary from "../src/view/pages/adminPortal/payrollJournalSummary";
 import PayrollSummary from "../src/view/pages/adminPortal/payrollSummary";
+import LeaveReports from "../src/view/pages/adminPortal/leaveReports";
+import PayrollLOPReport from "../src/view/pages/adminPortal/payrollLOPReport";
 import SettingPages from "../src/view/pages/adminPortal/settings";
 import FormEmployees from "../src/view/pages/adminPortal/formAddEmplyees/formEmployees";
 import TimesheetPage from "../src/view/pages/adminPortal/timesheetPage";
@@ -155,6 +157,8 @@ const adminRoutes = [
   { path: "documents", element: <DocumentPages /> },
   { path: "reports/payroll-journal-summary", element: <PayrollJournalSummary /> },
   { path: "reports/payroll-summary", element: <PayrollSummary /> },
+  { path: "reports/leave-reports", element: <LeaveReports /> },
+  { path: "reports/leave-reports/payroll-lop-report", element: <PayrollLOPReport /> },
   { path: "reports", element: <ReportPages /> },
   { path: "setting", element: <SettingPages /> },
   { path: "add-employees", element: <FormEmployees /> },

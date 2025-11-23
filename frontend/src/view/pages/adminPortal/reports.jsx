@@ -20,6 +20,12 @@ function ReportPages() {
     const reportRoutes = {
       "Payroll Journal Summary": "/reports/payroll-journal-summary",
       "Payroll Summary": "/reports/payroll-summary",
+      "Payroll LOP Report": "/reports/leave-reports/payroll-lop-report",
+      "LOP Report": "/reports/leave-reports",
+      "Leave Encashment Report": "/reports/leave-reports",
+      "Leave type based summary Report": "/reports/leave-reports",
+      "Leave summary Report": "/reports/leave-reports",
+      "Leave Balance Report": "/reports/leave-reports",
       // Add more routes as needed
     };
     return reportRoutes[item] || "#";
