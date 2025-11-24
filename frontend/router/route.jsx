@@ -37,7 +37,7 @@ import EmployeeInvitationValidation from "../src/view/pages/auth/employeeInvitat
 import SenderEmailnvitationValidation from "../src/view/pages/auth/senderEmailnvitationValidation";
 import ForgotPassword from "../src/view/pages/auth/forgotPassword";
 import ReimbursementEmployeePortal from "../src/view/pages/employee-portal/reimbursementEmployeePortal";
-import ProfileEmployeePortal from "../src/view/pages/employee-portal/profileEmployeePortal";
+import PersonDetailPages from "../src/view/pages/adminPortal/employee/personDetailPages";
 import LoanEmployeePortal from "../src/view/pages/employee-portal/loanEmployeePortal";
 import LeaveAttendanceEmployeePortal from "../src/view/pages/employee-portal/leaveAttendanceEmployeePortal";
 import RegularizationAttendance from "../src/view/pages/adminPortal/regularizationAttendance";
@@ -228,7 +228,7 @@ const employeePortalRoutes = [
   // { path: "employee-portal/loan", element: <LoanEmployeePortal /> },
   {
     path: "employee-portal/profile-detail",
-    element: <ProfileEmployeePortal />,
+    element: <PersonDetailPages isEmployeePortal={true} />,
   },
   { path: "employee-portal/loan/:id", element: <LoanEmployeePortalDetail /> },
   { path: "employee-portal/advance-salary/:id", element: <AdvanceSalaryEmployeePortalDetail /> },

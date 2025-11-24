@@ -72,7 +72,7 @@ class ServiceEmployee {
             "updatedAt",
           ],
           include: [
-            { model: EmployeePersonalDetail },
+            { model: EmployeePersonalDetail, required: false },
             { model: Designation },
             { model: Departement }
           ],
@@ -109,7 +109,7 @@ class ServiceEmployee {
           "updatedAt",
         ],
         include: [
-          { model: EmployeePersonalDetail },
+          { model: EmployeePersonalDetail, required: false },
           { model: Designation },
           { model: Departement }
         ],
@@ -146,9 +146,7 @@ class ServiceEmployee {
           organizationUuid,
           stepComplated: 3,
         },
-        include: [
-          {model: EmployeePersonalDetail, attirbutes: ['idNumber']},
-        ],
+        attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'employeeId'],
         order: [['createdAt', 'DESC']],
         transaction
       });
@@ -159,6 +157,7 @@ class ServiceEmployee {
         additionalInfo: c?.employeeId || ''
       }));
     } catch (error) {
+      await transaction.rollback();
       throw error
     }
   }

@@ -26,19 +26,17 @@ function RunPayroll({setShowForm, handleCreate}) {
             return false;
         }
 
-        const today = dayjs();
-        const todayDate = today.date();
-        
-        if (payrunThisMonth?.dataPaySchedule?.payOn === "day") {
-            const payDay = parseInt(payrunThisMonth?.dataPaySchedule?.payDay);
-            // Tampilkan payrun mulai dari payDay sampai status menjadi "paid"
-            return todayDate >= payDay;
-        } else {
-            // Untuk last day of month
-            const lastDayOfMonth = today.endOf('month').date();
-            // Tampilkan payrun mulai dari lastDayOfMonth sampai status menjadi "paid"
-            return todayDate >= lastDayOfMonth;
+        // Validasi berdasarkan payDate
+        if (!payrunThisMonth?.dataPaySchedule?.payDate) {
+            return false;
         }
+
+        const today = dayjs();
+        const payDate = dayjs(payrunThisMonth?.dataPaySchedule?.payDate);
+        
+        // Tampilkan payrun jika hari ini sudah mencapai atau melewati payDate
+        // Menggunakan isAfter atau isSame karena isSameOrAfter memerlukan plugin
+        return today.isAfter(payDate, 'day') || today.isSame(payDate, 'day');
     };
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative p-5 space-y-6">

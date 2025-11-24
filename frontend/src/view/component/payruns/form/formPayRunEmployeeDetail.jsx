@@ -12,6 +12,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
     const [lopDays, setLopDays] = useState(0);
+    const [lopDaysInput, setLopDaysInput] = useState("0");
     const [showLopInput, setShowLopInput] = useState(false);
     const [absentDays, setAbsentDays] = useState(0);
     const [effectSpk, setEffectSpk] = useState(true);
@@ -25,7 +26,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     // ✅ SIMPLER: Use nullish coalescing
     useEffect(() => {
         if (data) {
-            setLopDays(data?.lopDays || 0);
+            const lopDaysValue = data?.lopDays || 0;
+            setLopDays(lopDaysValue);
+            setLopDaysInput(lopDaysValue.toString());
             setAbsentDays(data?.payrollCalculation?.absentDays || data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
             
             // ✅ Default to true if effectSpk is undefined/null
@@ -42,7 +45,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
 
         // Set LOP Days
         if(data?.payrollCalculation?.lopDays > 0){
-            setLopDays(data?.payrollCalculation?.lopDays || 0);
+            const lopDaysValue = data?.payrollCalculation?.lopDays || 0;
+            setLopDays(lopDaysValue);
+            setLopDaysInput(lopDaysValue.toString());
             setShowLopInput(true);
         }
 
@@ -325,15 +330,45 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     <div className="w-1/2">
                                         <ReuseableInput
                                             type="number"
-                                            value={lopDays}
+                                            value={lopDaysInput}
                                             disabled={status !== "draft"}
-                                            onChange={(e) => setLopDays(Math.max(0, parseFloat(e.target.value) || 0))}
+                                            onChange={(e) => {
+                                                const inputValue = e.target.value;
+                                                setLopDaysInput(inputValue);
+                                                // Convert to number only if input is not empty
+                                                if (inputValue === "" || inputValue === null || inputValue === undefined) {
+                                                    setLopDays(0);
+                                                } else {
+                                                    const numValue = parseFloat(inputValue);
+                                                    if (!isNaN(numValue) && numValue >= 0) {
+                                                        setLopDays(numValue);
+                                                    }
+                                                }
+                                            }}
+                                            onBlur={(e) => {
+                                                // On blur, ensure we have a valid number
+                                                const inputValue = e.target.value;
+                                                if (inputValue === "" || inputValue === null || inputValue === undefined) {
+                                                    setLopDaysInput("0");
+                                                    setLopDays(0);
+                                                } else {
+                                                    const numValue = parseFloat(inputValue);
+                                                    if (isNaN(numValue) || numValue < 0) {
+                                                        setLopDaysInput("0");
+                                                        setLopDays(0);
+                                                    } else {
+                                                        setLopDaysInput(numValue.toString());
+                                                        setLopDays(numValue);
+                                                    }
+                                                }
+                                            }}
                                             isDays={true}
                                         />
                                     </div>
                                     <button
                                         onClick={() => {
                                             setLopDays(0);
+                                            setLopDaysInput("0");
                                             setShowLopInput(false);
                                         }}
                                         className="text-red-500 hover:text-red-700 text-lg font-bold"

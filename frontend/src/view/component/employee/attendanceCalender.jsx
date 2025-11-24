@@ -101,6 +101,16 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
         });
     };
 
+    const formatHoursFromDecimal = (decimalHours) => {
+        if (!decimalHours && decimalHours !== 0) return '00:00';
+        
+        const totalMinutes = Math.round(decimalHours * 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        
+        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    };
+
     const sumHoursWorked = (checkInOutRecords) => {
         if (!checkInOutRecords || checkInOutRecords.length === 0) {
             return '00:00';
@@ -588,7 +598,7 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                     <div className="flex items-center justify-between pt-2 border-t border-purple-200">
                                                         <span className="text-xs text-gray-500">Hours Worked</span>
                                                         <span className="text-sm font-medium text-purple-600">
-                                                            {regulation.hoursWorked}:00
+                                                            {formatHoursFromDecimal(regulation.hoursWorked)}
                                                         </span>
                                                     </div>
                                                 </div>

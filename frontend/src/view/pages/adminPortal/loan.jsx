@@ -205,8 +205,7 @@ function LoanPages() {
           <div className="w-full p-5">
             <LoanForm 
               setShowForm={handleShowForm} 
-              isSalaryAdvance={selectedLoanData?.isSalaryAdvance}
-              loanType={activeSection}
+              isAdvance={selectedLoanData?.isSalaryAdvance}
               setSelectedLoanData={setSelectedLoanData}
             />
           </div>

@@ -232,6 +232,20 @@ class ControllerLeaveAndAttendance {
     }
   }
 
+  static async getAvailableShifts(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { entityType } = req.params;
+      const { excludeUuid } = req.query; // Optional: exclude current entity UUID for update
+      const response = await ServiceLeaveAndAttendance.getAvailableShifts(organizationsUuid, entityType, excludeUuid);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async uploadFile(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

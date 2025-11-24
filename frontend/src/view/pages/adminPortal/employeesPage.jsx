@@ -74,7 +74,7 @@ function EmployeesPage() {
   }
 
   const filteredEmployees = showIncompleteOnly 
-    ? dataEmployees?.list?.filter(emp => !emp?.EmployeePersonalDetail)
+    ? dataEmployees?.list?.filter(emp => emp?.stepComplated !== 3)
     : dataEmployees?.list;
     
   return (
@@ -140,7 +140,7 @@ function EmployeesPage() {
                     <tbody className="bg-white divide-y divide-gray-200">
                       {filteredEmployees?.map((employee) => (
                         <tr key={employee["uuid"]} className={
-                          !employee["EmployeePersonalDetail"] ? "bg-[#FFF9F2]" : undefined
+                          employee["stepComplated"] !== 3 ? "bg-[#FFF9F2]" : undefined
                         }>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
@@ -162,7 +162,7 @@ function EmployeesPage() {
                               </div>
                             </div>
                           </td>
-                          {employee["EmployeePersonalDetail"] ? (
+                          {employee["stepComplated"] === 3 ? (
                             <>
                               <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
                                 <div className="text-sm text-gray-td-400">

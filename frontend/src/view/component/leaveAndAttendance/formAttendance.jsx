@@ -146,6 +146,8 @@ function FormAttendance({handleShowForm, section, data = {}, tempUuid, isUpdate=
           setShowSelectDropdown={setShowSelectDropdown}
           selectDropdownRef={selectDropdownRef}
           dropdownRef={dropdownRef }
+          entityType="attendance"
+          excludeUuid={isUpdate ? tempUuid : null}
         />
 
         {/* Policy Priority Info */}

@@ -29,7 +29,8 @@ class ServicePayrun {
         const checkPayruns = await Payrun.findAll({
           where: {
             organizationUuid,
-            ...dateFilter
+            ...dateFilter,
+            status: 'paid' // Only get payruns with 'paid' status
           },
           include: [
             {
@@ -97,6 +98,21 @@ class ServicePayrun {
             });
 
             if (payrunEmployee) {
+              // Check if employee is skipped in PayRunRestriction for this payrun
+              const payrunRestriction = await PayRunRestriction.findOne({
+                where: {
+                  payrunUuid: payrun.uuid,
+                  employeeUuid: employeeUuid,
+                  status: 'skipped'
+                },
+                transaction
+              });
+
+              // Skip this payslip if employee is marked as skipped for this payrun
+              if (payrunRestriction) {
+                continue;
+              }
+
               // ===== BUILD EARNINGS ARRAY =====
               const basicMonthly = parseFloat(payrunEmployee.basic || 0);
               const hraMonthly = parseFloat(payrunEmployee.hraMonthly || 0);
@@ -278,37 +294,44 @@ class ServicePayrun {
 
             const netMonthly = grossMonthly + reimbursementsMonthly;
 
-            historicalPayslips = historicalPayslips.map(item => ({
-              ...item,
-              earnings: [],
-              grossPay: grossMonthly,
-              deductionsList: [],
-              reimbursements: reimbursementsMonthly,
-              netPay: netMonthly,
-              hasPayslip: true,
-              payrunRecordPayments: {}
-            }));
+            // Remove this section - don't populate payslips from salary detail if no payrun exists
+            // Payslips should only be shown when there's an actual payrun created (status: draft, paymentDue, or paid)
+            // historicalPayslips = historicalPayslips.map(item => ({
+            //   ...item,
+            //   earnings: [],
+            //   grossPay: grossMonthly,
+            //   deductionsList: [],
+            //   reimbursements: reimbursementsMonthly,
+            //   netPay: netMonthly,
+            //   hasPayslip: true,
+            //   payrunRecordPayments: {}
+            // }));
           }
         }
 
         await transaction.commit();
 
-        const totalGross = historicalPayslips.reduce((sum, i) => sum + i.grossPay, 0);
-        const totalNet = historicalPayslips.reduce((sum, i) => sum + i.netPay, 0);
-        const totalDeductions = historicalPayslips.reduce((sum, i) => sum + i.deductions, 0);
-        const totalReimbursements = historicalPayslips.reduce((sum, i) => sum + i.reimbursements, 0);
-        const totalTaxes = historicalPayslips.reduce((sum, i) => sum + i.taxes, 0);
+        // Filter historicalPayslips to only show payslips that have payrun (payrunUuid !== null) and status is 'paid'
+        const filteredHistoricalPayslips = historicalPayslips.filter(payslip => 
+          payslip.payrunUuid !== null && payslip.payrunStatus === 'paid'
+        );
+
+        const totalGross = filteredHistoricalPayslips.reduce((sum, i) => sum + i.grossPay, 0);
+        const totalNet = filteredHistoricalPayslips.reduce((sum, i) => sum + i.netPay, 0);
+        const totalDeductions = filteredHistoricalPayslips.reduce((sum, i) => sum + i.deductions, 0);
+        const totalReimbursements = filteredHistoricalPayslips.reduce((sum, i) => sum + i.reimbursements, 0);
+        const totalTaxes = filteredHistoricalPayslips.reduce((sum, i) => sum + i.taxes, 0);
 
         return {
           dataPaySchedule,
-          historicalPayslips,
+          historicalPayslips: filteredHistoricalPayslips,
           totalNetMonthly: totalNet,
           totalGrossMonthly: totalGross,
           totalTaxesMonthly: totalTaxes,
           totalDeductionsMonthly: totalDeductions,
           totalReimbursementsMonthly: totalReimbursements,
-          countRecords: historicalPayslips.length,
-          listEmployees: historicalPayslips
+          countRecords: filteredHistoricalPayslips.length,
+          listEmployees: filteredHistoricalPayslips
         };
       }
       else if (uuid) {
@@ -1725,17 +1748,63 @@ class ServicePayrun {
         const dataSpk = await StatutoryComponentSpk.findOne({ where: { organizationUuid }, transaction });
 
         // ✅ CONDITIONAL SPK CALCULATION BASED ON effectSpk FLAG
-        // Jika effectSpk = true (default): pakai adjusted paidDaysEquivalent (termasuk absent days adjustment)
-        // Jika effectSpk = false: pakai original paidDaysBeforeManualAdjust (default, tanpa adjustment)
-        const spkBaseSalary = shouldApplySpkAdjustment
-          ? Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent) // ✅ Pakai adjusted (dengan absent days adjustment)
-          : Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.paidDaysBeforeManualAdjust); // ✅ Pakai original (default, tanpa adjustment)
+        // Jika effectSpk = true (default): hitung ulang SPK berdasarkan adjusted salary
+        // Jika effectSpk = false: gunakan nilai original yang sudah disimpan di database
+        let calculatedBenefitDetails;
+        let employeeContribution;
+        let employerContribution;
+        let adminCharges;
 
-        const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
+        if (shouldApplySpkAdjustment) {
+          // Calculate SPK based on adjusted salary
+          const spkBaseSalary = Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent);
+          calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
+          employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
+          employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
+          adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
+        } else {
+          // Use original SPK values from database (don't recalculate)
+          const originalEmployeeMonthly = parseFloat(plainData.totalEmployeeMonthly) || 0;
+          const originalEmployerMonthly = parseFloat(plainData.totalEmployerMonthly) || 0;
+          const originalAdminMonthly = parseFloat(plainData.admin) || 0;
 
-        const employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
-        const employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
-        const adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
+          // Reconstruct benefit details from stored values
+          calculatedBenefitDetails = [];
+          if (originalEmployeeMonthly > 0) {
+            calculatedBenefitDetails.push({
+              uuid: 'spk-employee',
+              name: 'SPK - Employee Contribution',
+              monthly: originalEmployeeMonthly,
+              annual: originalEmployeeMonthly * 12,
+              description: "Employee's contribution to Employee Provident Fund",
+              type: 'employee_cost'
+            });
+          }
+          if (originalEmployerMonthly > 0) {
+            calculatedBenefitDetails.push({
+              uuid: 'spk-employer',
+              name: 'SPK - Employer Contribution',
+              monthly: originalEmployerMonthly,
+              annual: originalEmployerMonthly * 12,
+              description: "Employer's contribution to Employee Provident Fund",
+              type: 'employer_cost'
+            });
+          }
+          if (originalAdminMonthly > 0) {
+            calculatedBenefitDetails.push({
+              uuid: 'spk-admin',
+              name: 'SPK Admin Charges',
+              monthly: originalAdminMonthly,
+              annual: originalAdminMonthly * 12,
+              description: 'Administrative charges for SPK management',
+              type: 'employer_cost'
+            });
+          }
+
+          employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
+          employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
+          adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
+        }
         
         const netPay = totalGrossPay - (employeeContribution?.monthly || 0) - totalLoanDeduction;
 
@@ -1796,7 +1865,9 @@ class ServicePayrun {
             attendanceAdjustedBasicSalary: attendanceAdjustment.adjustedBasicSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
             dailyRate: attendanceAdjustment.dailyRate,
-            spkCalculationBase: spkBaseSalary,
+            spkCalculationBase: shouldApplySpkAdjustment 
+              ? Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent)
+              : (plainData.totalEmployerMonthly ? 'original' : 0),
             isSpkAffectedByAttendance: shouldApplySpkAdjustment
           },
           benefitDetails: {
@@ -2109,11 +2180,34 @@ class ServicePayrun {
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
       
       // ✅ CRITICAL FIX: Extract benefitDetails dari data.benefitDetails
-      const benefitDetailsForPayload = {
+      // Jika effectSpk = false, gunakan nilai original dari database (jika ada)
+      let benefitDetailsForPayload = {
         admin: data?.benefitDetails?.admin?.monthly || data?.benefitDetails?.admin || 0,
         totalEmployeeMonthly: data?.benefitDetails?.employee?.monthly || data?.benefitDetails?.totalEmployeeMonthly || 0,
         totalEmployerMonthly: data?.benefitDetails?.employer?.monthly || data?.benefitDetails?.totalEmployerMonthly || 0,
       };
+
+      // Jika effectSpk = false, gunakan nilai original dari database
+      if (effectSpk === false) {
+        const existingSummary = await PayrunEmployeeSummary.findOne({
+          where: { 
+            employeeUuid: uuid, 
+            organizationUuid,
+            payrunUuid: finalPayrunUuid
+          },
+          attributes: ['totalEmployeeMonthly', 'totalEmployerMonthly', 'admin'],
+          transaction
+        });
+
+        if (existingSummary) {
+          // Use original SPK values from database
+          benefitDetailsForPayload = {
+            admin: parseFloat(existingSummary.admin) || 0,
+            totalEmployeeMonthly: parseFloat(existingSummary.totalEmployeeMonthly) || 0,
+            totalEmployerMonthly: parseFloat(existingSummary.totalEmployerMonthly) || 0,
+          };
+        }
+      }
       
       const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
         organizationUuid, 
@@ -2344,11 +2438,21 @@ class ServicePayrun {
     const transaction = await sequelize.transaction();
     try {
       if(type === "status"){
+        // If payrunUuid is provided, search for restriction with that payrunUuid
+        // Otherwise, search for restriction without payrunUuid (general restriction)
+        const whereClause = {
+          organizationUuid,
+          employeeUuid: uuid,
+        };
+
+        if (input?.payrunUuid) {
+          whereClause.payrunUuid = input.payrunUuid;
+        } else {
+          whereClause.payrunUuid = null;
+        }
+
         const checkPayrun = await PayRunRestriction.findOne({
-          where: {
-            organizationUuid,
-            employeeUuid: uuid,
-          },
+          where: whereClause,
           transaction,
         });
   
@@ -2356,6 +2460,7 @@ class ServicePayrun {
           await checkPayrun.update(
             {
               ...input,
+              payrunUuid: input?.payrunUuid || null, // Ensure payrunUuid is set correctly
               status: input?.status === "Skip Payroll" ? "skipped" : "salary hold",
             },
             { transaction }
@@ -2369,6 +2474,7 @@ class ServicePayrun {
               ...input,
               organizationUuid,
               employeeUuid: uuid,
+              payrunUuid: input?.payrunUuid || null, // Ensure payrunUuid is set correctly
               status: input?.status === "Skip Payroll" ? "skipped" : "salary hold",
             },
             { transaction }
@@ -2930,7 +3036,13 @@ class ServicePayrun {
             transaction: transaction
         });
 
-        // 4. Delete the main Payrun record
+        // 4. Delete associated PayRunRestriction records
+        await PayRunRestriction.destroy({
+            where: { payrunUuid: uuid },
+            transaction: transaction
+        });
+
+        // 5. Delete the main Payrun record
         await Payrun.destroy({
             where: {
                 uuid: uuid,

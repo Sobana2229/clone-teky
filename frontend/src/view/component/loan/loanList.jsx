@@ -4,7 +4,7 @@ import LoanForm from "./loanForm";
 import { useEffect, useState } from "react";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
 import TableReusable from "../setting/tableReusable";
-import { loanHeaders } from "../../../../data/dummy";
+import { loanHeaders, advanceSalaryHeaders } from "../../../../data/dummy";
 import PaginationPages from "../paginations";
 import LoanDetail from "./loanDetail";
 
@@ -120,7 +120,7 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
             <div className="w-full px-10 py-2">
               <div className="w-full h-[700px] bg-white relative overflow-y-auto rounded-xl overflow-hidden">
                 <TableReusable 
-                  dataHeaders={loanHeaders} 
+                  dataHeaders={isAdvance ? advanceSalaryHeaders : loanHeaders} 
                   dataTable={loanData?.list} 
                   tableFor="loans" 
                   handleView={handleView} 
@@ -140,7 +140,6 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
             <LoanForm 
               setShowForm={handleShowForm} 
               isAdvance={isAdvance}
-              loanType={isAdvance ? "advance-salary" : "loans"}
               data={loanDataByUuid} 
               isUpdate={isUpdate}
               setShowDetail={setShowDetail}

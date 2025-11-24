@@ -24,21 +24,31 @@ import ToggleAction from '../../../component/toggle';
 import authStoreManagements from '../../../../store/tdPayroll/auth';
 import { checkPermission } from '../../../../../helper/globalHelper';
 
-const PersonDetailPages = ({}) => {
+const PersonDetailPages = ({ isEmployeePortal = false }) => {
   const { updateEmployee, fetchEmployeePersonalDetail, loading, dataEmployeePersonalDetail, dataEmployeePaymentInformation } = employeeStoreManagements();
   const [editingSection, setEditingSection] = useState(null);
   const { user } = authStoreManagements();
   const [paymentInformation, setPaymentInformation] = useState(null);
   const { id } = useParams();
+  
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
-    fetchEmployeePersonalDetail(access_token, id);
-  }, [id]);
+    if (isEmployeePortal) {
+      fetchEmployeePersonalDetail(access_token, null, "employee-portal");
+    } else {
+      fetchEmployeePersonalDetail(access_token, id);
+    }
+  }, [id, isEmployeePortal]);
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
-    fetchEmployeePersonalDetail(access_token, id, "payment-information");
-  }, [id]);
+    if (isEmployeePortal) {
+      // Payment information might be included in personal detail for employee portal
+      // Or fetch separately if needed
+    } else {
+      fetchEmployeePersonalDetail(access_token, id, "payment-information");
+    }
+  }, [id, isEmployeePortal]);
 
   // Extract employeeData from response
   const employeeData = dataEmployeePersonalDetail?.employeeData || dataEmployeePersonalDetail?.Employee || {};
@@ -85,6 +95,11 @@ const PersonDetailPages = ({}) => {
   const SectionCard = ({ title, editIcon, children, sectionName, isPayment }) => {
     // Helper function to check if user has permission
     const hasPermission = () => {
+      // Employee portal: allow edit for own profile (no permission check needed)
+      if (isEmployeePortal) {
+        return true;
+      }
+      
       const basicPermission = checkPermission(user, "Basic And Personal Details", "Create") || checkPermission(user, "Basic And Personal Details", "Edit");
       const paymentPermission = checkPermission(user, "Payment Information", "Create") || checkPermission(user, "Payment Information", "Edit");
       
@@ -130,14 +145,14 @@ const PersonDetailPages = ({}) => {
   if (editingSection) {
     return (
       <div className="w-full bg-[#EAEAEA] p-5">
-        <PersonalDetails cancel={cancelForm} uuid={id} isPaymentInformation={paymentInformation} />
+        <PersonalDetails cancel={cancelForm} uuid={isEmployeePortal ? null : id} isPaymentInformation={paymentInformation} />
       </div>
     );
   }
 
   return (
     <div className="w-full bg-[#EAEAEA] p-8">
-        <div className="w-full mx-auto space-y-6">
+        <div className={`w-full mx-auto space-y-6 ${isEmployeePortal ? 'pt-[23%]' : ''}`}>
           {dataEmployeePersonalDetail && (
             <>
               {/* Basic Information Card */}
