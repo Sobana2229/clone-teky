@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { applicableToOptions } from "../../../../../data/dummy";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
+import leaveAndAttendanceStoreManagements from "../../../../store/tdPayroll/setting/leaveAndAttendance";
 import { generateMonthOptions } from "../../../../../helper/globalHelper";
 
 // ✅ HELPER FUNCTIONS DI ATAS
@@ -23,7 +24,7 @@ const getValue = (item) => {
     return String(item || '');
 };
 
-function Applicable({formData, setFormData, setShowDropdown, showDropdown, handleDropdownSelect, setShowSelectDropdown, selectDropdownRef, showSelectDropdown, dropdownRef, isPriorPayrun = false, isToggle=false, handleToggle}) {
+function Applicable({formData, setFormData, setShowDropdown, showDropdown, handleDropdownSelect, setShowSelectDropdown, selectDropdownRef, showSelectDropdown, dropdownRef, isPriorPayrun = false, isToggle=false, handleToggle, entityType = null, excludeUuid = null}) {
     const { 
         departementOptions, 
         fetchOrganizationSetting, 
@@ -31,6 +32,8 @@ function Applicable({formData, setFormData, setShowDropdown, showDropdown, handl
         shiftOptions,
         employeeOptions
     } = organizationStoreManagements();
+    const { fetchAvailableShifts, availableShifts } = leaveAndAttendanceStoreManagements();
+    const [filteredShiftOptions, setFilteredShiftOptions] = useState([]);
 
     // ✅ PRIOR PAYRUN MONTHS
     const monthOptions = generateMonthOptions();
@@ -60,6 +63,39 @@ function Applicable({formData, setFormData, setShowDropdown, showDropdown, handl
         }
     }, []);
 
+    // Fetch available shifts when entityType is provided (fetch early for create mode)
+    useEffect(() => {
+        if (isPriorPayrun || !entityType) {
+            setFilteredShiftOptions([]);
+            return;
+        }
+        
+        // Reset filteredShiftOptions first to prevent showing old data
+        setFilteredShiftOptions([]);
+        
+        const fetchShifts = async () => {
+            const access_token = localStorage.getItem("accessToken");
+            await fetchAvailableShifts(access_token, entityType, excludeUuid);
+        };
+        
+        fetchShifts();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [entityType, excludeUuid, isPriorPayrun]);
+
+    // Update filtered shift options when availableShifts change (update immediately, don't wait for applicableTo)
+    useEffect(() => {
+        if (entityType && availableShifts !== undefined) {
+            // Use availableShifts if entityType is provided and shifts have been fetched
+            setFilteredShiftOptions(availableShifts);
+        } else if (!entityType) {
+            // No entityType, use all shifts
+            setFilteredShiftOptions(shiftOptions || []);
+        } else {
+            // entityType provided but shifts not fetched yet, wait
+            setFilteredShiftOptions([]);
+        }
+    }, [entityType, availableShifts, shiftOptions]);
+
     useEffect(() => {
         if(isPriorPayrun) return;
         if(employeeOptions?.length === 0) {
@@ -74,7 +110,14 @@ function Applicable({formData, setFormData, setShowDropdown, showDropdown, handl
             case 'Department':
                 return departementOptions || [];
             case 'Shift':
-                return shiftOptions || [];
+                // Always use filtered shifts if entityType is provided (even if empty array)
+                // Don't fallback to shiftOptions to prevent showing used shifts
+                if (entityType) {
+                    return filteredShiftOptions || [];
+                } else {
+                    // No entityType, use all shifts
+                    return shiftOptions || [];
+                }
             case 'Employment Type':
                 return employmentTypeOptions || [];
             case 'User':

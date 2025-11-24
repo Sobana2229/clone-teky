@@ -1,9 +1,10 @@
 import { Plus, TrashIcon, X } from "@phosphor-icons/react";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { employeeGenderOptions, fieldOptionsCriteriaBasedEmployees } from "../../../../../data/dummy";
 import organizationStoreManagements from "../../../../store/tdPayroll/setting/organization";
+import leaveAndAttendanceStoreManagements from "../../../../store/tdPayroll/setting/leaveAndAttendance";
 
-function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDropdown}) {
+function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDropdown, entityType = "leave-types", excludeUuid = null}) {
     const { 
         departementOptions, 
         fetchOrganizationSetting, 
@@ -11,6 +12,8 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
         designationOptions,
         shiftOptions
     } = organizationStoreManagements();
+    const { fetchAvailableShifts, availableShifts } = leaveAndAttendanceStoreManagements();
+    const [filteredShiftOptions, setFilteredShiftOptions] = useState([]);
     const dropdownRefs = useRef({});
 
     useEffect(() => {
@@ -19,6 +22,31 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
         fetchOrganizationSetting("shift", access_token, false, null, true);
         }
     }, []);
+
+    // Fetch available shifts for leave-types
+    useEffect(() => {
+        // Reset filteredShiftOptions first to prevent showing old data
+        setFilteredShiftOptions([]);
+        
+        const fetchShifts = async () => {
+            const access_token = localStorage.getItem("accessToken");
+            await fetchAvailableShifts(access_token, entityType, excludeUuid);
+        };
+        
+        fetchShifts();
+    }, [entityType, excludeUuid, fetchAvailableShifts]);
+
+    // Update filtered shift options when availableShifts change
+    useEffect(() => {
+        // Always use availableShifts if it's been fetched (even if empty array)
+        // Only fallback to shiftOptions if availableShifts hasn't been fetched yet (undefined)
+        if (availableShifts !== undefined) {
+            setFilteredShiftOptions(availableShifts);
+        } else {
+            // Wait for availableShifts to be fetched before showing options
+            setFilteredShiftOptions([]);
+        }
+    }, [availableShifts, shiftOptions]);
     
     useEffect(() => {
         if(designationOptions?.length === 0) {
@@ -78,7 +106,9 @@ function CriteriaBasedEmployees({formData, setFormData, toggleDropdown, showDrop
             // case 'Gender':
             //     return employeeGenderOptions;
             case 'Shift':
-                return shiftOptions || [];
+                // Always use filtered shifts (available shifts for leave-types)
+                // Don't fallback to shiftOptions to prevent showing used shifts
+                return filteredShiftOptions || [];
             default:
                 return [];
         }

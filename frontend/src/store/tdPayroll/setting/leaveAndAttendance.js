@@ -138,6 +138,28 @@ const leaveAndAttendanceStoreManagements = create((set, get) => ({
         }
     },
 
+    availableShifts: [],
+    
+    fetchAvailableShifts: async (access_token, entityType, excludeUuid = null) => {
+        set({ loading: true, error: null, availableShifts: [] }); // Reset availableShifts before fetching
+        try {
+            const params = excludeUuid ? { excludeUuid } : {};
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/leave-and-attendance/available-shifts/${entityType}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params
+            });
+            set({ availableShifts: response?.data || [] });
+            return response?.data || [];
+        } catch (error) {
+            set({ error: error?.response?.data, availableShifts: [] });
+            return [];
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     fetchOneLeaveAndAttendance: async (access_token, type, uuid) => {
         set({ loading: true, error: null });
         try {

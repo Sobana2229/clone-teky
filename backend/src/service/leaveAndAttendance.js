@@ -617,6 +617,7 @@ class ServiceLeaveAndAttendance {
         const selectValues = input.selectValue.map(item => item.value);
         if (input.applicableTo === "Shift") {
           // Cek apakah shift sudah digunakan oleh attendance lain
+          // Hanya check dengan attendances lainnya (tidak cross-check dengan breaks, leave types, atau holidays)
           const existingAttendanceShifts = await AttendanceAndShift.findAll({
             where: {
               organizationUuid: organizationsUuid,
@@ -635,71 +636,16 @@ class ServiceLeaveAndAttendance {
             transaction
           });
 
-          // Cek apakah shift sudah digunakan oleh leave-types biasa
-          const existingLeaveTypeShifts = await CriteriaBasedEmployees.findAll({
-            where: {
-              organizationUuid: organizationsUuid,
-              field: "Shift",
-              shiftUuid: { [Op.in]: selectValues }
-            },
-            include: [
-              {
-                model: Shift,
-                attributes: ['uuid', 'shiftName']
-              },
-              {
-                model: LeaveTypes,
-                as: 'leaveType',
-                attributes: ['uuid', 'leaveName']
-              }
-            ],
-            transaction
-          });
-
-          // Cek apakah shift sudah digunakan oleh leave-type-holiday
-          const existingHolidayShifts = await LeaveTypeHolidayApplicableFor.findAll({
-            where: {
-              organizationUuid: organizationsUuid,
-              field: "Shift",
-              shiftUuid: { [Op.in]: selectValues }
-            },
-            include: [
-              {
-                model: Shift,
-                as: 'shift',
-                attributes: ['uuid', 'shiftName']
-              },
-              {
-                model: LeaveTypeHoliday,
-                as: 'leaveTypeHoliday',
-                attributes: ['uuid', 'name']
-              }
-            ],
-            transaction
-          });
-
-          const allDuplicates = [...existingAttendanceShifts, ...existingLeaveTypeShifts, ...existingHolidayShifts];
-
-          if (allDuplicates.length > 0) {
-            const duplicateShifts = allDuplicates.map(item => {
+          if (existingAttendanceShifts.length > 0) {
+            const duplicateShifts = existingAttendanceShifts.map(item => {
               const shiftName = item.shift?.shiftName || item.Shift?.shiftName || 'Unknown';
               const attendanceName = item.Attendance?.settingsName || 'Unknown';
-              const leaveTypeName = item.leaveType?.leaveName || 'Unknown';
-              const holidayName = item.leaveTypeHoliday?.name || 'Unknown';
-              
-              if (attendanceName !== 'Unknown') {
-                return `${shiftName} (already used by attendance: ${attendanceName})`;
-              } else if (leaveTypeName !== 'Unknown') {
-                return `${shiftName} (already used by leave type: ${leaveTypeName})`;
-              } else if (holidayName !== 'Unknown') {
-                return `${shiftName} (already used by holiday: ${holidayName})`;
-              }
-              return `${shiftName} (already used)`;
+              return `${shiftName} (already used by attendance: ${attendanceName})`;
             });
             
             throw new Throw()
               .customCode(400)
-              .customMessage(`Selected shifts are already used by other attendances, leave types, or holidays: ${duplicateShifts.join(', ')}`)
+              .customMessage(`Selected shifts are already used by other attendances: ${duplicateShifts.join(', ')}`)
               .build();
           }
         } else if (input.applicableTo === "Department") {
@@ -1004,6 +950,7 @@ class ServiceLeaveAndAttendance {
         
         if (selectValues.length > 0) {
           // Cek apakah shift sudah digunakan oleh attendance lain (exclude current attendance)
+          // Hanya check dengan attendances lainnya (tidak cross-check dengan breaks, leave types, atau holidays)
           const existingAttendanceShifts = await AttendanceAndShift.findAll({
             where: {
               organizationUuid: organizationsUuid,
@@ -1023,71 +970,16 @@ class ServiceLeaveAndAttendance {
             transaction
           });
 
-          // Cek apakah shift sudah digunakan oleh leave-types biasa
-          const existingLeaveTypeShifts = await CriteriaBasedEmployees.findAll({
-            where: {
-              organizationUuid: organizationsUuid,
-              field: "Shift",
-              shiftUuid: { [Op.in]: selectValues }
-            },
-            include: [
-              {
-                model: Shift,
-                attributes: ['uuid', 'shiftName']
-              },
-              {
-                model: LeaveTypes,
-                as: 'leaveType',
-                attributes: ['uuid', 'leaveName']
-              }
-            ],
-            transaction
-          });
-
-          // Cek apakah shift sudah digunakan oleh leave-type-holiday
-          const existingHolidayShifts = await LeaveTypeHolidayApplicableFor.findAll({
-            where: {
-              organizationUuid: organizationsUuid,
-              field: "Shift",
-              shiftUuid: { [Op.in]: selectValues }
-            },
-            include: [
-              {
-                model: Shift,
-                as: 'shift',
-                attributes: ['uuid', 'shiftName']
-              },
-              {
-                model: LeaveTypeHoliday,
-                as: 'leaveTypeHoliday',
-                attributes: ['uuid', 'name']
-              }
-            ],
-            transaction
-          });
-
-          const allDuplicates = [...existingAttendanceShifts, ...existingLeaveTypeShifts, ...existingHolidayShifts];
-
-          if (allDuplicates.length > 0) {
-            const duplicateShifts = allDuplicates.map(item => {
+          if (existingAttendanceShifts.length > 0) {
+            const duplicateShifts = existingAttendanceShifts.map(item => {
               const shiftName = item.shift?.shiftName || item.Shift?.shiftName || 'Unknown';
               const attendanceName = item.Attendance?.settingsName || 'Unknown';
-              const leaveTypeName = item.leaveType?.leaveName || 'Unknown';
-              const holidayName = item.leaveTypeHoliday?.name || 'Unknown';
-              
-              if (attendanceName !== 'Unknown') {
-                return `${shiftName} (already used by attendance: ${attendanceName})`;
-              } else if (leaveTypeName !== 'Unknown') {
-                return `${shiftName} (already used by leave type: ${leaveTypeName})`;
-              } else if (holidayName !== 'Unknown') {
-                return `${shiftName} (already used by holiday: ${holidayName})`;
-              }
-              return `${shiftName} (already used)`;
+              return `${shiftName} (already used by attendance: ${attendanceName})`;
             });
             
             throw new Throw()
               .customCode(400)
-              .customMessage(`Selected shifts are already used by other attendances, leave types, or holidays: ${duplicateShifts.join(', ')}`)
+              .customMessage(`Selected shifts are already used by other attendances: ${duplicateShifts.join(', ')}`)
               .build();
           }
         }
@@ -1926,6 +1818,7 @@ class ServiceLeaveAndAttendance {
           
           if (shiftUuids.length > 0) {
             // Cek apakah shift sudah digunakan oleh attendance-break lain
+            // Hanya check dengan attendance breaks lainnya (tidak cross-check dengan attendances, leave types, atau holidays)
             const existingBreakShifts = await AttendanceBreakApplicableShift.findAll({
               where: {
                 organizationUuid: organizationsUuid,
@@ -1945,93 +1838,16 @@ class ServiceLeaveAndAttendance {
               transaction
             });
 
-            // Cek apakah shift sudah digunakan oleh attendance
-            const existingAttendanceShifts = await AttendanceAndShift.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: Attendance,
-                  attributes: ['uuid', 'settingsName']
-                }
-              ],
-              transaction
-            });
-
-            // Cek apakah shift sudah digunakan oleh leave-types biasa
-            const existingLeaveTypeShifts = await CriteriaBasedEmployees.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                field: "Shift",
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: LeaveTypes,
-                  as: 'leaveType',
-                  attributes: ['uuid', 'leaveName']
-                }
-              ],
-              transaction
-            });
-
-            // Cek apakah shift sudah digunakan oleh leave-type-holiday
-            const existingHolidayShifts = await LeaveTypeHolidayApplicableFor.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                field: "Shift",
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  as: 'shift',
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: LeaveTypeHoliday,
-                  as: 'leaveTypeHoliday',
-                  attributes: ['uuid', 'name']
-                }
-              ],
-              transaction
-            });
-
-            const allDuplicates = [...existingBreakShifts, ...existingAttendanceShifts, ...existingLeaveTypeShifts, ...existingHolidayShifts];
-
-            if (allDuplicates.length > 0) {
-              const duplicateShifts = allDuplicates.map(item => {
+            if (existingBreakShifts.length > 0) {
+              const duplicateShifts = existingBreakShifts.map(item => {
                 const shiftName = item.shift?.shiftName || item.Shift?.shiftName || 'Unknown';
                 const breakName = item.attendanceBreak?.name || 'Unknown';
-                const attendanceName = item.Attendance?.settingsName || 'Unknown';
-                const leaveTypeName = item.leaveType?.leaveName || 'Unknown';
-                const holidayName = item.leaveTypeHoliday?.name || 'Unknown';
-                
-                if (breakName !== 'Unknown') {
-                  return `${shiftName} (already used by attendance break: ${breakName})`;
-                } else if (attendanceName !== 'Unknown') {
-                  return `${shiftName} (already used by attendance: ${attendanceName})`;
-                } else if (leaveTypeName !== 'Unknown') {
-                  return `${shiftName} (already used by leave type: ${leaveTypeName})`;
-                } else if (holidayName !== 'Unknown') {
-                  return `${shiftName} (already used by holiday: ${holidayName})`;
-                }
-                return `${shiftName} (already used)`;
+                return `${shiftName} (already used by attendance break: ${breakName})`;
               });
               
               throw new Throw()
                 .customCode(400)
-                .customMessage(`Selected shifts are already used by other attendance breaks, attendances, leave types, or holidays: ${duplicateShifts.join(', ')}`)
+                .customMessage(`Selected shifts are already used by other attendance breaks: ${duplicateShifts.join(', ')}`)
                 .build();
             }
           }
@@ -2202,6 +2018,7 @@ class ServiceLeaveAndAttendance {
           
           if (shiftUuids.length > 0) {
             // Cek apakah shift sudah digunakan oleh attendance-break lain (exclude current break)
+            // Hanya check dengan attendance breaks lainnya (tidak cross-check dengan attendances, leave types, atau holidays)
             const existingBreakShifts = await AttendanceBreakApplicableShift.findAll({
               where: {
                 organizationUuid: organizationsUuid,
@@ -2222,93 +2039,16 @@ class ServiceLeaveAndAttendance {
               transaction
             });
 
-            // Cek apakah shift sudah digunakan oleh attendance
-            const existingAttendanceShifts = await AttendanceAndShift.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: Attendance,
-                  attributes: ['uuid', 'settingsName']
-                }
-              ],
-              transaction
-            });
-
-            // Cek apakah shift sudah digunakan oleh leave-types biasa
-            const existingLeaveTypeShifts = await CriteriaBasedEmployees.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                field: "Shift",
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: LeaveTypes,
-                  as: 'leaveType',
-                  attributes: ['uuid', 'leaveName']
-                }
-              ],
-              transaction
-            });
-
-            // Cek apakah shift sudah digunakan oleh leave-type-holiday
-            const existingHolidayShifts = await LeaveTypeHolidayApplicableFor.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                field: "Shift",
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  as: 'shift',
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: LeaveTypeHoliday,
-                  as: 'leaveTypeHoliday',
-                  attributes: ['uuid', 'name']
-                }
-              ],
-              transaction
-            });
-
-            const allDuplicates = [...existingBreakShifts, ...existingAttendanceShifts, ...existingLeaveTypeShifts, ...existingHolidayShifts];
-
-            if (allDuplicates.length > 0) {
-              const duplicateShifts = allDuplicates.map(item => {
+            if (existingBreakShifts.length > 0) {
+              const duplicateShifts = existingBreakShifts.map(item => {
                 const shiftName = item.shift?.shiftName || item.Shift?.shiftName || 'Unknown';
                 const breakName = item.attendanceBreak?.name || 'Unknown';
-                const attendanceName = item.Attendance?.settingsName || 'Unknown';
-                const leaveTypeName = item.leaveType?.leaveName || 'Unknown';
-                const holidayName = item.leaveTypeHoliday?.name || 'Unknown';
-                
-                if (breakName !== 'Unknown') {
-                  return `${shiftName} (already used by attendance break: ${breakName})`;
-                } else if (attendanceName !== 'Unknown') {
-                  return `${shiftName} (already used by attendance: ${attendanceName})`;
-                } else if (leaveTypeName !== 'Unknown') {
-                  return `${shiftName} (already used by leave type: ${leaveTypeName})`;
-                } else if (holidayName !== 'Unknown') {
-                  return `${shiftName} (already used by holiday: ${holidayName})`;
-                }
-                return `${shiftName} (already used)`;
+                return `${shiftName} (already used by attendance break: ${breakName})`;
               });
               
               throw new Throw()
                 .customCode(400)
-                .customMessage(`Selected shifts are already used by other attendance breaks, attendances, leave types, or holidays: ${duplicateShifts.join(', ')}`)
+                .customMessage(`Selected shifts are already used by other attendance breaks: ${duplicateShifts.join(', ')}`)
                 .build();
             }
           }
@@ -2406,7 +2146,7 @@ class ServiceLeaveAndAttendance {
           const shiftUuids = shiftCriteria.value.map(s => s.value).filter(Boolean);
           
           if (shiftUuids.length > 0) {
-            // Cek apakah shift sudah digunakan oleh leave-type-holiday lain
+            // Cek apakah shift sudah digunakan oleh holiday lain (hanya check dengan holiday, tidak dengan leave type)
             const existingHolidayShifts = await LeaveTypeHolidayApplicableFor.findAll({
               where: {
                 organizationUuid: organizationsUuid,
@@ -2428,43 +2168,16 @@ class ServiceLeaveAndAttendance {
               transaction
             });
 
-            // Cek apakah shift sudah digunakan oleh leave-types biasa
-            const existingLeaveTypeShifts = await CriteriaBasedEmployees.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                field: "Shift",
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: LeaveTypes,
-                  as: 'leaveType',
-                  attributes: ['uuid', 'leaveName']
-                }
-              ],
-              transaction
-            });
-
-            const allDuplicates = [...existingHolidayShifts, ...existingLeaveTypeShifts];
-
-            if (allDuplicates.length > 0) {
-              const duplicateShifts = allDuplicates.map(es => {
+            if (existingHolidayShifts.length > 0) {
+              const duplicateShifts = existingHolidayShifts.map(es => {
                 const shiftName = es.shift?.shiftName || es.Shift?.shiftName || 'Unknown';
                 const holidayName = es.leaveTypeHoliday?.name || 'Unknown';
-                const leaveTypeName = es.leaveType?.leaveName || 'Unknown';
-                const usedBy = holidayName !== 'Unknown' 
-                  ? `holiday: ${holidayName}` 
-                  : `leave type: ${leaveTypeName}`;
-                return `${shiftName} (already used by ${usedBy})`;
+                return `${shiftName} (already used by holiday: ${holidayName})`;
               });
               
               throw new Throw()
                 .customCode(400)
-                .customMessage(`Selected shifts are already used by other holidays or leave types: ${duplicateShifts.join(', ')}`)
+                .customMessage(`Selected shifts are already used by other holidays: ${duplicateShifts.join(', ')}`)
                 .build();
             }
           }
@@ -2580,7 +2293,8 @@ class ServiceLeaveAndAttendance {
           const shiftUuids = shiftCriteria.value.map(s => s.value).filter(Boolean);
           
           if (shiftUuids.length > 0) {
-            // Cek apakah shift sudah digunakan oleh leave-type-holiday lain (exclude current holiday)
+            // Cek apakah shift sudah digunakan oleh holiday lain (hanya check dengan holiday, tidak dengan leave type)
+            // Exclude current holiday
             const existingHolidayShifts = await LeaveTypeHolidayApplicableFor.findAll({
               where: {
                 organizationUuid: organizationsUuid,
@@ -2603,43 +2317,16 @@ class ServiceLeaveAndAttendance {
               transaction
             });
 
-            // Cek apakah shift sudah digunakan oleh leave-types biasa
-            const existingLeaveTypeShifts = await CriteriaBasedEmployees.findAll({
-              where: {
-                organizationUuid: organizationsUuid,
-                field: "Shift",
-                shiftUuid: { [Op.in]: shiftUuids }
-              },
-              include: [
-                {
-                  model: Shift,
-                  attributes: ['uuid', 'shiftName']
-                },
-                {
-                  model: LeaveTypes,
-                  as: 'leaveType',
-                  attributes: ['uuid', 'leaveName']
-                }
-              ],
-              transaction
-            });
-
-            const allDuplicates = [...existingHolidayShifts, ...existingLeaveTypeShifts];
-
-            if (allDuplicates.length > 0) {
-              const duplicateShifts = allDuplicates.map(es => {
+            if (existingHolidayShifts.length > 0) {
+              const duplicateShifts = existingHolidayShifts.map(es => {
                 const shiftName = es.shift?.shiftName || es.Shift?.shiftName || 'Unknown';
                 const holidayName = es.leaveTypeHoliday?.name || 'Unknown';
-                const leaveTypeName = es.leaveType?.leaveName || 'Unknown';
-                const usedBy = holidayName !== 'Unknown' 
-                  ? `holiday: ${holidayName}` 
-                  : `leave type: ${leaveTypeName}`;
-                return `${shiftName} (already used by ${usedBy})`;
+                return `${shiftName} (already used by holiday: ${holidayName})`;
               });
               
               throw new Throw()
                 .customCode(400)
-                .customMessage(`Selected shifts are already used by other holidays or leave types: ${duplicateShifts.join(', ')}`)
+                .customMessage(`Selected shifts are already used by other holidays: ${duplicateShifts.join(', ')}`)
                 .build();
             }
           }
@@ -3062,6 +2749,89 @@ class ServiceLeaveAndAttendance {
       return workLocationData.map(c => ({
         value: c.uuid,
         label: `${c.workLocationName}`,
+      }));
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getAvailableShifts(organizationUuid, entityType, excludeUuid = null) {
+    const transaction = await sequelize.transaction();
+    try {
+      // Get all shifts
+      const allShifts = await Shift.findAll({
+        where: { organizationUuid },
+        attributes: ['uuid', 'shiftName'],
+        order: [['createdAt', 'DESC']],
+        transaction
+      });
+
+      // Get used shifts based on entityType
+      let usedShiftUuids = [];
+      
+      if (entityType === 'attendance-break') {
+        const whereClause = { organizationUuid };
+        if (excludeUuid) {
+          whereClause.attendanceBreakUuid = { [Op.ne]: excludeUuid };
+        }
+        const usedShifts = await AttendanceBreakApplicableShift.findAll({
+          where: whereClause,
+          attributes: ['shiftUuid'],
+          transaction
+        });
+        usedShiftUuids = usedShifts.map(s => s.shiftUuid);
+      } else if (entityType === 'attendance') {
+        const whereClause = { organizationUuid };
+        if (excludeUuid) {
+          whereClause.attendanceUuid = { [Op.ne]: excludeUuid };
+        }
+        const usedShifts = await AttendanceAndShift.findAll({
+          where: whereClause,
+          attributes: ['shiftUuid'],
+          transaction
+        });
+        usedShiftUuids = usedShifts.map(s => s.shiftUuid);
+      } else if (entityType === 'leave-types') {
+        const usedShifts = await CriteriaBasedEmployees.findAll({
+          where: {
+            organizationUuid,
+            field: "Shift"
+          },
+          attributes: ['shiftUuid'],
+          transaction
+        });
+        usedShiftUuids = usedShifts.map(s => s.shiftUuid).filter(Boolean);
+      } else if (entityType === 'holiday') {
+        const whereClause = {
+          organizationUuid,
+          field: "Shift"
+        };
+        if (excludeUuid) {
+          whereClause.leaveTypeHolidayUuid = { [Op.ne]: excludeUuid };
+        }
+        const usedShifts = await LeaveTypeHolidayApplicableFor.findAll({
+          where: whereClause,
+          attributes: ['shiftUuid'],
+          transaction
+        });
+        usedShiftUuids = usedShifts.map(s => s.shiftUuid).filter(Boolean);
+      } else if (entityType === 'attendance-policy') {
+        // AttendancePolicy doesn't have direct relationship with shifts
+        // But if it uses AttendanceAndShift, we should check it
+        // For now, attendance-policy is general policy without shift selection
+        // So we return all shifts (no filtering needed)
+        // If in the future attendance-policy uses shifts, we can add the logic here
+        usedShiftUuids = [];
+      }
+
+      // Filter out used shifts
+      const availableShifts = allShifts.filter(shift => !usedShiftUuids.includes(shift.uuid));
+
+      await transaction.commit();
+      return availableShifts.map(shift => ({
+        value: shift.uuid,
+        label: shift.shiftName,
       }));
     } catch (error) {
       await transaction.rollback();

@@ -654,6 +654,8 @@ function FormLeaveType({handleShowForm, section, data = {}, tempUuid, isUpdate=f
               setFormData={setFormData}
               showDropdown={showCriteriaDropdown}
               toggleDropdown={toggleCriteriaDropdown}
+              entityType="leave-types"
+              excludeUuid={isUpdate ? tempUuid : null}
             />
           )}
 

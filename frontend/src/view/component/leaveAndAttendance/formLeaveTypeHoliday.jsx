@@ -6,12 +6,13 @@ import organizationStoreManagements from "../../../store/tdPayroll/setting/organ
 import { toast } from "react-toastify";
 
 function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isUpdate=false}) {
-  const { loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance } = leaveAndAttendanceStoreManagements();
+  const { loading, createLeaveAndAttendance, fetchLeaveAndAttendance, updateLeaveAndAttendance, fetchAvailableShifts, availableShifts } = leaveAndAttendanceStoreManagements();
   const { 
     shiftOptions, 
     fetchOrganizationSetting, 
     cityOptions,
   } = organizationStoreManagements();
+  const [filteredShiftOptions, setFilteredShiftOptions] = useState([]);
   const [formData, setFormData] = useState({
     name: data.name || "",
     startDate: data.startDate || "",
@@ -37,6 +38,31 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
       fetchOrganizationSetting("shift", access_token, false, null, true);
     }
   }, []);
+
+  // Fetch available shifts for holiday
+  useEffect(() => {
+    // Reset filteredShiftOptions first to prevent showing old data
+    setFilteredShiftOptions([]);
+    
+    const fetchShifts = async () => {
+      const access_token = localStorage.getItem("accessToken");
+      await fetchAvailableShifts(access_token, "holiday", isUpdate ? tempUuid : null);
+    };
+    
+    fetchShifts();
+  }, [isUpdate, tempUuid, fetchAvailableShifts]);
+
+  // Update filtered shift options when availableShifts change
+  useEffect(() => {
+    // Always use availableShifts if it's been fetched (even if empty array)
+    // Only fallback to shiftOptions if availableShifts hasn't been fetched yet (undefined)
+    if (availableShifts !== undefined) {
+      setFilteredShiftOptions(availableShifts);
+    } else {
+      // Wait for availableShifts to be fetched before showing options
+      setFilteredShiftOptions([]);
+    }
+  }, [availableShifts, shiftOptions]);
 
 
   useEffect(() => {
@@ -95,7 +121,9 @@ function FormLeaveTypeHoliday({handleShowForm, section, data = {}, tempUuid, isU
   const getOptionsForField = (fieldType) => {
     switch(fieldType) {
       case 'Shift':
-        return shiftOptions || [];
+        // Always use filtered shifts (available shifts for holiday)
+        // Don't fallback to shiftOptions to prevent showing used shifts
+        return filteredShiftOptions || [];
       default:
         return [];
     }
