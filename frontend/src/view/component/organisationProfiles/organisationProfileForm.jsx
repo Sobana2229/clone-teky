@@ -142,16 +142,21 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
 
     useEffect(() => {
         const fetchStateList = async () => {
-            const countryId = user?.organization?.organizationDetail?.countryId;
+            // Prioritize country from organizationDetail if available, otherwise use user organization country
+            const countryId = organizationDetail?.Country?.id || user?.organization?.organizationDetail?.countryId;
             if (countryId) {
                 await fetchStateData(countryId);
             }
         };
 
-        if (stateData?.length === 0 && user?.organization?.organizationDetail?.countryId) {
+        const countryId = organizationDetail?.Country?.id || user?.organization?.organizationDetail?.countryId;
+        if (stateData?.length === 0 && countryId) {
+            fetchStateList();
+        } else if (organizationDetail?.Country?.id && organizationDetail?.Country?.id !== user?.organization?.organizationDetail?.countryId) {
+            // If organizationDetail has different country, refetch state data
             fetchStateList();
         }
-    }, [stateData?.length, user?.organization?.organizationDetail?.countryId, fetchStateData]);
+    }, [stateData?.length, user?.organization?.organizationDetail?.countryId, organizationDetail?.Country?.id, fetchStateData]);
     
     useEffect(() => {
         if (organizationDetail) {
@@ -167,7 +172,7 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                 addressLine1: organizationDetail.addressLine1 || "",
                 addressLine2: organizationDetail.addressLine2 || "",
                 state: organizationDetail.State?.id || "",
-                city: organizationDetail.City?.id || "",
+                city: "", // Reset city first, will be set after fetchCityData
                 pincode: organizationDetail.postalCode || "",
                 contactMailId: organizationDetail?.user?.email || "",
                 bankNameUuid: organizationDetail?.bankNameUuid || "",
@@ -195,11 +200,26 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
                 workLocationUuid: organizationDetail?.workLocationUuid || "",
             }));
 
-            if (organizationDetail.State?.id && (!city || city.length === 0)) {
+            // Always fetch city data if state exists
+            if (organizationDetail.State?.id) {
                 fetchCityData(organizationDetail.State.id);
             }
         }
     }, [organizationDetail]);
+
+    // Set city value after city data is fetched and available
+    useEffect(() => {
+        if (organizationDetail?.City?.id && city?.length > 0 && formData.state) {
+            // Only set city if it exists in the fetched city list
+            const cityExists = city.some(cityItem => cityItem.id === Number(organizationDetail.City.id));
+            if (cityExists && !formData.city) {
+                setFormData(prev => ({
+                    ...prev,
+                    city: organizationDetail.City.id
+                }));
+            }
+        }
+    }, [city, organizationDetail?.City?.id, formData.state]);
 
     useEffect(() => {
         if (organizationDetail) {
