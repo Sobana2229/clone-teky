@@ -280,7 +280,9 @@ function DocumentPages() {
     return (
         <div className="
             w-full flex h-screen 
-            bg-gray-td-100"
+            bg-gray-td-100
+            pt-16
+            "
         >
             {checkPermission(user, "Document", "View") ? (
                 <>

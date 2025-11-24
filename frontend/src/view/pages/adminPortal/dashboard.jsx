@@ -141,6 +141,7 @@ function Dashboard() {
         className="
             w-full
             flex flex-row flex-shrink-0
+            pt-16
           "
       >
         <HeaderReusable
