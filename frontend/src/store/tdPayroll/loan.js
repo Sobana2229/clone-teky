@@ -127,23 +127,32 @@ const loanStoreManagements = create((set, get) => ({
         }
     },
 
-    getLoanByUuid: async (access_token, uuid, type) => {
+    getLoanByUuid: async (access_token, uuid, type, isSalaryAdvance = null) => {
         set({ loading: true, error: null });
         try {
             let url;
+            let params = {};
+            
             if(uuid){
                 if(type){
                     url = `/td-payroll/loan/${type}/${uuid}`
+                    // Pass isSalaryAdvance as query param for admin-portal
+                    if(type === "admin-portal" && isSalaryAdvance !== null) {
+                        params.isSalaryAdvance = isSalaryAdvance;
+                    }
                 }else{
                     url = `/td-payroll/loan/find/${uuid}`
                 }
             }else if(type === "employee-portal-loan"){
-                url = `/td-payroll/employee-portal/loan/${type}`
+                url = `/td-payroll/loan/${type}`
+            }else if(type === "employee-portal-advance-salary"){
+                url = `/td-payroll/loan/${type}`
             }
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params
             });
             switch (type) {
                 case "loan-payment":

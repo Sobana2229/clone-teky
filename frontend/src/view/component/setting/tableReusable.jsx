@@ -406,7 +406,7 @@ function TableReusable({
         <tbody>
           {dataTable?.map((el, idx) => (
             <tr
-              onClick={() => handleView(el?.loanId, "Loans", "loan")}
+              onClick={() => handleView(el?.uuid, el, "loan")}
               key={idx}
               className="bg-white hover:bg-gray-50 cursor-pointer"
             >

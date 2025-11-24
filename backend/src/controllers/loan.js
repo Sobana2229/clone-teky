@@ -49,7 +49,9 @@ class ControllerLoan {
         }
         response = await Serviceloan.getCardLoan(organizationsUuid, type)
       }else if(type == "employee-portal-loan"){
-        response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin)
+        response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin, false)
+      }else if(type == "employee-portal-advance-salary"){
+        response = await Serviceloan.getLoanEmployee(organizationsUuid, userLogin, true)
       }else{
         response = await Serviceloan.getLoanName(organizationsUuid, type, loanType)
       }
@@ -80,7 +82,9 @@ class ControllerLoan {
               .customCode(401)
               .customMessage(`Unauthorized to view`)
               .build();
-          response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid)
+          const { isSalaryAdvance } = req.query;
+          const isAdvance = isSalaryAdvance === 'true' || isSalaryAdvance === true;
+          response = await Serviceloan.getLoanEmployee(organizationsUuid, uuid, isAdvance)
         }
       }
       new Response(response)

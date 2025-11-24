@@ -10,7 +10,7 @@ function AdvanceSalaryEmployeePortal({ employeeUuid = null }) {
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
-        getLoanByUuid(access_token, employeeUuid, employeeUuid ? "admin-portal" : "employee-portal-loan");
+        getLoanByUuid(access_token, employeeUuid, employeeUuid ? "admin-portal" : "employee-portal-advance-salary", employeeUuid ? true : null);
     }, [employeeUuid]);
 
     // Process loan data from API or use dummy data
@@ -18,6 +18,7 @@ function AdvanceSalaryEmployeePortal({ employeeUuid = null }) {
         if (!apiData) {
             // Dummy data jika belum ada data dari API
             return {
+                uuid: null, // Dummy data doesn't have UUID
                 totalAmount: 50000,
                 amountRepaid: 10000,
                 installmentAmount: 5000,
@@ -41,6 +42,7 @@ function AdvanceSalaryEmployeePortal({ employeeUuid = null }) {
         closingDate.setMonth(closingDate.getMonth() + totalInstalments);
 
         return {
+            uuid: apiData.uuid, // Add UUID for navigation
             totalAmount: parseFloat(apiData.loanAmount),
             amountRepaid: parseFloat(apiData.amountRepaid),
             installmentAmount: parseFloat(apiData.instalmentAmount),
@@ -58,7 +60,7 @@ function AdvanceSalaryEmployeePortal({ employeeUuid = null }) {
     };
 
     // Process array of loans
-    const processedLoans = loanDataByUuid ? loanDataByUuid.map(loan => {
+    const processedLoans = Array.isArray(loanDataByUuid) ? loanDataByUuid.map(loan => {
         const processed = processLoanData(loan);
         const remainingAmount = processed.totalAmount - processed.amountRepaid;
         const completionPercentage = processed.totalAmount > 0
@@ -89,7 +91,7 @@ function AdvanceSalaryEmployeePortal({ employeeUuid = null }) {
                                     <p className="text-gray-500">Loading loan information...</p>
                                 </div>
                             </div>
-                        ) : loanDataByUuid.length === 0 ? (
+                        ) : !Array.isArray(loanDataByUuid) || loanDataByUuid.length === 0 ? (
                             <div className="flex items-center justify-center h-64">
                                 <div className="text-center">
                                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">

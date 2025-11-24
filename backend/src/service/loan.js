@@ -11,15 +11,33 @@ class Serviceloan {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
+      const whereClause = {
+        organizationUuid,
+        ...(employeeUuid && { employeeUuid }),
+        ...(loanNameUuid && { loanNameUuid })
+      };
+      
+      // Handle isSalaryAdvance filtering (including false)
+      if (isSalaryAdvance !== null && isSalaryAdvance !== undefined && isSalaryAdvance !== "") {
+        if (isSalaryAdvance === true || isSalaryAdvance === 'true') {
+          // For advance salary: isSalaryAdvance: true OR LoanName.isAdvanceSalary: true
+          whereClause[Op.or] = [
+            { isSalaryAdvance: true },
+            sequelize.literal('"LoanName"."isAdvanceSalary" = true')
+          ];
+        } else if (isSalaryAdvance === false || isSalaryAdvance === 'false') {
+          // For regular loans: isSalaryAdvance: false AND LoanName.isAdvanceSalary: false or null
+          whereClause.isSalaryAdvance = false;
+        }
+      }
+      
       const options = {
-        where: {
-          organizationUuid,
-          ...(employeeUuid && { employeeUuid }),
-          ...(isSalaryAdvance && { isSalaryAdvance }),
-          ...(loanNameUuid && { loanNameUuid })
-        },
+        where: whereClause,
         include: [
-          { model: LoanName },
+          { 
+            model: LoanName,
+            required: true
+          },
           { 
             model: Employee,
             attributes: ['firstName', 'middleName', 'lastName']
@@ -28,19 +46,28 @@ class Serviceloan {
         order: [['createdAt', 'DESC']],
         transaction
       };
-      const totalData = await Loan.count({
-        where: options.where,
+      
+      // Get all data first for filtering
+      const allData = await Loan.findAll({
+        ...options,
         transaction
       });
+      
+      // Additional filtering in JavaScript for regular loans to ensure LoanName.isAdvanceSalary is not true
+      let filteredData = allData;
+      if (isSalaryAdvance === false || isSalaryAdvance === 'false') {
+        filteredData = allData.filter(loan => !loan.LoanName?.isAdvanceSalary);
+      }
+      
+      // Calculate pagination after filtering
+      const totalData = filteredData.length;
       const totalPage = Math.ceil(limit ? totalData / limit : 1);
-      const data = await Loan.findAll({
-        ...options,
-        offset,
-        limit
-      });
+      
+      // Apply pagination to filtered data
+      const paginatedData = filteredData.slice(offset, offset + limit);
 
       await transaction.commit();
-      return new List(data)
+      return new List(paginatedData)
         .customPage(page)
         .customTotalData(totalData)
         .customTotalPage(totalPage)
@@ -60,10 +87,17 @@ class Serviceloan {
 
       if (type === "card-loan") {
         // Ambil semua regular loans (bukan salary advance)
+        // Filter berdasarkan isSalaryAdvance: false DAN LoanName.isAdvanceSalary: false atau null
         data = await Loan.findAll({
-          where: { organizationUuid, isSalaryAdvance: false },
+          where: { 
+            organizationUuid,
+            isSalaryAdvance: false
+          },
           include: [
-            { model: LoanName },
+            { 
+              model: LoanName,
+              required: true
+            },
             {
               model: Employee,
               attributes: ['firstName', 'middleName', 'lastName']
@@ -72,14 +106,22 @@ class Serviceloan {
           order: [['createdAt', 'DESC']],
           transaction
         });
+        // Filter lagi di JavaScript untuk memastikan LoanName.isAdvanceSalary bukan true
+        data = data.filter(loan => !loan.LoanName?.isAdvanceSalary);
         regularData = data;
 
       } else if (type === "card-advance-salary") {
         // Ambil semua advance salary loans
+        // Filter berdasarkan isSalaryAdvance: true ATAU LoanName.isAdvanceSalary: true
         data = await Loan.findAll({
-          where: { organizationUuid, isSalaryAdvance: true },
+          where: { 
+            organizationUuid
+          },
           include: [
-            { model: LoanName },
+            { 
+              model: LoanName,
+              required: true
+            },
             {
               model: Employee,
               attributes: ['firstName', 'middleName', 'lastName']
@@ -88,6 +130,10 @@ class Serviceloan {
           order: [['createdAt', 'DESC']],
           transaction
         });
+        // Filter di JavaScript: isSalaryAdvance: true ATAU LoanName.isAdvanceSalary: true
+        data = data.filter(loan => 
+          loan.isSalaryAdvance === true || loan.LoanName?.isAdvanceSalary === true
+        );
         advanceData = data;
       }
 
@@ -360,15 +406,20 @@ class Serviceloan {
     }
   }
 
-  static async getLoanEmployee(organizationUuid, uuid) {
+  static async getLoanEmployee(organizationUuid, uuid, isSalaryAdvance = null) {
     const transaction = await sequelize.transaction();
     try {
+      const whereClause = {
+        organizationUuid
+      };
+      
       const data = await Loan.findAll({
-        where: {
-          organizationUuid
-        },
+        where: whereClause,
         include: [
-          { model: LoanName },
+          { 
+            model: LoanName,
+            required: true
+          },
           { 
             model: Employee,
             where:{
@@ -379,8 +430,25 @@ class Serviceloan {
         ],
         transaction
       });
+      
+      // Filter by isSalaryAdvance and LoanName.isAdvanceSalary
+      let filteredData = data;
+      if (isSalaryAdvance !== null) {
+        if (isSalaryAdvance === true || isSalaryAdvance === 'true') {
+          // For advance salary: isSalaryAdvance: true OR LoanName.isAdvanceSalary: true
+          filteredData = data.filter(loan => 
+            loan.isSalaryAdvance === true || loan.LoanName?.isAdvanceSalary === true
+          );
+        } else if (isSalaryAdvance === false || isSalaryAdvance === 'false') {
+          // For regular loans: isSalaryAdvance: false AND LoanName.isAdvanceSalary: false or null
+          filteredData = data.filter(loan => 
+            loan.isSalaryAdvance === false && !loan.LoanName?.isAdvanceSalary
+          );
+        }
+      }
+      
       await transaction.commit();
-      return data;
+      return filteredData;
     } catch (error) {
       await transaction.rollback();
       throw error;

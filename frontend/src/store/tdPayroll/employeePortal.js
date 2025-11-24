@@ -224,7 +224,7 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    getReimbursementEmployee: async (access_token, type, period = null, page = 1, limit = 10) => {
+    getReimbursementEmployee: async (access_token, type, period = null, page = 1, limit = 10, employeeUuid = null) => {
         set({ loading: true, error: null });
         try {
             const url = `/td-payroll/employee-portal/${type}`
@@ -234,6 +234,9 @@ const employeePortalStoreManagements = create((set, get) => ({
             };
             if (period) {
                 params.period = period;
+            }
+            if (employeeUuid) {
+                params.employeeUuid = employeeUuid;
             }
             const {data: response} = await axios.get(baseUrl + url, {
                 headers: {
@@ -304,14 +307,19 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
-    createReimbursementEmployee: async (access_token, formData, type) => {
+    createReimbursementEmployee: async (access_token, formData, type, employeeUuid = null) => {
         set({ loading: true, error: null });
         try {
             const url = `/td-payroll/employee-portal/${type}`
+            const params = {};
+            if (employeeUuid) {
+                params.employeeUuid = employeeUuid;
+            }
             const {data: response} = await axios.post(baseUrl + url, formData, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params,
             });
             return response?.data;
         } catch (error) {
