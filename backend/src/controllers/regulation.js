@@ -33,15 +33,20 @@ class ControllerRegulation {
     try {
       const { organizationsUuid, uuid:userLogin } = req.auth
       const { type, uuid } = req.params;
-      const {limit, page} = req.query;
+      const {limit, page, period, employeeUuid, status} = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
           page
         })
         .build()
-      const targetEmployeeUuid = uuid || userLogin;
-      const response = await ServiceRegulation.get(organizationsUuid, pagination, type, targetEmployeeUuid);
+      const targetEmployeeUuid = uuid || userLogin || employeeUuid;
+      const filters = {
+        period: period || null,
+        employeeUuid: employeeUuid || null,
+        status: status || null
+      };
+      const response = await ServiceRegulation.get(organizationsUuid, pagination, type, targetEmployeeUuid, filters);
       new Response(response)
         .customCode(200)
         .build(res)

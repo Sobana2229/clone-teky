@@ -755,17 +755,34 @@ class ServiceRegulation {
     }
   }
 
-  static async get(organizationUuid, pagination, type, employeeUuid = null) {
+  static async get(organizationUuid, pagination, type, employeeUuid = null, filters = {}) {
     try {
       const { page, limit, offset } = pagination
+      const { period, employeeUuid: filterEmployeeUuid, status: filterStatus } = filters;
       const whereClause = {
         organizationUuid,
       }
       if (type != "all" && employeeUuid) {
         whereClause.employeeUuid = employeeUuid
       }
-      if (type === "all") {
+      // Filter by employeeUuid from query parameter (for admin portal filtering)
+      if (filterEmployeeUuid && filterEmployeeUuid !== "") {
+        whereClause.employeeUuid = filterEmployeeUuid;
+      }
+      // Filter by status
+      if (filterStatus && filterStatus !== "all") {
+        whereClause.status = filterStatus;
+      } else if (type === "all" && !filterStatus) {
         whereClause.status = { [Op.ne]: "canceled" };
+      }
+      // Filter by period (format: YYYY-MM)
+      if (period) {
+        const startDate = dayjs(period).startOf('month').format('YYYY-MM-DD');
+        const endDate = dayjs(period).endOf('month').format('YYYY-MM-DD');
+        // Find regulations that overlap with the selected month
+        // Regulation overlaps if: dateFrom <= endDate AND dateTo >= startDate
+        whereClause.dateFrom = { [Op.lte]: endDate };
+        whereClause.dateTo = { [Op.gte]: startDate };
       }
       const totalData = await EmployeeRegilastion.count({
         where: whereClause

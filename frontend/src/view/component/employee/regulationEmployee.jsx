@@ -41,6 +41,11 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
         status: "all",
     });
     
+    // Reset to page 1 when filter changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [filter.period, filter.employeeUuid, filter.status]);
+    
     const targetUuid = id ? id : employeeUuid;
     // console.log("QC form data", {formData, targetUuid})
 
@@ -111,11 +116,23 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
             limit: 10, 
             page: currentPage,
         };
+        
+        // Add filter parameters
+        if (filter.period) {
+            params.period = filter.period;
+        }
+        if (filter.employeeUuid && filter.employeeUuid !== "") {
+            params.employeeUuid = filter.employeeUuid;
+        }
+        if (filter.status && filter.status !== "all") {
+            params.status = filter.status;
+        }
+        
         const targetData = fetchType ? fetchType : 
                             targetUuid ? "admin-portal" : 
                             "employee-portal";
         getRegulation(access_token, params, targetData, targetUuid)
-    }, [targetUuid, fetchType, currentPage]);
+    }, [targetUuid, fetchType, currentPage, filter]);
 
     const handleEmployeeSelect = async (selectedOption) => {
         setFormData(prev => ({
