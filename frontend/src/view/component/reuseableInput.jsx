@@ -10,6 +10,7 @@ function ReuseableInput({
   placeholder = "", 
   value, 
   onChange, 
+  onBlur,
   required = false, 
   description,
   as = "input",
@@ -281,6 +282,7 @@ function ReuseableInput({
             placeholder={placeholder}
             value={value}
             onChange={onChange}
+            onBlur={onBlur}
             disabled={isDisabled}
             style={getBorderLeftStyle()}
             className={`w-full ${
