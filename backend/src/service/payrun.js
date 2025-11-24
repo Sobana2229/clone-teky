@@ -2930,7 +2930,13 @@ class ServicePayrun {
             transaction: transaction
         });
 
-        // 4. Delete the main Payrun record
+        // 4. Delete associated PayRunRestriction records
+        await PayRunRestriction.destroy({
+            where: { payrunUuid: uuid },
+            transaction: transaction
+        });
+
+        // 5. Delete the main Payrun record
         await Payrun.destroy({
             where: {
                 uuid: uuid,

@@ -87,6 +87,64 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         return new Date(year, monthIndex + 1, 0).getDate();
     };
 
+    // Generate months based on fiscal year
+    const getFiscalYearMonths = (fiscalYearKey) => {
+        if (!fiscalYearKey) return [];
+        
+        // Parse fiscal year key (e.g., 'january-december' or 'october-september')
+        const [startMonthName, endMonthName] = fiscalYearKey.split('-');
+        
+        // Helper function to capitalize first letter (e.g., 'january' -> 'January')
+        const capitalizeFirst = (str) => str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+        const startMonthFormatted = capitalizeFirst(startMonthName);
+        const endMonthFormatted = capitalizeFirst(endMonthName);
+        
+        const startMonthIndex = monthNames.findIndex(m => m === startMonthFormatted);
+        const endMonthIndex = monthNames.findIndex(m => m === endMonthFormatted);
+        
+        if (startMonthIndex === -1 || endMonthIndex === -1) return [];
+        
+        const currentYear = new Date().getFullYear();
+        const months = [];
+        
+        // If fiscal year crosses year boundary (e.g., october-september)
+        if (startMonthIndex > endMonthIndex) {
+            // First part: from start month to December of current year
+            for (let i = startMonthIndex; i < monthNames.length; i++) {
+                months.push({
+                    monthName: monthNames[i],
+                    monthIndex: i,
+                    year: currentYear,
+                    value: `${monthNames[i]}-${currentYear}`,
+                    label: `${monthNames[i]}-${currentYear}`
+                });
+            }
+            // Second part: from January to end month of next year
+            for (let i = 0; i <= endMonthIndex; i++) {
+                months.push({
+                    monthName: monthNames[i],
+                    monthIndex: i,
+                    year: currentYear + 1,
+                    value: `${monthNames[i]}-${currentYear + 1}`,
+                    label: `${monthNames[i]}-${currentYear + 1}`
+                });
+            }
+        } else {
+            // Fiscal year within same year (e.g., january-december)
+            for (let i = startMonthIndex; i <= endMonthIndex; i++) {
+                months.push({
+                    monthName: monthNames[i],
+                    monthIndex: i,
+                    year: currentYear,
+                    value: `${monthNames[i]}-${currentYear}`,
+                    label: `${monthNames[i]}-${currentYear}`
+                });
+            }
+        }
+        
+        return months;
+    };
+
     // ✅ Helper: Adjust pay date if it falls on weekend
     const getAdjustedPayDate = (day, month, year) => {
         let payDateObj = dayjs(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
@@ -194,6 +252,17 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
     useEffect(() => {
         setShowFirstPayroll(!!startMonth); 
     }, [startMonth]);
+
+    // Reset startMonth if it's not valid for the selected fiscal year
+    useEffect(() => {
+        if (formData.fiscalYear && startMonth) {
+            const fiscalMonths = getFiscalYearMonths(formData.fiscalYear);
+            const isValidMonth = fiscalMonths.some(month => month.value === startMonth);
+            if (!isValidMonth) {
+                setStartMonth("");
+            }
+        }
+    }, [formData.fiscalYear, startMonth]);
 
     const toggleWorkDay = (day) => {
         setWorkDays(prev => 
@@ -526,14 +595,11 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                 >
                                     <option value="" hidden>Select</option>
-                                    {monthNames.map((el, idx) => {
-                                        const year = new Date().getFullYear();
-                                        return (
-                                            <option key={idx} value={`${el}-${year}`}>
-                                                {el}-{year}
-                                            </option>
-                                        );
-                                    })}
+                                    {getFiscalYearMonths(formData.fiscalYear).map((month, idx) => (
+                                        <option key={idx} value={month.value}>
+                                            {month.label}
+                                        </option>
+                                    ))}
                                 </select>
                                 <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                             </div>
@@ -773,14 +839,11 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                                     className="appearance-none w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-700 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                 >
                                     <option value="" hidden>Select</option>
-                                    {monthNames.map((el, idx) => {
-                                        const year = new Date().getFullYear();
-                                        return (
-                                            <option key={idx} value={`${el}-${year}`}>
-                                                {el}-{year}
-                                            </option>
-                                        );
-                                    })}
+                                    {getFiscalYearMonths(formData.fiscalYear).map((month, idx) => (
+                                        <option key={idx} value={month.value}>
+                                            {month.label}
+                                        </option>
+                                    ))}
                                 </select>
                                 <CaretDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                             </div>
