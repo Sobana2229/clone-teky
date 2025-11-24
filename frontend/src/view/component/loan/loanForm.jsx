@@ -14,9 +14,10 @@ import { CalendarDots } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
 import { CustomToast } from "../customToast";
 
-function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelectedLoanData, data, isUpdate, setShowDetail}) {
+function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, isUpdate, setShowDetail}) {
     const { getLoan, loanNameOptions, createLoans, updateLoans, loading } = loanStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    
     const [formData, setFormData] = useState({
         loanNameUuid: "",
         employeeUuid: "", 
@@ -67,10 +68,10 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         const params = {
-            loanType
+            loanType: isAdvance || isLoanAdvance ? "advance-salary" : "loans"
         }
         getLoan(access_token, "option", params);
-    }, [loanType]);
+    }, [isAdvance, isLoanAdvance]);
 
     useEffect(() => {
         if (!dataEmployeesOptions) {
@@ -165,7 +166,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
             await getLoan(access_token, "card-loan");
             
             toast(<CustomToast 
-                message={isUpdate ? "Loan updated successfully!" : response} 
+                message={isUpdate ? `${loanLabel} updated successfully!` : response} 
                 status={"success"} 
             />, {
                 autoClose: 3000,
@@ -215,12 +216,17 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
         return dataEmployeesOptions?.find(option => option.value === formData.employeeUuid);
     };
 
+    // Dynamic labels based on isAdvance or isLoanAdvance (computed inside return to access state)
+    const currentIsAdvance = isAdvance || isLoanAdvance;
+    const loanLabel = currentIsAdvance ? "Advance Salary" : "Loan";
+    const loanLabelLowercase = currentIsAdvance ? "advance salary" : "loan";
+
     return (
         <div className="w-full h-full overflow-y-auto flex-col flex items-start justify-start bg-white rounded-xl">
-            <HeaderReusable 
-                title={isUpdate ? (isAdvance ? "Edit Advance Salary" : "Edit Loan") : (isAdvance ? "Create Advance Salary" : "Create Loan")} 
+            {/* <HeaderReusable 
+                title={isUpdate ? `Edit ${loanLabel}` : `Create ${loanLabel}`} 
                 handleCancel={handleCancel} 
-            />
+            /> */}
             
             <div className="w-full p-6 items-start justify-start bg-white">                
                 <div className="overflow-y-auto h-[600px] space-y-10 pb-10">
@@ -229,7 +235,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                              {/* Loan Name */}
                              <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
-                                    {loanType === "loans" ? "Loan" : "Advance Salary"} Name
+                                    {loanLabel} Name
                                 </label>
                                 <Select
                                     options={loanNameOptions}
@@ -262,7 +268,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                                         <CustomOption 
                                             props={props} 
                                             onCreateNew={() => setModalLoans(true)}
-                                            createNewLabel="New Loan"
+                                            createNewLabel={`New ${loanLabel}`}
                                         />
                                         )
                                     }}
@@ -328,7 +334,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                             {/* Loan Amount dengan dynamic label */}
                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
-                                    {isAdvance || isLoanAdvance ? "Advance Amount" : "Loan Amount"}<span className="text-red-500">*</span>
+                                    {loanLabel} Amount<span className="text-red-500">*</span>
                                     <span className="ml-1 text-gray-400 cursor-help" title="Enter loan amount in rupiah">ⓘ</span>
                                 </label>
                                 <div className="relative">
@@ -338,7 +344,7 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                                         isDollar={true}
                                         value={formData.loanAmount}
                                         onChange={(e) => handleInputChange('loanAmount', e.target.value)}
-                                        placeholder={`Enter ${isAdvance || isLoanAdvance ? 'Advance' : 'Loan'} Amount`}
+                                        placeholder={`Enter ${loanLabel} Amount`}
                                         isFocusRing={false}
                                         isBorderLeft={true}
                                         type="number"
@@ -438,11 +444,11 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                                 </div>
                                 <div className="ml-3">
                                     <p className="text-sm">
-                                        {`This ${isAdvance || isLoanAdvance ? 'advance' : 'loan'} will be fully paid off in ${
+                                        {`This ${loanLabelLowercase} will be fully paid off in ${
                                             formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0
                                             ? Math.ceil(parseFloat(formData.loanAmount) / parseFloat(formData.instalmentAmount))
                                             : 1
-                                        } instalments. The first deduction for this ${isAdvance || isLoanAdvance ? 'advance' : 'loan'} will be on ${
+                                        } instalments. The first deduction for this ${loanLabelLowercase} will be on ${
                                             (formData.deductionStartDate || formData.disbursementDate)
                                             ? dayjs(formData.deductionStartDate || formData.disbursementDate).format("DD/MM/YYYY")
                                             : "Not Set"
@@ -491,8 +497,8 @@ function LoanForm({ setShowForm, isAdvance = false, loanType = "loans", setSelec
                 <FormModal
                     setShowModal={setModalLoans} 
                     formFor="loanName"
-                    titleForm="Loan Name"
-                    data={loanType}
+                    titleForm={`${loanLabel} Name`}
+                    data={isAdvance || isLoanAdvance ? "advance-salary" : "loans"}
                 />
             </Modal>
         </div>

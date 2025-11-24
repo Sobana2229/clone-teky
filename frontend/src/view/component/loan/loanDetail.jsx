@@ -43,10 +43,10 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     // Pie Chart State
     const [pieChartData, setPieChartData] = useState([]);
 
-    const [{loanLabel, disbursementLabel}, setLabel] = useState({
-        loanLabel: isAdvance ? "Advance Salary" : "Loan",
-        disbursementLabel: isAdvance ? "Adv. Payment" : "Disbursement"
-    });
+    const loanLabel = isAdvance ? "Advance Salary" : "Loan";
+    const disbursementLabel = isAdvance ? "Adv. Payment" : "Disbursement";
+    const loanLabelPlural = isAdvance ? "Advance Salaries" : "Loans";
+    const loanLabelLowercase = isAdvance ? "advance salary" : "loan";
 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
@@ -188,7 +188,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         >
                 <div className="p-4 h-16 w-[23.9%] flex items-center justify-between border-r">
                     <div className="flex items-center space-x-2">
-                        <h2 className="text-sm font-medium text-gray-700">All Loans</h2>
+                        <h2 className="text-sm font-medium text-gray-700">All {loanLabelPlural}</h2>
                         <CaretDown size={16} className="text-gray-500" />
                     </div>
                     <button onClick={setShowFormLoans} className="w-8 h-8 rounded bg-blue-td-500 flex items-center justify-center hover:bg-blue-td-600">
@@ -224,7 +224,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                         }}
                                         className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center"
                                     >
-                                        Edit Loan
+                                        Edit {loanLabel}
                                     </button>
                                     <button
                                         onClick={() => {
@@ -299,7 +299,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                     >
                                         <div className="flex items-center justify-between">
                                             <span>All Employees</span>
-                                            <span className="text-xs text-gray-500">({dataList?.length || 0} loans)</span>
+                                            <span className="text-xs text-gray-500">({dataList?.length || 0} {loanLabelLowercase}s)</span>
                                         </div>
                                     </button>
                                     
@@ -317,7 +317,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                     <div className="font-medium">{employee.name}</div>
                                                     <div className="text-xs text-gray-500">{employee.employeeId}</div>
                                                 </div>
-                                                <span className="text-xs text-gray-500">({employee.loanCount} loans)</span>
+                                                <span className="text-xs text-gray-500">({employee.loanCount} {loanLabelLowercase}s)</span>
                                             </div>
                                         </button>
                                     ))}
@@ -351,15 +351,15 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                             {filteredDataList.length === 0 ? (
                                 <div className="p-4 text-center text-gray-500 text-sm">
                                     {selectedEmployeeUuid && selectedEmployeeUuid !== "all" 
-                                        ? "No loans found for selected employee"
-                                        : "No loans available"
+                                        ? `No ${loanLabelLowercase}s found for selected employee`
+                                        : `No ${loanLabelLowercase}s available`
                                     }
                                 </div>
                             ) : (
                                 filteredDataList.map((el, idx) => {
                                     return(
                                         <button 
-                                            onClick={() => handleView(el?.uuid, "Loans", "loan")} 
+                                            onClick={() => handleView(el?.uuid, loanLabelPlural, loanLabelLowercase)} 
                                             key={el?.uuid} 
                                             className={`w-full p-4 border-b border-gray-100 hover:bg-gray-50 text-left ${el?.uuid === tempUuid ? "bg-blue-td-50 border-l-4 border-blue-td-500" : ""}`}
                                         >
@@ -402,7 +402,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                 </div>
 
                                 <div className="bg-gray-td-50 flex p-12 flex-col rounded-tl-2xl">
-                                    <h2 className="text-gray-td-400 font-medium text-lg text-left">Loan Amount</h2>
+                                    <h2 className="text-gray-td-400 font-medium text-lg text-left">{loanLabel} Amount</h2>
                                     <h2 className="font-normal text-4xl text-left">
                                         {new Intl.NumberFormat("en-US", {
                                             style: "currency",
@@ -501,16 +501,16 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                             </div>
                             
                             <div className="w-full flex flex-col items-start justify-start space-y-5">
-                                <h1 className="text-xl font-normal">Loan Repayment Summary</h1>
+                                <h1 className="text-xl font-normal">{loanLabel} Repayment Summary</h1>
                                 <div className="w-full flex flex-col items-start justify-start">
                                     <div className="w-1/4 h-40 bg-[#D9FBEA] rounded-xl">
                                         <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                            <p>Disbursement Date</p>
+                                            <p>{disbursementLabel} Date</p>
                                             <p>{loanData?.disbursementDate}</p>
                                         </div>
                                         <div className="w-full h-0.5 bg-white"></div>
                                         <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                            <p>Disbursement Date</p>
+                                            <p>{disbursementLabel} Date</p>
                                             <p>
                                                 {dayjs(data?.disbursementDate)
                                                     .add(data?.paidOffInstalment ?? 0, "month")
@@ -761,7 +761,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
             <SimpleModalMessage
                 setShowModal={setShowModalConfirm} 
                 showModal={showModalConfirm}
-                message={`Are you sure you want to delete ${data?.LoanName?.name} for ${loanData?.employeeName}?`}
+                message={`Are you sure you want to delete ${data?.LoanName?.name} ${loanLabelLowercase} for ${loanData?.employeeName}?`}
                 isDelete={true}
                 modalFor={"loan"}
                 handleConfirm={handleDelete}
