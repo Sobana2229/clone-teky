@@ -69,7 +69,6 @@ function SubSideBar({children}) {
                     items-center justify-between 
                     sticky top-0 z-10 
                     bg-white
-                    border-2 border-t-gray-300
                 "
             >
                 

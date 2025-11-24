@@ -190,7 +190,7 @@ function LoanPages() {
   const headerProps = getHeaderProps();
 
   return (
-    <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-12">
+    <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-16">
       {!showDetail && (
         <HeaderReusable {...headerProps} />
       )}

@@ -78,7 +78,7 @@ function EmployeesPage() {
     : dataEmployees?.list;
     
   return (
-    <div className={`w-full h-screen flex items-start justify-center pt-12 overflow-hidden bg-gray-td-100`}>
+    <div className={`w-full h-screen flex items-start justify-center pt-16 overflow-hidden bg-gray-td-100`}>
       {loading ? 
         <div className="w-full h-screen flex items-center justify-center">
           <div className="w-20 h-20">

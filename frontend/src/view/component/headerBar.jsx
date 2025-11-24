@@ -24,8 +24,13 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
         }
     };
     return (
-        <div className="w-full h-16 flex items-center justify-end absolute top-0 left-0 z-50">
-            {!location.pathname.includes("/setting") && (
+        <div className={`
+                w-full h-16 flex items-center justify-end absolute top-0 left-0 z-10
+                bg-white border-b
+                ${isSidebarOpen ? "pl-[14.5%]" : "pl-14"}
+            `}
+        >
+            {/* {!location.pathname.includes("/setting") && (
                 <div className={`${isSidebarOpen ? "w-[17.05%]" : "w-[3.7%] 3xl:w-[3.25%]"} h-full flex flex-col items-center justify-start bg-[#21263B]`}>
                     {!isSidebarOpen && (
                         <div className="w-full h-full flex items-center justify-center">
@@ -41,45 +46,81 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                         </div>
                     )}
                 </div>
-            )}
-            <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
-                <div className="h-full flex items-center justify-start">
-                    <ReuseableInput
-                        id="search"
-                        name="search"
-                        placeholder="Search..."
-                        required
-                        isIcon={true}
-                        iconFor={"search"}
-                    />
-                </div>
-                <div className="w-fit flex items-center justify-center h-full space-x-2">
-                    <button
-                        className="bg-blue-td-50 p-2 rounded-md"
-                        onClick={() => setShowCalculator(!showCalculator)}
-                    >
-                        <CalculatorIcon className="text-2xl text-blue-td-600" />
-                    </button>
-                    <div className="py-2 px-3 flex items-center justify-center border rounded-md">
-                        <h1>{user?.organization?.organizationDetail?.name}</h1>
-                    </div>
-                    <button
-                        className="bg-blue-td-50 p-2 rounded-md"
-                        onClick={() => setShowCalculator(!showCalculator)}
-                    >
-                        <Bell className="text-2xl text-blue-td-600" />
-                    </button>
-                    <div className="py-0.5 px-2 flex items-center justify-center border rounded-md space-x-3">
-                        <button onClick={() => setShowProfilePopup(!showProfilePopup)} className="h-8 w-8 rounded-md bg-blue-500 flex items-center justify-center">
-                            <User className="text-white text-base" />
-                        </button>
-                        <div className="flex flex-col items-start justify-start text-xs">
-                            <h1 className="text-sm font-medium">{user?.name}</h1>
-                            <p className="text-xs">{user?.email}</p>
+            )} */}
+
+            {
+                !location.pathname.includes("/employee-portal") && (
+                    <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
+                        <div className="h-full flex items-center justify-start">
+                            <ReuseableInput
+                                id="search"
+                                name="search"
+                                placeholder="Search..."
+                                required
+                                isIcon={true}
+                                iconFor={"search"}
+                            />
+                        </div>
+                        <div className="w-fit flex items-center justify-center h-full space-x-2">
+                            <button
+                                className="bg-blue-td-50 p-2 rounded-md"
+                                onClick={() => setShowCalculator(!showCalculator)}
+                            >
+                                <CalculatorIcon className="text-2xl text-blue-td-600" />
+                            </button>
+                            <div className="py-2 px-3 flex items-center justify-center border rounded-md">
+                                <h1>{user?.organization?.organizationDetail?.name}</h1>
+                            </div>
+                            <button
+                                className="bg-blue-td-50 p-2 rounded-md"
+                                onClick={() => setShowCalculator(!showCalculator)}
+                            >
+                                <Bell className="text-2xl text-blue-td-600" />
+                            </button>
+                            <div className="py-0.5 px-2 flex items-center justify-center border rounded-md space-x-3">
+                                <button onClick={() => setShowProfilePopup(!showProfilePopup)} className="h-8 w-8 rounded-md bg-blue-500 flex items-center justify-center">
+                                    <User className="text-white text-base" />
+                                </button>
+                                <div className="flex flex-col items-start justify-start text-xs">
+                                    <h1 className="text-sm font-medium">{user?.name}</h1>
+                                    <p className="text-xs">{user?.email}</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                )
+            }
+
+            {
+                location.pathname.includes("/employee-portal") && (
+                    <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
+                        <div className="h-full flex items-center justify-start">
+                            <ReuseableInput
+                                id="search"
+                                name="search"
+                                placeholder="Search..."
+                                required
+                                isIcon={true}
+                                iconFor={"search"}
+                            />
+                        </div>
+                        <div className="w-fit flex items-center justify-center h-full space-x-2">
+                            <button
+                                className="bg-blue-td-50 p-2 rounded-md"
+                                onClick={() => setShowCalculator(!showCalculator)}
+                            >
+                                <Bell className="text-2xl text-blue-td-600" />
+                            </button>
+
+                            <div className="py-2 px-3 flex items-center justify-center border rounded-md">
+                                <h1>{user?.organization?.organizationDetail?.name || "TEKYDOCT SDN BHD"}</h1>
+                            </div>
+                        </div>
+                    </div>
+                )
+            }
+
+            
             
             {showProfilePopup && (
                 <div className="absolute top-full right-10 z-50 bg-white shadow-lg rounded-lg border border-gray-200 w-72">

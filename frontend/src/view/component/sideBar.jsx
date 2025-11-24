@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, Users } from "@phosphor-icons/react";
+import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, Users, Wallet } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
@@ -74,8 +74,31 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     <div
       className={`${
         isSidebarOpen ? "w-[16.9%]" : "w-fit"
-      } h-screen bg-[#21263B] flex flex-col items-center justify-between pt-14`}
+      } h-screen bg-[#21263B] flex flex-col items-center justify-between pt-2 z-20`}
     >
+        {!location.pathname.includes("/employee-portal") && !location.pathname.includes("/setting") && (
+          <div 
+            className={`
+              ${isSidebarOpen ? "w-full" : "w-fit"} 
+              flex flex-col items-center justify-start bg-[#21263B]
+              mb-2
+            `}
+            >
+            {!isSidebarOpen && (
+              <div className="w-full h-full flex items-center justify-center">
+                <Wallet className="text-white text-2xl" />
+              </div>
+            )}
+            {isSidebarOpen && (
+              <div className="w-full flex items-center justify-start">
+                <div className="w-32 h-10 flex items-center justify-center">
+                  <img className="object-cover mt-1" src="/logoTekydoct.png" alt="logo-tekydoct" />
+                </div>
+                <h1 className="text-white text-2xl">Payroll</h1>
+              </div>
+            )}
+          </div>
+        )}
       <div className="
         flex flex-col flex-grow 
         w-full 

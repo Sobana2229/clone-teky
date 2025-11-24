@@ -115,7 +115,7 @@ function PayRuns() {
       }
     }
   return (
-    <div className="w-full h-full flex-col flex items-start justify-start relative">
+    <div className="w-full h-full pt-4 flex-col flex items-start justify-start relative">
       {!showPrior ? (   
         <div className="w-full h-full pt-12">
           {checkPermission(user, "Payroll Run", "View") ? (
