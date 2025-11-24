@@ -1748,17 +1748,63 @@ class ServicePayrun {
         const dataSpk = await StatutoryComponentSpk.findOne({ where: { organizationUuid }, transaction });
 
         // ✅ CONDITIONAL SPK CALCULATION BASED ON effectSpk FLAG
-        // Jika effectSpk = true (default): pakai adjusted paidDaysEquivalent (termasuk absent days adjustment)
-        // Jika effectSpk = false: pakai original paidDaysBeforeManualAdjust (default, tanpa adjustment)
-        const spkBaseSalary = shouldApplySpkAdjustment
-          ? Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent) // ✅ Pakai adjusted (dengan absent days adjustment)
-          : Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.paidDaysBeforeManualAdjust); // ✅ Pakai original (default, tanpa adjustment)
+        // Jika effectSpk = true (default): hitung ulang SPK berdasarkan adjusted salary
+        // Jika effectSpk = false: gunakan nilai original yang sudah disimpan di database
+        let calculatedBenefitDetails;
+        let employeeContribution;
+        let employerContribution;
+        let adminCharges;
 
-        const calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
+        if (shouldApplySpkAdjustment) {
+          // Calculate SPK based on adjusted salary
+          const spkBaseSalary = Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent);
+          calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
+          employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
+          employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
+          adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
+        } else {
+          // Use original SPK values from database (don't recalculate)
+          const originalEmployeeMonthly = parseFloat(plainData.totalEmployeeMonthly) || 0;
+          const originalEmployerMonthly = parseFloat(plainData.totalEmployerMonthly) || 0;
+          const originalAdminMonthly = parseFloat(plainData.admin) || 0;
 
-        const employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
-        const employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
-        const adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
+          // Reconstruct benefit details from stored values
+          calculatedBenefitDetails = [];
+          if (originalEmployeeMonthly > 0) {
+            calculatedBenefitDetails.push({
+              uuid: 'spk-employee',
+              name: 'SPK - Employee Contribution',
+              monthly: originalEmployeeMonthly,
+              annual: originalEmployeeMonthly * 12,
+              description: "Employee's contribution to Employee Provident Fund",
+              type: 'employee_cost'
+            });
+          }
+          if (originalEmployerMonthly > 0) {
+            calculatedBenefitDetails.push({
+              uuid: 'spk-employer',
+              name: 'SPK - Employer Contribution',
+              monthly: originalEmployerMonthly,
+              annual: originalEmployerMonthly * 12,
+              description: "Employer's contribution to Employee Provident Fund",
+              type: 'employer_cost'
+            });
+          }
+          if (originalAdminMonthly > 0) {
+            calculatedBenefitDetails.push({
+              uuid: 'spk-admin',
+              name: 'SPK Admin Charges',
+              monthly: originalAdminMonthly,
+              annual: originalAdminMonthly * 12,
+              description: 'Administrative charges for SPK management',
+              type: 'employer_cost'
+            });
+          }
+
+          employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
+          employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
+          adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
+        }
         
         const netPay = totalGrossPay - (employeeContribution?.monthly || 0) - totalLoanDeduction;
 
@@ -1819,7 +1865,9 @@ class ServicePayrun {
             attendanceAdjustedBasicSalary: attendanceAdjustment.adjustedBasicSalary,
             attendanceDeduction: attendanceAdjustment.salaryDeduction,
             dailyRate: attendanceAdjustment.dailyRate,
-            spkCalculationBase: spkBaseSalary,
+            spkCalculationBase: shouldApplySpkAdjustment 
+              ? Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent)
+              : (plainData.totalEmployerMonthly ? 'original' : 0),
             isSpkAffectedByAttendance: shouldApplySpkAdjustment
           },
           benefitDetails: {
@@ -2132,11 +2180,34 @@ class ServicePayrun {
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
       
       // ✅ CRITICAL FIX: Extract benefitDetails dari data.benefitDetails
-      const benefitDetailsForPayload = {
+      // Jika effectSpk = false, gunakan nilai original dari database (jika ada)
+      let benefitDetailsForPayload = {
         admin: data?.benefitDetails?.admin?.monthly || data?.benefitDetails?.admin || 0,
         totalEmployeeMonthly: data?.benefitDetails?.employee?.monthly || data?.benefitDetails?.totalEmployeeMonthly || 0,
         totalEmployerMonthly: data?.benefitDetails?.employer?.monthly || data?.benefitDetails?.totalEmployerMonthly || 0,
       };
+
+      // Jika effectSpk = false, gunakan nilai original dari database
+      if (effectSpk === false) {
+        const existingSummary = await PayrunEmployeeSummary.findOne({
+          where: { 
+            employeeUuid: uuid, 
+            organizationUuid,
+            payrunUuid: finalPayrunUuid
+          },
+          attributes: ['totalEmployeeMonthly', 'totalEmployerMonthly', 'admin'],
+          transaction
+        });
+
+        if (existingSummary) {
+          // Use original SPK values from database
+          benefitDetailsForPayload = {
+            admin: parseFloat(existingSummary.admin) || 0,
+            totalEmployeeMonthly: parseFloat(existingSummary.totalEmployeeMonthly) || 0,
+            totalEmployerMonthly: parseFloat(existingSummary.totalEmployerMonthly) || 0,
+          };
+        }
+      }
       
       const payrunSummaryPayload = PayrollHelper.createPayrunSummaryPayload(
         organizationUuid, 
