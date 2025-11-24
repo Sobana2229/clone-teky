@@ -41,6 +41,7 @@ function FormReimbursementEmployeePortal({
   const { user } = authStoreManagements();
   const [formData, setFormData] = useState({
     claimDate: dayjs().format("YYYY-MM-DD"),
+    employeeUuid: "",
     bills: [
       {
         reimbursementUuid: "",
@@ -75,12 +76,24 @@ function FormReimbursementEmployeePortal({
     // handle admin can access employee selection
     if (pathname === "/employee-portal/reimbursement") {
       fetchEmployeePersonalDetail(access_token, null, "employee-portal");
+      // Fetch reimbursement types for employee portal
+      if (!dataReimbursementEmployee) {
+        getReimbursementEmployee(access_token, "reimbursement");
+      }
     } else if (pathname === "/reimbursement") {
       if (!dataEmployeesOptions) {
         getEmployeeOverview(access_token, "employeeOptions");
       }
     }
   }, []);
+
+  // Fetch reimbursement types when employee is selected (admin only)
+  useEffect(() => {
+    if (pathname === "/reimbursement" && formData.employeeUuid) {
+      const access_token = localStorage.getItem("accessToken");
+      getReimbursementEmployee(access_token, "reimbursement", null, 1, 10, formData.employeeUuid);
+    }
+  }, [formData.employeeUuid, pathname]);
 
   useEffect(() => {
     if (data && data.bills) {
@@ -161,6 +174,7 @@ function FormReimbursementEmployeePortal({
       // CREATE MODE - reset to initial state
       setFormData({
         claimDate: dayjs().format("YYYY-MM-DD"),
+        employeeUuid: "",
         bills: [
           {
             reimbursementUuid: "",
@@ -186,11 +200,13 @@ function FormReimbursementEmployeePortal({
       claimDate: val,
     });
   };
-  const handleEmployeeSelect = async (selectedOption) => {
+  const handleEmployeeSelect = (selectedOption) => {
+    const selectedEmployeeUuid = selectedOption?.value || "";
     setFormData((prev) => ({
       ...prev,
-      employeeUuid: selectedOption.value,
+      employeeUuid: selectedEmployeeUuid,
     }));
+    // useEffect will handle fetching reimbursement types when employeeUuid changes
   };
   const getSelectedValue = (options, valueKey) => {
     if (!options || !Array.isArray(options)) return null;
@@ -545,10 +561,13 @@ function FormReimbursementEmployeePortal({
         payload
       );
     } else {
+      // Pass employeeUuid as query param for admin, null for employee portal
+      const employeeUuidForApi = pathname === "/reimbursement" ? formData.employeeUuid : null;
       response = await createReimbursementEmployee(
         access_token,
         payload,
-        "reimbursement"
+        "reimbursement",
+        employeeUuidForApi
       );
     }
 
@@ -568,6 +587,7 @@ function FormReimbursementEmployeePortal({
 
       setFormData({
         claimDate: dayjs().format("YYYY-MM-DD"),
+        employeeUuid: "",
         bills: [
           {
             reimbursementUuid: "",
