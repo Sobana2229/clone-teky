@@ -69,8 +69,13 @@ function LoanPages() {
   const handleCardClick = (card) => {
     const currentData = getCurrentData();
     
+    // Use card.isSalaryAdvance if available, otherwise use currentData.isSalaryAdvance
+    const isSalaryAdvance = card.isSalaryAdvance !== undefined 
+      ? card.isSalaryAdvance 
+      : currentData.isSalaryAdvance;
+    
     setSelectedLoanData({
-      isSalaryAdvance: currentData.isSalaryAdvance,
+      isSalaryAdvance: isSalaryAdvance,
       loanNameUuid: card.isAggregate ? null : getLoanNameUuid(card.id),
       loanName: card.name,
       cardData: card
@@ -208,7 +213,7 @@ function LoanPages() {
         </div>
       ) : selectedLoanData ? (
         <LoanList 
-          isSalaryAdvance={selectedLoanData.isSalaryAdvance}
+          isAdvance={selectedLoanData.isSalaryAdvance}
           loanNameUuid={selectedLoanData.loanNameUuid}
           loanName={selectedLoanData.loanName}
           setSelectedLoanData={setSelectedLoanData}

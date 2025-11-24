@@ -18,23 +18,32 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
   // Dynamic initial filter berdasarkan props
   const [filter, setFilter] = useState({
     employeeUuid: "",
-    isSalaryAdvance: isAdvance,
+    isSalaryAdvance: isAdvance !== null && isAdvance !== undefined ? isAdvance : "",
     loanNameUuid: loanNameUuid || "",
   });
+  
+  // Update filter when props change
+  useEffect(() => {
+    setFilter(prev => ({
+      ...prev,
+      isSalaryAdvance: isAdvance !== null && isAdvance !== undefined ? isAdvance : prev.isSalaryAdvance,
+      loanNameUuid: loanNameUuid || prev.loanNameUuid,
+    }));
+  }, [isAdvance, loanNameUuid]);
 
   // Initial fetch dengan dynamic params
   useEffect(() => {
     const params = buildFetchParams();
     const access_token = localStorage.getItem("accessToken");
     getLoan(access_token, "loan", params);
-  }, []);
+  }, [isAdvance, loanNameUuid]);
 
   // Filter-based fetch
   useEffect(() => {
     const params = buildFetchParams();
     const access_token = localStorage.getItem("accessToken");
     getLoan(access_token, "loan", params);
-  }, [filter, currentPage]);
+  }, [filter, currentPage, isAdvance, loanNameUuid]);
 
   // Helper function untuk build fetch parameters
   const buildFetchParams = () => {
@@ -50,11 +59,11 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
 
     // Handle isSalaryAdvance filtering
     if (isAdvance !== null && isAdvance !== undefined) {
-      // Jika isAdvance di-set dari props, gunakan itu
-      params.isSalaryAdvance = isAdvance;
+      // Jika isAdvance di-set dari props, gunakan itu (convert boolean to string for query param)
+      params.isSalaryAdvance = isAdvance === true ? 'true' : 'false';
     } else if (filter.isSalaryAdvance !== null && filter.isSalaryAdvance !== undefined && filter.isSalaryAdvance !== "") {
       // Jika ada filter manual dari user
-      params.isSalaryAdvance = filter.isSalaryAdvance;
+      params.isSalaryAdvance = filter.isSalaryAdvance === true || filter.isSalaryAdvance === 'true' ? 'true' : 'false';
     }
 
     // Handle loanNameUuid filtering
