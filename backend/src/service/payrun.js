@@ -680,22 +680,35 @@ class ServicePayrun {
       }
       else {
         const { page, limit, offset } = pagination;
-        const nextMonthStart = dayjs().add(1, 'month').startOf('month').toDate();
-        const nextMonthEnd = dayjs().add(1, 'month').endOf('month').toDate();
+        
+        // Get PaySchedule first to determine which month to search
+        const dataPaySchedule = await PaySchedule.findOne({
+          where: { organizationUuid },
+          transaction
+        });
+
+        // Determine month range based on PaySchedule payDate
+        let monthStart, monthEnd;
+        if (dataPaySchedule?.payDate) {
+          // Use the month of payDate from PaySchedule
+          const payDate = dayjs(dataPaySchedule.payDate);
+          monthStart = payDate.startOf('month').toDate();
+          monthEnd = payDate.endOf('month').toDate();
+        } else {
+          // Fallback: use current month
+          monthStart = dayjs().startOf('month').toDate();
+          monthEnd = dayjs().endOf('month').toDate();
+        }
+
         const checkPayrun = await Payrun.findOne({
           where: {
             organizationUuid,
             paymentDate: {
-              [Op.between]: [nextMonthStart, nextMonthEnd]
+              [Op.between]: [monthStart, monthEnd]
             }
           },
           attributes: ['uuid', 'status', 'paymentDate'],
           order: [['createdAt', 'DESC']],
-          transaction
-        });
-
-        const dataPaySchedule = await PaySchedule.findOne({
-          where: { organizationUuid },
           transaction
         });
 
