@@ -46,8 +46,6 @@ function SalaryDetailEmployeePortal() {
         return `${basePath}/employee-state-insurance-summary`;
       case "TN Labour Welfare Fund Summary":
         return `${basePath}/tn-labour-welfare-fund-summary`;
-      case "SPK Contribution Summary":
-        return `${basePath}/epf-contribution-summary`; // Default to EPF
       default:
         return `${basePath}/salary-structure`;
     }

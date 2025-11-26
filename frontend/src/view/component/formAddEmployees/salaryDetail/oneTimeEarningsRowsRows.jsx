@@ -161,7 +161,7 @@ const OneTimeEarningsRows = ({
             <td className="px-6 py-4">
               <div className="flex flex-col space-y-2">
                 <div className="flex items-center space-x-2">
-                  <p className="text-lg text-black capitalize font-normal">{component.type}</p>
+                  <p className="text-lg text-black capitalize font-normal">{component.earningName || component.type}</p>
                 </div>
                 
                 {isEditMode ? (

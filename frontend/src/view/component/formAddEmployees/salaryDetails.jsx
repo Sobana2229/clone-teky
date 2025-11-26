@@ -415,7 +415,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     await fetchStatutoryComponent(accesstoken, "spk", uuid);
                 }
             } catch (error) {
-                console.error("Data fetch error", error);
+                // console.error("Data fetch error", error);
             }
         };
         const timeoutId = setTimeout(fetchAllData, 500);
@@ -875,13 +875,6 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
         // ✅ Custom Allowances - FIXED
         const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
-        
-        // Debug: Log untuk melihat apa yang di-fetch
-        console.log("🔍 Custom Allowance Debug in salaryDetails:", {
-            salaryComponentEarning: salaryComponent?.earning,
-            activeCustomAllowances,
-            dataCustomAllowanceSalaryComponent
-        });
         
         if (activeCustomAllowances.length > 0) {
             const updatedCustomAllowances = {};

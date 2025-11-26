@@ -141,11 +141,8 @@ function PersonalDetails({
         departementUuid: '',
         roleUuid: '',
         workLocationUuid: '',
-        employmentTypeUuid: '',  // UBAH INI dari employmentType
         designationUuid: '',
-        employeeStatus: '',
         dateOfJoining: '',
-        dateOfExit: '',
 
         // Identity Information - TAMBAHAN INI
         icNumber: '',
@@ -318,7 +315,6 @@ function PersonalDetails({
                 departementUuid: dataEmployeePersonalDetail?.Employee?.departementUuid || '',
                 roleUuid: dataEmployeePersonalDetail?.Employee?.roleUuid || '',
                 workLocationUuid: dataEmployeePersonalDetail?.Employee?.workLocationUuid || '',
-                employmentTypeUuid: dataEmployeePersonalDetail?.EmploymentType?.uuid || '',  // UBAH INI dari employmentType
                 designationUuid: dataEmployeePersonalDetail?.Employee?.designationUuid || '',
                 dateOfJoining: dataEmployeePersonalDetail?.Employee?.joinDate
                     ? new Date(dataEmployeePersonalDetail?.Employee?.joinDate).toISOString().split('T')[0] 
