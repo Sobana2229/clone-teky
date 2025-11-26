@@ -94,6 +94,13 @@ const CustomAllowanceRows = ({
   
   const customComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
   
+  // Debug: Log untuk melihat apa yang di-fetch
+  console.log("🔍 Custom Allowance Debug:", {
+    salaryComponent: salaryComponent?.earning,
+    customComponents,
+    customAllowances
+  });
+  
   if (customComponents.length === 0) {
     return null;
   }

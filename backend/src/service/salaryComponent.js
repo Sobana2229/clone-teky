@@ -125,18 +125,20 @@ class ServiceSalaryComponent {
           earningType: "Basic"
         }
       })
+      // Custom Allowance: Show all active ones, not just those with isSalaryStructure: true
+      // Because custom allowance can be used even if not part of salary structure
       const dataCustomAllowance = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
-          isSalaryStructure: true,
           isActive: true,
           earningType: "Custom Allowance"
         }
       })
+      // Bonus: Show all active ones, not just those with isSalaryStructure: true
+      // Because bonus can be scheduled earning (isSchedule: true) even if not part of salary structure
       const dataBonus = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
-          isSalaryStructure: true,
           isActive: true,
           earningType: "Bonus"
         }
@@ -357,18 +359,20 @@ class ServiceSalaryComponent {
           earningType: "Shift Allowance"
         }
       })
+      // Commission: Show all active ones, not just those with isSalaryStructure: true
+      // Because commission can be scheduled earning (isSchedule: true) even if not part of salary structure
       const dataCommission = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
-          isSalaryStructure: true,
           isActive: true,
           earningType: "Commission"
         }
       })
+      // Gift Coupon: Show all active ones, not just those with isSalaryStructure: true
+      // Because gift coupon can be scheduled earning (isSchedule: true) even if not part of salary structure
       const dataGiftCoupon = await SalaryComponentEarning.findAll({
         where: {
           organizationUuid: organizationsUuid,
-          isSalaryStructure: true,
           isActive: true,
           earningType: "Gift Coupon"
         }
