@@ -893,6 +893,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
         // ✅ Bonuses - FIXED
         // Only show bonuses that are active AND scheduled (isSchedule: true)
+        // AND not used in a paid payrun (usedInPayrunUuid is null)
         const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus")
             .filter(component => component.isSchedule === true);
         if (activeBonuses.length > 0) {
@@ -901,6 +902,10 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             const existingBonusData = dataBonusComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
+            // ✅ FILTER: Skip bonus that has been used in a paid payrun
+            if (existingBonusData?.usedInPayrunUuid) {
+                return; // Skip this bonus - it's already been used
+            }
             if (existingBonusData) {
                 updatedBonuses[component.uuid] = { 
                 amount: existingBonusData.amount ?? '0',  // ✅ Use ?? instead of || 
@@ -921,11 +926,11 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             setBonuses({});
         }
 
-        // Check for one-time earnings data
+        // Check for one-time earnings data (only unused ones)
         const hasOneTimeEarningsData = 
-            dataBonusComponent?.some(item => item.amount && parseFloat(item.amount) > 0) ||
-            dataCommissionComponent?.some(item => item.amount && parseFloat(item.amount) > 0) ||
-            dataGiftCouponsComponent?.some(item => item.amount && parseFloat(item.amount) > 0);
+            dataBonusComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid) ||
+            dataCommissionComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid) ||
+            dataGiftCouponsComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid);
         
         if (hasOneTimeEarningsData) {
             setIncludeOneTimeEarnings(true);
@@ -933,6 +938,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
         // ✅ Commissions - FIXED
         // Only show commissions that are active AND scheduled (isSchedule: true)
+        // AND not used in a paid payrun (usedInPayrunUuid is null)
         const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission")
             .filter(component => component.isSchedule === true);
         if (activeCommissions.length > 0) {
@@ -941,6 +947,10 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             const existingCommissionData = dataCommissionComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
+            // ✅ FILTER: Skip commission that has been used in a paid payrun
+            if (existingCommissionData?.usedInPayrunUuid) {
+                return; // Skip this commission - it's already been used
+            }
             if (existingCommissionData) {
                 updatedCommissions[component.uuid] = { 
                 amount: existingCommissionData.amount ?? '0',  // ✅ Use ?? instead of ||
@@ -963,6 +973,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
         // ✅ Gift Coupons - FIXED
         // Only show gift coupons that are active AND scheduled (isSchedule: true)
+        // AND not used in a paid payrun (usedInPayrunUuid is null)
         const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon")
             .filter(component => component.isSchedule === true);
         if (activeGiftCoupons.length > 0) {
@@ -971,6 +982,10 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             const existingGiftCouponData = dataGiftCouponsComponent?.find(
                 item => item.salaryComponentEarningUuid === component.uuid
             );
+            // ✅ FILTER: Skip gift coupon that has been used in a paid payrun
+            if (existingGiftCouponData?.usedInPayrunUuid) {
+                return; // Skip this gift coupon - it's already been used
+            }
             if (existingGiftCouponData) {
                 updatedGiftCoupons[component.uuid] = { 
                 amount: existingGiftCouponData.amount ?? '0',  // ✅ Use ?? instead of ||

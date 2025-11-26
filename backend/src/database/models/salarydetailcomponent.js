@@ -15,6 +15,7 @@ module.exports = (sequelize, DataTypes) => {
       SalaryDetailComponent.belongsTo(models.SalaryComponentEarning, { foreignKey: 'salaryComponentEarningUuid', });
       SalaryDetailComponent.belongsTo(models.SalaryComponentReimbursement, { foreignKey: 'salaryComponentReimbursementUuid' });
       SalaryDetailComponent.belongsTo(models.SalaryDetailRevise, { foreignKey: 'salaryDetailReviseUuid', });
+      SalaryDetailComponent.belongsTo(models.Payrun, { foreignKey: 'usedInPayrunUuid', as: 'usedInPayrun' });
     }
   }
   SalaryDetailComponent.init({
@@ -66,6 +67,12 @@ module.exports = (sequelize, DataTypes) => {
     isChecked: {
       type: DataTypes.BOOLEAN,
       defaultValue: false
+    },
+    usedInPayrunUuid: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      // Reference to Payrun that used this one-time earning
+      // If set, means this one-time earning has been used in a paid payrun
     }
   }, {
     sequelize,

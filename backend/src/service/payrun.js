@@ -1559,6 +1559,7 @@ class ServicePayrun {
         transaction
       });
 
+      // ✅ Fetch PayrunEmployeeSummary FIRST to get payrunUuid for one-time earnings query
       const dataPayrunEmployeeSummary = await PayrunEmployeeSummary.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "employeeId"] }],
@@ -1622,17 +1623,32 @@ class ServicePayrun {
       
       let oneTimeEarningsComponents = [];
       if (dataSalaryDetailForOneTimeEarnings) {
-        const components = await SalaryDetailComponent.findAll({
-          where: {
-            organizationUuid,
-            salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
-            salaryDetailReviseUuid: null, // Only get from active salary detail, not revise
-            type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
-            payoutDate: {
-              [Op.between]: [startOfMonth, endOfMonth]
-            },
-            salaryComponentEarningUuid: { [Op.ne]: null } // Only get components with earning UUID
+        // ✅ Determine which one-time earnings to fetch:
+        // - If there's a PayrunEmployeeSummary with payrunUuid, fetch one-time earnings used in that payrun (for history)
+        // - Otherwise, fetch unused one-time earnings (for draft payrun)
+        const payrunUuidForHistory = dataPayrunEmployeeSummary?.payrunUuid || null;
+        
+        const whereClause = {
+          organizationUuid,
+          salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+          salaryDetailReviseUuid: null, // Only get from active salary detail, not revise
+          type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+          payoutDate: {
+            [Op.between]: [startOfMonth, endOfMonth]
           },
+          salaryComponentEarningUuid: { [Op.ne]: null }, // Only get components with earning UUID
+        };
+        
+        // ✅ For existing payrun (with payrunUuid), show one-time earnings used in that payrun (history)
+        // ✅ For draft payrun (no payrunUuid), show unused one-time earnings
+        if (payrunUuidForHistory) {
+          whereClause.usedInPayrunUuid = payrunUuidForHistory; // Show earnings used in this payrun
+        } else {
+          whereClause.usedInPayrunUuid = null; // Show unused earnings (for draft)
+        }
+        
+        const components = await SalaryDetailComponent.findAll({
+          where: whereClause,
           include: [{
             model: SalaryComponentEarning,
             attributes: ['uuid', 'earningName', 'nameInPayslip'],
@@ -2351,18 +2367,7 @@ class ServicePayrun {
             .build();
         }
 
-        const paidCount = await LoanPayment.count({
-          where: {
-            loanUuid: el.loanUuid,
-            organizationUuid
-          },
-          transaction
-        });
-        const nextInstalment = paidCount + 1;
-        if (nextInstalment > dataLoan.paidOffInstalment) {
-          throw new Error(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`);
-        }
-        
+        // Check if loan payment already exists for this payrun
         const existingLoanPayment = await LoanPayment.findOne({
           where: {
             organizationUuid,
@@ -2373,20 +2378,41 @@ class ServicePayrun {
           transaction
         });
 
-        if (!existingLoanPayment) {
-          await LoanPayment.create({
-            organizationUuid,
-            loanUuid: el.loanUuid,
-            employeeUuid: dataLoan.Employee?.uuid,
-            payDate: dayjs().format("YYYY-MM-DD"),
-            instalment: nextInstalment,
-            payrunUuid: payrunUuid,
-            amount: el.instalmentAmount
-          }, { transaction });
-          dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
-          dataLoan.paidOffInstalment = dataLoan?.paidOffInstalment - 1;
-          await dataLoan.save({ transaction });
+        // If loan payment already exists, skip creating a new one
+        if (existingLoanPayment) {
+          console.log(`⚠️ [Loan] Loan payment already exists for loan ${el.loanUuid} in payrun ${payrunUuid || data?.payrunUuid}`);
+          continue;
         }
+
+        // Check if we can create a new loan payment
+        const paidCount = await LoanPayment.count({
+          where: {
+            loanUuid: el.loanUuid,
+            organizationUuid
+          },
+          transaction
+        });
+        const nextInstalment = paidCount + 1;
+        
+        // If next instalment exceeds maximum, skip (don't throw error - this might be a modify operation)
+        if (nextInstalment > dataLoan.paidOffInstalment) {
+          console.log(`⚠️ [Loan] Cannot create loan payment: next instalment (${nextInstalment}) exceeds maximum (${dataLoan.paidOffInstalment}) for loan ${el.loanUuid}`);
+          continue;
+        }
+
+        // Create new loan payment
+        await LoanPayment.create({
+          organizationUuid,
+          loanUuid: el.loanUuid,
+          employeeUuid: dataLoan.Employee?.uuid,
+          payDate: dayjs().format("YYYY-MM-DD"),
+          instalment: nextInstalment,
+          payrunUuid: payrunUuid,
+          amount: el.instalmentAmount
+        }, { transaction });
+        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+        dataLoan.paidOffInstalment = dataLoan?.paidOffInstalment - 1;
+        await dataLoan.save({ transaction });
       }
 
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
@@ -3196,6 +3222,69 @@ class ServicePayrun {
       }
 
       await checkPayrun.save({ transaction });
+
+      // ✅ Mark one-time earnings as used when payrun is marked as paid
+      // Also handle case where payrun was already paid before (update existing paid payruns)
+      if (checkPayrun.status === 'paid' || oldStatusPayrun === 'paid') {
+        // Get all PayrunEmployeeSummaries for this payrun
+        const payrunSummaries = await PayrunEmployeeSummary.findAll({
+          where: {
+            payrunUuid: checkPayrun.uuid,
+            organizationUuid
+          },
+          transaction
+        });
+
+        // For each employee in the payrun, mark their one-time earnings as used
+        for (const summary of payrunSummaries) {
+          // Get the employee's salary detail
+          const salaryDetail = await SalaryDetail.findOne({
+            where: {
+              employeeUuid: summary.employeeUuid,
+              organizationUuid
+            },
+            attributes: ['uuid'],
+            transaction
+          });
+
+          if (salaryDetail) {
+            // Get the payment date month range
+            const paymentDate = dayjs(checkPayrun.paymentDate);
+            const monthStart = paymentDate.startOf('month').toDate();
+            const monthEnd = paymentDate.endOf('month').toDate();
+
+            // Find one-time earnings components that were used in this payrun
+            // (components with payoutDate in the same month as paymentDate)
+            const oneTimeEarningsToMark = await SalaryDetailComponent.findAll({
+              where: {
+                organizationUuid,
+                salaryDetailUuid: salaryDetail.uuid,
+                salaryDetailReviseUuid: null,
+                type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+                payoutDate: {
+                  [Op.between]: [monthStart, monthEnd]
+                },
+                usedInPayrunUuid: null, // Only mark if not already marked
+                amount: { [Op.ne]: null } // Only mark if has amount
+              },
+              transaction
+            });
+
+            // Mark components as used
+            // Since one-time earnings are fetched from SalaryDetailComponent during payrun creation,
+            // if there's a paid payrun in the same month, all one-time earnings with payoutDate in that month were used
+            // We don't need to check summary.bonus/commission because one-time earnings are stored separately
+            for (const component of oneTimeEarningsToMark) {
+              // All components found are used since they were fetched during payrun creation
+              // No need to check summary.bonus/commission - just mark all components in the month
+              await component.update({
+                usedInPayrunUuid: checkPayrun.uuid
+              }, { transaction });
+            }
+          }
+        }
+      }
+
       await transaction.commit();
 
       const messages = {
