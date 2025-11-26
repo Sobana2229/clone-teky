@@ -539,6 +539,57 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
     useEffect(() => {
         if (!salaryComponent?.earning) return;
         
+        // Helper function to process allowance component with proper handling for Flat Amount
+        const processAllowanceComponent = (dataComponent, componentKey, setSelectedComponent, formFieldPrefix) => {
+            if (!dataComponent) return;
+            
+            const components = getComponentsByKeySalaryDetail(salaryComponent, componentKey);
+            const matchingComponent = components.find(
+                component => component.uuid === dataComponent.salaryComponentEarningUuid
+            );
+            
+            if (!matchingComponent) return;
+            
+            setSelectedComponent(matchingComponent);
+            
+            const componentAmount = dataComponent.amount;
+            const hasValidAmount = componentAmount && componentAmount !== "0" && parseFloat(componentAmount) > 0;
+            
+            if (hasValidAmount) {
+                if (matchingComponent.calculationType === 'Percentage of CTC' || 
+                    matchingComponent.calculationType === 'Percentage of Basic') {
+                    setFormData(prev => ({
+                        ...prev,
+                        [`${formFieldPrefix}Percentage`]: componentAmount?.toString() || prev[`${formFieldPrefix}Percentage`] || '',
+                        [`${formFieldPrefix}Amount`]: '' // Clear amount for percentage-based calculation
+                    }));
+                } else if (matchingComponent.calculationType === 'Flat Amount') {
+                    // For Flat Amount, use amount from SalaryDetailComponents, and clear percentage
+                    setFormData(prev => ({
+                        ...prev,
+                        [`${formFieldPrefix}Amount`]: componentAmount?.toString() || prev[`${formFieldPrefix}Amount`] || '',
+                        [`${formFieldPrefix}Percentage`]: '' // Clear percentage for flat amount
+                    }));
+                }
+            } else {
+                // If amount is "0" or invalid, check if we have data from SalaryDetail table
+                // For Flat Amount, prefer amount over percentage
+                if (matchingComponent.calculationType === 'Flat Amount') {
+                    setFormData(prev => {
+                        // If we have amount from SalaryDetail table, use it and clear percentage
+                        const hasAmountFromTable = prev[`${formFieldPrefix}Amount`] && parseFloat(prev[`${formFieldPrefix}Amount`]) > 0;
+                        if (hasAmountFromTable) {
+                            return {
+                                ...prev,
+                                [`${formFieldPrefix}Percentage`]: '' // Clear percentage for flat amount
+                            };
+                        }
+                        return prev;
+                    });
+                }
+            }
+        };
+        
         const processAllowanceComponents = () => {
             // Basic Component
             if (dataBasicSalaryComponent) {
@@ -607,679 +658,204 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             }
 
             // Conveyance Allowance Component
-            if (dataConveyanceAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "conveyanceAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataConveyanceAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedConveyanceAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            conveyanceAllowancePercentage: dataConveyanceAllowanceComponent.amount?.toString() || '',
-                            conveyanceAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            conveyanceAllowanceAmount: dataConveyanceAllowanceComponent.amount?.toString() || '',
-                            conveyanceAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataConveyanceAllowanceComponent,
+                "conveyanceAllowance",
+                setSelectedConveyanceAllowanceComponent,
+                "conveyanceAllowance"
+            );
 
             // Children Education Allowance Component
-            if (dataChildrenEducationAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "childrenEducationAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataChildrenEducationAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedChildrenEducationAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            childrenEducationAllowancePercentage: dataChildrenEducationAllowanceComponent.amount?.toString() || '',
-                            childrenEducationAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            childrenEducationAllowanceAmount: dataChildrenEducationAllowanceComponent.amount?.toString() || '',
-                            childrenEducationAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataChildrenEducationAllowanceComponent,
+                "childrenEducationAllowance",
+                setSelectedChildrenEducationAllowanceComponent,
+                "childrenEducationAllowance"
+            );
 
             // Hostel Expenditure Allowance Component
-            if (dataHostelExpenditureAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "hostelExpenditureAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHostelExpenditureAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedHostelExpenditureAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            hostelExpenditureAllowancePercentage: dataHostelExpenditureAllowanceComponent.amount?.toString() || '',
-                            hostelExpenditureAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            hostelExpenditureAllowanceAmount: dataHostelExpenditureAllowanceComponent.amount?.toString() || '',
-                            hostelExpenditureAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataHostelExpenditureAllowanceComponent,
+                "hostelExpenditureAllowance",
+                setSelectedHostelExpenditureAllowanceComponent,
+                "hostelExpenditureAllowance"
+            );
 
             // Transport Allowance Component
-            if (dataTransportAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "transportAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTransportAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedTransportAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            transportAllowancePercentage: dataTransportAllowanceComponent.amount?.toString() || '',
-                            transportAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            transportAllowanceAmount: dataTransportAllowanceComponent.amount?.toString() || '',
-                            transportAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataTransportAllowanceComponent,
+                "transportAllowance",
+                setSelectedTransportAllowanceComponent,
+                "transportAllowance"
+            );
 
             // Helper Allowance Component
-            if (dataHelperAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "helperAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHelperAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedHelperAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            helperAllowancePercentage: dataHelperAllowanceComponent.amount?.toString() || '',
-                            helperAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            helperAllowanceAmount: dataHelperAllowanceComponent.amount?.toString() || '',
-                            helperAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataHelperAllowanceComponent,
+                "helperAllowance",
+                setSelectedHelperAllowanceComponent,
+                "helperAllowance"
+            );
 
             // Travelling Allowance Component
-            if (dataTravellingAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "travellingAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTravellingAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedTravellingAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            travellingAllowancePercentage: dataTravellingAllowanceComponent.amount?.toString() || '',
-                            travellingAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            travellingAllowanceAmount: dataTravellingAllowanceComponent.amount?.toString() || '',
-                            travellingAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataTravellingAllowanceComponent,
+                "travellingAllowance",
+                setSelectedTravellingAllowanceComponent,
+                "travellingAllowance"
+            );
 
             // Uniform Allowance Component
-            if (dataUniformAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "uniformAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataUniformAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedUniformAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            uniformAllowancePercentage: dataUniformAllowanceComponent.amount?.toString() || '',
-                            uniformAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            uniformAllowanceAmount: dataUniformAllowanceComponent.amount?.toString() || '',
-                            uniformAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataUniformAllowanceComponent,
+                "uniformAllowance",
+                setSelectedUniformAllowanceComponent,
+                "uniformAllowance"
+            );
 
             // Daily Allowance Component
-            if (dataDailyAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "dailyAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataDailyAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedDailyAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            dailyAllowancePercentage: dataDailyAllowanceComponent.amount?.toString() || '',
-                            dailyAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            dailyAllowanceAmount: dataDailyAllowanceComponent.amount?.toString() || '',
-                            dailyAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataDailyAllowanceComponent,
+                "dailyAllowance",
+                setSelectedDailyAllowanceComponent,
+                "dailyAllowance"
+            );
 
             // City Compensatory Allowance Component
-            if (dataCityCompensatoryAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "cityCompensatoryAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataCityCompensatoryAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedCityCompensatoryAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            cityCompensatoryAllowancePercentage: dataCityCompensatoryAllowanceComponent.amount?.toString() || '',
-                            cityCompensatoryAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            cityCompensatoryAllowanceAmount: dataCityCompensatoryAllowanceComponent.amount?.toString() || '',
-                            cityCompensatoryAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataCityCompensatoryAllowanceComponent,
+                "cityCompensatoryAllowance",
+                setSelectedCityCompensatoryAllowanceComponent,
+                "cityCompensatoryAllowance"
+            );
 
             // Overtime Allowance Component
-            if (dataOvertimeAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "overtimeAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataOvertimeAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedOvertimeAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            overtimeAllowancePercentage: dataOvertimeAllowanceComponent.amount?.toString() || '',
-                            overtimeAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            overtimeAllowanceAmount: dataOvertimeAllowanceComponent.amount?.toString() || '',
-                            overtimeAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataOvertimeAllowanceComponent,
+                "overtimeAllowance",
+                setSelectedOvertimeAllowanceComponent,
+                "overtimeAllowance"
+            );
 
             // Telephone Allowance Component
-            if (dataTelephoneAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTelephoneAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedTelephoneAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            telephoneAllowancePercentage: dataTelephoneAllowanceComponent.amount?.toString() || '',
-                            telephoneAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            telephoneAllowanceAmount: dataTelephoneAllowanceComponent.amount?.toString() || '',
-                            telephoneAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataTelephoneAllowanceComponent,
+                "telephoneAllowance",
+                setSelectedTelephoneAllowanceComponent,
+                "telephoneAllowance"
+            );
 
             // Fixed Medical Allowance Component
-            if (dataFixedMedicalAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "fixedMedicalAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFixedMedicalAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedFixedMedicalAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            fixedMedicalAllowancePercentage: dataFixedMedicalAllowanceComponent.amount?.toString() || '',
-                            fixedMedicalAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            fixedMedicalAllowanceAmount: dataFixedMedicalAllowanceComponent.amount?.toString() || '',
-                            fixedMedicalAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataFixedMedicalAllowanceComponent,
+                "fixedMedicalAllowance",
+                setSelectedFixedMedicalAllowanceComponent,
+                "fixedMedicalAllowance"
+            );
 
             // Project Allowance Component
-            if (dataProjectAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "projectAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataProjectAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedProjectAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            projectAllowancePercentage: dataProjectAllowanceComponent.amount?.toString() || '',
-                            projectAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            projectAllowanceAmount: dataProjectAllowanceComponent.amount?.toString() || '',
-                            projectAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataProjectAllowanceComponent,
+                "projectAllowance",
+                setSelectedProjectAllowanceComponent,
+                "projectAllowance"
+            );
 
             // Food Allowance Component
-            if (dataFoodAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFoodAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedFoodAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            foodAllowancePercentage: dataFoodAllowanceComponent.amount?.toString() || '',
-                            foodAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            foodAllowanceAmount: dataFoodAllowanceComponent.amount?.toString() || '',
-                            foodAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataFoodAllowanceComponent,
+                "foodAllowance",
+                setSelectedFoodAllowanceComponent,
+                "foodAllowance"
+            );
 
             // Holiday Allowance Component
-            if (dataHolidayAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "holidayAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHolidayAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedHolidayAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            holidayAllowancePercentage: dataHolidayAllowanceComponent.amount?.toString() || '',
-                            holidayAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            holidayAllowanceAmount: dataHolidayAllowanceComponent.amount?.toString() || '',
-                            holidayAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataHolidayAllowanceComponent,
+                "holidayAllowance",
+                setSelectedHolidayAllowanceComponent,
+                "holidayAllowance"
+            );
 
             // Entertainment Allowance Component
-            if (dataEntertainmentAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "entertainmentAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataEntertainmentAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedEntertainmentAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            entertainmentAllowancePercentage: dataEntertainmentAllowanceComponent.amount?.toString() || '',
-                            entertainmentAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            entertainmentAllowanceAmount: dataEntertainmentAllowanceComponent.amount?.toString() || '',
-                            entertainmentAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataEntertainmentAllowanceComponent,
+                "entertainmentAllowance",
+                setSelectedEntertainmentAllowanceComponent,
+                "entertainmentAllowance"
+            );
 
             // Food Coupon Component
-            if (dataFoodCouponComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "foodCoupon");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFoodCouponComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedFoodCouponComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            foodCouponPercentage: dataFoodCouponComponent.amount?.toString() || '',
-                            foodCouponAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            foodCouponAmount: dataFoodCouponComponent.amount?.toString() || '',
-                            foodCouponPercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataFoodCouponComponent,
+                "foodCoupon",
+                setSelectedFoodCouponComponent,
+                "foodCoupon"
+            );
 
             // Research Allowance Component
-            if (dataResearchAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "researchAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataResearchAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedResearchAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            researchAllowancePercentage: dataResearchAllowanceComponent.amount?.toString() || '',
-                            researchAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            researchAllowanceAmount: dataResearchAllowanceComponent.amount?.toString() || '',
-                            researchAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataResearchAllowanceComponent,
+                "researchAllowance",
+                setSelectedResearchAllowanceComponent,
+                "researchAllowance"
+            );
 
             // Books And Periodicals Allowance Component
-            if (dataBooksAndPeriodicalsAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "booksAndPeriodicalsAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataBooksAndPeriodicalsAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedBooksAndPeriodicalsAllowanceComponent(matchingComponent);
-                    const amount = dataBooksAndPeriodicalsAllowanceComponent.amount;    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            booksAndPeriodicalsAllowancePercentage: amount?.toString() || '',
-                            booksAndPeriodicalsAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            booksAndPeriodicalsAllowanceAmount: amount?.toString() || '',
-                            booksAndPeriodicalsAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataBooksAndPeriodicalsAllowanceComponent,
+                "booksAndPeriodicalsAllowance",
+                setSelectedBooksAndPeriodicalsAllowanceComponent,
+                "booksAndPeriodicalsAllowance"
+            );
 
             // Fuel Allowance Component
-            if (dataFuelAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "fuelAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataFuelAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedFuelAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            fuelAllowancePercentage: dataFuelAllowanceComponent.amount?.toString() || '',
-                            fuelAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            fuelAllowanceAmount: dataFuelAllowanceComponent.amount?.toString() || '',
-                            fuelAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataFuelAllowanceComponent,
+                "fuelAllowance",
+                setSelectedFuelAllowanceComponent,
+                "fuelAllowance"
+            );
 
             // Driver Allowance Component
-            if (dataDriverAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "driverAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataDriverAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedDriverAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            driverAllowancePercentage: dataDriverAllowanceComponent.amount?.toString() || '',
-                            driverAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            driverAllowanceAmount: dataDriverAllowanceComponent.amount?.toString() || '',
-                            driverAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataDriverAllowanceComponent,
+                "driverAllowance",
+                setSelectedDriverAllowanceComponent,
+                "driverAllowance"
+            );
 
             // Leave Travel Allowance Component
-            if (dataLeaveTravelAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "leaveTravelAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataLeaveTravelAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedLeaveTravelAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            leaveTravelAllowancePercentage: dataLeaveTravelAllowanceComponent.amount?.toString() || '',
-                            leaveTravelAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            leaveTravelAllowanceAmount: dataLeaveTravelAllowanceComponent.amount?.toString() || '',
-                            leaveTravelAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataLeaveTravelAllowanceComponent,
+                "leaveTravelAllowance",
+                setSelectedLeaveTravelAllowanceComponent,
+                "leaveTravelAllowance"
+            );
 
             // Vehicle Maintenance Allowance Component
-            if (dataVehicleMaintenanceAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "vehicleMaintenanceAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataVehicleMaintenanceAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedVehicleMaintenanceAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            vehicleMaintenanceAllowancePercentage: dataVehicleMaintenanceAllowanceComponent.amount?.toString() || '',
-                            vehicleMaintenanceAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            vehicleMaintenanceAllowanceAmount: dataVehicleMaintenanceAllowanceComponent.amount?.toString() || '',
-                            vehicleMaintenanceAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataVehicleMaintenanceAllowanceComponent,
+                "vehicleMaintenanceAllowance",
+                setSelectedVehicleMaintenanceAllowanceComponent,
+                "vehicleMaintenanceAllowance"
+            );
 
             // Telephone And Internet Allowance Component
-            if (dataTelephoneAndInternetAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "telephoneAndInternetAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataTelephoneAndInternetAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedTelephoneAndInternetAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            telephoneAndInternetAllowancePercentage: dataTelephoneAndInternetAllowanceComponent.amount?.toString() || '',
-                            telephoneAndInternetAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            telephoneAndInternetAllowanceAmount: dataTelephoneAndInternetAllowanceComponent.amount?.toString() || '',
-                            telephoneAndInternetAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataTelephoneAndInternetAllowanceComponent,
+                "telephoneAndInternetAllowance",
+                setSelectedTelephoneAndInternetAllowanceComponent,
+                "telephoneAndInternetAllowance"
+            );
 
             // Shift Allowance Component
-            if (dataShiftAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "shiftAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataShiftAllowanceComponent.salaryComponentEarningUuid
-                );
-                
-                if (matchingComponent) {
-                    setSelectedShiftAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            shiftAllowancePercentage: dataShiftAllowanceComponent.amount?.toString() || '',
-                            shiftAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            shiftAllowanceAmount: dataShiftAllowanceComponent.amount?.toString() || '',
-                            shiftAllowancePercentage: ''
-                        }));
-                    }
-                }
-            }
+            processAllowanceComponent(
+                dataShiftAllowanceComponent,
+                "shiftAllowance",
+                setSelectedShiftAllowanceComponent,
+                "shiftAllowance"
+            );
         };
 
         processAllowanceComponents();
@@ -1487,13 +1063,26 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             return;
         }
 
-        const normalizePercentageAmountPair = (percentage, amount) => {
+        const normalizePercentageAmountPair = (percentage, amount, calculationType = null) => {
             const isPercentageEmpty = percentage === '' || percentage === null || percentage === undefined;
             const isAmountEmpty = amount === '' || amount === null || amount === undefined;
             const percentValue = isPercentageEmpty ? 0 : parseFloat(percentage);
             const amountValue = isAmountEmpty ? 0 : parseFloat(amount);
             const finalPercentValue = isNaN(percentValue) ? 0 : percentValue;
             const finalAmountValue = isNaN(amountValue) ? 0 : amountValue;
+            
+            // For "Flat Amount" calculation type, prioritize amount over percentage
+            if (calculationType === 'Flat Amount') {
+                if (finalAmountValue > 0) {
+                    return { percentage: 0, amount: finalAmountValue };
+                }
+                if (finalPercentValue > 0) {
+                    return { percentage: finalPercentValue, amount: 0 };
+                }
+                return { percentage: 0, amount: 0 };
+            }
+            
+            // For percentage-based calculation types, prioritize percentage
             if (finalPercentValue > 0) {
                 return { percentage: finalPercentValue, amount: 0 };
             }
@@ -1504,34 +1093,34 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         };
 
         // Apply ke payload
-        const basic = normalizePercentageAmountPair(formData.basicPercentage, formData.basicAmount);
-        const hra = normalizePercentageAmountPair(formData.hraPercentage, formData.hraAmount);
-        const dearnessAllowance = normalizePercentageAmountPair(formData.dearnessAllowancePercentage, formData.dearnessAllowanceAmount);
-        const conveyanceAllowance = normalizePercentageAmountPair(formData.conveyanceAllowancePercentage, formData.conveyanceAllowanceAmount);
-        const childrenEducationAllowance = normalizePercentageAmountPair(formData.childrenEducationAllowancePercentage, formData.childrenEducationAllowanceAmount);
-        const hostelExpenditureAllowance = normalizePercentageAmountPair(formData.hostelExpenditureAllowancePercentage, formData.hostelExpenditureAllowanceAmount);
-        const transportAllowance = normalizePercentageAmountPair(formData.transportAllowancePercentage, formData.transportAllowanceAmount);
-        const helperAllowance = normalizePercentageAmountPair(formData.helperAllowancePercentage, formData.helperAllowanceAmount);
-        const travellingAllowance = normalizePercentageAmountPair(formData.travellingAllowancePercentage, formData.travellingAllowanceAmount);
-        const uniformAllowance = normalizePercentageAmountPair(formData.uniformAllowancePercentage, formData.uniformAllowanceAmount);
-        const dailyAllowance = normalizePercentageAmountPair(formData.dailyAllowancePercentage, formData.dailyAllowanceAmount);
-        const cityCompensatoryAllowance = normalizePercentageAmountPair(formData.cityCompensatoryAllowancePercentage, formData.cityCompensatoryAllowanceAmount);
-        const overtimeAllowance = normalizePercentageAmountPair(formData.overtimeAllowancePercentage, formData.overtimeAllowanceAmount);
-        const telephoneAllowance = normalizePercentageAmountPair(formData.telephoneAllowancePercentage, formData.telephoneAllowanceAmount);
-        const fixedMedicalAllowance = normalizePercentageAmountPair(formData.fixedMedicalAllowancePercentage, formData.fixedMedicalAllowanceAmount);
-        const projectAllowance = normalizePercentageAmountPair(formData.projectAllowancePercentage, formData.projectAllowanceAmount);
-        const foodAllowance = normalizePercentageAmountPair(formData.foodAllowancePercentage, formData.foodAllowanceAmount);
-        const holidayAllowance = normalizePercentageAmountPair(formData.holidayAllowancePercentage, formData.holidayAllowanceAmount);
-        const entertainmentAllowance = normalizePercentageAmountPair(formData.entertainmentAllowancePercentage, formData.entertainmentAllowanceAmount);
-        const foodCoupon = normalizePercentageAmountPair(formData.foodCouponPercentage, formData.foodCouponAmount);
-        const researchAllowance = normalizePercentageAmountPair(formData.researchAllowancePercentage, formData.researchAllowanceAmount);
-        const booksAndPeriodicalsAllowance = normalizePercentageAmountPair(formData.booksAndPeriodicalsAllowancePercentage, formData.booksAndPeriodicalsAllowanceAmount);
-        const fuelAllowance = normalizePercentageAmountPair(formData.fuelAllowancePercentage, formData.fuelAllowanceAmount);
-        const driverAllowance = normalizePercentageAmountPair(formData.driverAllowancePercentage, formData.driverAllowanceAmount);
-        const leaveTravelAllowance = normalizePercentageAmountPair(formData.leaveTravelAllowancePercentage, formData.leaveTravelAllowanceAmount);
-        const vehicleMaintenanceAllowance = normalizePercentageAmountPair(formData.vehicleMaintenanceAllowancePercentage, formData.vehicleMaintenanceAllowanceAmount);
-        const telephoneAndInternetAllowance = normalizePercentageAmountPair(formData.telephoneAndInternetAllowancePercentage, formData.telephoneAndInternetAllowanceAmount);
-        const shiftAllowance = normalizePercentageAmountPair(formData.shiftAllowancePercentage, formData.shiftAllowanceAmount);
+        const basic = normalizePercentageAmountPair(formData.basicPercentage, formData.basicAmount, selectedBasicComponent?.calculationType);
+        const hra = normalizePercentageAmountPair(formData.hraPercentage, formData.hraAmount, selectedHouseRentAllowanceComponent?.calculationType);
+        const dearnessAllowance = normalizePercentageAmountPair(formData.dearnessAllowancePercentage, formData.dearnessAllowanceAmount, selectedDearnessAllowanceComponent?.calculationType);
+        const conveyanceAllowance = normalizePercentageAmountPair(formData.conveyanceAllowancePercentage, formData.conveyanceAllowanceAmount, selectedConveyanceAllowanceComponent?.calculationType);
+        const childrenEducationAllowance = normalizePercentageAmountPair(formData.childrenEducationAllowancePercentage, formData.childrenEducationAllowanceAmount, selectedChildrenEducationAllowanceComponent?.calculationType);
+        const hostelExpenditureAllowance = normalizePercentageAmountPair(formData.hostelExpenditureAllowancePercentage, formData.hostelExpenditureAllowanceAmount, selectedHostelExpenditureAllowanceComponent?.calculationType);
+        const transportAllowance = normalizePercentageAmountPair(formData.transportAllowancePercentage, formData.transportAllowanceAmount, selectedTransportAllowanceComponent?.calculationType);
+        const helperAllowance = normalizePercentageAmountPair(formData.helperAllowancePercentage, formData.helperAllowanceAmount, selectedHelperAllowanceComponent?.calculationType);
+        const travellingAllowance = normalizePercentageAmountPair(formData.travellingAllowancePercentage, formData.travellingAllowanceAmount, selectedTravellingAllowanceComponent?.calculationType);
+        const uniformAllowance = normalizePercentageAmountPair(formData.uniformAllowancePercentage, formData.uniformAllowanceAmount, selectedUniformAllowanceComponent?.calculationType);
+        const dailyAllowance = normalizePercentageAmountPair(formData.dailyAllowancePercentage, formData.dailyAllowanceAmount, selectedDailyAllowanceComponent?.calculationType);
+        const cityCompensatoryAllowance = normalizePercentageAmountPair(formData.cityCompensatoryAllowancePercentage, formData.cityCompensatoryAllowanceAmount, selectedCityCompensatoryAllowanceComponent?.calculationType);
+        const overtimeAllowance = normalizePercentageAmountPair(formData.overtimeAllowancePercentage, formData.overtimeAllowanceAmount, selectedOvertimeAllowanceComponent?.calculationType);
+        const telephoneAllowance = normalizePercentageAmountPair(formData.telephoneAllowancePercentage, formData.telephoneAllowanceAmount, selectedTelephoneAllowanceComponent?.calculationType);
+        const fixedMedicalAllowance = normalizePercentageAmountPair(formData.fixedMedicalAllowancePercentage, formData.fixedMedicalAllowanceAmount, selectedFixedMedicalAllowanceComponent?.calculationType);
+        const projectAllowance = normalizePercentageAmountPair(formData.projectAllowancePercentage, formData.projectAllowanceAmount, selectedProjectAllowanceComponent?.calculationType);
+        const foodAllowance = normalizePercentageAmountPair(formData.foodAllowancePercentage, formData.foodAllowanceAmount, selectedFoodAllowanceComponent?.calculationType);
+        const holidayAllowance = normalizePercentageAmountPair(formData.holidayAllowancePercentage, formData.holidayAllowanceAmount, selectedHolidayAllowanceComponent?.calculationType);
+        const entertainmentAllowance = normalizePercentageAmountPair(formData.entertainmentAllowancePercentage, formData.entertainmentAllowanceAmount, selectedEntertainmentAllowanceComponent?.calculationType);
+        const foodCoupon = normalizePercentageAmountPair(formData.foodCouponPercentage, formData.foodCouponAmount, selectedFoodCouponComponent?.calculationType);
+        const researchAllowance = normalizePercentageAmountPair(formData.researchAllowancePercentage, formData.researchAllowanceAmount, selectedResearchAllowanceComponent?.calculationType);
+        const booksAndPeriodicalsAllowance = normalizePercentageAmountPair(formData.booksAndPeriodicalsAllowancePercentage, formData.booksAndPeriodicalsAllowanceAmount, selectedBooksAndPeriodicalsAllowanceComponent?.calculationType);
+        const fuelAllowance = normalizePercentageAmountPair(formData.fuelAllowancePercentage, formData.fuelAllowanceAmount, selectedFuelAllowanceComponent?.calculationType);
+        const driverAllowance = normalizePercentageAmountPair(formData.driverAllowancePercentage, formData.driverAllowanceAmount, selectedDriverAllowanceComponent?.calculationType);
+        const leaveTravelAllowance = normalizePercentageAmountPair(formData.leaveTravelAllowancePercentage, formData.leaveTravelAllowanceAmount, selectedLeaveTravelAllowanceComponent?.calculationType);
+        const vehicleMaintenanceAllowance = normalizePercentageAmountPair(formData.vehicleMaintenanceAllowancePercentage, formData.vehicleMaintenanceAllowanceAmount, selectedVehicleMaintenanceAllowanceComponent?.calculationType);
+        const telephoneAndInternetAllowance = normalizePercentageAmountPair(formData.telephoneAndInternetAllowancePercentage, formData.telephoneAndInternetAllowanceAmount, selectedTelephoneAndInternetAllowanceComponent?.calculationType);
+        const shiftAllowance = normalizePercentageAmountPair(formData.shiftAllowancePercentage, formData.shiftAllowanceAmount, selectedShiftAllowanceComponent?.calculationType);
 
         const payloadForBackend = {
             calculationMode: calculationMode,
