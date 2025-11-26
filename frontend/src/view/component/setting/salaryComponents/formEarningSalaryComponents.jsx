@@ -11,7 +11,7 @@ import { CustomToast } from "../../customToast";
 import ReuseableInput from "../../reuseableInput";
 
 function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCreate}) {
-    const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent } = salaryComponentStoreManagements();
+    const { createSalaryComponent, fetchSalaryComponent, loading, dataEarning, updateSalaryComponent, clearData } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         earningType: '',
         earningName: '',
@@ -36,6 +36,8 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
 
     useEffect(() => {
         if (isCreate) {
+            // Clear dataEarning from store when creating new
+            clearData();
             setFormData({
                 earningType: '',
                 earningName: '',
@@ -58,9 +60,36 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 restrictFBPOverride: false,
             });
         } else {
-            setFormData(dataEarning);
+            // When editing, merge dataEarning with default values to ensure all fields are assigned
+            // For Bonus/Commission/Gift Coupon, default isSchedule to true if not set
+            const isBonusType = dataEarning?.earningType === "Bonus" || 
+                               dataEarning?.earningType === "Commission" || 
+                               dataEarning?.earningType === "Gift Coupon";
+            const defaultIsSchedule = isBonusType ? true : false;
+            
+            setFormData({
+                earningType: dataEarning?.earningType || '',
+                earningName: dataEarning?.earningName || '',
+                nameInPayslip: dataEarning?.nameInPayslip || '',
+                payType: dataEarning?.payType || '',
+                calculationType: dataEarning?.calculationType || '',
+                amount: dataEarning?.amount ?? 0,
+                customFormula: dataEarning?.customFormula || '',
+                isActive: dataEarning?.isActive ?? false,
+                isSchedule: dataEarning?.isSchedule ?? defaultIsSchedule,
+                isSalaryStructure: dataEarning?.isSalaryStructure ?? false,
+                isTaxable: dataEarning?.isTaxable ?? false,
+                taxDeductionPreference: dataEarning?.taxDeductionPreference || '',
+                isProRataBasis: dataEarning?.isProRataBasis ?? false,
+                considerSpk: dataEarning?.considerSpk ?? false,
+                spkContribution: dataEarning?.spkContribution || '',
+                showInPayslip: dataEarning?.showInPayslip ?? true,
+                maxAmount: dataEarning?.maxAmount ?? 0,
+                isFBPComponent: dataEarning?.isFBPComponent ?? false,
+                restrictFBPOverride: dataEarning?.restrictFBPOverride ?? false,
+            });
         }
-    }, [isCreate]);
+    }, [isCreate, dataEarning]);
 
     useEffect(() => {
         if (formData?.calculationType && !dataEarning) {
@@ -91,6 +120,14 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
 
     useEffect(() => {
         if (!formData?.earningType) return;
+        
+        // Skip auto-configuration when editing (dataEarning exists)
+        // Only apply minimal updates to prevent overwriting existing data
+        if (dataEarning) {
+            // Only update isFBPComponent and restrictFBPOverride if needed
+            // Don't overwrite other fields that already exist in dataEarning
+            return;
+        }
 
         let updates = {
             isFBPComponent: false,
@@ -98,39 +135,39 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
         };
 
         if (!dataEarning) {
-            if (formData.earningType === "Basic" || formData.earningType === "Dearness Allowance" || 
-                formData.earningType === "Shift Allowance" || formData.earningType === "Children Education Allowance" ||
-                formData.earningType === "Bonus" || formData.earningType === "Commission" ||
-                formData.earningType === "House Rent Allowance" || formData.earningType === "Conveyance Allowance" || 
-                formData.earningType === "Hostel Expenditure Allowance" || formData.earningType === "Transport Allowance" || 
-                formData.earningType === "Helper Allowance" || formData.earningType === "Travelling Allowance" || 
-                formData.earningType === "Uniform Allowance" || formData.earningType === "Daily Allowance" || 
-                formData.earningType === "City Compensatory Allowance" || formData.earningType === "Overtime Allowance" || 
-                formData.earningType === "Telephone Allowance" || formData.earningType === "Fixed Medical Allowance" ||
-                formData.earningType === "Gift Coupon") {
+            if (formData?.earningType === "Basic" || formData?.earningType === "Dearness Allowance" || 
+                formData?.earningType === "Shift Allowance" || formData?.earningType === "Children Education Allowance" ||
+                formData?.earningType === "Bonus" || formData?.earningType === "Commission" ||
+                formData?.earningType === "House Rent Allowance" || formData?.earningType === "Conveyance Allowance" || 
+                formData?.earningType === "Hostel Expenditure Allowance" || formData?.earningType === "Transport Allowance" || 
+                formData?.earningType === "Helper Allowance" || formData?.earningType === "Travelling Allowance" || 
+                formData?.earningType === "Uniform Allowance" || formData?.earningType === "Daily Allowance" || 
+                formData?.earningType === "City Compensatory Allowance" || formData?.earningType === "Overtime Allowance" || 
+                formData?.earningType === "Telephone Allowance" || formData?.earningType === "Fixed Medical Allowance" ||
+                formData?.earningType === "Gift Coupon") {
                 updates.calculationType = "Flat Amount";
-            } else if (formData.earningType === "Custom Allowance" || 
-                    formData.earningType === "Project Allowance" || 
-                    formData.earningType === "Food Allowance" || 
-                    formData.earningType === "Holiday Allowance" || 
-                    formData.earningType === "Entertainment Allowance" || 
-                    formData.earningType === "Food Coupon" || 
-                    formData.earningType === "Research Allowance" || 
-                    formData.earningType === "Books And Periodicals Allowance" ||
-                    formData.earningType === "Fuel Allowance" ||
-                    formData.earningType === "Driver Allowance" ||
-                    formData.earningType === "Leave Travel Allowance" || 
-                    formData.earningType === "Vehicle Maintenance Allowance" ||
-                    formData.earningType === "Telephone And Internet Allowance") {
+            } else if (formData?.earningType === "Custom Allowance" || 
+                    formData?.earningType === "Project Allowance" || 
+                    formData?.earningType === "Food Allowance" || 
+                    formData?.earningType === "Holiday Allowance" || 
+                    formData?.earningType === "Entertainment Allowance" || 
+                    formData?.earningType === "Food Coupon" || 
+                    formData?.earningType === "Research Allowance" || 
+                    formData?.earningType === "Books And Periodicals Allowance" ||
+                    formData?.earningType === "Fuel Allowance" ||
+                    formData?.earningType === "Driver Allowance" ||
+                    formData?.earningType === "Leave Travel Allowance" || 
+                    formData?.earningType === "Vehicle Maintenance Allowance" ||
+                    formData?.earningType === "Telephone And Internet Allowance") {
                 updates.calculationType = "Flat Amount";
                 updates.payType = "Fixed Pay";
             }
         }
 
-        if (formData.earningType === "Basic" || 
-            formData.earningType === "Dearness Allowance" || 
-            formData.earningType === "City Compensatory Allowance" || 
-            formData.earningType === "Shift Allowance") {
+        if (formData?.earningType === "Basic" || 
+            formData?.earningType === "Dearness Allowance" || 
+            formData?.earningType === "City Compensatory Allowance" || 
+            formData?.earningType === "Shift Allowance") {
             updates = {
                 ...updates,
                 isSalaryStructure: true,
@@ -140,7 +177,7 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 spkContribution: "Always",
                 showInPayslip: true,
             };
-        } else if (formData.earningType === "House Rent Allowance") {
+        } else if (formData?.earningType === "House Rent Allowance") {
             updates = {
                 ...updates,
                 isSalaryStructure: true,
@@ -148,12 +185,12 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 showInPayslip: true,
                 isProRataBasis: true,
             };
-        } else if (formData.earningType === "Conveyance Allowance" || formData.earningType === "Gift Coupon" ||
-                formData.earningType === "Hostel Expenditure Allowance" || formData.earningType === "Transport Allowance" || 
-                formData.earningType === "Helper Allowance" || formData.earningType === "Travelling Allowance" || 
-                formData.earningType === "Uniform Allowance" || formData.earningType === "Daily Allowance" || 
-                formData.earningType === "City Compensatory Allowance" || formData.earningType === "Overtime Allowance" || 
-                formData.earningType === "Telephone Allowance" || formData.earningType === "Fixed Medical Allowance") {
+        } else if (formData?.earningType === "Conveyance Allowance" ||
+                formData?.earningType === "Hostel Expenditure Allowance" || formData?.earningType === "Transport Allowance" || 
+                formData?.earningType === "Helper Allowance" || formData?.earningType === "Travelling Allowance" || 
+                formData?.earningType === "Uniform Allowance" || formData?.earningType === "Daily Allowance" || 
+                formData?.earningType === "City Compensatory Allowance" || formData?.earningType === "Overtime Allowance" || 
+                formData?.earningType === "Telephone Allowance" || formData?.earningType === "Fixed Medical Allowance") {
             updates = {
                 ...updates,
                 isSalaryStructure: true,
@@ -161,18 +198,19 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 isProRataBasis: true,
                 showInPayslip: true,
             };
-        } else if (formData.earningType === "Bonus" || 
-                formData.earningType === "Commission" || 
-                formData.earningType === "Gift Coupon") {
+        } else if (formData?.earningType === "Bonus" || 
+                formData?.earningType === "Commission" || 
+                formData?.earningType === "Gift Coupon") {
             updates = {
                 ...updates,
                 isTaxable: true,
+                isSchedule: true, // Default checked and disabled for Bonus/Commission/Gift Coupon
             };
-        } else if ((formData.payType === "Fixed Pay" || formData.payType === "One Time Pay") &&
-                formData.earningType !== "Bonus" && 
-                formData.earningType !== "Commission" && 
-                formData.earningType !== "Custom Allowance" && 
-                formData.earningType !== "Gift Coupon") {
+        } else if ((formData?.payType === "Fixed Pay" || formData?.payType === "One Time Pay") &&
+                formData?.earningType !== "Bonus" && 
+                formData?.earningType !== "Commission" && 
+                formData?.earningType !== "Custom Allowance" && 
+                formData?.earningType !== "Gift Coupon") {
             updates = {
                 ...updates,
                 isSalaryStructure: true,
@@ -188,9 +226,13 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 considerSpk: false,
                 spkContribution: "",
                 showInPayslip: true,
-                amount: 0,
-                maxAmount: 0,
             };
+            // Only reset amount/maxAmount if not in edit mode (dataEarning doesn't exist)
+            // This prevents losing existing amount values when editing
+            if (!dataEarning) {
+                updates.amount = 0;
+                updates.maxAmount = 0;
+            }
         }
 
         setFormData(prev => ({
@@ -228,7 +270,9 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
         let response;
-        if(dataEarning){
+        // Use isCreate flag instead of dataEarning to determine create vs update
+        // This is more reliable because dataEarning might still exist from previous edit
+        if(!isCreate && dataEarning?.uuid){
             response = await updateSalaryComponent(formData, access_token, "earning", dataEarning?.uuid);
         }else{
             response = await createSalaryComponent(formData, access_token, "earning");

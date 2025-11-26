@@ -47,9 +47,13 @@ const OneTimeEarningsRows = ({
     }));
   };
 
-  const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
-  const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission");
-  const giftCouponComponents = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
+  // Get all active components, then filter to only show scheduled earnings (isSchedule: true)
+  const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus")
+    .filter(comp => comp.isSchedule === true);
+  const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission")
+    .filter(comp => comp.isSchedule === true);
+  const giftCouponComponents = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon")
+    .filter(comp => comp.isSchedule === true);
   
   const allOneTimeEarnings = [
     ...bonusComponents.map(comp => ({ ...comp, type: 'bonus' })),

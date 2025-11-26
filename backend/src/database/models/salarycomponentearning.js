@@ -33,6 +33,7 @@ module.exports = (sequelize, DataTypes) => {
     calculationType: DataTypes.STRING,
     amount: DataTypes.DECIMAL,
     isActive: DataTypes.BOOLEAN,
+    isSchedule: DataTypes.BOOLEAN,
     isSalaryStructure: DataTypes.BOOLEAN,
     isTaxable: DataTypes.BOOLEAN,
     isProRataBasis: DataTypes.BOOLEAN,

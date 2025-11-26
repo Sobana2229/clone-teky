@@ -1299,6 +1299,14 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
         // ✅ Custom Allowances - FIXED
         const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
+        
+        // Debug: Log untuk melihat apa yang di-fetch
+        console.log("🔍 Custom Allowance Debug in salaryDetails:", {
+            salaryComponentEarning: salaryComponent?.earning,
+            activeCustomAllowances,
+            dataCustomAllowanceSalaryComponent
+        });
+        
         if (activeCustomAllowances.length > 0) {
             const updatedCustomAllowances = {};
             activeCustomAllowances.forEach(component => {
@@ -1309,10 +1317,15 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             updatedCustomAllowances[component.uuid] = existingData?.amount ?? '0';
             });
             setCustomAllowances(updatedCustomAllowances);
+        } else {
+            // Reset jika tidak ada custom allowance yang active
+            setCustomAllowances({});
         }
 
         // ✅ Bonuses - FIXED
-        const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus");
+        // Only show bonuses that are active AND scheduled (isSchedule: true)
+        const activeBonuses = getComponentsByKeySalaryDetail(salaryComponent, "bonus")
+            .filter(component => component.isSchedule === true);
         if (activeBonuses.length > 0) {
             const updatedBonuses = {};
             activeBonuses.forEach(component => {
@@ -1321,7 +1334,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             );
             if (existingBonusData) {
                 updatedBonuses[component.uuid] = { 
-                amount: existingBonusData.amount ?? '0',  // ✅ Use ?? instead of ||
+                amount: existingBonusData.amount ?? '0',  // ✅ Use ?? instead of || 
                 payoutDate: existingBonusData.payoutDate 
                     ? new Date(existingBonusData.payoutDate).toISOString().split('T')[0]
                     : ''
@@ -1334,6 +1347,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             }
             });
             setBonuses(updatedBonuses);
+        } else {
+            // Reset jika tidak ada bonus yang active dan scheduled
+            setBonuses({});
         }
 
         // Check for one-time earnings data
@@ -1347,7 +1363,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         }
 
         // ✅ Commissions - FIXED
-        const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission");
+        // Only show commissions that are active AND scheduled (isSchedule: true)
+        const activeCommissions = getComponentsByKeySalaryDetail(salaryComponent, "commission")
+            .filter(component => component.isSchedule === true);
         if (activeCommissions.length > 0) {
             const updatedCommissions = {};
             activeCommissions.forEach(component => {
@@ -1369,10 +1387,15 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             }
             });
             setCommissions(updatedCommissions);
+        } else {
+            // Reset jika tidak ada commission yang active dan scheduled
+            setCommissions({});
         }
 
         // ✅ Gift Coupons - FIXED
-        const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon");
+        // Only show gift coupons that are active AND scheduled (isSchedule: true)
+        const activeGiftCoupons = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon")
+            .filter(component => component.isSchedule === true);
         if (activeGiftCoupons.length > 0) {
             const updatedGiftCoupons = {};
             activeGiftCoupons.forEach(component => {
@@ -1394,6 +1417,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             }
             });
             setGiftCoupons(updatedGiftCoupons);
+        } else {
+            // Reset jika tidak ada gift coupon yang active dan scheduled
+            setGiftCoupons({});
         }
     }, [salaryComponent, dataCustomAllowanceSalaryComponent, dataBonusComponent, dataCommissionComponent, dataGiftCouponsComponent]);
 
