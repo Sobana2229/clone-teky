@@ -618,13 +618,19 @@ class ServiceEmployee {
     try {
       // ✅ DEFINE HELPER FUNCTION FIRST (untuk kedua flow)
       const getAmountOrPercentage = (amount, percentage) => {
+        // Check amount first, but if amount is 0, check percentage
         if (amount !== null && amount !== undefined && amount !== "") {
           const parsedAmount = parseFloat(amount);
-          return !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount.toString() : "0";
+          if (!isNaN(parsedAmount) && parsedAmount > 0) {
+            return parsedAmount.toString();
+          }
         }
+        // If amount is 0 or empty, use percentage
         if (percentage !== null && percentage !== undefined && percentage !== "") {
           const parsedPercentage = parseFloat(percentage);
-          return !isNaN(parsedPercentage) && parsedPercentage > 0 ? parsedPercentage.toString() : "0";
+          if (!isNaN(parsedPercentage) && parsedPercentage > 0) {
+            return parsedPercentage.toString();
+          }
         }
         return "0";
       };
@@ -832,16 +838,15 @@ class ServiceEmployee {
         // Handle Travelling Allowance
         if (input?.selectedTravellingAllowanceComponent) {
           const amount = getAmountOrPercentage(input?.travellingAllowanceAmount, input?.travellingAllowancePercentage);
-          if (parseFloat(amount) > 0) {
-            await SalaryDetailComponent.create({
-              organizationUuid: organizationsUuid,
-              salaryDetailUuid: salaryDetailUuid,
-              salaryDetailReviseUuid: salaryDetailReviseUuid,
-              salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
-              amount: amount,
-              type: "Travelling Allowance"
-            }, { transaction });
-          }
+          // Save even if amount is 0, as long as component is selected
+          await SalaryDetailComponent.create({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
+            amount: amount,
+            type: "Travelling Allowance"
+          }, { transaction });
         }
 
         // Handle Uniform Allowance
@@ -967,16 +972,15 @@ class ServiceEmployee {
         // Handle Holiday Allowance
         if (input?.selectedHolidayAllowanceComponent) {
           const amount = getAmountOrPercentage(input?.holidayAllowanceAmount, input?.holidayAllowancePercentage);
-          if (parseFloat(amount) > 0) {
-            await SalaryDetailComponent.create({
-              organizationUuid: organizationsUuid,
-              salaryDetailUuid: salaryDetailUuid,
-              salaryDetailReviseUuid: salaryDetailReviseUuid,
-              salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
-              amount: amount,
-              type: "Holiday Allowance"
-            }, { transaction });
-          }
+          // Save even if amount is 0, as long as component is selected
+          await SalaryDetailComponent.create({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryDetailReviseUuid: salaryDetailReviseUuid,
+            salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
+            amount: amount,
+            type: "Holiday Allowance"
+          }, { transaction });
         }
 
         // Handle Entertainment Allowance
@@ -1442,15 +1446,14 @@ class ServiceEmployee {
         // Handle Travelling Allowance
         if (input?.selectedTravellingAllowanceComponent) {
           const amount = getAmountOrPercentage(input?.travellingAllowanceAmount, input?.travellingAllowancePercentage);
-          if (parseFloat(amount) > 0) {
-            await SalaryDetailComponent.create({
-              organizationUuid: organizationsUuid,
-              salaryDetailUuid: salaryDetailUuid,
-              salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
-              amount: amount,
-              type: "Travelling Allowance"
-            }, { transaction });
-          }
+          // Save even if amount is 0, as long as component is selected
+          await SalaryDetailComponent.create({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryComponentEarningUuid: input?.selectedTravellingAllowanceComponent,
+            amount: amount,
+            type: "Travelling Allowance"
+          }, { transaction });
         }
 
         // Handle Uniform Allowance
@@ -1568,15 +1571,14 @@ class ServiceEmployee {
         // Handle Holiday Allowance
         if (input?.selectedHolidayAllowanceComponent) {
           const amount = getAmountOrPercentage(input?.holidayAllowanceAmount, input?.holidayAllowancePercentage);
-          if (parseFloat(amount) > 0) {
-            await SalaryDetailComponent.create({
-              organizationUuid: organizationsUuid,
-              salaryDetailUuid: salaryDetailUuid,
-              salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
-              amount: amount,
-              type: "Holiday Allowance"
-            }, { transaction });
-          }
+          // Save even if amount is 0, as long as component is selected
+          await SalaryDetailComponent.create({
+            organizationUuid: organizationsUuid,
+            salaryDetailUuid: salaryDetailUuid,
+            salaryComponentEarningUuid: input?.selectedHolidayAllowanceComponent,
+            amount: amount,
+            type: "Holiday Allowance"
+          }, { transaction });
         }
 
         // Handle Entertainment Allowance
