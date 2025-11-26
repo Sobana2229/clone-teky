@@ -25,9 +25,10 @@ function PaySchedule() {
     const filteredPayruns = Array.isArray(payrunDataHistory) 
         ? payrunDataHistory.filter(payrun => {
             const paymentDate = new Date(payrun.paymentDate);
+            const allowedStatuses = ['draft', 'paymentDue', 'paid', 'reject'];
             return paymentDate.getMonth() === nextMonth &&
                     paymentDate.getFullYear() === nextYear &&
-                    payrun.status === 'paid';
+                    !allowedStatuses.includes(payrun.status);
         })
         : [];
 
@@ -122,7 +123,7 @@ function PaySchedule() {
                                                                     ? `${getOrdinal(payScheduleData?.payDay)} of every month`
                                                                     : "Last day of every month"}{" "}
 
-                                                                    {filteredPayruns.length == 0 && (
+                                                                    {filteredPayruns.length > 0 && (
                                                                         <span
                                                                             onClick={handleShowModalDelete}
                                                                             className="text-blue-td-500 cursor-pointer"
