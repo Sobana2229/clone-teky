@@ -1769,51 +1769,21 @@ class ServicePayrun {
         let adminCharges;
 
         if (shouldApplySpkAdjustment) {
-          // Calculate SPK based on adjusted salary
-          const spkBaseSalary = Math.round(attendanceAdjustment.dailyRate * attendanceAdjustment.attendanceMetrics.paidDaysEquivalent);
+          // ✅ FIX: Calculate SPK based on adjusted salary (with LOP and absent adjustment)
+          // Use adjustedBasicSalary which already accounts for LOP days and absent days
+          const spkBaseSalary = Math.round(attendanceAdjustment.adjustedBasicSalary);
           calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, spkBaseSalary);
           employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
           employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
           adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
         } else {
-          // Use original SPK values from database (don't recalculate)
-          const originalEmployeeMonthly = parseFloat(plainData.totalEmployeeMonthly) || 0;
-          const originalEmployerMonthly = parseFloat(plainData.totalEmployerMonthly) || 0;
-          const originalAdminMonthly = parseFloat(plainData.admin) || 0;
-
-          // Reconstruct benefit details from stored values
-          calculatedBenefitDetails = [];
-          if (originalEmployeeMonthly > 0) {
-            calculatedBenefitDetails.push({
-              uuid: 'spk-employee',
-              name: 'SPK - Employee Contribution',
-              monthly: originalEmployeeMonthly,
-              annual: originalEmployeeMonthly * 12,
-              description: "Employee's contribution to Employee Provident Fund",
-              type: 'employee_cost'
-            });
-          }
-          if (originalEmployerMonthly > 0) {
-            calculatedBenefitDetails.push({
-              uuid: 'spk-employer',
-              name: 'SPK - Employer Contribution',
-              monthly: originalEmployerMonthly,
-              annual: originalEmployerMonthly * 12,
-              description: "Employer's contribution to Employee Provident Fund",
-              type: 'employer_cost'
-            });
-          }
-          if (originalAdminMonthly > 0) {
-            calculatedBenefitDetails.push({
-              uuid: 'spk-admin',
-              name: 'SPK Admin Charges',
-              monthly: originalAdminMonthly,
-              annual: originalAdminMonthly * 12,
-              description: 'Administrative charges for SPK management',
-              type: 'employer_cost'
-            });
-          }
-
+          // ✅ FIX: Calculate SPK based on ORIGINAL basic salary (without attendance adjustment)
+          // Don't use stored values because they might have been updated when effectSpk was true
+          // When effectSpk = false, SPK should always be calculated from original basic salary
+          const originalBasicMonthly = parseFloat(plainData.basicMonthly);
+          
+          // Calculate SPK using original basic salary (no absent/LOP adjustment)
+          calculatedBenefitDetails = PayrollHelper.calculateBenefitDetails(dataSpk, Math.round(originalBasicMonthly));
           employeeContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employee');
           employerContribution = calculatedBenefitDetails.find(b => b.uuid === 'spk-employer');
           adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
@@ -2193,32 +2163,29 @@ class ServicePayrun {
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
       
       // ✅ CRITICAL FIX: Extract benefitDetails dari data.benefitDetails
-      // Jika effectSpk = false, gunakan nilai original dari database (jika ada)
+      // Data yang dikirim dari frontend sudah dihitung di getDetailEmployeePayrun
+      // Ketika effectSpk = false, benefitDetails sudah dihitung berdasarkan original basic salary
+      // Jadi gunakan nilai dari data.benefitDetails yang sudah benar
       let benefitDetailsForPayload = {
         admin: data?.benefitDetails?.admin?.monthly || data?.benefitDetails?.admin || 0,
         totalEmployeeMonthly: data?.benefitDetails?.employee?.monthly || data?.benefitDetails?.totalEmployeeMonthly || 0,
         totalEmployerMonthly: data?.benefitDetails?.employer?.monthly || data?.benefitDetails?.totalEmployerMonthly || 0,
       };
 
-      // Jika effectSpk = false, gunakan nilai original dari database
+      // ✅ FIX: Ketika effectSpk = false, gunakan nilai dari data.benefitDetails yang sudah dihitung
+      // di getDetailEmployeePayrun berdasarkan original basic salary
+      // Jangan ambil dari database karena mungkin sudah di-update sebelumnya
       if (effectSpk === false) {
-        const existingSummary = await PayrunEmployeeSummary.findOne({
-          where: { 
-            employeeUuid: uuid, 
-            organizationUuid,
-            payrunUuid: finalPayrunUuid
-          },
-          attributes: ['totalEmployeeMonthly', 'totalEmployerMonthly', 'admin'],
-          transaction
-        });
-
-        if (existingSummary) {
-          // Use original SPK values from database
-          benefitDetailsForPayload = {
-            admin: parseFloat(existingSummary.admin) || 0,
-            totalEmployeeMonthly: parseFloat(existingSummary.totalEmployeeMonthly) || 0,
-            totalEmployerMonthly: parseFloat(existingSummary.totalEmployerMonthly) || 0,
-          };
+        // Use values from data.benefitDetails which are already calculated correctly
+        // based on original basic salary in getDetailEmployeePayrun
+        if (data?.benefitDetails?.admin?.monthly !== undefined || data?.benefitDetails?.admin !== undefined) {
+          benefitDetailsForPayload.admin = data?.benefitDetails?.admin?.monthly || data?.benefitDetails?.admin || 0;
+        }
+        if (data?.benefitDetails?.employee?.monthly !== undefined || data?.benefitDetails?.totalEmployeeMonthly !== undefined) {
+          benefitDetailsForPayload.totalEmployeeMonthly = data?.benefitDetails?.employee?.monthly || data?.benefitDetails?.totalEmployeeMonthly || 0;
+        }
+        if (data?.benefitDetails?.employer?.monthly !== undefined || data?.benefitDetails?.totalEmployerMonthly !== undefined) {
+          benefitDetailsForPayload.totalEmployerMonthly = data?.benefitDetails?.employer?.monthly || data?.benefitDetails?.totalEmployerMonthly || 0;
         }
       }
       
