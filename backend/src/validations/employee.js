@@ -90,12 +90,13 @@ class ValidationEmpoyee extends ValidationIndex {
     return this
   }
 
-  withAboutMe() {
-    this.field.aboutMe = z.string({
-      message: "Please enter your About Me"
-    })
-    return this
-  }
+  // ✅ Commented out - About Me validation disabled (user request)
+  // withAboutMe() {
+  //   this.field.aboutMe = z.string({
+  //     message: "Please enter your About Me"
+  //   })
+  //   return this
+  // }
 
   withIcNumber() {
     this.field.icNumber = z.string({
@@ -174,26 +175,27 @@ class ValidationEmpoyee extends ValidationIndex {
     return this
   }
 
-  withPermanentCity() {
-    this.field.permanentCityUuid = z.number({
-      message: "Please enter your Permanent City"
-    })
-    return this
-  }
+  // ✅ Commented out - Permanent address validation disabled (user request)
+  // withPermanentCity() {
+  //   this.field.permanentCityUuid = z.number({
+  //     message: "Please enter your Permanent City"
+  //   })
+  //   return this
+  // }
 
-  withPermanentState() {
-    this.field.permanentStateUuid = z.number({
-      message: "Please enter your Permanent State"
-    })
-    return this
-  }
+  // withPermanentState() {
+  //   this.field.permanentStateUuid = z.number({
+  //     message: "Please enter your Permanent State"
+  //   })
+  //   return this
+  // }
 
-  withPermanentCountry() {
-    this.field.permanentCountryUuid = z.number({
-      message: "Please enter your Permanent Country"
-    })
-    return this
-  }
+  // withPermanentCountry() {
+  //   this.field.permanentCountryUuid = z.number({
+  //     message: "Please enter your Permanent Country"
+  //   })
+  //   return this
+  // }
 
   withPermanentPostCode() {
     this.field.permanentPostcode = z.string({

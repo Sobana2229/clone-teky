@@ -384,7 +384,7 @@ class ServiceEmployee {
         .withRole()
         .withEmploymentType()
         .withEmployeeStatus()
-        .withAboutMe()
+        // .withAboutMe() // ✅ Commented out - validation disabled (user request)
         .withIcNumber()
         .withDrivingLicense()
         .withPassportNumber()
@@ -396,9 +396,10 @@ class ServiceEmployee {
         .withPresentCountry()
         .withPresentPostCode()
         .withPermanentAddressLine1()
-        .withPermanentCity()
-        .withPermanentState()
-        .withPermanentCountry()
+        // ✅ Commented out - Permanent address validation disabled (user request)
+        // .withPermanentCity()
+        // .withPermanentState()
+        // .withPermanentCountry()
         .withPermanentPostCode()
         .build()
 
@@ -485,7 +486,8 @@ class ServiceEmployee {
         age: parseInteger(input.age),
         maritalStatus: input.maritalStatus,
         residentialStatus: input.residentialStatus,
-        aboutMe: input.aboutMe,
+        // ✅ Convert null to empty string for aboutMe
+        aboutMe: input.aboutMe === null || input.aboutMe === undefined ? "" : input.aboutMe,
         bloodGroup: input.bloodGroup,
         personalMobile: input.personalMobile,
         personalEmail: input.personalEmail,
