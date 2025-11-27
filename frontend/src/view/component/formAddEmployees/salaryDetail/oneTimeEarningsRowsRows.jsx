@@ -48,12 +48,16 @@ const OneTimeEarningsRows = ({
   };
 
   // Get all active components, then filter to only show scheduled earnings (isSchedule: true)
+  // AND only show those that exist in bonuses/commissions/giftCoupons state (already filtered by usedInPayrunUuid)
   const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus")
-    .filter(comp => comp.isSchedule === true);
+    .filter(comp => comp.isSchedule === true)
+    .filter(comp => bonuses[comp.uuid] !== undefined); // ✅ Only show if exists in bonuses state (not filtered out)
   const commissionComponents = getComponentsByKeySalaryDetail(salaryComponent, "commission")
-    .filter(comp => comp.isSchedule === true);
+    .filter(comp => comp.isSchedule === true)
+    .filter(comp => commissions[comp.uuid] !== undefined); // ✅ Only show if exists in commissions state
   const giftCouponComponents = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon")
-    .filter(comp => comp.isSchedule === true);
+    .filter(comp => comp.isSchedule === true)
+    .filter(comp => giftCoupons[comp.uuid] !== undefined); // ✅ Only show if exists in giftCoupons state
   
   const allOneTimeEarnings = [
     ...bonusComponents.map(comp => ({ ...comp, type: 'bonus' })),
@@ -124,7 +128,11 @@ const OneTimeEarningsRows = ({
     }));
   };
 
-  // Filter items untuk view mode - hanya yang ada data
+  // Filter items:
+  // - For view mode: only show those with data (amount and payoutDate)
+  // - For edit mode: show all (but already filtered by bonuses/commissions/giftCoupons state above)
+  // Note: Components that have been used (usedInPayrunUuid) are already filtered out
+  // because they don't exist in bonuses/commissions/giftCoupons state
   const filteredItems = isEditMode 
     ? allOneTimeEarnings 
     : allOneTimeEarnings.filter(component => {
@@ -132,8 +140,8 @@ const OneTimeEarningsRows = ({
         return data.amount && data.payoutDate;
       });
 
-  // Jika tidak ada item yang bisa ditampilkan di view mode, return null
-  if (!isEditMode && filteredItems.length === 0) {
+  // Jika tidak ada item yang bisa ditampilkan, return null
+  if (filteredItems.length === 0) {
     return null;
   }
   
@@ -161,7 +169,7 @@ const OneTimeEarningsRows = ({
             <td className="px-6 py-4">
               <div className="flex flex-col space-y-2">
                 <div className="flex items-center space-x-2">
-                  <p className="text-lg text-black capitalize font-normal">{component.type}</p>
+                  <p className="text-lg text-black capitalize font-normal">{component.earningName || component.type}</p>
                 </div>
                 
                 {isEditMode ? (

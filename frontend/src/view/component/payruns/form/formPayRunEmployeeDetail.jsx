@@ -59,20 +59,38 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         }
 
         // **STEP 1: Start with base net pay**
+        // Note: Backend already includes bonus from SalaryDetailComponents in netPay
         let baseNetPay = data.payrollCalculation.netPay;
 
-        // **STEP 2: Subtract original earnings that are already included**
+        // **STEP 2: Calculate bonus from SalaryDetailComponents (already included in netPay)**
+        let bonusFromSalaryDetail = 0;
+        let commissionFromSalaryDetail = 0;
+        if (data.oneTimeEarningsFromSalaryDetail && Array.isArray(data.oneTimeEarningsFromSalaryDetail)) {
+            data.oneTimeEarningsFromSalaryDetail.forEach(component => {
+                const amount = parseFloat(component.amount) || 0;
+                if (component.type === "Bonus") {
+                    bonusFromSalaryDetail += amount;
+                } else if (component.type === "Commission") {
+                    commissionFromSalaryDetail += amount;
+                }
+            });
+        }
+
+        // **STEP 3: Subtract original earnings (from PayrunEmployeeSummary + SalaryDetailComponents)**
         const originalBonus = parseFloat(data.bonus || 0);
         const originalCommission = parseFloat(data.commission || 0);
         const originalLeaveEncashment = parseFloat(data.leaveEncashment || 0);
-        baseNetPay -= (originalBonus + originalCommission + originalLeaveEncashment);
+        const totalOriginalBonus = originalBonus + bonusFromSalaryDetail;
+        const totalOriginalCommission = originalCommission + commissionFromSalaryDetail;
+        baseNetPay -= (totalOriginalBonus + totalOriginalCommission + originalLeaveEncashment);
 
-        // **STEP 3: Add current form earnings**
+        // **STEP 4: Add current form earnings (user can modify PayrunEmployeeSummary values)**
         const formBonus = parseFloat(earnings.find(e => e.type === 'bonus')?.amount || 0);
         const formCommission = parseFloat(earnings.find(e => e.type === 'commission')?.amount || 0);
         const formLeaveEncashment = parseFloat(earnings.find(e => e.type === 'leaveEncashment')?.amount || 0);
 
-        const newNetPay = baseNetPay + formBonus + formCommission + formLeaveEncashment;
+        // **STEP 5: Add back bonus from SalaryDetailComponents (read-only, always included)**
+        const newNetPay = baseNetPay + formBonus + formCommission + formLeaveEncashment + bonusFromSalaryDetail + commissionFromSalaryDetail;
         const hasChanged = Math.abs(newNetPay - data.payrollCalculation.netPay) > 0.01;
         
         setNetPayCalculation({
@@ -85,6 +103,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     useEffect(() => {
         if (data) {
             const existingEarnings = [];
+            
+            // ✅ Only add bonus/commission/leaveEncashment from PayrunEmployeeSummary to form earnings
+            // Bonus from SalaryDetailComponents is displayed separately as read-only
             if (data.bonus && parseFloat(data.bonus) > 0) {
                 existingEarnings.push({
                     type: "bonus",
@@ -452,6 +473,35 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 </div>
                             );
                         })}
+                        
+                        {/* ✅ Display one-time earnings from SalaryDetailComponents */}
+                        {data?.oneTimeEarningsFromSalaryDetail && Array.isArray(data.oneTimeEarningsFromSalaryDetail) && data.oneTimeEarningsFromSalaryDetail.length > 0 && (
+                            <>
+                                {data.oneTimeEarningsFromSalaryDetail.map((component, idx) => {
+                                    const amount = parseFloat(component.amount) || 0;
+                                    if (amount <= 0) return null;
+                                    
+                                    // Use earningName if available, fallback to type
+                                    const displayName = component.earningName || component.type;
+                                    
+                                    return (
+                                        <div key={component.uuid || idx} className="flex justify-between">
+                                            <div className="flex flex-col">
+                                                <span className="text-sm font-medium">{displayName}</span>
+                                                {component.payoutDate && (
+                                                    <span className="text-xs text-gray-500">
+                                                        Scheduled: {new Date(component.payoutDate).toLocaleDateString("en-US")}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <span className="font-medium text-green-600">
+                                                ${amount.toLocaleString("en-US")}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </>
+                        )}
                     </div>
 
                     {/* Dynamic earnings input rows */}

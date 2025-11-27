@@ -129,6 +129,12 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
             return;
         }
 
+        // For Custom Allowance, skip auto-configuration when payType is already set by user
+        // This prevents useEffect from overriding user's payType selection
+        if (formData?.earningType === "Custom Allowance" && formData?.payType) {
+            return;
+        }
+
         let updates = {
             isFBPComponent: false,
             restrictFBPOverride: false,
@@ -146,8 +152,7 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 formData?.earningType === "Telephone Allowance" || formData?.earningType === "Fixed Medical Allowance" ||
                 formData?.earningType === "Gift Coupon") {
                 updates.calculationType = "Flat Amount";
-            } else if (formData?.earningType === "Custom Allowance" || 
-                    formData?.earningType === "Project Allowance" || 
+            } else if (formData?.earningType === "Project Allowance" || 
                     formData?.earningType === "Food Allowance" || 
                     formData?.earningType === "Holiday Allowance" || 
                     formData?.earningType === "Entertainment Allowance" || 
@@ -161,6 +166,9 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                     formData?.earningType === "Telephone And Internet Allowance") {
                 updates.calculationType = "Flat Amount";
                 updates.payType = "Fixed Pay";
+            } else if (formData?.earningType === "Custom Allowance") {
+                updates.calculationType = "Flat Amount";
+                // Don't force payType for Custom Allowance - let user choose
             }
         }
 
@@ -239,7 +247,7 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
             ...prev,
             ...updates
         }));
-    }, [formData?.earningType, formData?.payType, dataEarning]);
+    }, [formData?.earningType, dataEarning]);
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -318,7 +326,7 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
     };
 
     return (
-        <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-lg">
+        <div className="w-full h-full flex-col flex items-start justify-start bg-white rounded-lg overflow-y-auto">
             <HeaderReusable title={`${!isCreate ? "Update" : "New"} ${showForm}`} />
             
             <div className="w-full p-6 bg-white">

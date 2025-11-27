@@ -35,7 +35,8 @@ const {
   ReimbursementEmployeePortalBill,
   PersonalDetailPaymentInformation,
   PayrunEmployeeSummary,
-  EffectiveDayBreakPlan
+  EffectiveDayBreakPlan,
+  Payrun
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -2442,6 +2443,22 @@ class ServiceEmployee {
           transaction
         });
 
+        // ✅ Filter out one-time earnings that have been used in paid payruns
+        // Don't show in salary detail if already used (has usedInPayrunUuid set)
+        if (data && data.SalaryDetailComponents) {
+          // Filter out one-time earnings that have been used in a paid payrun
+          data.SalaryDetailComponents = data.SalaryDetailComponents.filter(component => {
+            // If it's a one-time earning type
+            if (['Bonus', 'Commission', 'Gift Coupon'].includes(component.type)) {
+              const isUsed = !!component.usedInPayrunUuid;
+              // Don't show if it has been used in a payrun (usedInPayrunUuid is set)
+              return !isUsed;
+            }
+            // Show all other components
+            return true;
+          });
+        }
+
         await transaction.commit();
         return data;
       }
@@ -2488,7 +2505,7 @@ class ServiceEmployee {
           model: EmploymentType,
         },{
           model: Organizations,
-          attributes: ["uuid", "countryId", "addressLine1", "addressLine2", "addressLine3", "stateId", "cityId", "postalCode"],
+          attributes: ["uuid", "name", "countryId", "addressLine1", "addressLine2", "addressLine3", "stateId", "cityId", "postalCode"],
           include: [
             {
               model: State,

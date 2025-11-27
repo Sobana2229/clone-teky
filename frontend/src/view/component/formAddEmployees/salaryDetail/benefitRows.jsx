@@ -124,7 +124,8 @@ const BenefitRows = ({
               {/* Employee Deductions */}
               {employeeDeductions.map((item) => (
                 <tr key={item.uuid} className="relative">
-                  <td className="px-6 ps-10 py-2">
+                  <td className="px-6 ps-10 py-2 relative">
+                    <div className="absolute top-0 left-7 h-12 w-0.5 bg-gray-600"></div>
                     <div className="flex flex-col">
                       <span className="text-lg font-normal text-black">{item.name}</span>
                     </div>
@@ -132,7 +133,6 @@ const BenefitRows = ({
                   <td className="px-6 ps-10 py-2">
                     <span className="text-lg text-gray-500">{item.calculationType}</span>
                   </td>
-                  <div className="absolute top-0 left-7 h-12 w-0.5 bg-gray-600"></div>
                 </tr>
               ))}
             </>
@@ -187,7 +187,8 @@ const BenefitRows = ({
               {employerCosts.map((item) => (
                 item.name === "SPK - Employer Contribution" && (
                   <tr key={item.uuid} className="relative">
-                    <td className="px-6 ps-10 py-2">
+                    <td className="px-6 ps-10 py-2 relative">
+                      <div className="absolute top-0 left-7 h-12 w-0.5 bg-gray-600"></div>
                       <div className="flex flex-col">
                         <span className="text-lg font-normal text-black">{item.name}</span>
                       </div>
@@ -195,7 +196,6 @@ const BenefitRows = ({
                     <td className="px-6 ps-10 py-2">
                       <span className="text-lg text-gray-500">{item.calculationType}</span>
                     </td>
-                    <div className="absolute top-0 left-7 h-12 w-0.5 bg-gray-600"></div>
                   </tr>
                 )
               ))}
