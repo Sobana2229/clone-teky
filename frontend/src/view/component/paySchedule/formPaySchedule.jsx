@@ -189,13 +189,22 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         return dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`);
     };
 
-    // ✅ Helper: Adjust pay date if it falls on weekend (for backward compatibility)
+    // ✅ Helper: Adjust pay date if it falls on non-working day (based on selected work days)
     const getAdjustedPayDate = (day, month, year) => {
         let payDateObj = dayjs(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
         
-        // Backtrack if Saturday (6) or Sunday (0)
-        while (payDateObj.day() === 0 || payDateObj.day() === 6) {
+        // Get work day indices based on selected work days
+        const workDayIndices = getWorkDayIndices(workDays);
+        
+        // If no work days selected, fallback to Mon-Fri
+        const validWorkDays = workDayIndices.length > 0 ? workDayIndices : [1, 2, 3, 4, 5];
+        
+        // Backtrack if pay date falls on a non-working day
+        let attempts = 0;
+        const maxAttempts = 7; // Prevent infinite loop
+        while (!validWorkDays.includes(payDateObj.day()) && attempts < maxAttempts) {
             payDateObj = payDateObj.subtract(1, 'day');
+            attempts++;
         }
         
         return payDateObj;
@@ -276,9 +285,11 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
             if (adjustedPayDateObj.month() === adjustedMonth) {
                 newPayDate = adjustedPayDateObj.format('DD/MM/YYYY');
             } else {
-                // If backtracked to previous month, use last day of that month
-                const lastDayPrevMonth = adjustedPayDateObj.endOf('month');
-                newPayDate = lastDayPrevMonth.format('DD/MM/YYYY');
+                // If backtracked to previous month, use last working day of that month based on work days
+                const prevMonthIndex = adjustedPayDateObj.month();
+                const prevYear = adjustedPayDateObj.year();
+                const lastWorkingDayObj = getLastWorkingDayBasedOnWorkDays(prevMonthIndex, prevYear, workDays);
+                newPayDate = lastWorkingDayObj.format('DD/MM/YYYY');
             }
             }
         }
