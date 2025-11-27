@@ -384,7 +384,7 @@ class ServiceEmployee {
         .withRole()
         .withEmploymentType()
         .withEmployeeStatus()
-        .withAboutMe()
+        // .withAboutMe() // ✅ Commented out - validation disabled (user request)
         .withIcNumber()
         .withDrivingLicense()
         .withPassportNumber()
@@ -396,9 +396,10 @@ class ServiceEmployee {
         .withPresentCountry()
         .withPresentPostCode()
         .withPermanentAddressLine1()
-        .withPermanentCity()
-        .withPermanentState()
-        .withPermanentCountry()
+        // ✅ Commented out - Permanent address validation disabled (user request)
+        // .withPermanentCity()
+        // .withPermanentState()
+        // .withPermanentCountry()
         .withPermanentPostCode()
         .build()
 
@@ -450,6 +451,10 @@ class ServiceEmployee {
         icType: input.icType,
         spkAccountNumber: input.spkAccountNumber,
         isStatutoryComponents: input?.statutoryComponents?.spk || false,
+        // ✅ Update employee status (active/inactive)
+        status: input.status || 'active',
+        // ✅ Update enable portal access
+        isEnablePortalAccess: input?.isEnablePortalAccess !== undefined ? input.isEnablePortalAccess : false,
       };
 
       // ✅ Update Employee table
@@ -485,7 +490,8 @@ class ServiceEmployee {
         age: parseInteger(input.age),
         maritalStatus: input.maritalStatus,
         residentialStatus: input.residentialStatus,
-        aboutMe: input.aboutMe,
+        // ✅ Convert null to empty string for aboutMe
+        aboutMe: input.aboutMe === null || input.aboutMe === undefined ? "" : input.aboutMe,
         bloodGroup: input.bloodGroup,
         personalMobile: input.personalMobile,
         personalEmail: input.personalEmail,
@@ -2565,6 +2571,20 @@ class ServiceEmployee {
       // Tambahkan sebagai properties
       data.employeeData = employeeData?.toJSON() || null;
       data.roleOrganization = roleOrganization.map(role => role.toJSON());
+      
+      // ✅ Generate profileImagePath dari file system (sama seperti di organization service)
+      if (data?.Organization) {
+        const extensions = ['.png', '.jpg', '.jpeg', '.ico'];
+        let foundPath = null;
+        for (const ext of extensions) {
+          const checkPath = path.join(__dirname, "../../public/uploads", organizationsUuid, `profiles${ext}`);
+          if (fs.existsSync(checkPath)) {
+            foundPath = `/uploads/${organizationsUuid}/profiles${ext}`;
+            break;
+          }
+        }
+        data.Organization.profileImagePath = foundPath;
+      }
       
       await transaction.commit();
       return data;

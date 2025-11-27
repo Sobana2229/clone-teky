@@ -184,8 +184,8 @@ function EmployeesPage() {
                               </td>
                               <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
                                 <div className="flex flex-col items-start justify-start space-y-2 ps-[20%]">
-                                      <div className={`flex items-center justify-center px-10 py-1 ${employee["status"] ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
-                                          <p className={`${employee["status"] ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{employee["status"] ? "Active" : "Inactive"}</p>
+                                      <div className={`flex items-center justify-center px-10 py-1 ${employee["status"]?.toLowerCase() === "active" ? "bg-green-td-50" : "bg-gray-td-50"} rounded-full`}>
+                                          <p className={`${employee["status"]?.toLowerCase() === "active" ? "text-green-td-600" : "text-gray-td-600"} text-sm font-normal`}>{employee["status"]?.toLowerCase() === "active" ? "Active" : "Inactive"}</p>
                                       </div>
                                   </div>
                               </td>

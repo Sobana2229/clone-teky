@@ -10,6 +10,8 @@ import Modal from "react-modal";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../../helper/globalHelper";
 
+const baseUrl = import.meta.env.VITE_BASEURL;
+
 const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
   const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } =
     employeeStoreManagements();
@@ -144,14 +146,59 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
         return;
       }
 
+      // Wait for all images (including logo) to load
+      const waitForImages = (element) => {
+        return new Promise((resolve) => {
+          const images = element.querySelectorAll("img");
+          if (images.length === 0) {
+            resolve();
+            return;
+          }
+
+          let loadedCount = 0;
+          const totalImages = images.length;
+
+          const checkComplete = () => {
+            loadedCount++;
+            if (loadedCount === totalImages) {
+              resolve();
+            }
+          };
+
+          images.forEach((img) => {
+            if (img.complete) {
+              checkComplete();
+            } else {
+              img.onload = checkComplete;
+              img.onerror = checkComplete; // Continue even if image fails to load
+            }
+          });
+        });
+      };
+
+      await waitForImages(payslipElement);
+      
+      // Additional delay to ensure rendering is complete
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // ✅ Optimize canvas settings for smaller file size
       const canvas = await html2canvas(payslipElement, {
-        scale: 2,
+        scale: 1.5, // Reduced from 2 to 1.5 for smaller file size (still good quality)
         useCORS: true,
-        allowTaint: true,
+        allowTaint: false,
         backgroundColor: "#ffffff",
         logging: false,
         width: payslipElement.scrollWidth,
-        height: payslipElement.scrollHeight
+        height: payslipElement.scrollHeight,
+        onclone: (clonedDoc) => {
+          // Ensure images are loaded in cloned document
+          const clonedImages = clonedDoc.querySelectorAll("img");
+          clonedImages.forEach((img) => {
+            if (img.src && !img.complete) {
+              img.crossOrigin = "anonymous";
+            }
+          });
+        },
       });
 
       // Hide again
@@ -166,16 +213,20 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
         throw new Error("Failed to generate canvas");
       }
 
-      const imgData = canvas.toDataURL("image/png");
+      // ✅ Use JPEG with quality 0.85 for better compression (smaller file size)
+      // JPEG is much smaller than PNG while maintaining good quality for documents
+      const imgData = canvas.toDataURL("image/jpeg", 0.85);
 
       if (!imgData || imgData === "data:,") {
         throw new Error("Failed to generate image data");
       }
 
+      // ✅ Enable PDF compression for smaller file size
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: "a4"
+        format: "a4",
+        compress: true
       });
 
       const imgWidth = 210;
@@ -184,13 +235,14 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
       let heightLeft = imgHeight;
       let position = 0;
 
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      // ✅ Use JPEG format instead of PNG for smaller file size
+      pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
       heightLeft -= pageHeight;
 
       while (heightLeft >= 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
         heightLeft -= pageHeight;
       }
 
@@ -552,6 +604,9 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
                   >
                     <ElegantTemplate
                       isEmployeePortal={true}
+                      imgUrl={dataEmployeePersonalDetail?.Organization?.profileImagePath 
+                        ? `${baseUrl}${dataEmployeePersonalDetail.Organization.profileImagePath}` 
+                        : ""}
                       data={getPayslipTemplateData(item)}
                       employee={mappedEmployee}
                     />
@@ -615,6 +670,9 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
             {selectedPayslipData && (
               <ElegantTemplate
                 isEmployeePortal={true}
+                imgUrl={dataEmployeePersonalDetail?.Organization?.profileImagePath 
+                  ? `${baseUrl}${dataEmployeePersonalDetail.Organization.profileImagePath}` 
+                  : ""}
                 data={getPayslipTemplateData(selectedPayslipData)}
                 employee={mappedEmployee}
               />

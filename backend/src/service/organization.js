@@ -290,14 +290,21 @@ class ServiceOrganization {
       }
 
       const parseUuid = (value) => (value && value !== 'undefined' ? value : null);
+      
+      // ✅ Parse integer fields: convert empty string to null, string numbers to integers
+      const parseInteger = (value) => {
+        if (!value || value === '' || value === 'undefined') return null;
+        const parsed = typeof value === 'string' ? parseInt(value, 10) : value;
+        return isNaN(parsed) ? null : parsed;
+      };
 
       const body = {
         name: input?.name,
         industryUuid: parseUuid(input?.industry),
         addressLine1: input?.addressLine1,
         addressLine2: input?.addressLine2,
-        stateId: input?.state,
-        cityId: input?.city,
+        stateId: parseInteger(input?.state),
+        cityId: parseInteger(input?.city),
         postalCode: input?.pincode,
         bankNameUuid: parseUuid(input?.bankNameUuid),
         natureOfBusinessesUuid: parseUuid(input?.natureOfBusinessesUuid),

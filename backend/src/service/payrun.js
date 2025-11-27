@@ -1583,21 +1583,27 @@ class ServicePayrun {
         transaction
       });
 
-      const startOfMonth = dayjs().startOf("month").toDate();
-      const endOfMonth = dayjs().endOf("month").toDate();
-      const currentMonthYear = dayjs().format('YYYY-MM');
-
-      const dataReimbursement = await ReimbursementEmployeePortal.findAll({
-        where: { employeeUuid: uuid, organizationUuid, status: 'approve', claimDate: { [Op.between]: [startOfMonth, endOfMonth] } },
-        include: [{ model: ReimbursementEmployeePortalBill, as: 'bills', include: [{ model: SalaryDetailComponent, include: [{ model: SalaryComponentReimbursement }] }] }],
-        transaction
-      });
-
-      // ✅ Fetch PayrunEmployeeSummary FIRST to get payrunUuid for one-time earnings query
+      // ✅ Fetch PayrunEmployeeSummary FIRST to get payrunUuid and paymentDate for one-time earnings query
       const dataPayrunEmployeeSummary = await PayrunEmployeeSummary.findOne({
         where: { employeeUuid: uuid, organizationUuid },
         include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "employeeId"] }],
         order: [['createdAt', 'DESC']],
+        transaction
+      });
+
+      // ✅ Use paymentDate from PayrunEmployeeSummary if available, otherwise use current month
+      // This ensures one-time earnings are filtered by the correct payrun month
+      const payrunDate = dataPayrunEmployeeSummary?.paymentDate 
+        ? dayjs(dataPayrunEmployeeSummary.paymentDate)
+        : dayjs();
+      
+      const startOfMonth = payrunDate.startOf("month").toDate();
+      const endOfMonth = payrunDate.endOf("month").toDate();
+      const currentMonthYear = payrunDate.format('YYYY-MM');
+
+      const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+        where: { employeeUuid: uuid, organizationUuid, status: 'approve', claimDate: { [Op.between]: [startOfMonth, endOfMonth] } },
+        include: [{ model: ReimbursementEmployeePortalBill, as: 'bills', include: [{ model: SalaryDetailComponent, include: [{ model: SalaryComponentReimbursement }] }] }],
         transaction
       });
 
@@ -1658,8 +1664,10 @@ class ServicePayrun {
       let oneTimeEarningsComponents = [];
       if (dataSalaryDetailForOneTimeEarnings) {
         // ✅ Determine which one-time earnings to fetch:
-        // - If there's a PayrunEmployeeSummary with payrunUuid, fetch one-time earnings used in that payrun (for history)
-        // - Otherwise, fetch unused one-time earnings (for draft payrun)
+        // - For draft payrun (isDraft = true), fetch unused one-time earnings (usedInPayrunUuid = null)
+        // - For paid payrun (isDraft = false), fetch one-time earnings used in this payrun (for history)
+        // Use isDraft field directly from PayrunEmployeeSummary (from migration)
+        const isDraftPayrun = dataPayrunEmployeeSummary?.isDraft !== false; // Default to true if undefined/null
         const payrunUuidForHistory = dataPayrunEmployeeSummary?.payrunUuid || null;
         
         const whereClause = {
@@ -1673,12 +1681,12 @@ class ServicePayrun {
           salaryComponentEarningUuid: { [Op.ne]: null }, // Only get components with earning UUID
         };
         
-        // ✅ For existing payrun (with payrunUuid), show one-time earnings used in that payrun (history)
-        // ✅ For draft payrun (no payrunUuid), show unused one-time earnings
-        if (payrunUuidForHistory) {
-          whereClause.usedInPayrunUuid = payrunUuidForHistory; // Show earnings used in this payrun
-        } else {
-          whereClause.usedInPayrunUuid = null; // Show unused earnings (for draft)
+        // ✅ For draft payrun: show unused one-time earnings
+        // ✅ For paid payrun: show one-time earnings used in this payrun (history)
+        if (isDraftPayrun) {
+          whereClause.usedInPayrunUuid = null; // Show unused earnings (for draft payrun)
+        } else if (payrunUuidForHistory) {
+          whereClause.usedInPayrunUuid = payrunUuidForHistory; // Show earnings used in this paid payrun
         }
         
         const components = await SalaryDetailComponent.findAll({
@@ -3284,6 +3292,35 @@ class ServicePayrun {
       }
 
       await checkPayrun.save({ transaction });
+
+      // ✅ Update isDraft when payrun status changes
+      // When payrun is marked as paid, set isDraft = false
+      // When payrun is moved back to paymentDue, set isDraft = true
+      if (checkPayrun.status === 'paid') {
+        // Update all PayrunEmployeeSummaries to isDraft = false when payrun is paid
+        await PayrunEmployeeSummary.update(
+          { isDraft: false },
+          {
+            where: {
+              payrunUuid: checkPayrun.uuid,
+              organizationUuid
+            },
+            transaction
+          }
+        );
+      } else if (checkPayrun.status === 'paymentDue' && oldStatusPayrun === 'paid') {
+        // Update all PayrunEmployeeSummaries to isDraft = true when payrun is moved back from paid
+        await PayrunEmployeeSummary.update(
+          { isDraft: true },
+          {
+            where: {
+              payrunUuid: checkPayrun.uuid,
+              organizationUuid
+            },
+            transaction
+          }
+        );
+      }
 
       // ✅ Mark one-time earnings as used when payrun is marked as paid
       // Also handle case where payrun was already paid before (update existing paid payruns)
