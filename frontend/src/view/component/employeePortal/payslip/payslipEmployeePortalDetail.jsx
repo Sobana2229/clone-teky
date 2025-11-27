@@ -421,10 +421,11 @@ const PayslipEmployeePortalDetail = ({
       // Additional delay to ensure rendering is complete
       await new Promise((resolve) => setTimeout(resolve, 300));
 
+      // ✅ Optimize canvas settings for smaller file size
       const canvas = await html2canvas(payslipElement, {
-        scale: 2,
+        scale: 1.5, // Reduced from 2 to 1.5 for smaller file size (still good quality)
         useCORS: true,
-        allowTaint: false, // Changed to false for better image handling
+        allowTaint: false,
         backgroundColor: "#ffffff",
         width: payslipElement.scrollWidth,
         height: payslipElement.scrollHeight,
@@ -440,7 +441,8 @@ const PayslipEmployeePortalDetail = ({
         },
       });
 
-      const imgData = canvas.toDataURL("image/png", 1.0);
+      // ✅ Use JPEG with quality 0.85 for better compression (smaller file size)
+      const imgData = canvas.toDataURL("image/jpeg", 0.85);
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
@@ -455,9 +457,10 @@ const PayslipEmployeePortalDetail = ({
       let heightLeft = imgHeight;
       let position = 0;
 
+      // ✅ Use JPEG format instead of PNG for smaller file size
       pdf.addImage(
         imgData,
-        "PNG",
+        "JPEG",
         0,
         position,
         imgWidth,
@@ -471,7 +474,7 @@ const PayslipEmployeePortalDetail = ({
         pdf.addPage();
         pdf.addImage(
           imgData,
-          "PNG",
+          "JPEG",
           0,
           position,
           imgWidth,
@@ -486,7 +489,6 @@ const PayslipEmployeePortalDetail = ({
       const fileName = `Payslip_${monthName}.pdf`;
       pdf.save(fileName);
     } catch (error) {
-      console.error("Download error:", error);
       alert("Failed to download payslip. Please try again.");
     } finally {
       setDownloading(false);
