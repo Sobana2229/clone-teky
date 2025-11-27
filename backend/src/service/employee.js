@@ -451,6 +451,10 @@ class ServiceEmployee {
         icType: input.icType,
         spkAccountNumber: input.spkAccountNumber,
         isStatutoryComponents: input?.statutoryComponents?.spk || false,
+        // ✅ Update employee status (active/inactive)
+        status: input.status || 'active',
+        // ✅ Update enable portal access
+        isEnablePortalAccess: input?.isEnablePortalAccess !== undefined ? input.isEnablePortalAccess : false,
       };
 
       // ✅ Update Employee table

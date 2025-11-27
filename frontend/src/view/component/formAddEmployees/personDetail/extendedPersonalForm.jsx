@@ -8,6 +8,7 @@ import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 import { useLocation } from "react-router-dom";
 import { employeeCitizenCategory, employeeDifferentlyAbledType } from "../../../../../data/dummy";
+import ToggleAction from "../../toggle";
 
 function ExtendedPersonalForm({
   setFormData, 
@@ -335,38 +336,23 @@ function ExtendedPersonalForm({
               </div>
             </div>
 
-            {/* Row 4 - father name and Differently Abled Type */}
+            {/* Row 4 - Differently Abled Type */}
             <div className="w-full grid grid-cols-2 gap-x-8 gap-y-6 mb-6">
-              <div className="w-full flex items-center justify-start space-x-5">
-                <ReuseableInput
-                  label={"Father’s Name"}
-                  id="FatherName"
-                  name="FatherName"
-                  value={formData.FatherName}
-                  onChange={handleInputChange}
-                  isFocusRing={false}
-                  isBorderLeft={true}
-                  borderColor={"red-td-500"}
-                  placeholder="Enter Your Father’s name"
-                />
-              </div>
-              <div className="w-full flex items-center justify-start space-x-10">
-                <ReuseableInput
-                  label="Differently Abled Type"
-                  id="differentlyAbledType"
-                  name="differentlyAbledType"
-                  value={formData.differentlyAbledType}
-                  onChange={handleInputChange}
-                  as="select"
-                  isFocusRing={false}
-                  isBorderLeft={true}
-                  borderColor={"red-td-500"}
-                >
-                  {employeeDifferentlyAbledType?.map((el, idx) => (
-                    <option value={el} key={idx}>{el}</option>
-                  ))}
-                </ReuseableInput>
-              </div>
+              <ReuseableInput
+                label="Differently Abled Type"
+                id="differentlyAbledType"
+                name="differentlyAbledType"
+                value={formData.differentlyAbledType}
+                onChange={handleInputChange}
+                as="select"
+                isFocusRing={false}
+                isBorderLeft={true}
+                borderColor={"red-td-500"}
+              >
+                {employeeDifferentlyAbledType?.map((el, idx) => (
+                  <option value={el} key={idx}>{el}</option>
+                ))}
+              </ReuseableInput>
             </div>
 
             {/* Row 5 - Present Address */}
@@ -1030,6 +1016,42 @@ function ExtendedPersonalForm({
                             <option value={el} key={idx}>{el}</option>
                           ))}
                         </ReuseableInput>
+                      </div>
+                      {/* ✅ Employee Status Toggle */}
+                      <div className="w-full flex items-center justify-start space-x-5">
+                        <h1 className="w-1/5 text-base font-medium text-[#374151]">Employee Status</h1>
+                        <div className="flex items-center space-x-3">
+                          <span className={`text-sm font-medium ${(formData.status === 'active' || !formData.status) ? 'text-green-600' : 'text-gray-600'}`}>
+                            {(formData.status === 'active' || !formData.status) ? 'Active' : 'Inactive'}
+                          </span>
+                          <ToggleAction
+                            isEnabled={formData.status === 'active' || !formData.status}
+                            setAction={(isChecked) => {
+                              setFormData(prev => ({
+                                ...prev,
+                                status: isChecked ? 'active' : 'inactive'
+                              }));
+                            }}
+                          />
+                        </div>
+                      </div>
+                      {/* ✅ Enable Portal Access Toggle */}
+                      <div className="w-full flex items-center justify-start space-x-5">
+                        <h1 className="w-1/5 text-base font-medium text-[#374151]">Enable Portal Access</h1>
+                        <div className="flex items-center space-x-3">
+                          <span className={`text-sm font-medium ${formData.isEnablePortalAccess ? 'text-green-600' : 'text-gray-600'}`}>
+                            {formData.isEnablePortalAccess ? 'Enabled' : 'Disabled'}
+                          </span>
+                          <ToggleAction
+                            isEnabled={formData.isEnablePortalAccess || false}
+                            setAction={(isChecked) => {
+                              setFormData(prev => ({
+                                ...prev,
+                                isEnablePortalAccess: isChecked
+                              }));
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>

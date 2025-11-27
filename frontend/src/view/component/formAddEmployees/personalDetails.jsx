@@ -143,6 +143,12 @@ function PersonalDetails({
         workLocationUuid: '',
         designationUuid: '',
         dateOfJoining: '',
+        
+        // ✅ Employee Status (for Employees model - active/inactive)
+        status: 'active',
+        
+        // ✅ Enable Portal Access
+        isEnablePortalAccess: false,
 
         // Identity Information - TAMBAHAN INI
         icNumber: '',
@@ -319,6 +325,12 @@ function PersonalDetails({
                 dateOfJoining: dataEmployeePersonalDetail?.Employee?.joinDate
                     ? new Date(dataEmployeePersonalDetail?.Employee?.joinDate).toISOString().split('T')[0] 
                     : '',
+                
+                // ✅ Employee Status (for Employees model)
+                status: dataEmployeePersonalDetail?.Employee?.status || 'active',
+                
+                // ✅ Enable Portal Access
+                isEnablePortalAccess: dataEmployeePersonalDetail?.Employee?.isEnablePortalAccess || false,
 
                 // Contact Details
                 phoneNumber: dataEmployeePersonalDetail?.Employee?.phoneNumber ||'',
