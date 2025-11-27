@@ -79,6 +79,14 @@ module.exports = (sequelize, DataTypes) => {
         }
       }
     },
+    phoneCode: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
+    flagIso: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
     gender: {
       type: DataTypes.ENUM('male', 'female', 'other'),
       defaultValue: 'other',
