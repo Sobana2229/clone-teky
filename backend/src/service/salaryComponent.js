@@ -3,11 +3,36 @@ if(!process.env.NODE_ENV) {
 }
 
 const { Throw, List } = require('../../helper/response');
-const { sequelize, SalaryComponentEarning, ReimbursementType, SalaryComponentReimbursement, SalaryComponentDefault } = require('../database/models');
+const { sequelize, SalaryComponentEarning, ReimbursementType, SalaryComponentReimbursement, SalaryComponentDefault, SalaryDetailComponent } = require('../database/models');
 const MiddlewareAuth = require('../middlewares/auth');
 const ValidationSalaryComponent = require('../validations/salaryComponent');
 
 class ServiceSalaryComponent {
+  /**
+   * Helper function to check if salary component is used in any employee salary detail
+   * @param {string} componentUuid - UUID of the salary component
+   * @param {string} type - 'earning' or 'reimbursement'
+   * @param {object} transaction - Sequelize transaction
+   * @returns {boolean} - true if component is used, false otherwise
+   */
+  static async isComponentUsed(componentUuid, type, transaction = null) {
+    try {
+      const whereClause = type === 'earning' 
+        ? { salaryComponentEarningUuid: componentUuid }
+        : { salaryComponentReimbursementUuid: componentUuid };
+      
+      const options = { where: whereClause };
+      if (transaction) {
+        options.transaction = transaction;
+      }
+      
+      const count = await SalaryDetailComponent.count(options);
+      return count > 0;
+    } catch (error) {
+      throw error;
+    }
+  }
+
   static async list(pagination, filter, organizationsUuid, type) {
     try {
       if (type === "all") {
@@ -81,7 +106,18 @@ class ServiceSalaryComponent {
         limit,
       });
 
-      return new List(data)
+      // Check if each component is used in salary details
+      const dataWithUsage = await Promise.all(
+        data.map(async (item) => {
+          const isUsed = await this.isComponentUsed(item.uuid, type);
+          return {
+            ...item.toJSON(),
+            isUsed
+          };
+        })
+      );
+
+      return new List(dataWithUsage)
         .customPage(page)
         .customTotalData(totalData)
         .customTotalPage(totalPage)
@@ -109,6 +145,16 @@ class ServiceSalaryComponent {
           }
         })
       }
+      
+      // Check if component is used and add isUsed flag
+      if (data) {
+        const isUsed = await this.isComponentUsed(uuid, type);
+        return {
+          ...data.toJSON(),
+          isUsed
+        };
+      }
+      
       return data;
     } catch (error) {
       throw error
@@ -434,7 +480,18 @@ class ServiceSalaryComponent {
 
   static async modify(input, organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
-    try {  
+    try {
+      // If updating existing component, check if it's used
+      if (uuid) {
+        const isUsed = await this.isComponentUsed(uuid, type, transaction);
+        if (isUsed) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Cannot edit: This ${type} component is already assigned to one or more employees`)
+            .build();
+        }
+      }
+      
       if(type === "earning"){
         new ValidationSalaryComponent(input)
           // .withEarningName()
@@ -501,6 +558,15 @@ class ServiceSalaryComponent {
   static async updateStatus(organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {  
+      // Check if component is used in salary details
+      const isUsed = await this.isComponentUsed(uuid, type, transaction);
+      if (isUsed) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot change status: This ${type} component is already assigned to one or more employees`)
+          .build();
+      }
+
       if(type === "earning"){
         if (uuid) {
           const component = await SalaryComponentEarning.findOne({
@@ -619,14 +685,28 @@ class ServiceSalaryComponent {
   static async delete(organizationUuid, type, uuid) {
     const transaction = await sequelize.transaction();
     try {
+      // Check if component is used in salary details
+      const isUsed = await this.isComponentUsed(uuid, type, transaction);
+      if (isUsed) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot delete: This ${type} component is already assigned to one or more employees`)
+          .build();
+      }
+
       if(type === "earning"){
         await SalaryComponentEarning.destroy({
           where: { uuid, organizationUuid },
           transaction
         })
+      } else if(type === "reimbursement"){
+        await SalaryComponentReimbursement.destroy({
+          where: { uuid, organizationUuid },
+          transaction
+        })
       }
       await transaction.commit();
-      return `success create ${type?.toUpperCase()} Salary Component`;
+      return `success delete ${type?.toUpperCase()} Salary Component`;
     } catch (error) {
       await transaction.rollback();
       throw error

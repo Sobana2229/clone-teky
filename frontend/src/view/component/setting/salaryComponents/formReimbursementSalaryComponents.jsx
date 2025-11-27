@@ -11,7 +11,7 @@ import { CustomToast } from "../../customToast";
 import ReuseableInput from "../../reuseableInput";
 
 function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, setIsCreate }) {
-    const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading, createSalaryComponent, dataReimbursement } = salaryComponentStoreManagements();
+    const { createOptionSalaryComponent, fetchOptionSalaryComponent, reimbursementTypeOptions, loading, createSalaryComponent, dataReimbursement, updateSalaryComponent } = salaryComponentStoreManagements();
     const [formData, setFormData] = useState({
         reimbursementType: '',
         nameInPayslip: '',
@@ -90,11 +90,9 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
     }
 
     const handleSubmit = async () => {
-        const access_token = localStorage.getItem("accessToken");
-        const response = await createSalaryComponent(formData, access_token, "reimbursement");
-        if(response){
-            await fetchOptionSalaryComponent(access_token, "reimbursement");
-            toast(<CustomToast message={response} status={"success"} />, {
+        // Check if component is used - if so, prevent edit
+        if(!isCreate && dataReimbursement?.isUsed){
+            toast(<CustomToast message="Cannot edit: This component is already assigned to one or more employees" status={"error"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -105,7 +103,44 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
                     padding: 0
                 }
             });
-            setShowForm("");
+            return;
+        }
+
+        const access_token = localStorage.getItem("accessToken");
+        let response;
+        try {
+            if(!isCreate && dataReimbursement?.uuid){
+                response = await updateSalaryComponent(formData, access_token, "reimbursement", dataReimbursement?.uuid);
+            } else {
+                response = await createSalaryComponent(formData, access_token, "reimbursement");
+            }
+            if(response){
+                await fetchOptionSalaryComponent(access_token, "reimbursement");
+                toast(<CustomToast message={response} status={"success"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                setShowForm("");
+            }
+        } catch (error) {
+            toast(<CustomToast message={error.message || "Failed to save reimbursement component"} status={"error"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
         }
     };
 

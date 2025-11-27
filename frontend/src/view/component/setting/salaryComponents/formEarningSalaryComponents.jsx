@@ -276,18 +276,9 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
     };
 
     const handleSubmit = async () => {
-        const access_token = localStorage.getItem("accessToken");
-        let response;
-        // Use isCreate flag instead of dataEarning to determine create vs update
-        // This is more reliable because dataEarning might still exist from previous edit
-        if(!isCreate && dataEarning?.uuid){
-            response = await updateSalaryComponent(formData, access_token, "earning", dataEarning?.uuid);
-        }else{
-            response = await createSalaryComponent(formData, access_token, "earning");
-        }
-        if(response){
-            await fetchSalaryComponent(access_token, "earning");
-            toast(<CustomToast message={response} status={"success"} />, {
+        // Check if component is used - if so, prevent edit
+        if(!isCreate && dataEarning?.isUsed){
+            toast(<CustomToast message="Cannot edit: This component is already assigned to one or more employees" status={"error"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -298,7 +289,46 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                     padding: 0
                 }
             });
-            handleCancel();
+            return;
+        }
+
+        const access_token = localStorage.getItem("accessToken");
+        let response;
+        try {
+            // Use isCreate flag instead of dataEarning to determine create vs update
+            // This is more reliable because dataEarning might still exist from previous edit
+            if(!isCreate && dataEarning?.uuid){
+                response = await updateSalaryComponent(formData, access_token, "earning", dataEarning?.uuid);
+            }else{
+                response = await createSalaryComponent(formData, access_token, "earning");
+            }
+            if(response){
+                await fetchSalaryComponent(access_token, "earning");
+                toast(<CustomToast message={response} status={"success"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                handleCancel();
+            }
+        } catch (error) {
+            toast(<CustomToast message={error.message || "Failed to save salary component"} status={"error"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
         }
     };
 

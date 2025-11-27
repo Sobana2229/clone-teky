@@ -55,7 +55,9 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });
             return response?.data;
         } catch (error) {
+            const errorMessage = error?.response?.data?.message || error?.response?.data?.error || 'Failed to update salary component';
             set({ error: error?.response?.data });
+            throw new Error(errorMessage);
         } finally {
             set({ loading: false });
         }
@@ -71,7 +73,9 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });            
             return response?.data;
         } catch (error) {
+            const errorMessage = error?.response?.data?.message || error?.response?.data?.error || 'Failed to delete salary component';
             set({ error: error?.response?.data });
+            throw new Error(errorMessage);
         } finally {
             set({ loading: false });
         }
@@ -87,7 +91,9 @@ const salaryComponentStoreManagements = create((set, get) => ({
             });            
             return response?.data;
         } catch (error) {
+            const errorMessage = error?.response?.data?.message || error?.response?.data?.error || 'Failed to change status';
             set({ error: error?.response?.data });
+            throw new Error(errorMessage);
         } finally {
             set({ loading: false });
         }

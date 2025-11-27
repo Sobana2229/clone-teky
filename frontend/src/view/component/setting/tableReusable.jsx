@@ -1096,29 +1096,51 @@ function TableReusable({
                               "delete"
                             )
                           }
-                          className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
+                          disabled={el?.isUsed}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
+                            el?.isUsed
+                              ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
+                          }`}
+                          title={el?.isUsed ? "Cannot delete: This component is already assigned to one or more employees" : ""}
                         >
                           Delete
                         </button>
                         <button
                           onClick={() => {
-                            handleEdit(el?.uuid, "Earnings", "earning");
-                            setOpenMenu(null);
+                            if (!el?.isUsed) {
+                              handleEdit(el?.uuid, "Earnings", "earning");
+                              setOpenMenu(null);
+                            }
                           }}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
+                          disabled={el?.isUsed}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
+                            el?.isUsed
+                              ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
+                          }`}
+                          title={el?.isUsed ? "Cannot edit: This component is already assigned to one or more employees" : ""}
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => {
-                            handleChangeActiveStatus(
-                              el?.uuid,
-                              "Earnings",
-                              "earning"
-                            );
-                            setOpenMenu(null);
+                            if (!el?.isUsed) {
+                              handleChangeActiveStatus(
+                                el?.uuid,
+                                "Earnings",
+                                "earning"
+                              );
+                              setOpenMenu(null);
+                            }
                           }}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
+                          disabled={el?.isUsed}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
+                            el?.isUsed
+                              ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
+                          }`}
+                          title={el?.isUsed ? "Cannot change status: This component is already assigned to one or more employees" : ""}
                         >
                           Mark as {el?.isActive ? "Inactive" : "Active"}
                         </button>
@@ -1216,29 +1238,45 @@ function TableReusable({
                       <div className="absolute right-16 top-full mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden">
                         <button
                           onClick={() => {
-                            handleEdit(
-                              el?.uuid,
-                              "Reimbursements",
-                              "reimbursement"
-                            );
-                            setOpenMenu(null);
+                            if (!el?.isUsed) {
+                              handleEdit(
+                                el?.uuid,
+                                "Reimbursements",
+                                "reimbursement"
+                              );
+                              setOpenMenu(null);
+                            }
                           }}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
+                          disabled={el?.isUsed}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
+                            el?.isUsed
+                              ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
+                          }`}
+                          title={el?.isUsed ? "Cannot edit: This component is already assigned to one or more employees" : ""}
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => {
-                            handleChangeActiveStatus(
-                              el?.uuid,
-                              "Reimbursements",
-                              "reimbursement"
-                            );
-                            setOpenMenu(null);
+                            if (!el?.isUsed) {
+                              handleChangeActiveStatus(
+                                el?.uuid,
+                                "Reimbursements",
+                                "reimbursement"
+                              );
+                              setOpenMenu(null);
+                            }
                           }}
-                          className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center gap-2"
+                          disabled={el?.isUsed}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
+                            el?.isUsed
+                              ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
+                          }`}
+                          title={el?.isUsed ? "Cannot change status: This component is already assigned to one or more employees" : ""}
                         >
-                          Mark as {el?.isActive ? "Inactive" : "Active"}
+                          Mark as {el?.markAsActive ? "Inactive" : "Active"}
                         </button>
                       </div>
                     )}
