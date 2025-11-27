@@ -1108,18 +1108,10 @@ function TableReusable({
                         </button>
                         <button
                           onClick={() => {
-                            if (!el?.isUsed) {
-                              handleEdit(el?.uuid, "Earnings", "earning");
-                              setOpenMenu(null);
-                            }
+                            handleEdit(el?.uuid, "Earnings", "earning");
+                            setOpenMenu(null);
                           }}
-                          disabled={el?.isUsed}
-                          className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
-                            el?.isUsed
-                              ? "text-gray-400 cursor-not-allowed bg-gray-50"
-                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
-                          }`}
-                          title={el?.isUsed ? "Cannot edit: This component is already assigned to one or more employees" : ""}
+                          className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
                         >
                           Edit
                         </button>
@@ -1239,10 +1231,11 @@ function TableReusable({
                         <button
                           onClick={() => {
                             if (!el?.isUsed) {
-                              handleEdit(
+                              handleDelete(
                                 el?.uuid,
                                 "Reimbursements",
-                                "reimbursement"
+                                "reimbursement",
+                                "delete"
                               );
                               setOpenMenu(null);
                             }
@@ -1251,9 +1244,22 @@ function TableReusable({
                           className={`w-full px-4 py-2 text-left text-sm flex items-center gap-2 ${
                             el?.isUsed
                               ? "text-gray-400 cursor-not-allowed bg-gray-50"
-                              : "text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
+                              : "text-red-600 hover:bg-red-50"
                           }`}
-                          title={el?.isUsed ? "Cannot edit: This component is already assigned to one or more employees" : ""}
+                          title={el?.isUsed ? "Cannot delete: This component is already assigned to one or more employees" : ""}
+                        >
+                          Delete
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleEdit(
+                              el?.uuid,
+                              "Reimbursements",
+                              "reimbursement"
+                            );
+                            setOpenMenu(null);
+                          }}
+                          className="w-full px-4 py-2 text-left text-sm flex items-center gap-2 text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500"
                         >
                           Edit
                         </button>

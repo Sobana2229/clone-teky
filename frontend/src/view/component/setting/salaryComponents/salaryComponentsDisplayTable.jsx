@@ -38,23 +38,7 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
     }, [listReimbursement]);
     
     const handleEdit = async (uuid, item, type) => {
-        // Check if component is used - if so, prevent edit
-        const dataList = type === "earning" ? listEarning?.list : listReimbursement?.list;
-        const component = dataList?.find(comp => comp.uuid === uuid);
-        if (component?.isUsed) {
-            toast(<CustomToast message="Cannot edit: This component is already assigned to one or more employees" status={"error"} />, {
-                autoClose: 3000,
-                closeButton: false,
-                hideProgressBar: true,
-                position: "top-center",
-                style: {
-                    background: 'transparent',
-                    boxShadow: 'none',
-                    padding: 0
-                }
-            });
-            return;
-        }
+        // ✅ Edit button is always enabled - user can edit even if component is used
         const access_token = localStorage.getItem("accessToken");
         await findOneComponent(access_token, type, uuid);
         setShowForm(item);
