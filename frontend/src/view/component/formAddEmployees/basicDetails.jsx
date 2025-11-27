@@ -5,10 +5,12 @@ import Modal from "react-modal";
 import Select from "react-select";
 import FormModal from "../formModal";
 import organizationStoreManagements from "../../../store/tdPayroll/setting/organization";
+import configurationStoreManagements from "../../../store/tdPayroll/configuration";
 import { toast } from "react-toastify";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import CustomOption from "../customOption";
 import ReuseableInput from "../reuseableInput";
+import { flagImage } from "../../../../helper/globalHelper";
 import { useLocation } from "react-router-dom";
 
 function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComplated=[]}) {
@@ -20,6 +22,10 @@ function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComp
     fetchOrganizationSetting, 
     workLocationOptions 
   } = organizationStoreManagements();
+  const { 
+    phoneNumberData,
+    fetchPhoneNumberData
+  } = configurationStoreManagements();
   const { creatEmployee, loading } = employeeStoreManagements();
   const [formData, setFormData] = useState({
     firstName: "",
@@ -29,6 +35,8 @@ function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComp
     joinDate: "",
     email: "",
     phoneNumber: "",
+    phoneCode: null,
+    flagIso: null,
     gender: "",
     workLocationUuid: "",
     designationUuid: "",
@@ -62,6 +70,13 @@ function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComp
     if(workLocationOptions?.length === 0) {
       const access_token = localStorage.getItem("accessToken");
       fetchOrganizationSetting("work-location", access_token);
+    }
+  }, []);
+
+  useEffect(() => {
+    if(!phoneNumberData || phoneNumberData.length === 0) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchPhoneNumberData(access_token);
     }
   }, []);
 
@@ -125,6 +140,8 @@ function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComp
         joinDate: "",
         email: "",
         phoneNumber: "",
+        phoneCode: null,
+        flagIso: null,
         gender: "",
         workLocationUuid: "",
         designationUuid: "",
@@ -268,15 +285,80 @@ function BasicDetails({cancel, setStep, step, setTempUuid, isAdding, setStepComp
               isBorderLeft={true}
               borderColor={"red-td-500"}
             />
-            <ReuseableInput
-              label={"Mobile Number"}
-              placeholder="Enter Mobile Number"
-              id="phoneNumber"
-              name="phoneNumber"
-              value={formData.phoneNumber}
-              onChange={handleChange}
-              isFocusRing={false}
-            />
+            <div className="w-[49%] flex flex-col items-start justify-center">
+              <label className="block text-base font-medium mb-2" htmlFor="phoneNumber">
+                Mobile Number
+              </label>
+              <div className="flex items-center w-full gap-2">
+                <Select
+                  options={phoneNumberData}
+                  onChange={(selectedOption) => {
+                    if (selectedOption) {
+                      setFormData(prev => ({
+                        ...prev,
+                        phoneCode: selectedOption.label,
+                        flagIso: selectedOption.emoji,
+                      }));
+                    }
+                  }}
+                  className="w-40 z-20"
+                  value={phoneNumberData?.find(option => option.label === formData.phoneCode)}
+                  formatOptionLabel={(option, context) => (
+                    <div className="flex items-center">
+                      <img 
+                        src={flagImage({ emoji: option.emoji, country: option.country })} 
+                        className="w-6 mr-2 object-contain" 
+                        alt={option.country}
+                      />
+                      {context.context === 'menu' ? (
+                        <span>{option.country} {option.label}</span>
+                      ) : (
+                        <span>{option.label}</span>
+                      )}
+                    </div>
+                  )}
+                  classNames={{
+                    control: () => "!rounded-md !border-2 !border-gray-300 !bg-white !h-full",
+                    valueContainer: () => "!px-2 !py-1",
+                    indicatorsContainer: () => "!px-1",
+                  }}
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    control: (base, state) => ({
+                      ...base,
+                      borderLeftWidth: '6px',
+                      borderLeftColor: '#B91C1C',
+                      borderRadius: '6px',
+                      borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        borderColor: '#d1d5db',
+                        borderLeftColor: '#B91C1C',
+                      }
+                    }),
+                  }}
+                  menuPortalTarget={document.body}
+                />
+                
+                <ReuseableInput
+                  id="phoneNumber"
+                  name="phoneNumber"
+                  type="number"
+                  placeholder="Enter Mobile Number"
+                  value={formData.phoneNumber}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value.length <= 15) {
+                      handleChange(e);
+                    }
+                  }}
+                  labelUnshow={true}
+                  isFocusRing={false}
+                  isBorderLeft={true}
+                  borderColor="red-td-500"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="w-full flex items-center justify-center space-x-8">
