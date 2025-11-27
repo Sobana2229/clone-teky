@@ -38,6 +38,23 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
     }, [listReimbursement]);
     
     const handleEdit = async (uuid, item, type) => {
+        // Check if component is used - if so, prevent edit
+        const dataList = type === "earning" ? listEarning?.list : listReimbursement?.list;
+        const component = dataList?.find(comp => comp.uuid === uuid);
+        if (component?.isUsed) {
+            toast(<CustomToast message="Cannot edit: This component is already assigned to one or more employees" status={"error"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return;
+        }
         const access_token = localStorage.getItem("accessToken");
         await findOneComponent(access_token, type, uuid);
         setShowForm(item);
@@ -50,10 +67,25 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
     
     const handleDelete = async () => {
         const access_token = localStorage.getItem("accessToken");
-        const response = await deleteSalaryComponent(access_token, tempType, tempUuid);
-        if(response){ 
-            await fetchSalaryComponent(access_token, tempType);
-            toast(<CustomToast message={response} status={"success"} />, {
+        try {
+            const response = await deleteSalaryComponent(access_token, tempType, tempUuid);
+            if(response){ 
+                await fetchSalaryComponent(access_token, tempType);
+                toast(<CustomToast message={response} status={"success"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                setShowModalConfirm(false);
+            }
+        } catch (error) {
+            toast(<CustomToast message={error.message || "Failed to delete salary component"} status={"error"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -64,16 +96,30 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
                     padding: 0
                 }
             });
-            setShowModalConfirm(false);
         }
     }
 
     const handleChangeActiveStatus = async (uuid, item, type) => {
         const access_token = localStorage.getItem("accessToken");
-        const response = await changeStatusSalaryComponent(access_token, type, uuid);
-        if(response){ 
-            await fetchSalaryComponent(access_token, type);
-            toast(<CustomToast message={response} status={"success"} />, {
+        try {
+            const response = await changeStatusSalaryComponent(access_token, type, uuid);
+            if(response){ 
+                await fetchSalaryComponent(access_token, type);
+                toast(<CustomToast message={response} status={"success"} />, {
+                    autoClose: 3000,
+                    closeButton: false,
+                    hideProgressBar: true,
+                    position: "top-center",
+                    style: {
+                        background: 'transparent',
+                        boxShadow: 'none',
+                        padding: 0
+                    }
+                });
+                setShowModalConfirm(false);
+            }
+        } catch (error) {
+            toast(<CustomToast message={error.message || "Failed to change status"} status={"error"} />, {
                 autoClose: 3000,
                 closeButton: false,
                 hideProgressBar: true,
@@ -84,7 +130,6 @@ function SalaryComponentsDisplayTable({setShowForm, showForm, indexTab}) {
                     padding: 0
                 }
             });
-            setShowModalConfirm(false);
         }
     }
 

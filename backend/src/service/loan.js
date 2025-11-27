@@ -687,8 +687,10 @@ class Serviceloan {
         throw new Error('Loan not found');
       }
 
-      // **2. Check business rules - prevent deletion if loan has payments**
-      const existingPayments = await LoanPayment.findAll({
+      // ✅ HARD DELETE: Delete all related records first (in correct order)
+      
+      // **1. Delete all LoanPayment records (hard delete)**
+      await LoanPayment.destroy({
         where: {
           loanUuid: uuid,
           organizationUuid
@@ -696,20 +698,8 @@ class Serviceloan {
         transaction
       });
 
-      if (existingPayments.length > 0) {
-        await transaction.rollback();
-        throw new Error('Cannot delete loan that has payment records. Please contact administrator.');
-      }
-
-      // **3. Check if loan amount has been repaid**
-      const totalRepaid = parseFloat(loanData.amountRepaid || 0);
-      if (totalRepaid > 0) {
-        await transaction.rollback();
-        throw new Error(`Cannot delete loan with repayment history. Amount repaid: ${totalRepaid}`);
-      }
-
-      // **4. Delete related records first (if any)**
-      await sequelize.models.LoanPause?.destroy({
+      // **2. Delete all LoanPause records (hard delete)**
+      await LoanPause.destroy({
         where: {
           loanUuid: uuid,
           organizationUuid
@@ -717,7 +707,7 @@ class Serviceloan {
         transaction
       });
 
-      // **5. Delete the main loan record**
+      // **3. Delete the main loan record (hard delete)**
       const deletedCount = await Loan.destroy({
         where: {
           uuid,
@@ -735,7 +725,14 @@ class Serviceloan {
       
       return "Loan deleted successfully"
     } catch (error) {
-      await transaction.rollback();
+      // ✅ Only rollback if transaction is still active (not already rolled back or committed)
+      if (transaction && !transaction.finished) {
+        try {
+          await transaction.rollback();
+        } catch (rollbackError) {
+          // Ignore rollback errors if transaction is already finished
+        }
+      }
       throw error;
     }
   }

@@ -432,12 +432,15 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             setFormData(prevFormData => ({
                 ...prevFormData,
                 annualCTC: dataEmployeeSalaryDetail.annualCTC?.toString() || '',
-                basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '',
-                basicAmount: dataEmployeeSalaryDetail.basicAmount?.toString() || '',
-                hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '',
-                hraAmount: dataEmployeeSalaryDetail.hraAmount?.toString() || '',
-                dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '',
-                dearnessAllowanceAmount: dataEmployeeSalaryDetail.dearnessAllowanceAmount?.toString() || '',
+                // ✅ Don't set basicAmount/basicPercentage here - will be set by processAllowanceComponent from SalaryDetailComponents
+                // basicPercentage: dataEmployeeSalaryDetail.basicPercentage?.toString() || '',
+                // basicAmount: dataEmployeeSalaryDetail.basicAmount?.toString() || '',
+                // ✅ Don't set hraAmount/hraPercentage here - will be set by processAllowanceComponent from SalaryDetailComponents
+                // hraPercentage: dataEmployeeSalaryDetail.hraPercentage?.toString() || '',
+                // hraAmount: dataEmployeeSalaryDetail.hraAmount?.toString() || '',
+                // ✅ Don't set dearnessAllowanceAmount/dearnessAllowancePercentage here - will be set by processAllowanceComponent from SalaryDetailComponents
+                // dearnessAllowancePercentage: dataEmployeeSalaryDetail.dearnessAllowancePercentage?.toString() || '',
+                // dearnessAllowanceAmount: dataEmployeeSalaryDetail.dearnessAllowanceAmount?.toString() || '',
                 conveyanceAllowancePercentage: dataEmployeeSalaryDetail.conveyanceAllowancePercentage?.toString() || '',
                 conveyanceAllowanceAmount: dataEmployeeSalaryDetail.conveyanceAllowanceAmount?.toString() || '',
                 childrenEducationAllowancePercentage: dataEmployeeSalaryDetail.childrenEducationAllowancePercentage?.toString() || '',
@@ -593,68 +596,32 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         const processAllowanceComponents = () => {
             // Basic Component
             if (dataBasicSalaryComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "basic");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataBasicSalaryComponent.salaryComponentEarningUuid
+                processAllowanceComponent(
+                    dataBasicSalaryComponent,
+                    "basic",
+                    setSelectedBasicComponent,
+                    "basic"
                 );
-                
-                if (matchingComponent) {
-                    setSelectedBasicComponent(matchingComponent);
-                }
             }
 
             // House Rent Allowance Component
             if (dataHouseRentAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "houseRentAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataHouseRentAllowanceComponent.salaryComponentEarningUuid
+                processAllowanceComponent(
+                    dataHouseRentAllowanceComponent,
+                    "houseRentAllowance",
+                    setSelectedHouseRentAllowanceComponent,
+                    "hra"
                 );
-                
-                if (matchingComponent) {
-                    setSelectedHouseRentAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            hraPercentage: dataHouseRentAllowanceComponent.amount?.toString() || '',
-                            hraAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            hraAmount: dataHouseRentAllowanceComponent.amount?.toString() || '',
-                            hraPercentage: ''
-                        }));
-                    }
-                }
             }
 
             // Dearness Allowance Component
             if (dataDearnessAllowanceComponent) {
-                const components = getComponentsByKeySalaryDetail(salaryComponent, "dearnessAllowance");
-                const matchingComponent = components.find(
-                    component => component.uuid === dataDearnessAllowanceComponent.salaryComponentEarningUuid
+                processAllowanceComponent(
+                    dataDearnessAllowanceComponent,
+                    "dearnessAllowance",
+                    setSelectedDearnessAllowanceComponent,
+                    "dearnessAllowance"
                 );
-                
-                if (matchingComponent) {
-                    setSelectedDearnessAllowanceComponent(matchingComponent);
-                    
-                    if (matchingComponent.calculationType === 'Percentage of CTC' || 
-                        matchingComponent.calculationType === 'Percentage of Basic') {
-                        setFormData(prev => ({
-                            ...prev,
-                            dearnessAllowancePercentage: dataDearnessAllowanceComponent.amount?.toString() || '',
-                            dearnessAllowanceAmount: ''
-                        }));
-                    } else {
-                        setFormData(prev => ({
-                            ...prev,
-                            dearnessAllowanceAmount: dataDearnessAllowanceComponent.amount?.toString() || '',
-                            dearnessAllowancePercentage: ''
-                        }));
-                    }
-                }
             }
 
             // Conveyance Allowance Component
