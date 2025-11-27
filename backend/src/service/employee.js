@@ -2566,6 +2566,20 @@ class ServiceEmployee {
       data.employeeData = employeeData?.toJSON() || null;
       data.roleOrganization = roleOrganization.map(role => role.toJSON());
       
+      // ✅ Generate profileImagePath dari file system (sama seperti di organization service)
+      if (data?.Organization) {
+        const extensions = ['.png', '.jpg', '.jpeg', '.ico'];
+        let foundPath = null;
+        for (const ext of extensions) {
+          const checkPath = path.join(__dirname, "../../public/uploads", organizationsUuid, `profiles${ext}`);
+          if (fs.existsSync(checkPath)) {
+            foundPath = `/uploads/${organizationsUuid}/profiles${ext}`;
+            break;
+          }
+        }
+        data.Organization.profileImagePath = foundPath;
+      }
+      
       await transaction.commit();
       return data;
     } catch (error) {

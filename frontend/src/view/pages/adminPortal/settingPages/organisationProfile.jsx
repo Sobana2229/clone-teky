@@ -207,7 +207,7 @@ function OrganisationProfile({handleShowForm}) {
                         </button>
                         {/* Organisation Logo */}
                         <div className="flex flex-col space-y-3">
-                            <label className="block text-lg font-medium">Organisation Logo</label>
+                            <label className="block text-lg font-medium">Organisation Logo?</label>
                             <div className="flex items-start">
                                 <div className="rounded w-fit h-fit max-h-24 max-w-56 flex items-start justify-start relative">
                                     {logoPreview || existingLogo && (

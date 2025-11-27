@@ -10,6 +10,8 @@ import Modal from "react-modal";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
 import { checkPermission } from "../../../../../helper/globalHelper";
 
+const baseUrl = import.meta.env.VITE_BASEURL;
+
 const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
   const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } =
     employeeStoreManagements();
@@ -144,14 +146,58 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
         return;
       }
 
+      // Wait for all images (including logo) to load
+      const waitForImages = (element) => {
+        return new Promise((resolve) => {
+          const images = element.querySelectorAll("img");
+          if (images.length === 0) {
+            resolve();
+            return;
+          }
+
+          let loadedCount = 0;
+          const totalImages = images.length;
+
+          const checkComplete = () => {
+            loadedCount++;
+            if (loadedCount === totalImages) {
+              resolve();
+            }
+          };
+
+          images.forEach((img) => {
+            if (img.complete) {
+              checkComplete();
+            } else {
+              img.onload = checkComplete;
+              img.onerror = checkComplete; // Continue even if image fails to load
+            }
+          });
+        });
+      };
+
+      await waitForImages(payslipElement);
+      
+      // Additional delay to ensure rendering is complete
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
       const canvas = await html2canvas(payslipElement, {
         scale: 2,
         useCORS: true,
-        allowTaint: true,
+        allowTaint: false, // Changed to false for better image handling
         backgroundColor: "#ffffff",
         logging: false,
         width: payslipElement.scrollWidth,
-        height: payslipElement.scrollHeight
+        height: payslipElement.scrollHeight,
+        onclone: (clonedDoc) => {
+          // Ensure images are loaded in cloned document
+          const clonedImages = clonedDoc.querySelectorAll("img");
+          clonedImages.forEach((img) => {
+            if (img.src && !img.complete) {
+              img.crossOrigin = "anonymous";
+            }
+          });
+        },
       });
 
       // Hide again
@@ -552,6 +598,9 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
                   >
                     <ElegantTemplate
                       isEmployeePortal={true}
+                      imgUrl={dataEmployeePersonalDetail?.Organization?.profileImagePath 
+                        ? `${baseUrl}${dataEmployeePersonalDetail.Organization.profileImagePath}` 
+                        : ""}
                       data={getPayslipTemplateData(item)}
                       employee={mappedEmployee}
                     />
@@ -615,6 +664,9 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
             {selectedPayslipData && (
               <ElegantTemplate
                 isEmployeePortal={true}
+                imgUrl={dataEmployeePersonalDetail?.Organization?.profileImagePath 
+                  ? `${baseUrl}${dataEmployeePersonalDetail.Organization.profileImagePath}` 
+                  : ""}
                 data={getPayslipTemplateData(selectedPayslipData)}
                 employee={mappedEmployee}
               />

@@ -224,7 +224,7 @@ function ElegantTemplate({
       {/* Header */}
       <div className="flex justify-between items-center mb-8 border-b pb-3">
         <div className="flex items-center gap-4">
-          {!isEmployeePortal && imgUrl && (
+          {imgUrl && (
             <div
               className={`${
                 logoScale?.size || "w-16 h-16"
@@ -234,6 +234,11 @@ function ElegantTemplate({
                 src={imgUrl}
                 alt="logo_tamplates"
                 className="w-full h-full object-cover"
+                crossOrigin="anonymous"
+                onError={(e) => {
+                  // Fallback jika gambar gagal load
+                  e.target.style.display = "none";
+                }}
               />
             </div>
           )}
@@ -316,7 +321,7 @@ function ElegantTemplate({
                   <td className="text-gray-500">Pay Date</td>
                   <td className="text-gray-500 text-center py-2">:</td>
                   <td className="font-medium whitespace-nowrap">
-                    {payrollData.payDate || formatDate(new Date())}
+                    {payrollData.payDate ? formatDate(payrollData.payDate) : formatDate(new Date())}
                   </td>
                 </tr>
               </tbody>
