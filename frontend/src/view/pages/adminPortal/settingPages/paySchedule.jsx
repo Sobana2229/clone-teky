@@ -13,7 +13,7 @@ import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
 dayjs.extend(customParseFormat);
 function PaySchedule() {
     const { fetchPaySchedule, payScheduleData, loading } = payScheduleStoreManagements();
-    const { getPayrunData, payrunDataHistory } = payrunStoreManagements();
+    const { getPayrunData, payrunDataHistory, payrunThisMonth } = payrunStoreManagements();
     const [showForm, setShowForm] = useState(false);
     const [dataPaySchedule, setDataPaySchedule] = useState(null);
     const [showModalDelete, setShowModalDelete] = useState(false);
@@ -22,15 +22,57 @@ function PaySchedule() {
     const currentYear = now.getFullYear();
     const nextMonth = (currentMonth + 1) % 12;
     const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear;
-    const filteredPayruns = Array.isArray(payrunDataHistory) 
-        ? payrunDataHistory.filter(payrun => {
+    // Check if there are any locked payruns for current month or future months
+    // Locked payruns are those with status: 'draft', 'paymentDue', 'paid', 'reject'
+    // Link "(change)" should show when there are NO locked payruns for current or future months
+    const checkPayrunLocked = (payrun) => {
+        // Defensive checks: ensure payrun has required properties
+        if (!payrun || !payrun.paymentDate || !payrun.status) {
+            return false;
+        }
+        
+        try {
             const paymentDate = new Date(payrun.paymentDate);
-            const allowedStatuses = ['draft', 'paymentDue', 'paid', 'reject'];
-            return paymentDate.getMonth() === nextMonth &&
-                    paymentDate.getFullYear() === nextYear &&
-                    !allowedStatuses.includes(payrun.status);
+            // Check if date is valid
+            if (isNaN(paymentDate.getTime())) {
+                return false;
+            }
+            
+            // Locked statuses: once payrun is created with any of these statuses, schedule cannot be changed
+            const lockedStatuses = ['draft', 'paymentDue', 'paid', 'reject'];
+            
+            // Check if payrun is for current month or future months
+            const payrunMonth = paymentDate.getMonth();
+            const payrunYear = paymentDate.getFullYear();
+            
+            // Compare: payrun date should be >= current month
+            const isCurrentOrFutureMonth = 
+                (payrunYear > currentYear) ||
+                (payrunYear === currentYear && payrunMonth >= currentMonth);
+            
+            return isCurrentOrFutureMonth && lockedStatuses.includes(payrun.status);
+        } catch (error) {
+            // If date parsing fails, exclude from results
+            return false;
+        }
+    };
+
+    // Check payrunThisMonth (current month payrun)
+    // If payrunThisMonth exists and has a status (even if null/undefined, check if status exists)
+    const hasLockedPayrunThisMonth = payrunThisMonth?.checkPayrun?.status && payrunThisMonth?.dataPaySchedule?.payDate
+        ? checkPayrunLocked({
+            paymentDate: payrunThisMonth.dataPaySchedule.payDate,
+            status: payrunThisMonth.checkPayrun.status
         })
-        : [];
+        : false;
+
+    // Check payrunDataHistory (all payruns)
+    const hasLockedPayrunInHistory = Array.isArray(payrunDataHistory) && payrunDataHistory.length > 0
+        ? payrunDataHistory.some(checkPayrunLocked)
+        : false;
+
+    // Combined check: if either has locked payrun, hide the link
+    const hasLockedPayrun = hasLockedPayrunThisMonth || hasLockedPayrunInHistory;
 
     useEffect(() => {
         const params = {
@@ -38,6 +80,8 @@ function PaySchedule() {
         };
         const access_token = localStorage.getItem("accessToken");
         getPayrunData(access_token, params, "history");
+        // Also fetch current month payrun to check for locked status
+        getPayrunData(access_token);
     }, [])
 
     useEffect(() => {
@@ -123,7 +167,7 @@ function PaySchedule() {
                                                                     ? `${getOrdinal(payScheduleData?.payDay)} of every month`
                                                                     : "Last day of every month"}{" "}
 
-                                                                    {filteredPayruns.length > 0 && (
+                                                                    {!hasLockedPayrun && (
                                                                         <span
                                                                             onClick={handleShowModalDelete}
                                                                             className="text-blue-td-500 cursor-pointer"
