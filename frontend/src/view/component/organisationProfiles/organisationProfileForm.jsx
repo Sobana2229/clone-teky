@@ -301,8 +301,9 @@ function OrganisationProfileForm({setShowFormOrganizationProfiles, showFormOrgan
         data.append("industry", formData.industry);
         data.append("addressLine1", formData.addressLine1);
         data.append("addressLine2", formData.addressLine2 || "");
-        data.append("city", formData.city ? Number(formData.city) : "");
-        data.append("state", formData.state ? Number(formData.state) : "");
+        // ✅ Send empty string if city/state is empty - backend will parse it to null
+        data.append("city", formData.city ? Number(formData.city).toString() : "");
+        data.append("state", formData.state ? Number(formData.state).toString() : "");
         data.append("pincode", formData.pincode || "");
         data.append("bankNameUuid", formData.bankNameUuid || "");
         data.append("natureOfBusinessesUuid", formData.natureOfBusinessesUuid || "");
