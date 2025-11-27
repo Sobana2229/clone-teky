@@ -689,15 +689,20 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             )}
                         </div>
 
-                        <div className="space-y-1">
-                            <div className="flex justify-between">
-                            <span className="text-sm">{data?.benefitDetails?.admin?.name}</span>
-                            <span className="font-medium">${data?.benefitDetails?.admin?.monthly?.toLocaleString("en-US")}</span>
+                        {/* Admin Charges - Only show if admin monthly > 0 (when isAdminCharges is checked) */}
+                        {data?.benefitDetails?.admin?.monthly > 0 && (
+                            <div className="space-y-1">
+                                <div className="flex justify-between">
+                                    <span className="text-sm">{data?.benefitDetails?.admin?.name}</span>
+                                    <span className="font-medium">${data?.benefitDetails?.admin?.monthly?.toLocaleString("en-US")}</span>
+                                </div>
+                                {data?.benefitDetails?.admin?.description && (
+                                    <div className="flex justify-between">
+                                        <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.admin?.description}</span>
+                                    </div>
+                                )}
                             </div>
-                            <div className="flex justify-between">
-                            <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.admin?.description}</span>
-                            </div>
-                        </div>
+                        )}
                         </div>
                     </div>
 
