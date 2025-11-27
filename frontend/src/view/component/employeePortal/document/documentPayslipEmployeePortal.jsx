@@ -57,7 +57,7 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
 
     if (isAdminPortal && uuid) {
       return payslips
-        .filter((payslip) => payslip.hasPayslip)
+        .filter((payslip) => payslip.hasPayslip && payslip.payrunStatus === 'paid')
         .map((payslip) => ({
           month: dayjs(payslip.monthDate).format("MMMM YYYY"),
           monthDate: payslip.monthDate,
@@ -76,6 +76,7 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
           payrunStatus: payslip.payrunStatus,
           paidDays: payslip.paidDays || 30,
           lopDays: payslip.lopDays || 0,
+          absentDays: payslip.absentDays || null,
           payrunRecordPayments: payslip.payrunRecordPayments || {},
           benefits: Array.isArray(payslip.benefits) ? payslip.benefits : [],
           totalEmployeeBenefits: payslip.totalEmployeeBenefits || 0,
@@ -101,6 +102,7 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
       payrunStatus: payslip.payrunStatus,
       paidDays: payslip.paidDays || 30,
       lopDays: payslip.lopDays || 0,
+      absentDays: payslip.absentDays || null,
       payrunRecordPayments: payslip.payrunRecordPayments || {},
       benefits: Array.isArray(payslip.benefits) ? payslip.benefits : [],
       totalEmployeeBenefits: payslip.totalEmployeeBenefits || 0,
@@ -296,7 +298,7 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
 
   const getPayslipTemplateData = (monthData) => {
     return {
-      companyName: dataPayslipEmployee?.dataPaySchedule?.organizationName || "Company Name",
+      companyName: dataEmployeePersonalDetail?.Organization?.name || dataPayslipEmployee?.dataPaySchedule?.organizationName || "Company Name",
       month: monthData.month,
       netPay: monthData.netPay || 0,
       grossPay: monthData.grossPay || 0,
@@ -308,11 +310,13 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
       taxes: monthData.taxes || 0,
       paidDays: monthData.paidDays || 30,
       lopDays: monthData.lopDays || 0,
+      absentDays: monthData.absentDays !== undefined && monthData.absentDays !== null ? monthData.absentDays : null,
       reimbursements: monthData.reimbursements || 0,
       payDate: monthData.payrunRecordPayments?.paymentDate || new Date().toISOString(),
       benefits: Array.isArray(monthData.benefits) ? monthData.benefits : [],
       totalEmployeeBenefits: monthData.totalEmployeeBenefits || 0,
-      totalEmployerBenefits: monthData.totalEmployerBenefits || 0
+      totalEmployerBenefits: monthData.totalEmployerBenefits || 0,
+      hasPayslip: monthData.hasPayslip || false
     };
   };
 

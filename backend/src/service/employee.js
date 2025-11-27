@@ -2505,7 +2505,7 @@ class ServiceEmployee {
           model: EmploymentType,
         },{
           model: Organizations,
-          attributes: ["uuid", "countryId", "addressLine1", "addressLine2", "addressLine3", "stateId", "cityId", "postalCode"],
+          attributes: ["uuid", "name", "countryId", "addressLine1", "addressLine2", "addressLine3", "stateId", "cityId", "postalCode"],
           include: [
             {
               model: State,

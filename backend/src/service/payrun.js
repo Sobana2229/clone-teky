@@ -232,6 +232,22 @@ class ServicePayrun {
               const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
               const lopDays = parseInt(payrunEmployee.lopDays || 0);
               const paidDays = parseFloat(payrunEmployee.paidDay || 30);
+              
+              // Calculate absentDays: absent = totalBaseDays - Paid Days
+              let absentDays = null;
+              const paymentDate = payrun.paymentDate;
+              const paymentMonth = dayjs(paymentDate);
+              
+              let totalBaseDays = 30; // default
+              if (dataPaySchedule?.salaryCalculation === "organization" && dataPaySchedule?.orgWorkingDays) {
+                totalBaseDays = dataPaySchedule.orgWorkingDays;
+              } else {
+                totalBaseDays = paymentMonth.daysInMonth();
+              }
+              
+              // absent = totalBaseDays - Paid Days
+              // paidDays is already the paid days (after LOP deduction if any)
+              absentDays = Math.max(0, totalBaseDays - paidDays);
 
               const payrunMonth = dayjs(payrun.paymentDate).month();
               const monthIndex = historicalPayslips.findIndex(item =>
@@ -252,6 +268,7 @@ class ServicePayrun {
                   netPay,
                   paidDays: Math.round(paidDays),
                   lopDays,
+                  absentDays,
                   payrunUuid: payrun.uuid,
                   payrunStatus: payrun.status,
                   hasPayslip: true,
@@ -583,6 +600,22 @@ class ServicePayrun {
               const taxes = parseFloat(payrunEmployee.totalTaxMonthly || 0);
               const lopDays = parseInt(payrunEmployee.lopDays || 0);
               const paidDays = parseFloat(payrunEmployee.paidDay || 30);
+              
+              // Calculate absentDays: absent = totalBaseDays - Paid Days
+              let absentDays = null;
+              const paymentDate = payrun.paymentDate;
+              const paymentMonth = dayjs(paymentDate);
+              
+              let totalBaseDays = 30; // default
+              if (dataPaySchedule?.salaryCalculation === "organization" && dataPaySchedule?.orgWorkingDays) {
+                totalBaseDays = dataPaySchedule.orgWorkingDays;
+              } else {
+                totalBaseDays = paymentMonth.daysInMonth();
+              }
+              
+              // absent = totalBaseDays - Paid Days
+              // paidDays is already the paid days (after LOP deduction if any)
+              absentDays = Math.max(0, totalBaseDays - paidDays);
 
               const payrunMonth = dayjs(payrun.paymentDate).month();
               const monthIndex = historicalPayslips.findIndex(item =>
@@ -603,6 +636,7 @@ class ServicePayrun {
                   netPay,
                   paidDays: Math.round(paidDays),
                   lopDays,
+                  absentDays,
                   payrunUuid: payrun.uuid,
                   payrunStatus: payrun.status,
                   hasPayslip: true,
@@ -3163,6 +3197,16 @@ class ServicePayrun {
           
           for (const item of payrollArray) {
             try {
+              // ✅ Get existing summary to preserve absentDays and lopDays
+              const existingSummary = await PayrunEmployeeSummary.findOne({
+                where: {
+                  employeeUuid: item?.employeeUuid,
+                  organizationUuid,
+                  payrunUuid: checkPayrun.uuid
+                },
+                transaction
+              });
+
               const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
               
               // ✅ Extract benefitDetails dari data yang sudah calculated
@@ -3178,16 +3222,34 @@ class ServicePayrun {
                 {type: "leaveEncashment", amount: item?.leaveEncashment || 0},
               ];
               
+              // ✅ Preserve existing absentDays and lopDays if they exist
+              const preservedLopDays = existingSummary?.lopDays !== null && existingSummary?.lopDays !== undefined 
+                ? existingSummary.lopDays 
+                : (item?.lopDays || 0);
+              
+              const preservedAbsentDays = existingSummary?.absent !== null && existingSummary?.absent !== undefined
+                ? existingSummary.absent
+                : (item?.absentDays || null);
+              
+              const preservedOriginalAbsent = existingSummary?.originalAbsent !== null && existingSummary?.originalAbsent !== undefined
+                ? existingSummary.originalAbsent
+                : null;
+              
+              const preservedEffectSpk = existingSummary?.effectSpk !== null && existingSummary?.effectSpk !== undefined
+                ? existingSummary.effectSpk
+                : (item?.effectSpk ?? true);
+              
               const formData = {
                 data,
                 earnings,
-                lopDays: item?.lopDays || 0,
-                absentDays: item?.absentDays || null,
-                effectSpk: item?.effectSpk ?? true,
+                lopDays: preservedLopDays,
+                absentDays: preservedAbsentDays,
+                originalAbsent: preservedOriginalAbsent,
+                effectSpk: preservedEffectSpk,
                 paidDays: item?.paidDays || 30,
               };
               
-              await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid, checkPayrun.uuid);
+              await this.createDetailEmployeePayrun(formData, organizationUuid, item?.employeeUuid, checkPayrun.uuid, transaction);
               
             } catch (error) {
               throw error;

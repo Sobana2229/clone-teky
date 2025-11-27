@@ -159,6 +159,7 @@ function ElegantTemplate({
           taxes: 0,
           paidDays: 0,
           lopDays: 0,
+          absentDays: null,
           reimbursements: 0,
           benefits: [],
           totalEmployeeBenefits: 0,
@@ -334,18 +335,31 @@ function ElegantTemplate({
                 </div>
               </div>
               <div className="space-y-2 px-6 py-4 text-sm">
+                {/* show Paid Days (Paid Days - LOP Days) */}
                 <div className="flex space-x-10">
                   <span className="text-gray-500">Paid Days</span>
                   <span className="font-medium">
-                    : {payrollData.paidDays || 30}
+                    : {Math.max(0, (payrollData.paidDays || 30) - (payrollData.lopDays || 0))}
                   </span>
                 </div>
-                <div className="flex space-x-10">
-                  <span className="text-gray-500">LOP Days</span>
-                  <span className="font-medium">
-                    : {payrollData.lopDays || 0}
-                  </span>
-                </div>
+                {/* show Absent - Always show if hasPayslip */}
+                {payrollData.hasPayslip && (
+                  <div className="flex space-x-10">
+                    <span className="text-gray-500">Absent</span>
+                    <span className="font-medium">
+                      : {payrollData.absentDays !== undefined && payrollData.absentDays !== null ? payrollData.absentDays : 0}
+                    </span>
+                  </div>
+                )}
+                {/* show lop days */}
+                {(payrollData.lopDays !== undefined && payrollData.lopDays !== null && payrollData.lopDays > 0) && (
+                  <div className="flex space-x-10">
+                    <span className="text-gray-500">LOP Days</span>
+                    <span className="font-medium">
+                      : {payrollData.lopDays || 0}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -626,6 +640,23 @@ function ElegantTemplate({
             </div>
           </div>
         )}
+
+      {/* Signature Section */}
+      <div className="mt-8 pt-20 border-gray-300">
+        <div className="flex justify-between items-end">
+          {/* Authorized Signatory */}
+          <div className="flex flex-col items-start space-y-2 w-[45%]">
+            <div className="border-b border-gray-400 w-full h-12 mb-2"></div>
+            <p className="text-sm font-medium text-gray-700">Authorized Signatory</p>
+          </div>
+
+          {/* Employee Signature */}
+          <div className="flex flex-col items-end space-y-2 w-[45%]">
+            <div className="border-b border-gray-400 w-full h-12 mb-2"></div>
+            <p className="text-sm font-medium text-gray-700">Employee Signature</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
