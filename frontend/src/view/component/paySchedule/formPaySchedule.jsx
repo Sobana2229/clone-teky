@@ -145,7 +145,51 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         return months;
     };
 
-    // ✅ Helper: Adjust pay date if it falls on weekend
+    // ✅ Helper: Map work days to dayjs day index (SUN=0, MON=1, TUE=2, WED=3, THU=4, FRI=5, SAT=6)
+    const getWorkDayIndices = (workDays) => {
+        const weekDayMap = {
+            'SUN': 0,
+            'MON': 1,
+            'TUE': 2,
+            'WED': 3,
+            'THU': 4,
+            'FRI': 5,
+            'SAT': 6
+        };
+        return workDays.map(day => weekDayMap[day]).filter(idx => idx !== undefined);
+    };
+
+    // ✅ Helper: Find last working day of month based on selected work days
+    const getLastWorkingDayBasedOnWorkDays = (monthIndex, year, workDays) => {
+        if (!workDays || workDays.length === 0) {
+            // Fallback: use Mon-Fri if no work days selected
+            workDays = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+        }
+        
+        const workDayIndices = getWorkDayIndices(workDays);
+        if (workDayIndices.length === 0) {
+            // Fallback: use Mon-Fri
+            workDayIndices.push(1, 2, 3, 4, 5);
+        }
+        
+        // Get last day of month
+        const lastDay = getLastDayOfMonth(`${monthNames[monthIndex]}-${year}`);
+        
+        // Start from last day and go backwards until we find a working day
+        for (let day = lastDay; day >= 1; day--) {
+            const dateObj = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+            const dayOfWeek = dateObj.day(); // 0 = Sunday, 1 = Monday, etc.
+            
+            if (workDayIndices.includes(dayOfWeek)) {
+                return dateObj;
+            }
+        }
+        
+        // Fallback: if no working day found, return last day
+        return dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`);
+    };
+
+    // ✅ Helper: Adjust pay date if it falls on weekend (for backward compatibility)
     const getAdjustedPayDate = (day, month, year) => {
         let payDateObj = dayjs(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
         
@@ -214,10 +258,9 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         let newPayDate = "";
         
         if (payOn === "lastWorkingDay") {
-            // ✅ Find last working day of month (Mon-Fri)
-            const lastDay = getLastDayOfMonth(startMonth);
-            const adjustedPayDateObj = getAdjustedPayDate(lastDay, monthIndex + 1, year);
-            newPayDate = adjustedPayDateObj.format('DD/MM/YYYY');
+            // ✅ Find last working day of month based on selected work days
+            const lastWorkingDayObj = getLastWorkingDayBasedOnWorkDays(monthIndex, year, workDays);
+            newPayDate = lastWorkingDayObj.format('DD/MM/YYYY');
         } else if (payOn === "day" && payDay) {
             // ✅ payDate = startMonth + 1 bulan dengan day yang dipilih
             const day = parseInt(payDay);
