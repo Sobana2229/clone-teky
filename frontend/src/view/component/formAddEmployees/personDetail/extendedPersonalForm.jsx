@@ -9,6 +9,8 @@ import authStoreManagements from "../../../../store/tdPayroll/auth";
 import { useLocation } from "react-router-dom";
 import { employeeCitizenCategory, employeeDifferentlyAbledType } from "../../../../../data/dummy";
 import ToggleAction from "../../toggle";
+import { toast } from "react-toastify";
+import { CustomToast } from "../../customToast";
 
 function ExtendedPersonalForm({
   setFormData, 
@@ -38,8 +40,13 @@ function ExtendedPersonalForm({
   handlePermanentCountrySelect
 }) {
   const { pathname } = useLocation();
-  const { dataEmployeePersonalDetail } = employeeStoreManagements();
+  const { dataEmployeePersonalDetail, reinviteEmployee } = employeeStoreManagements();
   const { user } = authStoreManagements();
+  
+  // ✅ Reinvite state
+  const [showReinviteInput, setShowReinviteInput] = useState(false);
+  const [reinviteEmail, setReinviteEmail] = useState('');
+  const [isReinviting, setIsReinviting] = useState(false);
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -129,6 +136,59 @@ function ExtendedPersonalForm({
         ...prev,
         educationDetails: prev.educationDetails.filter((_, i) => i !== index)
       }));
+    }
+  };
+
+  // ✅ Handler untuk Reinvite Employee
+  const handleReinvite = async () => {
+    if (!reinviteEmail || !reinviteEmail.includes('@')) {
+      toast(<CustomToast message="Please enter a valid email address" status={"error"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+      });
+      return;
+    }
+
+    setIsReinviting(true);
+    try {
+      const access_token = localStorage.getItem("accessToken");
+      const employeeUuid = dataEmployeePersonalDetail?.employeeUuid || formData?.employeeUuid;
+      
+      if (!employeeUuid) {
+        throw new Error("Employee UUID not found");
+      }
+
+      const response = await reinviteEmployee(reinviteEmail, access_token, employeeUuid);
+      
+      if (response) {
+        toast(<CustomToast message={response} status={"success"} />, {
+          autoClose: 3000,
+          closeButton: false,
+          hideProgressBar: true,
+          position: "top-center",
+        });
+        
+        // Update formData email
+        setFormData(prev => ({
+          ...prev,
+          email: reinviteEmail
+        }));
+        
+        // Reset state
+        setShowReinviteInput(false);
+        setReinviteEmail('');
+      }
+    } catch (error) {
+      toast(<CustomToast message={error?.response?.data?.message || error?.message || "Failed to reinvite employee"} status={"error"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+      });
+    } finally {
+      setIsReinviting(false);
     }
   };
   
@@ -1053,6 +1113,58 @@ function ExtendedPersonalForm({
                           />
                         </div>
                       </div>
+                      
+                      {/* ✅ Reinvite Section - Only show if portal access is enabled */}
+                      {formData.isEnablePortalAccess && (
+                        <div className="w-full flex items-center justify-start space-x-5">
+                          <h1 className="w-1/5 text-base font-medium text-[#374151]">Reinvite</h1>
+                          <div className="flex-1 flex items-center space-x-2">
+                            {!showReinviteInput ? (
+                              <button
+                                type="button"
+                                onClick={() => setShowReinviteInput(true)}
+                                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                              >
+                                Reinvite
+                              </button>
+                            ) : (
+                              <>
+                                <div className="flex-1">
+                                  <ReuseableInput
+                                    type="email"
+                                    id="reinviteEmail"
+                                    name="reinviteEmail"
+                                    placeholder="Enter email"
+                                    value={reinviteEmail}
+                                    onChange={(e) => setReinviteEmail(e.target.value)}
+                                    isFocusRing={false}
+                                    isBorderLeft={true}
+                                    borderColor={"red-td-500"}
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={handleReinvite}
+                                  disabled={isReinviting}
+                                  className="px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50"
+                                >
+                                  {isReinviting ? 'Sending...' : 'Send'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setShowReinviteInput(false);
+                                    setReinviteEmail('');
+                                  }}
+                                  className="px-4 py-2 text-sm bg-gray-500 text-white rounded-md hover:bg-gray-600 transition-colors"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
