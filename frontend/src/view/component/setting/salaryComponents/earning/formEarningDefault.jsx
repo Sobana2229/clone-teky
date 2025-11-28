@@ -237,56 +237,58 @@ function FormEarningDefault({formData, setFormData, handleInputChange, earningTy
                         </div>
                     </div>
 
-                    {/* Consider for SPK Contribution */}
-                    <div className="flex items-start space-x-3">
-                        <input
-                            type="checkbox"
-                            id="considerSpk"
-                            name="considerSpk"
-                            checked={formData.considerSpk}
-                            onChange={handleSpkChange}
-                            className="w-4 h-4 text-blue-td-600 border-gray-300 rounded focus:ring-blue-td-500 mt-0.5"
-                        />
-                        <div className="flex-1">
-                            <label htmlFor="considerSpk" className="text-sm text-black leading-5">
-                                Consider for SPK Contribution
-                            </label>
-                            
-                            {/* SPK Options */}
-                            <div className="mt-3 space-y-2 pl-1">
-                                <div className="flex items-center">
-                                    <input
-                                        type="radio"
-                                        id="spkAlways"
-                                        name="spkContribution"
-                                        value="Always"
-                                        checked={formData.spkContribution === 'Always'}
-                                        onChange={handleInputChange}
-                                        disabled={!formData.considerSpk}
-                                        className="w-3.5 h-3.5 text-blue-td-600 border-gray-300 focus:ring-blue-td-500"
-                                    />
-                                    <label htmlFor="spkAlways" className="ml-2 text-xs text-black">
-                                        Always
-                                    </label>
-                                </div>
-                                <div className="flex items-center">
-                                    <input
-                                        type="radio"
-                                        id="spkConditional"
-                                        name="spkContribution"
-                                        value="Only when PF Wage is less than $ 15,000"
-                                        checked={formData.spkContribution === 'Only when PF Wage is less than $ 15,000'}
-                                        onChange={handleInputChange}
-                                        disabled={!formData.considerSpk}
-                                        className="w-3.5 h-3.5 text-blue-td-600 border-gray-300 focus:ring-blue-td-500"
-                                    />
-                                    <label htmlFor="spkConditional" className="ml-2 text-xs text-black">
-                                        Only when PF Wage is less than $ 15,000
-                                    </label>
+                    {/* Consider for SPK Contribution - Only show for Basic */}
+                    {earningType === "Basic" && (
+                        <div className="flex items-start space-x-3">
+                            <input
+                                type="checkbox"
+                                id="considerSpk"
+                                name="considerSpk"
+                                checked={formData.considerSpk}
+                                onChange={handleSpkChange}
+                                className="w-4 h-4 text-blue-td-600 border-gray-300 rounded focus:ring-blue-td-500 mt-0.5"
+                            />
+                            <div className="flex-1">
+                                <label htmlFor="considerSpk" className="text-sm text-black leading-5">
+                                    Consider for SPK Contribution
+                                </label>
+                                
+                                {/* SPK Options */}
+                                <div className="mt-3 space-y-2 pl-1">
+                                    <div className="flex items-center">
+                                        <input
+                                            type="radio"
+                                            id="spkAlways"
+                                            name="spkContribution"
+                                            value="Always"
+                                            checked={formData.spkContribution === 'Always'}
+                                            onChange={handleInputChange}
+                                            disabled={!formData.considerSpk}
+                                            className="w-3.5 h-3.5 text-blue-td-600 border-gray-300 focus:ring-blue-td-500"
+                                        />
+                                        <label htmlFor="spkAlways" className="ml-2 text-xs text-black">
+                                            Always
+                                        </label>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <input
+                                            type="radio"
+                                            id="spkConditional"
+                                            name="spkContribution"
+                                            value="Only when PF Wage is less than $ 15,000"
+                                            checked={formData.spkContribution === 'Only when PF Wage is less than $ 15,000'}
+                                            onChange={handleInputChange}
+                                            disabled={!formData.considerSpk}
+                                            className="w-3.5 h-3.5 text-blue-td-600 border-gray-300 focus:ring-blue-td-500"
+                                        />
+                                        <label htmlFor="spkConditional" className="ml-2 text-xs text-black">
+                                            Only when PF Wage is less than $ 15,000
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    )}
 
                     {/* Show this component in payslip */}
                     <div className="flex items-start space-x-3">

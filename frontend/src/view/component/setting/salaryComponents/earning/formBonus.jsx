@@ -176,8 +176,8 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                     </>
                 )}
 
-                {/* Consider for Spk Contribution */}
-                <div className="flex items-start space-x-3">
+                {/* Consider for Spk Contribution - Only available for Basic */}
+                {/* <div className="flex items-start space-x-3">
                     <input
                         type="checkbox"
                         id="considerSpk"
@@ -209,7 +209,7 @@ function FormCustomBonus({formData, setFormData, handleInputChange, earningType 
                             </div>
                         )}
                     </div>
-                </div>
+                </div> */}
 
                 {/* Show this component in payslip */}
                 <div className="flex items-start space-x-3">
