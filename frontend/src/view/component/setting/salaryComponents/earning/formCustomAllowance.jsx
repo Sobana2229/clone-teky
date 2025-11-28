@@ -10,6 +10,7 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
             isTaxable: value === 'Variable Pay' ? true : false,
             isProRataBasis: value === 'Fixed Pay' ? true : false,
             considerSpk: value === 'Fixed Pay' ? true : false,
+            isSchedule: value === 'One Time Pay' ? true : false, // ✅ Set isSchedule for One Time Pay
             showInPayslip: true
         }));
     };
@@ -236,6 +237,24 @@ function FormCustomAllowance({formData, setFormData, handleInputChange}) {
                         Make this earning a part of the employee's salary structure
                     </label>
                 </div>
+
+                {/* schedule - Only show for One Time Pay */}
+                {formData?.payType === "One Time Pay" && (
+                    <div className="flex items-start space-x-3">
+                        <input
+                            type="checkbox"
+                            id="isSchedule"
+                            name="isSchedule"
+                            checked={formData.isSchedule}
+                            disabled
+                            onChange={handleInputChange}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-1"
+                        />
+                        <label htmlFor="isSchedule" className="text-sm text-black">
+                            This is a scheduled earning
+                        </label>
+                    </div>
+                )}
 
                 {/* Taxable earning */}
                 <div className="flex items-start space-x-3">

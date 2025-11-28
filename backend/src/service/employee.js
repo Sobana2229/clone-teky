@@ -1728,7 +1728,7 @@ class ServiceEmployee {
           }
         }
 
-        // Handle Custom Allowances
+        // Handle Custom Allowances (Fixed/Variable Pay only - One Time Pay is handled separately)
         if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
             if (amount !== null && amount !== undefined && amount !== "" && !isNaN(amount)) {
@@ -1740,6 +1740,25 @@ class ServiceEmployee {
                   salaryComponentEarningUuid: componentUuid,
                   amount: parsedAmount.toString(),
                   type: "Custom Allowance"
+                }, { transaction });
+              }
+            }
+          }
+        }
+
+        // ✅ Handle Custom Allowances One Time Pay (like bonuses with payoutDate)
+        if (input?.customAllowancesOneTime && Object.keys(input.customAllowancesOneTime).length > 0) {
+          for (const [componentUuid, customAllowance] of Object.entries(input.customAllowancesOneTime)) {
+            if (customAllowance.amount !== null && customAllowance.amount !== undefined && customAllowance.amount !== "" && !isNaN(customAllowance.amount)) {
+              const parsedAmount = parseFloat(customAllowance.amount);
+              if (parsedAmount > 0) {
+                await SalaryDetailComponent.create({
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  amount: parsedAmount.toString(),
+                  type: "Custom Allowance",
+                  payoutDate: customAllowance.payoutDate ? new Date(customAllowance.payoutDate) : null
                 }, { transaction });
               }
             }

@@ -92,7 +92,9 @@ const CustomAllowanceRows = ({
     return <span>-</span>;
   };
   
-  const customComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
+  // ✅ Filter out Custom Allowance One Time Pay (they are shown in OneTimeEarningsRows)
+  const customComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance")
+    .filter(comp => !(comp.payType === "One Time Pay" && comp.isSchedule === true));
   
   if (customComponents.length === 0) {
     return null;
