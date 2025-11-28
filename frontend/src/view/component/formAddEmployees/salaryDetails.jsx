@@ -93,6 +93,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
     const [selectedTelephoneAndInternetAllowanceComponent, setSelectedTelephoneAndInternetAllowanceComponent] = useState(null);
     const [selectedShiftAllowanceComponent, setSelectedShiftAllowanceComponent] = useState(null);
     const [customAllowances, setCustomAllowances] = useState({});
+    const [customAllowancesOneTime, setCustomAllowancesOneTime] = useState({}); // ✅ Custom Allowance One Time Pay
     const [bonuses, setBonuses] = useState({});
     const [commissions, setCommissions] = useState({});
     const [giftCoupons, setGiftCoupons] = useState({});
@@ -841,21 +842,50 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         if (!salaryComponent?.earning) return;
 
         // ✅ Custom Allowances - FIXED
+        // Split Custom Allowance: One Time Pay vs Fixed/Variable Pay
         const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
         
         if (activeCustomAllowances.length > 0) {
-            const updatedCustomAllowances = {};
+            const updatedCustomAllowances = {}; // For Fixed/Variable Pay
+            const updatedCustomAllowancesOneTime = {}; // For One Time Pay
+            
             activeCustomAllowances.forEach(component => {
-            const existingData = dataCustomAllowanceSalaryComponent?.find(
-                item => item.salaryComponentEarningUuid === component.uuid
-            );
-            // ✅ FIX: Tetap assign value bahkan jika existingData?.amount adalah '0'
-            updatedCustomAllowances[component.uuid] = existingData?.amount ?? '0';
+                const existingData = dataCustomAllowanceSalaryComponent?.find(
+                    item => item.salaryComponentEarningUuid === component.uuid
+                );
+                
+                // ✅ FILTER: Skip Custom Allowance One Time Pay that has been used in a paid payrun
+                if (component.payType === "One Time Pay" && component.isSchedule === true) {
+                    // This is One Time Pay - handle like bonuses
+                    if (existingData?.usedInPayrunUuid) {
+                        return; // Skip this - it's already been used
+                    }
+                    
+                    if (existingData) {
+                        updatedCustomAllowancesOneTime[component.uuid] = {
+                            amount: existingData.amount ?? '0',
+                            payoutDate: existingData.payoutDate 
+                                ? new Date(existingData.payoutDate).toISOString().split('T')[0]
+                                : ''
+                        };
+                    } else {
+                        updatedCustomAllowancesOneTime[component.uuid] = {
+                            amount: component.amount ?? '0',
+                            payoutDate: ''
+                        };
+                    }
+                } else {
+                    // This is Fixed/Variable Pay - handle normally
+                    updatedCustomAllowances[component.uuid] = existingData?.amount ?? '0';
+                }
             });
+            
             setCustomAllowances(updatedCustomAllowances);
+            setCustomAllowancesOneTime(updatedCustomAllowancesOneTime);
         } else {
             // Reset jika tidak ada custom allowance yang active
             setCustomAllowances({});
+            setCustomAllowancesOneTime({});
         }
 
         // ✅ Bonuses - FIXED
@@ -894,10 +924,18 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         }
 
         // Check for one-time earnings data (only unused ones)
+        // ✅ Include Custom Allowance One Time Pay
+        const activeCustomAllowancesForCheck = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
         const hasOneTimeEarningsData = 
             dataBonusComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid) ||
             dataCommissionComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid) ||
-            dataGiftCouponsComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid);
+            dataGiftCouponsComponent?.some(item => item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid) ||
+            dataCustomAllowanceSalaryComponent?.some(item => {
+                // Check if this Custom Allowance is One Time Pay (payType = "One Time Pay" and isSchedule = true)
+                const component = activeCustomAllowancesForCheck.find(c => c.uuid === item.salaryComponentEarningUuid);
+                return component?.payType === "One Time Pay" && component?.isSchedule === true &&
+                       item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid;
+            });
         
         if (hasOneTimeEarningsData) {
             setIncludeOneTimeEarnings(true);
@@ -1275,7 +1313,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             fixedAllowanceAnnual: calculations.fixedAllowance.annual,
             totalMonthly: calculations.total.monthly,
             totalAnnual: calculations.total.annual,
-            customAllowances: customAllowances,
+            customAllowances: customAllowances, // Fixed/Variable Pay only
+            customAllowancesOneTime: customAllowancesOneTime, // ✅ Custom Allowance One Time Pay
             bonuses: bonuses,
             commissions: commissions,
             giftCoupons: giftCoupons,
@@ -1702,6 +1741,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                     setCommissions={setCommissions}
                                     giftCoupons={giftCoupons}
                                     setGiftCoupons={setGiftCoupons}
+                                    customAllowancesOneTime={customAllowancesOneTime} // ✅ Add Custom Allowance One Time Pay
+                                    setCustomAllowancesOneTime={setCustomAllowancesOneTime} // ✅ Add setter
                                     calculations={calculations}
                                     isEditMode={isEditMode}
                                 />

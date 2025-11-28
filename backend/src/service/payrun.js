@@ -1670,14 +1670,26 @@ class ServicePayrun {
         const isDraftPayrun = dataPayrunEmployeeSummary?.isDraft !== false; // Default to true if undefined/null
         const payrunUuidForHistory = dataPayrunEmployeeSummary?.payrunUuid || null;
         
+        // ✅ Build where clause to include Custom Allowance with payoutDate (One Time Pay)
         const whereClause = {
           organizationUuid,
           salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
           salaryDetailReviseUuid: null, // Only get from active salary detail, not revise
-          type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
-          payoutDate: {
-            [Op.between]: [startOfMonth, endOfMonth]
-          },
+          [Op.or]: [
+            {
+              type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+              payoutDate: {
+                [Op.between]: [startOfMonth, endOfMonth]
+              }
+            },
+            {
+              type: 'Custom Allowance',
+              payoutDate: {
+                [Op.between]: [startOfMonth, endOfMonth],
+                [Op.ne]: null
+              }
+            }
+          ],
           salaryComponentEarningUuid: { [Op.ne]: null }, // Only get components with earning UUID
         };
         
@@ -3354,15 +3366,27 @@ class ServicePayrun {
 
             // Find one-time earnings components that were used in this payrun
             // (components with payoutDate in the same month as paymentDate)
+            // ✅ Include Custom Allowance with payoutDate (One Time Pay) in marking
             const oneTimeEarningsToMark = await SalaryDetailComponent.findAll({
               where: {
                 organizationUuid,
                 salaryDetailUuid: salaryDetail.uuid,
                 salaryDetailReviseUuid: null,
-                type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
-                payoutDate: {
-                  [Op.between]: [monthStart, monthEnd]
-                },
+                [Op.or]: [
+                  {
+                    type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+                    payoutDate: {
+                      [Op.between]: [monthStart, monthEnd]
+                    }
+                  },
+                  {
+                    type: 'Custom Allowance',
+                    payoutDate: {
+                      [Op.between]: [monthStart, monthEnd],
+                      [Op.ne]: null
+                    }
+                  }
+                ],
                 usedInPayrunUuid: null, // Only mark if not already marked
                 amount: { [Op.ne]: null } // Only mark if has amount
               },

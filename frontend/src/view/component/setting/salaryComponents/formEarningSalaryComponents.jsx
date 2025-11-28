@@ -214,6 +214,12 @@ function FormEarningSalaryComponents({setShowForm, showForm, isCreate, setIsCrea
                 isTaxable: true,
                 isSchedule: true, // Default checked and disabled for Bonus/Commission/Gift Coupon
             };
+        } else if (formData?.earningType === "Custom Allowance" && formData?.payType === "One Time Pay") {
+            // ✅ Custom Allowance with One Time Pay should have isSchedule: true
+            updates = {
+                ...updates,
+                isSchedule: true,
+            };
         } else if ((formData?.payType === "Fixed Pay" || formData?.payType === "One Time Pay") &&
                 formData?.earningType !== "Bonus" && 
                 formData?.earningType !== "Commission" && 

@@ -1728,7 +1728,7 @@ class ServiceEmployee {
           }
         }
 
-        // Handle Custom Allowances
+        // Handle Custom Allowances (Fixed/Variable Pay only - One Time Pay is handled separately)
         if (input?.customAllowances && Object.keys(input.customAllowances).length > 0) {
           for (const [componentUuid, amount] of Object.entries(input.customAllowances)) {
             if (amount !== null && amount !== undefined && amount !== "" && !isNaN(amount)) {
@@ -1740,6 +1740,25 @@ class ServiceEmployee {
                   salaryComponentEarningUuid: componentUuid,
                   amount: parsedAmount.toString(),
                   type: "Custom Allowance"
+                }, { transaction });
+              }
+            }
+          }
+        }
+
+        // ✅ Handle Custom Allowances One Time Pay (like bonuses with payoutDate)
+        if (input?.customAllowancesOneTime && Object.keys(input.customAllowancesOneTime).length > 0) {
+          for (const [componentUuid, customAllowance] of Object.entries(input.customAllowancesOneTime)) {
+            if (customAllowance.amount !== null && customAllowance.amount !== undefined && customAllowance.amount !== "" && !isNaN(customAllowance.amount)) {
+              const parsedAmount = parseFloat(customAllowance.amount);
+              if (parsedAmount > 0) {
+                await SalaryDetailComponent.create({
+                  organizationUuid: organizationsUuid,
+                  salaryDetailUuid: salaryDetailUuid,
+                  salaryComponentEarningUuid: componentUuid,
+                  amount: parsedAmount.toString(),
+                  type: "Custom Allowance",
+                  payoutDate: customAllowance.payoutDate ? new Date(customAllowance.payoutDate) : null
                 }, { transaction });
               }
             }
@@ -2649,6 +2668,76 @@ class ServiceEmployee {
 
       await transaction.commit();
       return "Success";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async reinviteEmployee(organizationsUuid, employeeUuid, newEmail) {
+    const transaction = await sequelize.transaction();
+    try {
+      // Find employee
+      const employee = await Employee.findOne({
+        where: { uuid: employeeUuid, organizationUuid: organizationsUuid },
+        transaction
+      });
+
+      if (!employee) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Employee not found")
+          .build();
+      }
+
+      // Update email di Employee table
+      await employee.update({ email: newEmail }, { transaction });
+
+      // Find or create EmployeeOrganizationInvitation
+      let invitation = await EmployeeOrganizationInvitation.findOne({
+        where: {
+          organizationUuid: organizationsUuid,
+          employeeUuid: employeeUuid
+        },
+        transaction
+      });
+
+      if (!invitation) {
+        // Create new invitation if doesn't exist
+        invitation = await EmployeeOrganizationInvitation.create({
+          organizationUuid: organizationsUuid,
+          employeeUuid: employeeUuid,
+        }, { transaction });
+      }
+
+      // Generate new password
+      const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
+      
+      // Update password di Employee table
+      await employee.update({ password: code }, { transaction });
+
+      // Generate invitation link
+      const organization = await Organizations.findByPk(organizationsUuid, { transaction });
+      const invitationCode = sign({ uuid: invitation.uuid }, '24h', process.env.JWT_SECRET);
+      const linkFormat = `${baseUrl}/invite-employee/${invitationCode}`;
+      
+      // Load and replace template
+      const viewsPath = path.join(__dirname, '../views/inviteEmployee.html');
+      let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
+      viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
+      viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
+      viewsTemplate = viewsTemplate.replace('{{password}}', code);
+      
+      // Send email
+      await mailer.sendMail({
+        from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
+        to: newEmail,
+        subject: "Tekydoct Payroll - Invite Employee",
+        html: viewsTemplate
+      });
+
+      await transaction.commit();
+      return "Employee invitation sent successfully";
     } catch (error) {
       await transaction.rollback();
       throw error;

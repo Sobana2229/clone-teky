@@ -12,6 +12,8 @@ const OneTimeEarningsRows = ({
   setCommissions,
   giftCoupons,
   setGiftCoupons,
+  customAllowancesOneTime, // ✅ Custom Allowance One Time Pay
+  setCustomAllowancesOneTime, // ✅ Setter for Custom Allowance One Time Pay
   calculations,
   isEditMode
 }) => {
@@ -47,8 +49,18 @@ const OneTimeEarningsRows = ({
     }));
   };
 
+  const handleCustomAllowanceOneTimeChange = (componentUuid, field, value) => {
+    setCustomAllowancesOneTime(prev => ({
+      ...prev,
+      [componentUuid]: {
+        ...prev[componentUuid],
+        [field]: value
+      }
+    }));
+  };
+
   // Get all active components, then filter to only show scheduled earnings (isSchedule: true)
-  // AND only show those that exist in bonuses/commissions/giftCoupons state (already filtered by usedInPayrunUuid)
+  // AND only show those that exist in bonuses/commissions/giftCoupons/customAllowancesOneTime state (already filtered by usedInPayrunUuid)
   const bonusComponents = getComponentsByKeySalaryDetail(salaryComponent, "bonus")
     .filter(comp => comp.isSchedule === true)
     .filter(comp => bonuses[comp.uuid] !== undefined); // ✅ Only show if exists in bonuses state (not filtered out)
@@ -58,11 +70,16 @@ const OneTimeEarningsRows = ({
   const giftCouponComponents = getComponentsByKeySalaryDetail(salaryComponent, "giftCoupon")
     .filter(comp => comp.isSchedule === true)
     .filter(comp => giftCoupons[comp.uuid] !== undefined); // ✅ Only show if exists in giftCoupons state
+  // ✅ Custom Allowance One Time Pay: filter by payType = "One Time Pay" and isSchedule = true
+  const customAllowanceOneTimeComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance")
+    .filter(comp => comp.payType === "One Time Pay" && comp.isSchedule === true)
+    .filter(comp => customAllowancesOneTime?.[comp.uuid] !== undefined); // ✅ Only show if exists in customAllowancesOneTime state
   
   const allOneTimeEarnings = [
     ...bonusComponents.map(comp => ({ ...comp, type: 'bonus' })),
     ...commissionComponents.map(comp => ({ ...comp, type: 'commission' })),
-    ...giftCouponComponents.map(comp => ({ ...comp, type: 'giftCoupon' }))
+    ...giftCouponComponents.map(comp => ({ ...comp, type: 'giftCoupon' })),
+    ...customAllowanceOneTimeComponents.map(comp => ({ ...comp, type: 'customAllowanceOneTime' })) // ✅ Add Custom Allowance One Time Pay
   ];
   
   if (allOneTimeEarnings.length === 0) {
@@ -77,6 +94,8 @@ const OneTimeEarningsRows = ({
         return commissions[component.uuid] || { amount: component.amount || '', payoutDate: '' };
       case 'giftCoupon':
         return giftCoupons[component.uuid] || { amount: component.amount || '', payoutDate: '' };
+      case 'customAllowanceOneTime':
+        return customAllowancesOneTime?.[component.uuid] || { amount: component.amount || '', payoutDate: '' };
       default:
         return { amount: '', payoutDate: '' };
     }
@@ -90,6 +109,8 @@ const OneTimeEarningsRows = ({
         return handleCommissionChange;
       case 'giftCoupon':
         return handleGiftCouponChange;
+      case 'customAllowanceOneTime':
+        return handleCustomAllowanceOneTimeChange;
       default:
         return () => {};
     }
@@ -103,6 +124,8 @@ const OneTimeEarningsRows = ({
         return 'bg-green-100 text-green-800';
       case 'giftCoupon':
         return 'bg-purple-100 text-purple-800';
+      case 'customAllowanceOneTime':
+        return 'bg-orange-100 text-orange-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }
@@ -116,6 +139,8 @@ const OneTimeEarningsRows = ({
         return 'Commission';
       case 'giftCoupon':
         return 'Gift Coupon';
+      case 'customAllowanceOneTime':
+        return 'Custom Allowance';
       default:
         return type;
     }

@@ -228,6 +228,21 @@ class ControllerEmployee {
       next(error)
     }
   }
+
+  static async reinviteEmployee(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { uuid } = req.params; // employeeUuid
+      const { email } = req.body; // new email
+      
+      const response = await ServiceEmployee.reinviteEmployee(organizationsUuid, uuid, email);
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ControllerEmployee

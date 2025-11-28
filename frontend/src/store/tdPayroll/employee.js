@@ -411,6 +411,27 @@ const employeeStoreManagements = create((set, get) => ({
             set({ loading: false });
         }
     },
+
+    reinviteEmployee: async (email, access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.post(
+                baseUrl + `/td-payroll/employee/reinvite/${uuid}`, 
+                { email },
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+            throw error;
+        } finally {
+            set({ loading: false });
+        }
+    },
     
     clearError: () => {
         set({ loading: false, error: null });
