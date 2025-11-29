@@ -314,7 +314,7 @@ function PayslipEmployeePortal({
             "vehicleMaintenanceAllowanceMonthly",
             "telephoneAndInternetAllowanceMonthly",
             "shiftAllowanceMonthly",
-            "fixedAllowanceMonthly",
+            // Skip fixedAllowanceMonthly here - will be displayed from payrollCalculation.earnings.fixedAllowance
           ];
 
           allowanceFields.forEach((field) => {
@@ -332,6 +332,36 @@ function PayslipEmployeePortal({
               earnings.push({ label, amount: value });
             }
           });
+
+          // ✅ Display Fixed Allowance from payrollCalculation.earnings (prioritas dari earnings)
+          const fixedAllowance = detailedPayslipData?.payrollCalculation?.earnings?.fixedAllowance || 
+                                data?.originalData?.payrollCalculation?.earnings?.fixedAllowance;
+          if (fixedAllowance && parseFloat(fixedAllowance) > 0) {
+            earnings.push({
+              label: "Fixed Allowance",
+              amount: parseFloat(fixedAllowance)
+            });
+          }
+
+          // ✅ Display Custom Allowance from payrollCalculation.earnings (bukan basic)
+          const customAllowance = detailedPayslipData?.payrollCalculation?.earnings?.customAllowance || 
+                                  data?.originalData?.payrollCalculation?.earnings?.customAllowance;
+          if (customAllowance && parseFloat(customAllowance) > 0) {
+            earnings.push({
+              label: "Custom Allowance",
+              amount: parseFloat(customAllowance)
+            });
+          }
+
+          // ✅ Display Basic Custom Allowance from payrollCalculation.earnings (jika ada)
+          const basicCustomAllowance = detailedPayslipData?.payrollCalculation?.earnings?.basicCustomAllowance || 
+                                       data?.originalData?.payrollCalculation?.earnings?.basicCustomAllowance;
+          if (basicCustomAllowance && parseFloat(basicCustomAllowance) > 0) {
+            earnings.push({
+              label: "Basic Custom Allowance",
+              amount: parseFloat(basicCustomAllowance)
+            });
+          }
 
           // Add reimbursements if available
           if (reimbursements > 0) {
