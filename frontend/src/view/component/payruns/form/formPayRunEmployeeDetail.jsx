@@ -494,7 +494,8 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         )}
                         
                        {monthlyFields?.map((el, idx) => {
-                            if (!salaryComponentMonthlyMap[el] || el === 'basicMonthly') return null;
+                            // ✅ Skip basicMonthly dan fixedAllowanceMonthly (akan ditampilkan terpisah dari earnings)
+                            if (!salaryComponentMonthlyMap[el] || el === 'basicMonthly' || el === 'fixedAllowanceMonthly') return null;
                             
                             const value = Number(data[el] || 0);
                             
@@ -513,6 +514,36 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 </div>
                             );
                         })}
+                        
+                        {/* ✅ Display Fixed Allowance from payrollCalculation.earnings (prioritas dari earnings) */}
+                        {data?.payrollCalculation?.earnings?.fixedAllowance && parseFloat(data.payrollCalculation.earnings.fixedAllowance) > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-sm">Fixed Allowance</span>
+                                <span className="font-medium">
+                                    ${parseFloat(data.payrollCalculation.earnings.fixedAllowance).toLocaleString("en-US")}
+                                </span>
+                            </div>
+                        )}
+                        
+                        {/* ✅ Display Custom Allowance from payrollCalculation.earnings (bukan basic) */}
+                        {data?.payrollCalculation?.earnings?.customAllowance && parseFloat(data.payrollCalculation.earnings.customAllowance) > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-sm">Custom Allowance</span>
+                                <span className="font-medium">
+                                    ${parseFloat(data.payrollCalculation.earnings.customAllowance).toLocaleString("en-US")}
+                                </span>
+                            </div>
+                        )}
+                        
+                        {/* ✅ Display Basic Custom Allowance from payrollCalculation.earnings (jika ada) */}
+                        {data?.payrollCalculation?.earnings?.basicCustomAllowance && parseFloat(data.payrollCalculation.earnings.basicCustomAllowance) > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-sm">Basic Custom Allowance</span>
+                                <span className="font-medium">
+                                    ${parseFloat(data.payrollCalculation.earnings.basicCustomAllowance).toLocaleString("en-US")}
+                                </span>
+                            </div>
+                        )}
                         
                         {/* ✅ Display one-time earnings from SalaryDetailComponents */}
                         {data?.oneTimeEarningsFromSalaryDetail && Array.isArray(data.oneTimeEarningsFromSalaryDetail) && data.oneTimeEarningsFromSalaryDetail.length > 0 && (

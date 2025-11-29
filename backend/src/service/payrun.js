@@ -2007,6 +2007,50 @@ class ServicePayrun {
           }
         }
         
+        // ✅ NEW: Fetch Fixed Pay Custom Allowance earnings (monthly custom allowances)
+        let fixedPayCustomAllowances = [];
+        let customAllowanceTotal = 0;
+        let basicCustomAllowanceTotal = 0;
+        if (dataSalaryDetailForOneTimeEarnings) {
+          const fixedPayComponents = await SalaryDetailComponent.findAll({
+            where: {
+              organizationUuid,
+              salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+              type: "Custom Allowance",
+              payoutDate: null, // Fixed Pay tidak punya payoutDate
+              salaryComponentEarningUuid: { [Op.ne]: null }
+            },
+            include: [{
+              model: SalaryComponentEarning,
+              where: {
+                payType: "Fixed Pay",
+                isActive: true
+              },
+              attributes: ['uuid', 'earningName', 'nameInPayslip'],
+              required: true
+            }],
+            transaction
+          });
+          
+          fixedPayCustomAllowances = fixedPayComponents.map(comp => {
+            const amount = parseFloat(comp.amount) || 0;
+            const earningName = comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip || '';
+            
+            // ✅ Pisahkan berdasarkan earningName
+            if (earningName.toLowerCase().includes('basic')) {
+              basicCustomAllowanceTotal += amount;
+            } else {
+              customAllowanceTotal += amount;
+            }
+            
+            return {
+              componentUuid: comp.salaryComponentEarningUuid,
+              earningName: earningName,
+              amount: amount
+            };
+          });
+        }
+        
         // Combine with existing bonus/commission/leaveEncashment from PayrunEmployeeSummary
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + (parseFloat(plainData.commission) || 0) + (parseFloat(plainData.leaveEncashment) || 0) + oneTimeEarningsFromComponents + variablePayEarningsTotal;
         const totalGrossPay = grossPay + additionalEarnings + reimbursementDetails.totalAmount;
@@ -2113,7 +2157,8 @@ class ServicePayrun {
             earnings: {
               basicMonthly: basicAdjusted,
               fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
-              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
+              customAllowance: customAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance (bukan basic)
+              basicCustomAllowance: basicCustomAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance dengan nama "basic"
               otherAllowances: {
                 hraMonthly: parseFloat(plainData.hraMonthly) || 0,
                 dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,
@@ -2211,7 +2256,8 @@ class ServicePayrun {
             earnings: {
               basicMonthly: basicAdjusted,
               fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
-              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
+              customAllowance: customAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance (bukan basic)
+              basicCustomAllowance: basicCustomAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance dengan nama "basic"
               otherAllowances: {
                 hraMonthly: parseFloat(plainData.hraMonthly) || 0,
                 dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,
