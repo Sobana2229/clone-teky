@@ -1498,7 +1498,6 @@ class ServicePayrun {
 
         return formatting;
       } else if (period) {
-        console.log(period, "??");
         
         // const records = await PriorPayrunDetail.findAll({
         //   where: { organizationUuid },
@@ -1983,8 +1982,62 @@ class ServicePayrun {
         
         const netPay = totalGrossPay - (employeeContribution?.monthly || 0) - totalLoanDeduction;
 
+        // ✅ Fetch nameInPayslip for monthly allowances from SalaryComponentEarning
+        const monthlyAllowanceNames = {};
+        const fieldToEarningTypeMap = {
+          'hraMonthly': 'House Rent Allowance',
+          'dearnessAllowanceMonthly': 'Dearness Allowance',
+          'conveyanceAllowanceMonthly': 'Conveyance Allowance',
+          'childrenEducationAllowanceMonthly': 'Children Education Allowance',
+          'hostelExpenditureAllowanceMonthly': 'Hostel Expenditure Allowance',
+          'transportAllowanceMonthly': 'Transport Allowance',
+          'helperAllowanceMonthly': 'Helper Allowance',
+          'travellingAllowanceMonthly': 'Travelling Allowance',
+          'uniformAllowanceMonthly': 'Uniform Allowance',
+          'dailyAllowanceMonthly': 'Daily Allowance',
+          'cityCompensatoryAllowanceMonthly': 'City Compensatory Allowance',
+          'overtimeAllowanceMonthly': 'Overtime Allowance',
+          'telephoneAllowanceMonthly': 'Telephone Allowance',
+          'fixedMedicalAllowanceMonthly': 'Fixed Medical Allowance',
+          'projectAllowanceMonthly': 'Project Allowance',
+          'foodAllowanceMonthly': 'Food Allowance',
+          'holidayAllowanceMonthly': 'Holiday Allowance',
+          'entertainmentAllowanceMonthly': 'Entertainment Allowance',
+          'foodCouponMonthly': 'Food Coupon',
+          'researchAllowanceMonthly': 'Research Allowance',
+          'booksAndPeriodicalsAllowanceMonthly': 'Books And Periodicals Allowance',
+          'fuelAllowanceMonthly': 'Fuel Allowance',
+          'driverAllowanceMonthly': 'Driver Allowance',
+          'leaveTravelAllowanceMonthly': 'Leave Travel Allowance',
+          'vehicleMaintenanceAllowanceMonthly': 'Vehicle Maintenance Allowance',
+          'telephoneAndInternetAllowanceMonthly': 'Telephone And Internet Allowance',
+          'shiftAllowanceMonthly': 'Shift Allowance',
+          'fixedAllowanceMonthly': 'Fixed Allowance'
+        };
+
+        // Fetch all relevant SalaryComponentEarning records
+        const earningTypes = Object.values(fieldToEarningTypeMap);
+        const monthlyEarnings = await SalaryComponentEarning.findAll({
+          where: {
+            organizationUuid,
+            earningType: { [Op.in]: earningTypes },
+            isActive: true
+          },
+          attributes: ['earningType', 'nameInPayslip', 'earningName'],
+          transaction
+        });
+
+        // Create mapping: fieldName -> nameInPayslip (or earningName as fallback)
+        Object.entries(fieldToEarningTypeMap).forEach(([fieldName, earningType]) => {
+          const earning = monthlyEarnings.find(e => e.earningType === earningType);
+          if (earning) {
+            monthlyAllowanceNames[fieldName] = earning.nameInPayslip || earning.earningName || null;
+          }
+        });
+
         return {
           ...plainData,
+          monthlyAllowanceNames, // ✅ Add monthly allowance names mapping
           payrollCalculation: {
             employeeUuid: plainData.employeeUuid,
             employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
@@ -2473,7 +2526,6 @@ class ServicePayrun {
 
         // If loan payment already exists, skip creating a new one
         if (existingLoanPayment) {
-          console.log(`⚠️ [Loan] Loan payment already exists for loan ${el.loanUuid} in payrun ${payrunUuid || data?.payrunUuid}`);
           continue;
         }
 
@@ -2489,7 +2541,6 @@ class ServicePayrun {
         
         // If next instalment exceeds maximum, skip (don't throw error - this might be a modify operation)
         if (nextInstalment > dataLoan.paidOffInstalment) {
-          console.log(`⚠️ [Loan] Cannot create loan payment: next instalment (${nextInstalment}) exceeds maximum (${dataLoan.paidOffInstalment}) for loan ${el.loanUuid}`);
           continue;
         }
 
