@@ -450,16 +450,19 @@ function ElegantTemplate({
                   ? payrollData.earnings.length
                   : 0,
                 Array.isArray(payrollData.deductionsList)
-                  ? payrollData.deductionsList.length
+                  ? payrollData.deductionsList.filter(d => (parseFloat(d?.amount) || 0) > 0).length
                   : 0
               )
             }).map((_, index) => {
               const earning = Array.isArray(payrollData.earnings)
                 ? payrollData.earnings[index]
                 : null;
-              const deduction = Array.isArray(payrollData.deductionsList)
-                ? payrollData.deductionsList[index]
-                : null;
+              
+              // ✅ Filter deductions: hanya ambil yang amount > 0
+              const validDeductions = Array.isArray(payrollData.deductionsList)
+                ? payrollData.deductionsList.filter(d => (parseFloat(d?.amount) || 0) > 0)
+                : [];
+              const deduction = validDeductions[index] || null;
 
               // ✅ Override label dengan monthlyAllowanceNames jika tersedia
               let finalLabel = earning?.label || "";

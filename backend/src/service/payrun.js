@@ -1678,11 +1678,21 @@ class ServicePayrun {
           let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
           const isLoanDisbursed = currentDate.isSameOrAfter(disbursementDate, 'day');
           const hasRemainingInstalments = loan.paidOffInstalment > 0;
+          
+          // ✅ Filter: Skip loan jika deductionStartDate masih di masa depan
+          const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
+          if (!isDeductionStarted) {
+            continue; // Skip loan yang deductionStartDate masih di masa depan
+          }
+          
           if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
-            const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
-            if (isPaused || !isDeductionStarted) instalmentAmount = 0;
-            results.push({ loanUuid: loan.uuid, loanName: loan.LoanName.name, loanNumber: loan.loanNumber, instalmentAmount, remainingInstalments: loan.paidOffInstalment, totalLoanAmount: parseFloat(loan.loanAmount) || 0, amountRepaid: parseFloat(loan.amountRepaid) || 0, isPaused, isDeductionStarted, isAlreadyPaid: false, disbursementDate: loan.disbursementDate, deductionStartDate: loan.deductionStartDate });
+            if (isPaused) instalmentAmount = 0;
+            
+            // ✅ Filter: Only push loan if instalmentAmount > 0
+            if (instalmentAmount > 0) {
+              results.push({ loanUuid: loan.uuid, loanName: loan.LoanName.name, loanNumber: loan.loanNumber, instalmentAmount, remainingInstalments: loan.paidOffInstalment, totalLoanAmount: parseFloat(loan.loanAmount) || 0, amountRepaid: parseFloat(loan.amountRepaid) || 0, isPaused, isDeductionStarted, isAlreadyPaid: false, disbursementDate: loan.disbursementDate, deductionStartDate: loan.deductionStartDate });
+            }
           }
         }
         return results;
