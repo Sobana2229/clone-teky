@@ -8,6 +8,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import PeriodPicker from "../PeriodPicker";
+import { salaryComponentMonthlyMap } from "../../../../../data/dummy";
 
 const baseUrl = import.meta.env.VITE_BASEURL;
 
@@ -160,14 +161,50 @@ const PayslipEmployeePortalDetail = ({
     if (currentData?.originalData?.earnings && 
         Array.isArray(currentData.originalData.earnings) && 
         currentData.originalData.earnings.length > 0) {
-      return currentData.originalData.earnings.map(item => ({
-        label: item.label,
-        amount: parseFloat(item.amount) || 0
-      }));
+      // ✅ Override label dengan monthlyAllowanceNames jika tersedia
+      const monthlyAllowanceNames = dataPayslipEmployee?.monthlyAllowanceNames || {};
+      
+      return currentData.originalData.earnings.map(item => {
+        // ✅ Jika label dari backend sudah match dengan salah satu nameInPayslip, gunakan langsung
+        // ✅ Jika tidak, coba reverse lookup berdasarkan field name
+        let finalLabel = item.label;
+        const labelLower = item.label?.toLowerCase() || "";
+        
+        // Cek apakah label sudah match dengan salah satu nameInPayslip
+        const matchedField = Object.entries(monthlyAllowanceNames).find(([field, nameInPayslip]) => {
+          if (!nameInPayslip) return false;
+          const nameLower = nameInPayslip.toLowerCase();
+          return labelLower === nameLower || 
+                 labelLower.includes(nameLower) || 
+                 nameLower.includes(labelLower);
+        });
+        
+        if (matchedField) {
+          finalLabel = matchedField[1]; // Use nameInPayslip
+        } else {
+          // Reverse lookup: coba match berdasarkan field name pattern
+          const fieldName = Object.keys(monthlyAllowanceNames).find(field => {
+            const fieldPattern = field.replace(/([A-Z])/g, " $1").toLowerCase().replace("monthly", "").trim();
+            return labelLower.includes(fieldPattern) || fieldPattern.includes(labelLower);
+          });
+          
+          if (fieldName && monthlyAllowanceNames[fieldName]) {
+            finalLabel = monthlyAllowanceNames[fieldName];
+          }
+        }
+        
+        return {
+          label: finalLabel,
+          amount: parseFloat(item.amount) || 0
+        };
+      });
     }
     
     // ✅ PRIORITAS 2: dari detailedPayslipData
     if (detailedPayslipData) {
+      // ✅ Get monthlyAllowanceNames from dataPayslipEmployee if available (declare once at the top)
+      const monthlyAllowanceNames = dataPayslipEmployee?.monthlyAllowanceNames || {};
+      
       const earnings = [];
       if (detailedPayslipData.basicMonthly) {
         earnings.push({
@@ -175,15 +212,16 @@ const PayslipEmployeePortalDetail = ({
           amount: parseFloat(detailedPayslipData.basicMonthly) || 0,
         });
       }
+      
       if (detailedPayslipData.hraMonthly) {
         earnings.push({
-          label: "House Rent Allowance",
+          label: monthlyAllowanceNames.hraMonthly || salaryComponentMonthlyMap.hraMonthly || "House Rent Allowance",
           amount: parseFloat(detailedPayslipData.hraMonthly) || 0,
         });
       }
       if (detailedPayslipData.conveyanceAllowanceMonthly) {
         earnings.push({
-          label: "Conveyance Allowance",
+          label: monthlyAllowanceNames.conveyanceAllowanceMonthly || salaryComponentMonthlyMap.conveyanceAllowanceMonthly || "Conveyance Allowance",
           amount:
             parseFloat(detailedPayslipData.conveyanceAllowanceMonthly) || 0,
         });
@@ -216,14 +254,19 @@ const PayslipEmployeePortalDetail = ({
         "shiftAllowanceMonthly",
         "fixedAllowanceMonthly",
       ];
-
+      
       allowanceFields.forEach((field) => {
         const value = parseFloat(detailedPayslipData[field]) || 0;
         if (value > 0) {
-          const label = field
+          // ✅ Priority: Use nameInPayslip from backend if available, fallback to mapping
+          const nameInPayslip = monthlyAllowanceNames[field];
+          const mappedName = salaryComponentMonthlyMap[field];
+          const autoLabel = field
             .replace(/([A-Z])/g, " $1")
             .replace(/^./, (str) => str.toUpperCase())
             .replace("Monthly", "");
+          const label = nameInPayslip || mappedName || autoLabel;
+          
           earnings.push({ label, amount: value });
         }
       });
@@ -907,7 +950,8 @@ const PayslipEmployeePortalDetail = ({
                       lopDays: currentData.originalData?.lopDays || 0,
                       absentDays: currentData.originalData?.absentDays !== undefined && currentData.originalData?.absentDays !== null ? currentData.originalData.absentDays : null,
                       payDate: currentData.originalData?.payrunRecordPayments?.paymentDate || new Date().toISOString(),
-                      hasPayslip: true // Always show payslip details in employee portal
+                      hasPayslip: true, // Always show payslip details in employee portal
+                      monthlyAllowanceNames: dataPayslipEmployee?.monthlyAllowanceNames || {} // ✅ Pass monthlyAllowanceNames to template
                     }}
                     employee={mappedEmployee}
                   />

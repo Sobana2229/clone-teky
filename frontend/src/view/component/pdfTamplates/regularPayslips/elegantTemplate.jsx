@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { salaryComponentMonthlyMap } from "../../../../../data/dummy";
 
 function ElegantTemplate({
   imgUrl = "",
@@ -460,10 +461,27 @@ function ElegantTemplate({
                 ? payrollData.deductionsList[index]
                 : null;
 
+              // ✅ Override label dengan monthlyAllowanceNames jika tersedia
+              let finalLabel = earning?.label || "";
+              if (earning && payrollData.monthlyAllowanceNames) {
+                // Cari field name dari label (reverse lookup)
+                const fieldName = Object.keys(payrollData.monthlyAllowanceNames).find(field => {
+                  const nameInPayslip = payrollData.monthlyAllowanceNames[field];
+                  return nameInPayslip && earning.label && 
+                         (earning.label.toLowerCase() === nameInPayslip.toLowerCase() ||
+                          earning.label.toLowerCase().includes(nameInPayslip.toLowerCase()) ||
+                          nameInPayslip.toLowerCase().includes(earning.label.toLowerCase()));
+                });
+                
+                if (fieldName && payrollData.monthlyAllowanceNames[fieldName]) {
+                  finalLabel = payrollData.monthlyAllowanceNames[fieldName];
+                }
+              }
+
               return (
                 <tr key={index}>
                   <td className="px-6 py-3 text-gray-600">
-                    {earning?.label ? toTitleCase(earning.label) : ""}
+                    {finalLabel ? toTitleCase(finalLabel) : ""}
                   </td>
                   <td className="px-6 py-3 text-right font-medium">
                     {earning?.amount

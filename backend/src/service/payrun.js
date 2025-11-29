@@ -446,6 +446,59 @@ class ServicePayrun {
             });
 
             if (payrunEmployee) {
+              // ✅ Fetch nameInPayslip for monthly allowances from SalaryComponentEarning
+              const monthlyAllowanceNames = {};
+              const fieldToEarningTypeMap = {
+                'hraMonthly': 'House Rent Allowance',
+                'dearnessAllowanceMonthly': 'Dearness Allowance',
+                'conveyanceAllowanceMonthly': 'Conveyance Allowance',
+                'childrenEducationAllowanceMonthly': 'Children Education Allowance',
+                'hostelExpenditureAllowanceMonthly': 'Hostel Expenditure Allowance',
+                'transportAllowanceMonthly': 'Transport Allowance',
+                'helperAllowanceMonthly': 'Helper Allowance',
+                'travellingAllowanceMonthly': 'Travelling Allowance',
+                'uniformAllowanceMonthly': 'Uniform Allowance',
+                'dailyAllowanceMonthly': 'Daily Allowance',
+                'cityCompensatoryAllowanceMonthly': 'City Compensatory Allowance',
+                'overtimeAllowanceMonthly': 'Overtime Allowance',
+                'telephoneAllowanceMonthly': 'Telephone Allowance',
+                'fixedMedicalAllowanceMonthly': 'Fixed Medical Allowance',
+                'projectAllowanceMonthly': 'Project Allowance',
+                'foodAllowanceMonthly': 'Food Allowance',
+                'holidayAllowanceMonthly': 'Holiday Allowance',
+                'entertainmentAllowanceMonthly': 'Entertainment Allowance',
+                'foodCouponMonthly': 'Food Coupon',
+                'researchAllowanceMonthly': 'Research Allowance',
+                'booksAndPeriodicalsAllowanceMonthly': 'Books And Periodicals Allowance',
+                'fuelAllowanceMonthly': 'Fuel Allowance',
+                'driverAllowanceMonthly': 'Driver Allowance',
+                'leaveTravelAllowanceMonthly': 'Leave Travel Allowance',
+                'vehicleMaintenanceAllowanceMonthly': 'Vehicle Maintenance Allowance',
+                'telephoneAndInternetAllowanceMonthly': 'Telephone And Internet Allowance',
+                'shiftAllowanceMonthly': 'Shift Allowance',
+                'fixedAllowanceMonthly': 'Fixed Allowance'
+              };
+
+              // Fetch all relevant SalaryComponentEarning records
+              const earningTypes = Object.values(fieldToEarningTypeMap);
+              const monthlyEarnings = await SalaryComponentEarning.findAll({
+                where: {
+                  organizationUuid,
+                  earningType: { [Op.in]: earningTypes },
+                  isActive: true
+                },
+                attributes: ['earningType', 'nameInPayslip', 'earningName'],
+                transaction
+              });
+
+              // Create mapping: fieldName -> nameInPayslip (or earningName as fallback)
+              Object.entries(fieldToEarningTypeMap).forEach(([fieldName, earningType]) => {
+                const earning = monthlyEarnings.find(e => e.earningType === earningType);
+                if (earning) {
+                  monthlyAllowanceNames[fieldName] = earning.nameInPayslip || earning.earningName || null;
+                }
+              });
+
               // ===== BUILD EARNINGS ARRAY =====
               const basicMonthly = parseFloat(payrunEmployee.basic || 0);
               const hraMonthly = parseFloat(payrunEmployee.hraMonthly || 0);
@@ -482,34 +535,34 @@ class ServicePayrun {
 
               const earnings = [];
               if (basicMonthly > 0) earnings.push({ label: "Basic", amount: basicMonthly });
-              if (hraMonthly > 0) earnings.push({ label: "House Rent Allowance", amount: hraMonthly });
-              if (dearnessAllowanceMonthly > 0) earnings.push({ label: "Dearness Allowance", amount: dearnessAllowanceMonthly });
-              if (conveyanceAllowanceMonthly > 0) earnings.push({ label: "Conveyance Allowance", amount: conveyanceAllowanceMonthly });
-              if (childrenEducationAllowanceMonthly > 0) earnings.push({ label: "Children Education Allowance", amount: childrenEducationAllowanceMonthly });
-              if (hostelExpenditureAllowanceMonthly > 0) earnings.push({ label: "Hostel Expenditure Allowance", amount: hostelExpenditureAllowanceMonthly });
-              if (transportAllowanceMonthly > 0) earnings.push({ label: "Transport Allowance", amount: transportAllowanceMonthly });
-              if (helperAllowanceMonthly > 0) earnings.push({ label: "Helper Allowance", amount: helperAllowanceMonthly });
-              if (travellingAllowanceMonthly > 0) earnings.push({ label: "Travelling Allowance", amount: travellingAllowanceMonthly });
-              if (uniformAllowanceMonthly > 0) earnings.push({ label: "Uniform Allowance", amount: uniformAllowanceMonthly });
-              if (dailyAllowanceMonthly > 0) earnings.push({ label: "Daily Allowance", amount: dailyAllowanceMonthly });
-              if (cityCompensatoryAllowanceMonthly > 0) earnings.push({ label: "City Compensatory Allowance", amount: cityCompensatoryAllowanceMonthly });
-              if (overtimeAllowanceMonthly > 0) earnings.push({ label: "Overtime Allowance", amount: overtimeAllowanceMonthly });
-              if (telephoneAllowanceMonthly > 0) earnings.push({ label: "Telephone Allowance", amount: telephoneAllowanceMonthly });
-              if (fixedMedicalAllowanceMonthly > 0) earnings.push({ label: "Fixed Medical Allowance", amount: fixedMedicalAllowanceMonthly });
-              if (projectAllowanceMonthly > 0) earnings.push({ label: "Project Allowance", amount: projectAllowanceMonthly });
-              if (foodAllowanceMonthly > 0) earnings.push({ label: "Food Allowance", amount: foodAllowanceMonthly });
-              if (holidayAllowanceMonthly > 0) earnings.push({ label: "Holiday Allowance", amount: holidayAllowanceMonthly });
-              if (entertainmentAllowanceMonthly > 0) earnings.push({ label: "Entertainment Allowance", amount: entertainmentAllowanceMonthly });
-              if (foodCouponMonthly > 0) earnings.push({ label: "Food Coupon", amount: foodCouponMonthly });
-              if (researchAllowanceMonthly > 0) earnings.push({ label: "Research Allowance", amount: researchAllowanceMonthly });
-              if (booksAndPeriodicalsAllowanceMonthly > 0) earnings.push({ label: "Books and Periodicals Allowance", amount: booksAndPeriodicalsAllowanceMonthly });
-              if (fuelAllowanceMonthly > 0) earnings.push({ label: "Fuel Allowance", amount: fuelAllowanceMonthly });
-              if (driverAllowanceMonthly > 0) earnings.push({ label: "Driver Allowance", amount: driverAllowanceMonthly });
-              if (leaveTravelAllowanceMonthly > 0) earnings.push({ label: "Leave Travel Allowance", amount: leaveTravelAllowanceMonthly });
-              if (vehicleMaintenanceAllowanceMonthly > 0) earnings.push({ label: "Vehicle Maintenance Allowance", amount: vehicleMaintenanceAllowanceMonthly });
-              if (telephoneAndInternetAllowanceMonthly > 0) earnings.push({ label: "Telephone and Internet Allowance", amount: telephoneAndInternetAllowanceMonthly });
-              if (shiftAllowanceMonthly > 0) earnings.push({ label: "Shift Allowance", amount: shiftAllowanceMonthly });
-              if (fixedAllowanceMonthly > 0) earnings.push({ label: "Fixed Allowance", amount: fixedAllowanceMonthly });
+              if (hraMonthly > 0) earnings.push({ label: monthlyAllowanceNames.hraMonthly || "House Rent Allowance", amount: hraMonthly });
+              if (dearnessAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.dearnessAllowanceMonthly || "Dearness Allowance", amount: dearnessAllowanceMonthly });
+              if (conveyanceAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.conveyanceAllowanceMonthly || "Conveyance Allowance", amount: conveyanceAllowanceMonthly });
+              if (childrenEducationAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.childrenEducationAllowanceMonthly || "Children Education Allowance", amount: childrenEducationAllowanceMonthly });
+              if (hostelExpenditureAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.hostelExpenditureAllowanceMonthly || "Hostel Expenditure Allowance", amount: hostelExpenditureAllowanceMonthly });
+              if (transportAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.transportAllowanceMonthly || "Transport Allowance", amount: transportAllowanceMonthly });
+              if (helperAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.helperAllowanceMonthly || "Helper Allowance", amount: helperAllowanceMonthly });
+              if (travellingAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.travellingAllowanceMonthly || "Travelling Allowance", amount: travellingAllowanceMonthly });
+              if (uniformAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.uniformAllowanceMonthly || "Uniform Allowance", amount: uniformAllowanceMonthly });
+              if (dailyAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.dailyAllowanceMonthly || "Daily Allowance", amount: dailyAllowanceMonthly });
+              if (cityCompensatoryAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.cityCompensatoryAllowanceMonthly || "City Compensatory Allowance", amount: cityCompensatoryAllowanceMonthly });
+              if (overtimeAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.overtimeAllowanceMonthly || "Overtime Allowance", amount: overtimeAllowanceMonthly });
+              if (telephoneAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.telephoneAllowanceMonthly || "Telephone Allowance", amount: telephoneAllowanceMonthly });
+              if (fixedMedicalAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.fixedMedicalAllowanceMonthly || "Fixed Medical Allowance", amount: fixedMedicalAllowanceMonthly });
+              if (projectAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.projectAllowanceMonthly || "Project Allowance", amount: projectAllowanceMonthly });
+              if (foodAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.foodAllowanceMonthly || "Food Allowance", amount: foodAllowanceMonthly });
+              if (holidayAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.holidayAllowanceMonthly || "Holiday Allowance", amount: holidayAllowanceMonthly });
+              if (entertainmentAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.entertainmentAllowanceMonthly || "Entertainment Allowance", amount: entertainmentAllowanceMonthly });
+              if (foodCouponMonthly > 0) earnings.push({ label: monthlyAllowanceNames.foodCouponMonthly || "Food Coupon", amount: foodCouponMonthly });
+              if (researchAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.researchAllowanceMonthly || "Research Allowance", amount: researchAllowanceMonthly });
+              if (booksAndPeriodicalsAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.booksAndPeriodicalsAllowanceMonthly || "Books and Periodicals Allowance", amount: booksAndPeriodicalsAllowanceMonthly });
+              if (fuelAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.fuelAllowanceMonthly || "Fuel Allowance", amount: fuelAllowanceMonthly });
+              if (driverAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.driverAllowanceMonthly || "Driver Allowance", amount: driverAllowanceMonthly });
+              if (leaveTravelAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.leaveTravelAllowanceMonthly || "Leave Travel Allowance", amount: leaveTravelAllowanceMonthly });
+              if (vehicleMaintenanceAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.vehicleMaintenanceAllowanceMonthly || "Vehicle Maintenance Allowance", amount: vehicleMaintenanceAllowanceMonthly });
+              if (telephoneAndInternetAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.telephoneAndInternetAllowanceMonthly || "Telephone and Internet Allowance", amount: telephoneAndInternetAllowanceMonthly });
+              if (shiftAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.shiftAllowanceMonthly || "Shift Allowance", amount: shiftAllowanceMonthly });
+              if (fixedAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.fixedAllowanceMonthly || "Fixed Allowance", amount: fixedAllowanceMonthly });
               if (bonus > 0) earnings.push({ label: "Bonus", amount: bonus });
               if (commission > 0) earnings.push({ label: "Commission", amount: commission });
               if (leaveEncashment > 0) earnings.push({ label: "Leave Encashment", amount: leaveEncashment });

@@ -5,7 +5,7 @@ import employeePortalStoreManagements from "../../../../store/tdPayroll/employee
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import dayjs from "dayjs";
 import TableReusable from "../../../component/setting/tableReusable";
-import { payslipEmployeePortalHeaders } from "../../../../../data/dummy";
+import { payslipEmployeePortalHeaders, salaryComponentMonthlyMap } from "../../../../../data/dummy";
 import PayslipEmployeePortalDetail from "../../../component/employeePortal/payslip/payslipEmployeePortalDetail";
 import PeriodPicker from "../../../component/employeePortal/PeriodPicker";
 import html2canvas from "html2canvas";
@@ -269,17 +269,20 @@ function PayslipEmployeePortal({
               amount: parseFloat(detailedPayslipData.basicMonthly) || 0,
             });
           }
+          // ✅ Get monthlyAllowanceNames from payslipDetail if available
+          const monthlyAllowanceNames = payslipDetail?.monthlyAllowanceNames || {};
+          
           // Add HRA
           if (detailedPayslipData.hraMonthly) {
             earnings.push({
-              label: "House Rent Allowance",
+              label: monthlyAllowanceNames.hraMonthly || salaryComponentMonthlyMap.hraMonthly || "House Rent Allowance",
               amount: parseFloat(detailedPayslipData.hraMonthly) || 0,
             });
           }
           // Add Conveyance Allowance
           if (detailedPayslipData.conveyanceAllowanceMonthly) {
             earnings.push({
-              label: "Conveyance Allowance",
+              label: monthlyAllowanceNames.conveyanceAllowanceMonthly || salaryComponentMonthlyMap.conveyanceAllowanceMonthly || "Conveyance Allowance",
               amount:
                 parseFloat(detailedPayslipData.conveyanceAllowanceMonthly) || 0,
             });
@@ -317,10 +320,15 @@ function PayslipEmployeePortal({
           allowanceFields.forEach((field) => {
             const value = parseFloat(detailedPayslipData[field]) || 0;
             if (value > 0) {
-              const label = field
+              // ✅ Priority: Use nameInPayslip from backend if available, fallback to mapping
+              const nameInPayslip = monthlyAllowanceNames[field];
+              const mappedName = salaryComponentMonthlyMap[field];
+              const autoLabel = field
                 .replace(/([A-Z])/g, " $1")
                 .replace(/^./, (str) => str.toUpperCase())
                 .replace("Monthly", "");
+              const label = nameInPayslip || mappedName || autoLabel;
+              
               earnings.push({ label, amount: value });
             }
           });
@@ -492,6 +500,7 @@ function PayslipEmployeePortal({
               deductionsList: deductionsData,
               paidDays: detailedPayslipData?.paidDays || 30,
               lopDays: detailedPayslipData?.lopDays || 0,
+              monthlyAllowanceNames: payslipDetail?.monthlyAllowanceNames || {} // ✅ Pass monthlyAllowanceNames to template
             }}
             employee={mappedEmployee}
           />
