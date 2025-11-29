@@ -177,6 +177,60 @@ class ServicePayrun {
               if (telephoneAndInternetAllowanceMonthly > 0) earnings.push({ label: "Telephone and Internet Allowance", amount: telephoneAndInternetAllowanceMonthly });
               if (shiftAllowanceMonthly > 0) earnings.push({ label: "Shift Allowance", amount: shiftAllowanceMonthly });
               if (fixedAllowanceMonthly > 0) earnings.push({ label: "Fixed Allowance", amount: fixedAllowanceMonthly });
+              
+              // ✅ Fetch Fixed Pay Custom Allowance earnings (monthly custom allowances)
+              let customAllowanceTotal = 0;
+              let basicCustomAllowanceTotal = 0;
+              const dataSalaryDetailForCustomAllowance = await SalaryDetail.findOne({
+                where: {
+                  organizationUuid,
+                  employeeUuid: employeeUuid
+                },
+                transaction
+              });
+              
+              if (dataSalaryDetailForCustomAllowance) {
+                const fixedPayComponents = await SalaryDetailComponent.findAll({
+                  where: {
+                    organizationUuid,
+                    salaryDetailUuid: dataSalaryDetailForCustomAllowance.uuid,
+                    type: "Custom Allowance",
+                    payoutDate: null, // Fixed Pay tidak punya payoutDate
+                    salaryComponentEarningUuid: { [Op.ne]: null }
+                  },
+                  include: [{
+                    model: SalaryComponentEarning,
+                    where: {
+                      payType: "Fixed Pay",
+                      isActive: true
+                    },
+                    attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                    required: true
+                  }],
+                  transaction
+                });
+                
+                fixedPayComponents.forEach(comp => {
+                  const amount = parseFloat(comp.amount) || 0;
+                  const earningName = comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip || '';
+                  
+                  // ✅ Pisahkan berdasarkan earningName
+                  if (earningName.toLowerCase().includes('basic')) {
+                    basicCustomAllowanceTotal += amount;
+                  } else {
+                    customAllowanceTotal += amount;
+                  }
+                });
+              }
+              
+              // ✅ Add Custom Allowance and Basic Custom Allowance to earnings
+              if (customAllowanceTotal > 0) {
+                earnings.push({ label: "Custom Allowance", amount: customAllowanceTotal });
+              }
+              if (basicCustomAllowanceTotal > 0) {
+                earnings.push({ label: "Basic Custom Allowance", amount: basicCustomAllowanceTotal });
+              }
+              
               if (bonus > 0) earnings.push({ label: "Bonus", amount: bonus });
               if (commission > 0) earnings.push({ label: "Commission", amount: commission });
               if (leaveEncashment > 0) earnings.push({ label: "Leave Encashment", amount: leaveEncashment });
@@ -190,7 +244,7 @@ class ServicePayrun {
                 entertainmentAllowanceMonthly + foodCouponMonthly + researchAllowanceMonthly +
                 booksAndPeriodicalsAllowanceMonthly + fuelAllowanceMonthly + driverAllowanceMonthly +
                 leaveTravelAllowanceMonthly + vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly +
-                shiftAllowanceMonthly + fixedAllowanceMonthly + bonus + commission + leaveEncashment;
+                shiftAllowanceMonthly + fixedAllowanceMonthly + customAllowanceTotal + basicCustomAllowanceTotal + bonus + commission + leaveEncashment;
 
               // ===== BUILD DEDUCTIONS ARRAY =====
               const totalEmployeeMonthly = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
@@ -565,6 +619,60 @@ class ServicePayrun {
               if (telephoneAndInternetAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.telephoneAndInternetAllowanceMonthly || "Telephone and Internet Allowance", amount: telephoneAndInternetAllowanceMonthly });
               if (shiftAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.shiftAllowanceMonthly || "Shift Allowance", amount: shiftAllowanceMonthly });
               if (fixedAllowanceMonthly > 0) earnings.push({ label: monthlyAllowanceNames.fixedAllowanceMonthly || "Fixed Allowance", amount: fixedAllowanceMonthly });
+              
+              // ✅ Fetch Fixed Pay Custom Allowance earnings (monthly custom allowances)
+              let customAllowanceTotal = 0;
+              let basicCustomAllowanceTotal = 0;
+              const dataSalaryDetailForCustomAllowance = await SalaryDetail.findOne({
+                where: {
+                  organizationUuid,
+                  employeeUuid: uuid
+                },
+                transaction
+              });
+              
+              if (dataSalaryDetailForCustomAllowance) {
+                const fixedPayComponents = await SalaryDetailComponent.findAll({
+                  where: {
+                    organizationUuid,
+                    salaryDetailUuid: dataSalaryDetailForCustomAllowance.uuid,
+                    type: "Custom Allowance",
+                    payoutDate: null, // Fixed Pay tidak punya payoutDate
+                    salaryComponentEarningUuid: { [Op.ne]: null }
+                  },
+                  include: [{
+                    model: SalaryComponentEarning,
+                    where: {
+                      payType: "Fixed Pay",
+                      isActive: true
+                    },
+                    attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                    required: true
+                  }],
+                  transaction
+                });
+                
+                fixedPayComponents.forEach(comp => {
+                  const amount = parseFloat(comp.amount) || 0;
+                  const earningName = comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip || '';
+                  
+                  // ✅ Pisahkan berdasarkan earningName
+                  if (earningName.toLowerCase().includes('basic')) {
+                    basicCustomAllowanceTotal += amount;
+                  } else {
+                    customAllowanceTotal += amount;
+                  }
+                });
+              }
+              
+              // ✅ Add Custom Allowance and Basic Custom Allowance to earnings
+              if (customAllowanceTotal > 0) {
+                earnings.push({ label: "Custom Allowance", amount: customAllowanceTotal });
+              }
+              if (basicCustomAllowanceTotal > 0) {
+                earnings.push({ label: "Basic Custom Allowance", amount: basicCustomAllowanceTotal });
+              }
+              
               if (bonus > 0) earnings.push({ label: "Bonus", amount: bonus });
               if (commission > 0) earnings.push({ label: "Commission", amount: commission });
               if (leaveEncashment > 0) earnings.push({ label: "Leave Encashment", amount: leaveEncashment });
@@ -578,7 +686,7 @@ class ServicePayrun {
                 entertainmentAllowanceMonthly + foodCouponMonthly + researchAllowanceMonthly +
                 booksAndPeriodicalsAllowanceMonthly + fuelAllowanceMonthly + driverAllowanceMonthly +
                 leaveTravelAllowanceMonthly + vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly +
-                shiftAllowanceMonthly + fixedAllowanceMonthly + bonus + commission + leaveEncashment;
+                shiftAllowanceMonthly + fixedAllowanceMonthly + customAllowanceTotal + basicCustomAllowanceTotal + bonus + commission + leaveEncashment;
 
               // ===== BUILD DEDUCTIONS ARRAY =====
               const totalEmployeeMonthly = parseFloat(payrunEmployee.totalEmployeeMonthly || 0);
@@ -2007,6 +2115,50 @@ class ServicePayrun {
           }
         }
         
+        // ✅ NEW: Fetch Fixed Pay Custom Allowance earnings (monthly custom allowances)
+        let fixedPayCustomAllowances = [];
+        let customAllowanceTotal = 0;
+        let basicCustomAllowanceTotal = 0;
+        if (dataSalaryDetailForOneTimeEarnings) {
+          const fixedPayComponents = await SalaryDetailComponent.findAll({
+            where: {
+              organizationUuid,
+              salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+              type: "Custom Allowance",
+              payoutDate: null, // Fixed Pay tidak punya payoutDate
+              salaryComponentEarningUuid: { [Op.ne]: null }
+            },
+            include: [{
+              model: SalaryComponentEarning,
+              where: {
+                payType: "Fixed Pay",
+                isActive: true
+              },
+              attributes: ['uuid', 'earningName', 'nameInPayslip'],
+              required: true
+            }],
+            transaction
+          });
+          
+          fixedPayCustomAllowances = fixedPayComponents.map(comp => {
+            const amount = parseFloat(comp.amount) || 0;
+            const earningName = comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip || '';
+            
+            // ✅ Pisahkan berdasarkan earningName
+            if (earningName.toLowerCase().includes('basic')) {
+              basicCustomAllowanceTotal += amount;
+            } else {
+              customAllowanceTotal += amount;
+            }
+            
+            return {
+              componentUuid: comp.salaryComponentEarningUuid,
+              earningName: earningName,
+              amount: amount
+            };
+          });
+        }
+        
         // Combine with existing bonus/commission/leaveEncashment from PayrunEmployeeSummary
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + (parseFloat(plainData.commission) || 0) + (parseFloat(plainData.leaveEncashment) || 0) + oneTimeEarningsFromComponents + variablePayEarningsTotal;
         const totalGrossPay = grossPay + additionalEarnings + reimbursementDetails.totalAmount;
@@ -2113,7 +2265,8 @@ class ServicePayrun {
             earnings: {
               basicMonthly: basicAdjusted,
               fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
-              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
+              customAllowance: customAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance (bukan basic)
+              basicCustomAllowance: basicCustomAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance dengan nama "basic"
               otherAllowances: {
                 hraMonthly: parseFloat(plainData.hraMonthly) || 0,
                 dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,
@@ -2211,7 +2364,8 @@ class ServicePayrun {
             earnings: {
               basicMonthly: basicAdjusted,
               fixedAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
-              customAllowance: parseFloat(plainData.fixedAllowanceMonthly) || 0,
+              customAllowance: customAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance (bukan basic)
+              basicCustomAllowance: basicCustomAllowanceTotal || 0, // ✅ Total dari Fixed Pay Custom Allowance dengan nama "basic"
               otherAllowances: {
                 hraMonthly: parseFloat(plainData.hraMonthly) || 0,
                 dearnessAllowanceMonthly: parseFloat(plainData.dearnessAllowanceMonthly) || 0,

@@ -164,7 +164,7 @@ const PayslipEmployeePortalDetail = ({
       // ✅ Override label dengan monthlyAllowanceNames jika tersedia
       const monthlyAllowanceNames = dataPayslipEmployee?.monthlyAllowanceNames || {};
       
-      return currentData.originalData.earnings.map(item => {
+      const earnings = currentData.originalData.earnings.map(item => {
         // ✅ Jika label dari backend sudah match dengan salah satu nameInPayslip, gunakan langsung
         // ✅ Jika tidak, coba reverse lookup berdasarkan field name
         let finalLabel = item.label;
@@ -198,6 +198,38 @@ const PayslipEmployeePortalDetail = ({
           amount: parseFloat(item.amount) || 0
         };
       });
+
+      // ✅ Add Fixed Allowance, Custom Allowance, and Basic Custom Allowance from payrollCalculation.earnings if not already in earnings
+      const payrollEarnings = currentData?.originalData?.payrollCalculation?.earnings || {};
+      
+      // Check if Fixed Allowance already exists in earnings
+      const hasFixedAllowance = earnings.some(e => e.label?.toLowerCase().includes("fixed allowance"));
+      if (!hasFixedAllowance && payrollEarnings.fixedAllowance && parseFloat(payrollEarnings.fixedAllowance) > 0) {
+        earnings.push({
+          label: "Fixed Allowance",
+          amount: parseFloat(payrollEarnings.fixedAllowance)
+        });
+      }
+
+      // Check if Custom Allowance already exists in earnings
+      const hasCustomAllowance = earnings.some(e => e.label?.toLowerCase() === "custom allowance");
+      if (!hasCustomAllowance && payrollEarnings.customAllowance && parseFloat(payrollEarnings.customAllowance) > 0) {
+        earnings.push({
+          label: "Custom Allowance",
+          amount: parseFloat(payrollEarnings.customAllowance)
+        });
+      }
+
+      // Check if Basic Custom Allowance already exists in earnings
+      const hasBasicCustomAllowance = earnings.some(e => e.label?.toLowerCase() === "basic custom allowance");
+      if (!hasBasicCustomAllowance && payrollEarnings.basicCustomAllowance && parseFloat(payrollEarnings.basicCustomAllowance) > 0) {
+        earnings.push({
+          label: "Basic Custom Allowance",
+          amount: parseFloat(payrollEarnings.basicCustomAllowance)
+        });
+      }
+
+      return earnings;
     }
     
     // ✅ PRIORITAS 2: dari detailedPayslipData
@@ -252,7 +284,7 @@ const PayslipEmployeePortalDetail = ({
         "vehicleMaintenanceAllowanceMonthly",
         "telephoneAndInternetAllowanceMonthly",
         "shiftAllowanceMonthly",
-        "fixedAllowanceMonthly",
+        // Skip fixedAllowanceMonthly here - will be displayed from payrollCalculation.earnings.fixedAllowance
       ];
       
       allowanceFields.forEach((field) => {
@@ -270,6 +302,36 @@ const PayslipEmployeePortalDetail = ({
           earnings.push({ label, amount: value });
         }
       });
+
+      // ✅ Display Fixed Allowance from payrollCalculation.earnings (prioritas dari earnings)
+      const fixedAllowance = detailedPayslipData?.payrollCalculation?.earnings?.fixedAllowance || 
+                            currentData?.originalData?.payrollCalculation?.earnings?.fixedAllowance;
+      if (fixedAllowance && parseFloat(fixedAllowance) > 0) {
+        earnings.push({
+          label: "Fixed Allowance",
+          amount: parseFloat(fixedAllowance)
+        });
+      }
+
+      // ✅ Display Custom Allowance from payrollCalculation.earnings (bukan basic)
+      const customAllowance = detailedPayslipData?.payrollCalculation?.earnings?.customAllowance || 
+                              currentData?.originalData?.payrollCalculation?.earnings?.customAllowance;
+      if (customAllowance && parseFloat(customAllowance) > 0) {
+        earnings.push({
+          label: "Custom Allowance",
+          amount: parseFloat(customAllowance)
+        });
+      }
+
+      // ✅ Display Basic Custom Allowance from payrollCalculation.earnings (jika ada)
+      const basicCustomAllowance = detailedPayslipData?.payrollCalculation?.earnings?.basicCustomAllowance || 
+                                   currentData?.originalData?.payrollCalculation?.earnings?.basicCustomAllowance;
+      if (basicCustomAllowance && parseFloat(basicCustomAllowance) > 0) {
+        earnings.push({
+          label: "Basic Custom Allowance",
+          amount: parseFloat(basicCustomAllowance)
+        });
+      }
 
       if (reimbursements > 0) {
         earnings.push({ label: "Reimbursements", amount: reimbursements });
