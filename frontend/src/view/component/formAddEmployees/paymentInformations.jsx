@@ -8,7 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 function PaymentInformations({cancel, isAdding, uuid, setStepComplated}) {
     const { pathname } = useLocation();
     const navigate = useNavigate();
-    const { updateEmployee, fetchEmployeePersonalDetail } = employeeStoreManagements();
+    const { updateEmployee, fetchEmployeePersonalDetail, fetchEmployeeList, resetTempData } = employeeStoreManagements();
     const [paymentMethod, setPaymentMethod] = useState("bank");
     const [bankDetails, setBankDetails] = useState({
       accountHolderName: "",
@@ -146,6 +146,14 @@ function PaymentInformations({cancel, isAdding, uuid, setStepComplated}) {
                         return [...prev, 4];
                     }
                     return prev;
+                });
+                // ✅ Reset tempDataNewEmployee when all steps are completed
+                resetTempData();
+                // ✅ Refresh employee list before navigate to show updated stepComplated
+                const access_token = localStorage.getItem("accessToken");
+                await fetchEmployeeList(access_token, {
+                    limit: 10,
+                    page: 1
                 });
                 navigate("/employees");
             }

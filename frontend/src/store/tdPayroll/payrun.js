@@ -328,6 +328,53 @@ const payrunStoreManagements = create((set, get) => ({
         }
     },
 
+    // ✅ Get Variable Pay Custom Allowance options for payrun earnings
+    getVariablePayEarnings: async (access_token) => {
+        set({ loading: true, error: null });
+        try {
+            // ✅ Get all earnings without pagination (we need all Variable Pay options)
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/salary-component/earning", {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params: {
+                    limit: 1000, // Get all (adjust if needed)
+                    page: 1
+                }
+            });
+            
+            // ✅ Handle paginated response structure: 
+            // Backend List helper returns: { list: [...], page, totalData, totalPage }
+            // Response wrapper: { code: 200, message: 'Success', data: { list: [...], page, totalData, totalPage } }
+            // So we need: response.data.list (not response.data.data)
+            const earningsData = response?.data?.list || [];
+            
+            if (!Array.isArray(earningsData)) {
+                return [];
+            }
+            
+            // Filter only Custom Allowance with Variable Pay and isActive
+            const variablePayOptions = earningsData.filter(comp => {
+                const isCustomAllowance = comp.earningType === "Custom Allowance";
+                const isVariablePay = comp.payType === "Variable Pay";
+                const isActive = comp.isActive === true;
+                
+                return isCustomAllowance && isVariablePay && isActive;
+            });
+            
+            return variablePayOptions.map(comp => ({
+                value: comp.uuid,
+                label: comp.earningName || comp.nameInPayslip,
+                component: comp
+            }));
+        } catch (error) {
+            set({ error: error?.response?.data });
+            return [];
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

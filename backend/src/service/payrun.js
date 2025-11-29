@@ -1905,8 +1905,46 @@ class ServicePayrun {
           });
         });
         
+        // ✅ NEW: Fetch Variable Pay Custom Allowance earnings for this payrun
+        let variablePayEarnings = [];
+        let variablePayEarningsTotal = 0;
+        if (dataSalaryDetailForOneTimeEarnings) {
+          const payrunUuidForVariablePay = dataPayrunEmployeeSummary?.payrunUuid || null;
+          if (payrunUuidForVariablePay) {
+            const variablePayComponents = await SalaryDetailComponent.findAll({
+              where: {
+                organizationUuid,
+                salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+                type: "Custom Allowance",
+                usedInPayrunUuid: payrunUuidForVariablePay,
+                salaryComponentEarningUuid: { [Op.ne]: null }
+              },
+              include: [{
+                model: SalaryComponentEarning,
+                where: {
+                  payType: "Variable Pay",
+                  isActive: true
+                },
+                attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                required: true
+              }],
+              transaction
+            });
+            
+            variablePayEarnings = variablePayComponents.map(comp => {
+              const amount = parseFloat(comp.amount) || 0;
+              variablePayEarningsTotal += amount;
+              return {
+                componentUuid: comp.salaryComponentEarningUuid,
+                earningName: comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip,
+                amount: amount
+              };
+            });
+          }
+        }
+        
         // Combine with existing bonus/commission/leaveEncashment from PayrunEmployeeSummary
-        const additionalEarnings = (parseFloat(plainData.bonus) || 0) + (parseFloat(plainData.commission) || 0) + (parseFloat(plainData.leaveEncashment) || 0) + oneTimeEarningsFromComponents;
+        const additionalEarnings = (parseFloat(plainData.bonus) || 0) + (parseFloat(plainData.commission) || 0) + (parseFloat(plainData.leaveEncashment) || 0) + oneTimeEarningsFromComponents + variablePayEarningsTotal;
         const totalGrossPay = grossPay + additionalEarnings + reimbursementDetails.totalAmount;
         const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
         const totalDeductions = benefitDeductions + totalLoanDeduction;
@@ -2032,6 +2070,7 @@ class ServicePayrun {
           totalLoanDeduction,
           totalReimbursementAmount: reimbursementDetails.totalAmount,
           oneTimeEarningsFromSalaryDetail: oneTimeEarningsDetails,
+          variablePayEarnings: variablePayEarnings, // ✅ NEW: Variable Pay Custom Allowance earnings
           attendanceDetails: {
             totalDaysInMonth: attendanceAdjustment.totalDaysInMonth,
             attendanceMetrics: attendanceAdjustment.attendanceMetrics,
@@ -2470,6 +2509,68 @@ class ServicePayrun {
       }
 
       const finalPayrunUuid = payrunUuid || data.payrunUuid || null;
+      
+      // ✅ NEW: Handle Variable Pay Custom Allowance earnings
+      // Save to SalaryDetailComponent (similar to One Time Pay pattern)
+      if (earnings && Array.isArray(earnings)) {
+        // Get employee's salaryDetailUuid
+        const salaryDetail = await SalaryDetail.findOne({
+          where: { employeeUuid: uuid, organizationUuid },
+          attributes: ['uuid'],
+          transaction
+        });
+        
+        if (salaryDetail) {
+          // Delete existing Variable Pay earnings for this payrun (to allow updates)
+          await SalaryDetailComponent.destroy({
+            where: {
+              organizationUuid,
+              salaryDetailUuid: salaryDetail.uuid,
+              type: "Custom Allowance",
+              usedInPayrunUuid: finalPayrunUuid
+            },
+            transaction
+          });
+          
+          // Create new Variable Pay earnings
+          for (const earning of earnings) {
+            // Skip old hardcode earnings (bonus/commission/leaveEncashment)
+            if (earning.type && ['bonus', 'commission', 'leaveEncashment'].includes(earning.type)) {
+              continue; // Handle via old method in PayrunEmployeeSummary
+            }
+            
+            // ✅ Handle Variable Pay Custom Allowance
+            if (earning.componentUuid && earning.amount) {
+              const amount = parseFloat(earning.amount) || 0;
+              if (amount > 0) {
+                // Verify component is Variable Pay
+                const component = await SalaryComponentEarning.findOne({
+                  where: {
+                    uuid: earning.componentUuid,
+                    organizationUuid,
+                    earningType: "Custom Allowance",
+                    payType: "Variable Pay",
+                    isActive: true
+                  },
+                  transaction
+                });
+                
+                if (component) {
+                  await SalaryDetailComponent.create({
+                    organizationUuid,
+                    salaryDetailUuid: salaryDetail.uuid,
+                    salaryComponentEarningUuid: earning.componentUuid,
+                    amount: amount.toString(),
+                    type: "Custom Allowance",
+                    // ✅ Mark as used in this payrun
+                    usedInPayrunUuid: finalPayrunUuid
+                  }, { transaction });
+                }
+              }
+            }
+          }
+        }
+      }
       
       // ✅ CRITICAL FIX: Extract benefitDetails dari data.benefitDetails
       // Data yang dikirim dari frontend sudah dihitung di getDetailEmployeePayrun

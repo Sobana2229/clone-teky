@@ -13,7 +13,7 @@ function FormEmployees() {
     const [step, setStep] = useState(1);
     const [stepComplated, setStepComplated] = useState([]);
     const [tempUuid, setTempUuid] = useState(null);
-    const { findOneEmployee, tempDataNewEmployee } = employeeStoreManagements();
+    const { findOneEmployee, tempDataNewEmployee, resetTempData } = employeeStoreManagements();
     const [showSalaryDetail, setShowSalaryDetail] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
     const [isRevise, setIsRevise] = useState(false);
@@ -24,6 +24,12 @@ function FormEmployees() {
             setIsRevise(false)
             setShowSalaryDetail(false)
             setIsEditMode(true)
+            // ✅ Reset tempDataNewEmployee when entering add-employees page
+            resetTempData();
+            // ✅ Reset local state
+            setStep(1);
+            setStepComplated([]);
+            setTempUuid(null);
         }
     }, [pathname]);
 

@@ -93,8 +93,15 @@ const CustomAllowanceRows = ({
   };
   
   // ✅ Filter out Custom Allowance One Time Pay (they are shown in OneTimeEarningsRows)
+  // ✅ Filter out Variable Pay (they are handled separately)
   const customComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance")
-    .filter(comp => !(comp.payType === "One Time Pay" && comp.isSchedule === true));
+    .filter(comp => {
+      // Exclude One Time Pay yang scheduled
+      if (comp.payType === "One Time Pay" && comp.isSchedule === true) return false;
+      // Exclude Variable Pay
+      if (comp.payType === "Variable Pay") return false;
+      return true;
+    });
   
   if (customComponents.length === 0) {
     return null;

@@ -1400,7 +1400,6 @@ function ExtendedPersonalForm({
                             id="personalMobile"
                             name="personalMobile"
                             type="number"
-                            placeholder="8374273"
                             value={formData.personalMobile}
                             onChange={(e) => {
                               const value = e.target.value;
