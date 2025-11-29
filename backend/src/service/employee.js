@@ -36,7 +36,8 @@ const {
   PersonalDetailPaymentInformation,
   PayrunEmployeeSummary,
   EffectiveDayBreakPlan,
-  Payrun
+  Payrun,
+  EmployeeCompletionStatus
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -132,8 +133,86 @@ class ServiceEmployee {
     try {
       const data = await Employee.findByPk(uuid, {
         attributes: ["uuid", "firstName", "middleName", "lastName", "stepComplated"],
+        include: [{
+          model: EmployeeCompletionStatus,
+          as: 'EmployeeCompletionStatus',
+          required: false
+        }]
       });
+      
+      if (data) {
+        const plainData = data.get ? data.get({ plain: true }) : data;
+        
+        // Check actual data existence to determine completion status
+        const [salaryDetail, personalDetail, bankDetail] = await Promise.all([
+          SalaryDetail.findOne({ where: { employeeUuid: uuid } }),
+          EmployeePersonalDetail.findOne({ where: { employeeUuid: uuid } }),
+          PersonalDetailPaymentInformation.findOne({ where: { employeeUuid: uuid } })
+        ]);
+        
+        // Use completion status from DB if exists, otherwise check actual data
+        let completionStatus;
+        if (plainData.EmployeeCompletionStatus) {
+          completionStatus = {
+            basicDetailsCompleted: plainData.EmployeeCompletionStatus.basicDetailsCompleted,
+            salaryDetailCompleted: plainData.EmployeeCompletionStatus.salaryDetailCompleted || !!salaryDetail,
+            personalDetailCompleted: plainData.EmployeeCompletionStatus.personalDetailCompleted || !!personalDetail,
+            bankDetailCompleted: plainData.EmployeeCompletionStatus.bankDetailCompleted || !!bankDetail
+          };
+        } else {
+          // Check actual data if no completion status exists
+          completionStatus = {
+            basicDetailsCompleted: true, // Employee exists, so basic is done
+            salaryDetailCompleted: !!salaryDetail,
+            personalDetailCompleted: !!personalDetail,
+            bankDetailCompleted: !!bankDetail
+          };
+        }
+        
+        plainData.completionStatus = completionStatus;
+        delete plainData.EmployeeCompletionStatus; // Remove nested object
+        return plainData;
+      }
+      
       return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // Helper function to update completion status
+  static async updateCompletionStatus(employeeUuid, step, isCompleted, transaction) {
+    try {
+      let completionStatus = await EmployeeCompletionStatus.findOne({
+        where: { employeeUuid },
+        transaction
+      });
+
+      if (!completionStatus) {
+        completionStatus = await EmployeeCompletionStatus.create({
+          employeeUuid,
+          basicDetailsCompleted: false,
+          salaryDetailCompleted: false,
+          personalDetailCompleted: false,
+          bankDetailCompleted: false
+        }, { transaction });
+      }
+
+      // Update specific step
+      const stepMap = {
+        'basic': 'basicDetailsCompleted',
+        'salary': 'salaryDetailCompleted',
+        'personal': 'personalDetailCompleted',
+        'bank': 'bankDetailCompleted'
+      };
+
+      const fieldName = stepMap[step];
+      if (fieldName) {
+        completionStatus[fieldName] = isCompleted;
+        await completionStatus.save({ transaction });
+      }
+
+      return completionStatus;
     } catch (error) {
       throw error;
     }
@@ -210,6 +289,9 @@ class ServiceEmployee {
       
       const newEmployee = await Employee.create(formData, { transaction });
       
+      // Create completion status with basicDetailsCompleted = true
+      await ServiceEmployee.updateCompletionStatus(newEmployee.uuid, 'basic', true, transaction);
+      
       if(input?.isEnablePortalAccess){
         const organization = await Organizations.findByPk(organizationsUuid, { transaction });
         const invitaion = await EmployeeOrganizationInvitation.create({
@@ -244,6 +326,125 @@ class ServiceEmployee {
   static async update(input, organizationsUuid, uuid, auth, isPaymentInformation, isAddEmployee) {
     const transaction = await sequelize.transaction();
     try {
+      // ✅ Case 1: Update dari halaman detail employee biasa
+      // isAddEmployee = false, isPaymentInformation = false
+      // Hanya update tabel Employee (basic info) tanpa sentuh EmployeePersonalDetail
+      if (!isAddEmployee && !isPaymentInformation) {
+        const parseDate = (dateValue) => {
+          if (!dateValue) return null;
+          const parsedDate = new Date(dateValue);
+          return isNaN(parsedDate.getTime()) ? null : parsedDate;
+        };
+
+        const checkingEmployee = await Employee.findOne({
+          where: {
+            uuid,
+            organizationUuid: organizationsUuid,
+          },
+          transaction,
+        });
+
+        if (!checkingEmployee) {
+          throw new Error("Employee not found");
+        }
+
+        // Bangun payload update hanya dari field yang dikirim FE
+        const employeeUpdateData = {};
+        const assignIfPresent = (fieldName, value) => {
+          if (value !== undefined) {
+            employeeUpdateData[fieldName] = value;
+          }
+        };
+
+        assignIfPresent("firstName", input.firstName);
+        assignIfPresent("middleName", input.middleName);
+        assignIfPresent("lastName", input.lastName);
+        assignIfPresent("email", input.emailAddress);
+        assignIfPresent("phoneNumber", input.phoneNumber);
+        assignIfPresent("phoneNumber2", input.phoneNumber2);
+        assignIfPresent("gender", input.gender);
+        assignIfPresent("workLocationUuid", input.workLocationUuid);
+        assignIfPresent("designationUuid", input.designationUuid);
+        assignIfPresent("departementUuid", input.departementUuid);
+        assignIfPresent("roleUuid", input.roleUuid);
+        assignIfPresent("employeeId", input.employeeId);
+        if (input.dateOfJoining !== undefined) {
+          employeeUpdateData.joinDate = parseDate(input.dateOfJoining);
+        }
+        assignIfPresent("workPhone1PhoneCode", input.workPhone1PhoneCode);
+        assignIfPresent("workPhone1FlagIso", input.workPhone1FlagIso);
+        assignIfPresent("workPhone2PhoneCode", input.workPhone2PhoneCode);
+        assignIfPresent("workPhone2FlagIso", input.workPhone2FlagIso);
+        assignIfPresent("citizenCategory", input.citizenCategory);
+        assignIfPresent("icType", input.icType);
+        assignIfPresent("spkAccountNumber", input.spkAccountNumber);
+        if (input.status !== undefined) {
+          employeeUpdateData.status = input.status;
+        }
+        if (input.isEnablePortalAccess !== undefined) {
+          employeeUpdateData.isEnablePortalAccess = input.isEnablePortalAccess;
+        }
+
+        await checkingEmployee.update(employeeUpdateData, { transaction });
+
+        // ✅ Sinkronkan Nick Name ke EmployeePersonalDetail.nickname
+        // Kalau record belum ada, buat baru dengan minimal data
+        if (input.nickName !== undefined) {
+          let personalDetail = await EmployeePersonalDetail.findOne({
+            where: {
+              employeeUuid: uuid,
+              organizationUuid: organizationsUuid,
+            },
+            transaction,
+          });
+
+          if (personalDetail) {
+            await personalDetail.update(
+              { nickname: input.nickName },
+              { transaction }
+            );
+          } else {
+            // Cari employmentTypeUuid dari EmployeePersonalDetail lain di org yang sama
+            let employmentTypeUuid = input.employmentTypeUuid;
+            if (!employmentTypeUuid) {
+              const existingPersonalDetail = await EmployeePersonalDetail.findOne({
+                where: { organizationUuid: organizationsUuid },
+                attributes: ['employmentTypeUuid'],
+                transaction,
+              });
+              if (existingPersonalDetail?.employmentTypeUuid) {
+                employmentTypeUuid = existingPersonalDetail.employmentTypeUuid;
+              } else {
+                // Fallback: cari EmploymentType pertama yang ada
+                const firstEmploymentType = await EmploymentType.findOne({
+                  attributes: ['uuid'],
+                  transaction,
+                });
+                if (firstEmploymentType) {
+                  employmentTypeUuid = firstEmploymentType.uuid;
+                }
+              }
+            }
+
+            if (employmentTypeUuid) {
+              await EmployeePersonalDetail.create(
+                {
+                  employeeUuid: uuid,
+                  organizationUuid: organizationsUuid,
+                  employmentTypeUuid: employmentTypeUuid,
+                  nickname: input.nickName,
+                },
+                { transaction }
+              );
+            }
+          }
+        }
+        
+        await transaction.commit();
+        return "Success Update Employee Information";
+      }
+
+      // ✅ Case 2: Flow Add Employee (step personal detail)
       if(isAddEmployee){
         const checking = await EmployeePersonalDetail.findOne({
           where: {
@@ -277,6 +478,45 @@ class ServiceEmployee {
               .build()
           }
           await checking.update(sanitizedInput, { transaction });
+
+          // ✅ Sinkronkan basic info ke tabel Employee
+          const employee = await Employee.findOne({
+            where: {
+              uuid,
+              organizationUuid: organizationsUuid,
+            },
+            transaction,
+          });
+
+          if (employee) {
+            await employee.update({
+              firstName: input.firstName,
+              middleName: input.middleName,
+              lastName: input.lastName,
+              joinDate: input.dateOfJoining || employee.joinDate,
+              phoneNumber: input.phoneNumber || employee.phoneNumber,
+              phoneCode: input.workPhone1PhoneCode || input.personalMobilePhoneCode || employee.phoneCode,
+              flagIso: input.workPhone1FlagIso || input.personalMobileFlagIso || employee.flagIso,
+              gender: input.gender || employee.gender,
+              workLocationUuid: input.workLocationUuid || employee.workLocationUuid,
+              designationUuid: input.designationUuid || employee.designationUuid,
+              departementUuid: input.departementUuid || employee.departementUuid,
+              employeeId: input.employeeId || employee.employeeId,
+              email: input.emailAddress || employee.email,
+              status: input.status || employee.status,
+              isEnablePortalAccess: typeof input.isEnablePortalAccess === 'boolean'
+                ? input.isEnablePortalAccess
+                : employee.isEnablePortalAccess,
+              citizenCategory: input.citizenCategory || employee.citizenCategory,
+              icType: input.icType || employee.icType,
+              spkAccountNumber: input.spkAccountNumber || employee.spkAccountNumber,
+              phoneNumber2: input.phoneNumber2 || employee.phoneNumber2,
+              workPhone1PhoneCode: input.workPhone1PhoneCode || employee.workPhone1PhoneCode,
+              workPhone1FlagIso: input.workPhone1FlagIso || employee.workPhone1FlagIso,
+              workPhone2PhoneCode: input.workPhone2PhoneCode || employee.workPhone2PhoneCode,
+              workPhone2FlagIso: input.workPhone2FlagIso || employee.workPhone2FlagIso,
+            }, { transaction });
+          }
           
           // ✅ Update stepComplated to 3 when PersonalDetails is completed in Add Employee flow
           const employeeStepCompletion = await Employee.findByPk(
@@ -290,6 +530,9 @@ class ServiceEmployee {
             );
             await employeeStepCompletion.save({ transaction });
           }
+          
+          // Update completion status - personal detail completed
+          await ServiceEmployee.updateCompletionStatus(uuid, 'personal', true, transaction);
           
           await transaction.commit();
           return "Success Edit Employee Information";
@@ -307,6 +550,45 @@ class ServiceEmployee {
           }
           
           await EmployeePersonalDetail.create(sanitizedInput, { transaction });
+
+          // ✅ Sinkronkan basic info ke tabel Employee (saat pertama kali buat Personal Detail)
+          const employee = await Employee.findOne({
+            where: {
+              uuid,
+              organizationUuid: organizationsUuid,
+            },
+            transaction,
+          });
+
+          if (employee) {
+            await employee.update({
+              firstName: input.firstName,
+              middleName: input.middleName,
+              lastName: input.lastName,
+              joinDate: input.dateOfJoining || employee.joinDate,
+              phoneNumber: input.phoneNumber || employee.phoneNumber,
+              phoneCode: input.workPhone1PhoneCode || input.personalMobilePhoneCode || employee.phoneCode,
+              flagIso: input.workPhone1FlagIso || input.personalMobileFlagIso || employee.flagIso,
+              gender: input.gender || employee.gender,
+              workLocationUuid: input.workLocationUuid || employee.workLocationUuid,
+              designationUuid: input.designationUuid || employee.designationUuid,
+              departementUuid: input.departementUuid || employee.departementUuid,
+              employeeId: input.employeeId || employee.employeeId,
+              email: input.emailAddress || employee.email,
+              status: input.status || employee.status,
+              isEnablePortalAccess: typeof input.isEnablePortalAccess === 'boolean'
+                ? input.isEnablePortalAccess
+                : employee.isEnablePortalAccess,
+              citizenCategory: input.citizenCategory || employee.citizenCategory,
+              icType: input.icType || employee.icType,
+              spkAccountNumber: input.spkAccountNumber || employee.spkAccountNumber,
+              phoneNumber2: input.phoneNumber2 || employee.phoneNumber2,
+              workPhone1PhoneCode: input.workPhone1PhoneCode || employee.workPhone1PhoneCode,
+              workPhone1FlagIso: input.workPhone1FlagIso || employee.workPhone1FlagIso,
+              workPhone2PhoneCode: input.workPhone2PhoneCode || employee.workPhone2PhoneCode,
+              workPhone2FlagIso: input.workPhone2FlagIso || employee.workPhone2FlagIso,
+            }, { transaction });
+          }
           
           // ✅ Update stepComplated to 3 when PersonalDetails is created in Add Employee flow
           const employeeStepCompletion = await Employee.findByPk(
@@ -320,6 +602,9 @@ class ServiceEmployee {
             );
             await employeeStepCompletion.save({ transaction });
           }
+          
+          // Update completion status - personal detail completed
+          await ServiceEmployee.updateCompletionStatus(uuid, 'personal', true, transaction);
           
           await transaction.commit();
           return "Success Create Employee Information";
@@ -354,6 +639,10 @@ class ServiceEmployee {
             accountNumber: input.personalDetailPaymentInformation.accountNumber,
             accountType: input.personalDetailPaymentInformation.accountType,
           }, { transaction });
+          
+          // Update completion status - bank detail completed
+          await ServiceEmployee.updateCompletionStatus(uuid, 'bank', true, transaction);
+          
           await transaction.commit();
           return "Success Update Employee Payment Information";
         } else {
@@ -378,11 +667,20 @@ class ServiceEmployee {
             accountNumber: input.personalDetailPaymentInformation.accountNumber,
             accountType: input.personalDetailPaymentInformation.accountType,
           }, { transaction });
+          
+          // Update completion status - bank detail completed
+          await ServiceEmployee.updateCompletionStatus(uuid, 'bank', true, transaction);
+          
           await transaction.commit();
           return "Success Create Employee Payment Information";
         }
       }
-      if (input?.isEnablePortalAccess !== undefined) {
+      // ✅ Khusus permintaan yang HANYA ingin update portal access (bukan form Basic & Personal)
+      const bodyKeys = Object.keys(input || {});
+      const isOnlyPortalAccessUpdate =
+        bodyKeys.length === 1 && bodyKeys[0] === 'isEnablePortalAccess';
+
+      if (isOnlyPortalAccessUpdate && input?.isEnablePortalAccess !== undefined) {
         const checking = await Employee.findOne({
           where: {
             uuid,
@@ -401,37 +699,40 @@ class ServiceEmployee {
         }
       }
       
-      new ValidationEmpoyee(input)
-        .withDateOfBirth()
-        .withGender()
-        .withFirstName()
-        .withLastName()
-        .withEmailAddress()
-        .withDepartement()
-        .withWorkLocation()
-        .withDesignation()
-        .withDateOfJoining()
-        .withRole()
-        .withEmploymentType()
-        .withEmployeeStatus()
-        // .withAboutMe() // ✅ Commented out - validation disabled (user request)
-        .withIcNumber()
-        .withDrivingLicense()
-        .withPassportNumber()
-        .withPhoneNumber()
-        .withPersonalMobile()
-        .withPresentAddressLine1()
-        .withPresentCity()
-        .withPresentState()
-        .withPresentCountry()
-        .withPresentPostCode()
-        .withPermanentAddressLine1()
-        // ✅ Commented out - Permanent address validation disabled (user request)
-        // .withPermanentCity()
-        // .withPermanentState()
-        // .withPermanentCountry()
-        .withPermanentPostCode()
-        .build()
+      // ⚠️ ValidationEmpoyee dinonaktifkan untuk update personal-detail dari FE
+      // karena FE bisa mengirim data parsial (tidak semua field wajib terisi).
+      // Validasi tetap dilakukan saat create Employee (ServiceEmployee.create).
+      // new ValidationEmpoyee(input)
+      //   .withDateOfBirth()
+      //   .withGender()
+      //   .withFirstName()
+      //   .withLastName()
+      //   .withEmailAddress()
+      //   .withDepartement()
+      //   .withWorkLocation()
+      //   .withDesignation()
+      //   .withDateOfJoining()
+      //   .withRole()
+      //   .withEmploymentType()
+      //   .withEmployeeStatus()
+      //   // .withAboutMe() // ✅ Commented out - validation disabled (user request)
+      //   .withIcNumber()
+      //   .withDrivingLicense()
+      //   .withPassportNumber()
+      //   .withPhoneNumber()
+      //   .withPersonalMobile()
+      //   .withPresentAddressLine1()
+      //   .withPresentCity()
+      //   .withPresentState()
+      //   .withPresentCountry()
+      //   .withPresentPostCode()
+      //   .withPermanentAddressLine1()
+      //   // ✅ Commented out - Permanent address validation disabled (user request)
+      //   // .withPermanentCity()
+      //   // .withPermanentState()
+      //   // .withPermanentCountry()
+      //   .withPermanentPostCode()
+      //   .build()
 
       const parseDate = (dateValue) => {
         if (!dateValue) return null;
@@ -504,7 +805,11 @@ class ServiceEmployee {
         nickname: input.nickname,
         probationEndDate: parseDate(input.probationEndDate),
         spk: input?.statutoryComponents?.spk || false,
-        employmentTypeUuid: input.employmentTypeUuid,
+        // employmentTypeUuid required di create awal.
+        // Saat update, kalau FE tidak kirim / kosong, kita TIDAK override agar tidak memicu validasi notNull/isUUID.
+        ...(input.employmentTypeUuid
+          ? { employmentTypeUuid: input.employmentTypeUuid }
+          : {}),
         citizenshipCategory: input.citizenshipCategory,
         workPermitPassDetails: input.workPermitPassDetails,
         employeeStatus: input.employeeStatus,
@@ -1895,6 +2200,9 @@ class ServiceEmployee {
           checking.stepComplated = updateStepCompletion(checking.stepComplated, 2);
           await checking.save({ transaction });
         }
+
+        // Update completion status - salary detail completed
+        await ServiceEmployee.updateCompletionStatus(uuid, 'salary', true, transaction);
 
         await transaction.commit();
         return "Success Update Employee Salary Detail";

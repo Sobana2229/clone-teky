@@ -4,9 +4,9 @@ const MiddlewareAuth = require('../../../middlewares/auth');
 
 route.get('/', ControllerEmployee.getData);
 route.post('/create', ControllerEmployee.create);
-route.get('/:type', ControllerEmployee.get);
 route.get('/lastest-employee/:uuid', ControllerEmployee.getData);
 route.post('/attendance/:type', ControllerEmployee.createAttendanceEmployee);
+route.get('/:type', ControllerEmployee.get);
 route.get('/today-data/:type', ControllerEmployee.getTodayData);
 route.put('/salary-detail/:uuid', ControllerEmployee.updateSalaryDetail);
 route.get('/salary-detail/:uuid', MiddlewareAuth.casl("Salary Details", "View"), ControllerEmployee.getSalaryDetail);

@@ -1,4 +1,4 @@
-import { Briefcase, CalendarBlank, CaretDown, CaretLeft, CurrencyCircleDollar, DotsThree, ListChecks, PresentationChart, User, Wallet, X } from "@phosphor-icons/react";
+import { Briefcase, CalendarBlank, CaretDown, CaretLeft, CurrencyCircleDollar, DotsThree, ListChecks, PresentationChart, User, Wallet, X, Warning } from "@phosphor-icons/react";
 import { tabOverviewEmployees } from "../../../../../data/dummy";
 import { useEffect, useState } from "react";
 import InvestmentEmployeeDetail from "./investmentEmployeeDetail";
@@ -15,13 +15,49 @@ import PersonDetailPages from "./personDetailPages";
 import OverviewEmployeePages from "./overviewEmployeePages";
 import LeaveEmployeeDetail from "./LeaveEmployeeDetail";
 import ShiftAttendanceEmployeeDetail from "./shiftAttendanceEmployeeDetail";
+import axios from "axios";
 
+const baseUrl = import.meta.env.VITE_BASEURL;
 
 function DetailEmployeePages() {
+  const { id } = useParams(); // Route parameter is 'id', not 'uuid'
+  const uuid = id; // Use id as uuid for consistency
   const { activeTab: activeTabPayrun, changeActiveTab, loading } = payrunStoreManagements();
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
+  const [employeeData, setEmployeeData] = useState(null);
+  
+
+  // Fetch employee data to get stepComplated
+  useEffect(() => {
+    const fetchEmployeeData = async () => {
+      if (!uuid) {
+        return;
+      }
+      
+      try {
+        const access_token = localStorage.getItem("accessToken");
+        const url = `${baseUrl}/td-payroll/employee/lastest-employee/${uuid}`;
+        
+        const { data: response } = await axios.get(url, {
+          headers: { Authorization: `Bearer ${access_token}` }
+        });
+        
+        // Response structure: { code: 200, message: 'Success', data: Employee }
+        const employee = response?.data || response || null;
+        
+        if (employee) {
+          const stepComplated = parseInt(employee.stepComplated || 0, 10);
+          setEmployeeData({ ...employee, stepComplated });
+        }
+      } catch (error) {
+        // Silently fail or hook into a centralized logger if needed
+      }
+    };
+    
+    fetchEmployeeData();
+  }, [uuid]);
 
   useEffect(() => {
     if(activeTabPayrun){
@@ -39,6 +75,43 @@ function DetailEmployeePages() {
     "Shift & Attendance": ListChecks,
     "Loans": Wallet
   };
+
+  // Use completion status from backend (more specific)
+  const completionStatus = employeeData?.completionStatus || {
+    basicDetailsCompleted: false,
+    salaryDetailCompleted: false,
+    personalDetailCompleted: false,
+    bankDetailCompleted: false
+  };
+
+  const isProfileComplete = 
+    completionStatus.basicDetailsCompleted &&
+    completionStatus.salaryDetailCompleted &&
+    completionStatus.personalDetailCompleted &&
+    completionStatus.bankDetailCompleted;
+
+  const isTabIncomplete = (tabName) => {
+    if (isProfileComplete) return false;
+    
+    // Map tab names to completion status fields
+    if (tabName === "Salary Details" && !completionStatus.salaryDetailCompleted) return true;
+    if (tabName === "Personal Info" && !completionStatus.personalDetailCompleted) return true;
+    
+    return false;
+  };
+
+  const getIncompleteSteps = () => {
+    if (isProfileComplete) return [];
+    
+    const incompleteSteps = [];
+    if (!completionStatus.salaryDetailCompleted) incompleteSteps.push("Salary Details");
+    if (!completionStatus.personalDetailCompleted) incompleteSteps.push("Personal Info");
+    if (!completionStatus.bankDetailCompleted) incompleteSteps.push("Bank Details");
+    
+    return incompleteSteps;
+  };
+
+  const incompleteSteps = getIncompleteSteps();
   
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 bg-[#EAEAEA]`}>
@@ -98,22 +171,51 @@ function DetailEmployeePages() {
           {/* Sidebar Navigation */}
           <div className="w-80 bg-white border-r flex flex-col py-6">
             <h1 className="text-3xl font-medium text-[#0F172A] ps-6 pb-6">Employees</h1>
+            
+            {/* Incomplete Profile Warning */}
+            {!isProfileComplete && incompleteSteps.length > 0 && (
+              <div className="mx-4 mb-4 p-4 bg-orange-50 border-2 border-orange-300 rounded-lg shadow-sm">
+                <div className="flex items-start space-x-3">
+                  <Warning size={24} className="text-orange-500 flex-shrink-0 mt-0.5" weight="fill" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-orange-900 mb-1">Profile Incomplete</p>
+                    <p className="text-xs text-orange-700 mb-2">
+                      Please complete the following sections:
+                    </p>
+                    <ul className="list-disc list-inside text-xs text-orange-700 space-y-1">
+                      {incompleteSteps.map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <nav className="flex flex-col space-y-1 px-4">
               {tabOverviewEmployees.map((tab, index) => {
                 const IconComponent = tabOverviewEmployeesIcons[tab];
+                const isIncomplete = isTabIncomplete(tab);
                 
                 return (
                   <button
                     key={index}
                     onClick={() => setActiveTab(tab)}
-                    className={`flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors space-x-2 ${
+                    className={`flex items-center justify-between px-4 py-3 text-sm font-medium rounded-lg transition-colors space-x-2 ${
                       activeTab === tab
                         ? 'bg-blue-50 text-blue-600'
                         : 'text-gray-700 hover:bg-gray-100'
                     }`}
                   >
-                    {IconComponent && <IconComponent size={20} />}
-                    <p>{tab}</p>
+                    <div className="flex items-center space-x-2">
+                      {IconComponent && <IconComponent size={20} />}
+                      <p>{tab}</p>
+                    </div>
+                    {isIncomplete && (
+                      <span className="flex-shrink-0 px-2 py-0.5 text-xs font-medium bg-orange-500 text-white rounded-full" title="Incomplete">
+                        !
+                      </span>
+                    )}
                   </button>
                 );
               })}
