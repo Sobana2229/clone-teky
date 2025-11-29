@@ -491,11 +491,13 @@ class ServicePayrun {
                 transaction
               });
 
-              // Create mapping: fieldName -> nameInPayslip (or earningName as fallback)
+              // Create mapping: fieldName -> nameInPayslip (for payslip template)
+              const monthlyAllowanceEarningNames = {}; // For form display (earningName)
               Object.entries(fieldToEarningTypeMap).forEach(([fieldName, earningType]) => {
                 const earning = monthlyEarnings.find(e => e.earningType === earningType);
                 if (earning) {
                   monthlyAllowanceNames[fieldName] = earning.nameInPayslip || earning.earningName || null;
+                  monthlyAllowanceEarningNames[fieldName] = earning.earningName || earning.nameInPayslip || null;
                 }
               });
 
@@ -2080,17 +2082,20 @@ class ServicePayrun {
           transaction
         });
 
-        // Create mapping: fieldName -> nameInPayslip (or earningName as fallback)
+        // Create mapping: fieldName -> nameInPayslip (for payslip template) and earningName (for form display)
+        const monthlyAllowanceEarningNames = {}; // For form display (earningName)
         Object.entries(fieldToEarningTypeMap).forEach(([fieldName, earningType]) => {
           const earning = monthlyEarnings.find(e => e.earningType === earningType);
           if (earning) {
             monthlyAllowanceNames[fieldName] = earning.nameInPayslip || earning.earningName || null;
+            monthlyAllowanceEarningNames[fieldName] = earning.earningName || earning.nameInPayslip || null;
           }
         });
 
         return {
           ...plainData,
-          monthlyAllowanceNames, // ✅ Add monthly allowance names mapping
+          monthlyAllowanceNames, // ✅ For payslip template (nameInPayslip)
+          monthlyAllowanceEarningNames, // ✅ For form display (earningName)
           payrollCalculation: {
             employeeUuid: plainData.employeeUuid,
             employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),

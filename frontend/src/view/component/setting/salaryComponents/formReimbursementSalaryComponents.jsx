@@ -90,22 +90,6 @@ function FormReimbursementSalaryComponents({ setShowForm, showForm, isCreate, se
     }
 
     const handleSubmit = async () => {
-        // Check if component is used - if so, prevent edit
-        if(!isCreate && dataReimbursement?.isUsed){
-            toast(<CustomToast message="Cannot edit: This component is already assigned to one or more employees" status={"error"} />, {
-                autoClose: 3000,
-                closeButton: false,
-                hideProgressBar: true,
-                position: "top-center",
-                style: {
-                    background: 'transparent',
-                    boxShadow: 'none',
-                    padding: 0
-                }
-            });
-            return;
-        }
-
         const access_token = localStorage.getItem("accessToken");
         let response;
         try {

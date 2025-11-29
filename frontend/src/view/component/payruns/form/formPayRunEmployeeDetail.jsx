@@ -501,8 +501,8 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             // ✅ Filter: hanya tampil jika > 0
                             if (value <= 0) return null;
                             
-                            // ✅ Priority: Use nameInPayslip from backend if available, fallback to mapping
-                            const displayName = data?.monthlyAllowanceNames?.[el] || salaryComponentMonthlyMap[el];
+                            // ✅ Priority: Use earningName from backend if available, fallback to mapping
+                            const displayName = data?.monthlyAllowanceEarningNames?.[el] || salaryComponentMonthlyMap[el];
                             
                             return (
                                 <div key={idx} className="flex justify-between">

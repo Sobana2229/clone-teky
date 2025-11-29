@@ -481,17 +481,6 @@ class ServiceSalaryComponent {
   static async modify(input, organizationUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
-      // If updating existing component, check if it's used
-      if (uuid) {
-        const isUsed = await this.isComponentUsed(uuid, type, transaction);
-        if (isUsed) {
-          throw new Throw()
-            .customCode(400)
-            .customMessage(`Cannot edit: This ${type} component is already assigned to one or more employees`)
-            .build();
-        }
-      }
-      
       if(type === "earning"){
         new ValidationSalaryComponent(input)
           // .withEarningName()
