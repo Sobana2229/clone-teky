@@ -501,9 +501,12 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                             // ✅ Filter: hanya tampil jika > 0
                             if (value <= 0) return null;
                             
+                            // ✅ Priority: Use nameInPayslip from backend if available, fallback to mapping
+                            const displayName = data?.monthlyAllowanceNames?.[el] || salaryComponentMonthlyMap[el];
+                            
                             return (
                                 <div key={idx} className="flex justify-between">
-                                    <span className="text-sm">{salaryComponentMonthlyMap[el]}</span>
+                                    <span className="text-sm">{displayName}</span>
                                     <span className="font-medium">
                                         ${value.toLocaleString("en-US")}
                                     </span>
@@ -532,6 +535,25 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                                 )}
                                             </div>
                                             <span className="font-medium text-green-600">
+                                                ${amount.toLocaleString("en-US")}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </>
+                        )}
+                        
+                        {/* ✅ Display Variable Pay Earnings */}
+                        {data?.variablePayEarnings && Array.isArray(data.variablePayEarnings) && data.variablePayEarnings.length > 0 && (
+                            <>
+                                {data.variablePayEarnings.map((earning, idx) => {
+                                    const amount = parseFloat(earning.amount) || 0;
+                                    if (amount <= 0) return null;
+                                    
+                                    return (
+                                        <div key={earning.componentUuid || idx} className="flex justify-between">
+                                            <span className="text-sm">{earning.earningName || 'Variable Pay'}</span>
+                                            <span className="font-medium">
                                                 ${amount.toLocaleString("en-US")}
                                             </span>
                                         </div>
