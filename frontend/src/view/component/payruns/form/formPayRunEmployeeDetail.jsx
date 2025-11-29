@@ -8,7 +8,8 @@ import { CustomToast } from "../../customToast";
 import ReuseableInput from "../../reuseableInput";
 
 function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
-    const { createDetailEmployeePayrun, getPayrunData } = payrunStoreManagements();
+    const { createDetailEmployeePayrun, getPayrunData, getVariablePayEarnings } = payrunStoreManagements();
+    const [variablePayOptions, setVariablePayOptions] = useState([]);
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
     const [lopDays, setLopDays] = useState(0);
@@ -22,6 +23,22 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         netPay: 0,
         hasChanged: false
     });
+
+    // ✅ Fetch Variable Pay options on mount
+    useEffect(() => {
+        const fetchVariablePayOptions = async () => {
+            const accesstoken = localStorage.getItem('accessToken');
+            if (accesstoken) {
+                try {
+                    const options = await getVariablePayEarnings(accesstoken);
+                    setVariablePayOptions(options || []);
+                } catch (error) {
+                    setVariablePayOptions([]);
+                }
+            }
+        };
+        fetchVariablePayOptions();
+    }, []);
 
     // ✅ SIMPLER: Use nullish coalescing
     useEffect(() => {
@@ -77,20 +94,36 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         }
 
         // **STEP 3: Subtract original earnings (from PayrunEmployeeSummary + SalaryDetailComponents)**
+        // ✅ Backward compatibility: Still support hardcode earnings for old data
         const originalBonus = parseFloat(data.bonus || 0);
         const originalCommission = parseFloat(data.commission || 0);
         const originalLeaveEncashment = parseFloat(data.leaveEncashment || 0);
         const totalOriginalBonus = originalBonus + bonusFromSalaryDetail;
         const totalOriginalCommission = originalCommission + commissionFromSalaryDetail;
-        baseNetPay -= (totalOriginalBonus + totalOriginalCommission + originalLeaveEncashment);
+        
+        // ✅ NEW: Calculate existing Variable Pay earnings from data
+        const existingVariablePayEarnings = (data?.variablePayEarnings || [])
+            .reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+        
+        baseNetPay -= (totalOriginalBonus + totalOriginalCommission + originalLeaveEncashment + existingVariablePayEarnings);
 
         // **STEP 4: Add current form earnings (user can modify PayrunEmployeeSummary values)**
+        // ✅ Backward compatibility: Still support hardcode earnings for old data
         const formBonus = parseFloat(earnings.find(e => e.type === 'bonus')?.amount || 0);
         const formCommission = parseFloat(earnings.find(e => e.type === 'commission')?.amount || 0);
         const formLeaveEncashment = parseFloat(earnings.find(e => e.type === 'leaveEncashment')?.amount || 0);
+        
+        // ✅ NEW: Calculate Variable Pay earnings from form (primary method)
+        const formVariablePayEarnings = earnings
+            .filter(e => e.componentUuid && e.amount)
+            .reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
 
         // **STEP 5: Add back bonus from SalaryDetailComponents (read-only, always included)**
-        const newNetPay = baseNetPay + formBonus + formCommission + formLeaveEncashment + bonusFromSalaryDetail + commissionFromSalaryDetail;
+        // ✅ Include Variable Pay earnings in calculation (primary)
+        // ✅ Still include hardcode earnings for backward compatibility
+        const newNetPay = baseNetPay + formBonus + formCommission + formLeaveEncashment + 
+                         formVariablePayEarnings + 
+                         bonusFromSalaryDetail + commissionFromSalaryDetail;
         const hasChanged = Math.abs(newNetPay - data.payrollCalculation.netPay) > 0.01;
         
         setNetPayCalculation({
@@ -104,24 +137,16 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         if (data) {
             const existingEarnings = [];
             
-            // ✅ Only add bonus/commission/leaveEncashment from PayrunEmployeeSummary to form earnings
-            // Bonus from SalaryDetailComponents is displayed separately as read-only
-            if (data.bonus && parseFloat(data.bonus) > 0) {
-                existingEarnings.push({
-                    type: "bonus",
-                    amount: data.bonus.toString()
-                });
-            }
-            if (data.commission && parseFloat(data.commission) > 0) {
-                existingEarnings.push({
-                    type: "commission", 
-                    amount: data.commission.toString()
-                });
-            }
-            if (data.leaveEncashment && parseFloat(data.leaveEncashment) > 0) {
-                existingEarnings.push({
-                    type: "leaveEncashment",
-                    amount: data.leaveEncashment.toString()  
+            // ✅ NEW: Only add Variable Pay earnings from data (primary method)
+            // ✅ Backward compatibility: Hardcode earnings (bonus/commission/leaveEncashment) 
+            //    are still supported in calculation but not shown in dropdown
+            if (data.variablePayEarnings && Array.isArray(data.variablePayEarnings)) {
+                data.variablePayEarnings.forEach(vpEarning => {
+                    existingEarnings.push({
+                        componentUuid: vpEarning.componentUuid,
+                        componentName: vpEarning.earningName,
+                        amount: vpEarning.amount?.toString() || "0"
+                    });
                 });
             }
             
@@ -132,9 +157,8 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     }, [data]);
 
     const handleAddRow = () => {
-        if (earnings.length < 3) {
-            setEarnings(prev => [...prev, { type: "", amount: "" }]);
-        }
+        // ✅ Allow unlimited Variable Pay earnings (no limit of 3)
+        setEarnings(prev => [...prev, { componentUuid: "", amount: "" }]);
     };
 
     const handleChange = (idx, field, value) => {
@@ -148,10 +172,23 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     };
 
     const getAvailableOptions = (currentIdx) => {
-        const selectedTypes = earnings
-            .map((row, idx) => idx !== currentIdx ? row.type : null)
-            .filter(type => type && type !== "");
-        return payrunEarningOptions.filter(option => !selectedTypes.includes(option.value));
+        // ✅ Only show Variable Pay Custom Allowance options (dynamic, not hardcode)
+        const selectedComponentUuids = earnings
+            .map((row, idx) => idx !== currentIdx ? row.componentUuid : null)
+            .filter(uuid => uuid && uuid !== "");
+        
+        // ✅ Filter out already selected Variable Pay options
+        return variablePayOptions.filter(option => !selectedComponentUuids.includes(option.value));
+    };
+
+    // ✅ Check if there are any available options left (for hiding "Add Earning" button)
+    const hasAvailableOptions = () => {
+        const selectedComponentUuids = earnings
+            .map(row => row.componentUuid)
+            .filter(uuid => uuid && uuid !== "");
+        
+        // Check if there are any options that haven't been selected
+        return variablePayOptions.some(option => !selectedComponentUuids.includes(option.value));
     };
 
     const handleSubmit = async () => {
@@ -509,9 +546,24 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         <div key={idx} className="flex items-center justify-between gap-2">
                             <select
                                 className="border px-2 py-1 rounded"
-                                value={row.type}
+                                value={row.type || row.componentUuid || ""}
                                 disabled={status !== "draft"}
-                                onChange={e => handleChange(idx, "type", e.target.value)}
+                                onChange={e => {
+                                    const selectedValue = e.target.value;
+                                    // ✅ Only handle Variable Pay components (dynamic)
+                                    if (selectedValue) {
+                                        handleChange(idx, "componentUuid", selectedValue);
+                                        handleChange(idx, "type", ""); // Clear type (no hardcode)
+                                        // Set componentName for display
+                                        const selectedOption = variablePayOptions.find(opt => opt.value === selectedValue);
+                                        if (selectedOption) {
+                                            handleChange(idx, "componentName", selectedOption.label);
+                                        }
+                                    } else {
+                                        handleChange(idx, "componentUuid", "");
+                                        handleChange(idx, "componentName", "");
+                                    }
+                                }}
                             >
                                 <option value="">select</option>
                                 {getAvailableOptions(idx).map(option => (
@@ -520,7 +572,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                     </option>
                                 ))}
                             </select>
-                            {row.type && (
+                            {row.componentUuid && (
                                 <div className="flex items-center justify-center space-x-2">
                                     <div className="flex items-center justify-center space-x-1">
                                         <p>$</p>
@@ -549,25 +601,24 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     ))}
 
                     {/* Show dynamic earnings total */}
-                    {earnings.some(row => row.type && row.amount) && (
+                    {earnings.some(row => row.componentUuid && row.amount) && (
                         <div className="bg-green-50 p-2 rounded-lg">
                             <div className="flex justify-between text-sm">
                                 <span className="text-green-700 font-medium">Additional Earnings Total:</span>
                                 <span className="text-green-800 font-bold">
                                     +${earnings.reduce((sum, row) => {
-                                        return row.type && row.amount ? sum + (parseFloat(row.amount) || 0) : sum;
+                                        return row.componentUuid && row.amount ? sum + (parseFloat(row.amount) || 0) : sum;
                                     }, 0).toLocaleString("en-US")}
                                 </span>
                             </div>
                         </div>
                     )}
 
-                    {status === "draft" && (
+                    {/* ✅ Hide "Add Earning" button if all options are already used */}
+                    {status === "draft" && hasAvailableOptions() && (
                         <button
                             onClick={handleAddRow}
-                            disabled={earnings.length === 3}
-                            className={`text-blue-500 text-sm mt-3 flex items-center gap-1
-                                        ${earnings.length === 3 && "hidden"}`}
+                            className="text-blue-500 text-sm mt-3 flex items-center gap-1"
                         >
                             <span>+</span>
                             <span>Add Earning</span>
