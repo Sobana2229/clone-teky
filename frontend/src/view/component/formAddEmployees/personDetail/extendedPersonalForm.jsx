@@ -352,7 +352,7 @@ function ExtendedPersonalForm({
                     id="personalMobile"
                     name="personalMobile"
                     type="number"
-                    placeholder="8374273"
+                    placeholder="Enter Mobile Number"
                     value={formData.personalMobile}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -1326,7 +1326,7 @@ function ExtendedPersonalForm({
                             id="phoneNumber"
                             name="phoneNumber"
                             type="number"
-                            placeholder="8374273"
+                            placeholder="Enter Mobile Number"
                             value={formData.phoneNumber}
                             onChange={(e) => {
                               const value = e.target.value;
@@ -1473,7 +1473,7 @@ function ExtendedPersonalForm({
                             id="phoneNumber2"
                             name="phoneNumber2"
                             type="number"
-                            placeholder="8374273"
+                            placeholder="Enter Mobile Number"
                             value={formData.phoneNumber2}
                             onChange={(e) => {
                               const value = e.target.value;

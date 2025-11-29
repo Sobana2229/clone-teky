@@ -236,7 +236,8 @@ function PersonalDetails({
                     ? new Date(dataEmployeePersonalDetail?.dateOfBirth).toISOString().split('T')[0] 
                     : '',
                 age: dataEmployeePersonalDetail?.age,
-                gender: dataEmployeePersonalDetail?.Employee?.gender || '',  // TAMBAHAN INI
+                // Ambil gender dari employeeData (bukan lagi dari relasi Employee)
+                gender: dataEmployeePersonalDetail?.employeeData?.gender || '',
                 maritalStatus: dataEmployeePersonalDetail?.maritalStatus,
                 residentialStatus: dataEmployeePersonalDetail?.residentialStatus,
                 aboutMe: dataEmployeePersonalDetail?.aboutMe,
@@ -309,36 +310,41 @@ function PersonalDetails({
                     score: 0
                 }],
 
-                // Basic Information
-                employeeId: dataEmployeePersonalDetail?.Employee?.employeeId || '',
+                // Basic Information (ambil dari employeeData)
+                employeeId: dataEmployeePersonalDetail?.employeeData?.employeeId || '',
                 nickName: dataEmployeePersonalDetail?.nickname || '',
-                firstName: dataEmployeePersonalDetail?.Employee?.firstName || '',
-                middleName: dataEmployeePersonalDetail?.Employee?.middleName || '',
-                lastName: dataEmployeePersonalDetail?.Employee?.lastName || '',
-                emailAddress: dataEmployeePersonalDetail?.Employee?.email || '',
+                firstName: dataEmployeePersonalDetail?.employeeData?.firstName || '',
+                middleName: dataEmployeePersonalDetail?.employeeData?.middleName || '',
+                lastName: dataEmployeePersonalDetail?.employeeData?.lastName || '',
+                emailAddress: dataEmployeePersonalDetail?.employeeData?.email || '',
 
-                // Work Information
-                departementUuid: dataEmployeePersonalDetail?.Employee?.departementUuid || '',
-                roleUuid: dataEmployeePersonalDetail?.Employee?.roleUuid || '',
-                workLocationUuid: dataEmployeePersonalDetail?.Employee?.workLocationUuid || '',
-                designationUuid: dataEmployeePersonalDetail?.Employee?.designationUuid || '',
-                dateOfJoining: dataEmployeePersonalDetail?.Employee?.joinDate
-                    ? new Date(dataEmployeePersonalDetail?.Employee?.joinDate).toISOString().split('T')[0] 
+                // Work Information (ambil dari employeeData)
+                departementUuid: dataEmployeePersonalDetail?.employeeData?.departementUuid || '',
+                roleUuid: dataEmployeePersonalDetail?.employeeData?.roleUuid || '',
+                workLocationUuid: dataEmployeePersonalDetail?.employeeData?.workLocationUuid || '',
+                designationUuid: dataEmployeePersonalDetail?.employeeData?.designationUuid || '',
+                dateOfJoining: dataEmployeePersonalDetail?.employeeData?.joinDate
+                    ? new Date(dataEmployeePersonalDetail?.employeeData?.joinDate).toISOString().split('T')[0] 
                     : '',
                 
                 // ✅ Employee Status (for Employees model)
-                status: dataEmployeePersonalDetail?.Employee?.status || 'active',
+                status: dataEmployeePersonalDetail?.employeeData?.status || 'active',
                 
                 // ✅ Enable Portal Access
-                isEnablePortalAccess: dataEmployeePersonalDetail?.Employee?.isEnablePortalAccess || false,
+                isEnablePortalAccess: dataEmployeePersonalDetail?.employeeData?.isEnablePortalAccess || false,
 
                 // Contact Details
-                phoneNumber: dataEmployeePersonalDetail?.Employee?.phoneNumber ||'',
-                workPhone1PhoneCode: dataEmployeePersonalDetail?.Employee?.workPhone1PhoneCode || '+673',
-                workPhone1FlagIso: dataEmployeePersonalDetail?.Employee?.workPhone1FlagIso || '',
-                phoneNumber2: dataEmployeePersonalDetail?.Employee?.phoneNumber2 || '',
-                workPhone2PhoneCode: dataEmployeePersonalDetail?.Employee?.workPhone2PhoneCode || '+673',
-                workPhone2FlagIso: dataEmployeePersonalDetail?.Employee?.workPhone2FlagIso || '',
+                phoneNumber: dataEmployeePersonalDetail?.employeeData?.phoneNumber || '',
+                // gunakan workPhone1PhoneCode kalau ada, fallback ke phoneCode, lalu default
+                workPhone1PhoneCode: dataEmployeePersonalDetail?.employeeData?.workPhone1PhoneCode 
+                    || dataEmployeePersonalDetail?.employeeData?.phoneCode 
+                    || '+673',
+                workPhone1FlagIso: dataEmployeePersonalDetail?.employeeData?.workPhone1FlagIso 
+                    || dataEmployeePersonalDetail?.employeeData?.flagIso 
+                    || '',
+                phoneNumber2: dataEmployeePersonalDetail?.employeeData?.phoneNumber2 || '',
+                workPhone2PhoneCode: dataEmployeePersonalDetail?.employeeData?.workPhone2PhoneCode || '+673',
+                workPhone2FlagIso: dataEmployeePersonalDetail?.employeeData?.workPhone2FlagIso || '',
                 personalMobilePhoneCode: dataEmployeePersonalDetail?.personalMobilePhoneCode || '+673',
                 personalMobileFlagIso: dataEmployeePersonalDetail?.personalMobileFlagIso || '',
 

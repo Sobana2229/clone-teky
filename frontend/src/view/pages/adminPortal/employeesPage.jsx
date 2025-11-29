@@ -202,7 +202,12 @@ function EmployeesPage() {
                               <div className="flex px-2 py-3 items-center justify-center">
                                 <div className="flex items-center text-orange-500 text-base space-x-3">
                                   <span className="">This Employee's Profile is incomplete.</span>
-                                  <button className="text-blue-600">Complete now</button>
+                                  <button 
+                                    onClick={() => navigate(`/employees/${employee["uuid"]}`)}
+                                    className="text-blue-600 hover:underline cursor-pointer"
+                                  >
+                                    Complete now
+                                  </button>
                                 </div>
                               </div>
                             </td>
