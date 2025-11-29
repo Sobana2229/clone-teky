@@ -202,11 +202,11 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                       />
                       <InfoField 
                         label="Date of birth" 
-                        value={dataEmployeePersonalDetail?.dateOfBirth ? new Date(dataEmployeePersonalDetail?.dateOfBirth).toLocaleDateString('en-GB') : '13/06/1994'} 
+                        value={dataEmployeePersonalDetail?.dateOfBirth ? new Date(dataEmployeePersonalDetail?.dateOfBirth).toLocaleDateString('en-GB') : ''} 
                       />
                       <InfoField 
                         label="Age" 
-                        value={dataEmployeePersonalDetail?.age ? `${dataEmployeePersonalDetail?.age}` : '31'} 
+                        value={dataEmployeePersonalDetail?.age ? `${dataEmployeePersonalDetail?.age}` : ''} 
                       />
                       <InfoField 
                         label="Blood group" 
@@ -239,7 +239,7 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                           dataEmployeePersonalDetail?.permanentDistrict,
                           dataEmployeePersonalDetail?.permanentCountry,
                           dataEmployeePersonalDetail?.permanentPostcode ? `${dataEmployeePersonalDetail?.permanentPostcode}` : null
-                        ].filter(Boolean).join(', ') || "Simpang 90, Jalan Dang Kumala, Brunei Muara, Darussalam, BE3119"
+                        ].filter(Boolean).join(', ') || ''
                       } 
                     />
                     <InfoField 
@@ -251,7 +251,7 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                           dataEmployeePersonalDetail?.presentDistrict,
                           dataEmployeePersonalDetail?.presentCountry,
                           dataEmployeePersonalDetail?.presentPostcode ? `${dataEmployeePersonalDetail?.presentPostcode}` : null
-                        ].filter(Boolean).join(', ') || "Simpang 90, Jalan Dang Kumala, Brunei Muara, Darussalam, BE3119"
+                        ].filter(Boolean).join(', ') || ''
                       } 
                     />
                   </div>
@@ -297,30 +297,13 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                             <p className="text-sm text-[#6B7280]">
                               {exp.fromDate && exp.toDate 
                                 ? `${new Date(exp.fromDate).getFullYear()} - ${new Date(exp.toDate).getFullYear()}` 
-                                : '2018 - 2021'}
+                                : ''}
                             </p>
                           </div>
                         </div>
                       ))
                     ) : (
-                      <>
-                        <div className="flex items-start space-x-3">
-                          <div className="flex-shrink-0 w-2 h-2 rounded-full bg-[#D1D5DB] mt-3"></div>
-                          <div className="flex-1">
-                            <h4 className="font-medium capitalize text-gray-900 text-lg">Software Developer</h4>
-                            <p className="text-sm text-[#374151]">TEKYDOCT</p>
-                            <p className="text-sm text-[#6B7280]">2018 - 2021</p>
-                          </div>
-                        </div>
-                        <div className="flex items-start space-x-3">
-                          <div className="flex-shrink-0 w-2 h-2 rounded-full bg-[#D1D5DB] mt-3"></div>
-                          <div className="flex-1">
-                            <h4 className="font-medium capitalize text-gray-900 text-lg">HR</h4>
-                            <p className="text-sm text-[#374151]">ZOHO</p>
-                            <p className="text-sm text-[#6B7280]">2021 - 2024</p>
-                          </div>
-                        </div>
-                      </>
+                      <div className="text-sm text-[#6B7280]">No work experience data available</div>
                     )}
                   </div>
                 </SectionCard>
@@ -404,31 +387,12 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                           <p className="text-sm text-[#6B7280] ml-4">
                             {edu.dateOfCompletion 
                               ? `${new Date(edu.dateOfCompletion).getFullYear()}` 
-                              : '2016 - 2018'}
+                              : ''}
                           </p>
                         </div>
                       ))
                     ) : (
-                      <>
-                        <div className="space-y-1">
-                          <div className="flex items-center space-x-2">
-                            <div className="flex-shrink-0 w-2 h-2 rounded-full bg-gray-400"></div>
-                            <h4 className="font-medium capitalize text-gray-900 text-lg">Master Degree - Bina Nusantara</h4>
-                          </div>
-                          <p className="text-sm text-[#374151] ml-4">Business</p>
-                          <p className="text-sm text-[#374151] ml-4">Score (3.5)</p>
-                          <p className="text-sm text-[#6B7280] ml-4">2016 - 2018</p>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center space-x-2">
-                            <div className="flex-shrink-0 w-2 h-2 rounded-full bg-gray-400"></div>
-                            <h4 className="font-medium capitalize text-gray-900 text-lg">Bachelor Degree - Bina Nusantara</h4>
-                          </div>
-                          <p className="text-sm text-[#374151] ml-4">Business</p>
-                          <p className="text-sm text-[#374151] ml-4">Score (3.9)</p>
-                          <p className="text-sm text-[#6B7280] ml-4">2012 - 2016</p>
-                        </div>
-                      </>
+                      <div className="text-sm text-[#6B7280]">No education data available</div>
                     )}
                   </div>
                 </SectionCard>
