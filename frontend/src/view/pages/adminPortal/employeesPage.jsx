@@ -26,14 +26,7 @@ function EmployeesPage() {
   const isFilterEmpty = Object.values(filter).every((v) => !v);
 
 
-  useEffect(() => {
-    if (dataEmployees?.length === 0) {
-      const token = localStorage.getItem("accessToken");
-      fetchEmployeeList(token);
-    }
-  }, [pathname]);
-
-
+  // ✅ Single useEffect to handle all fetch scenarios
   useEffect(() => {
     const params = {
       workLocationUuid: filter.workLocationUuid,
@@ -44,8 +37,10 @@ function EmployeesPage() {
       page: currentPage,
     };
     const token = localStorage.getItem("accessToken");
-    fetchEmployeeList(token, params);
-  }, [filter, currentPage]);
+    if (token) {
+      fetchEmployeeList(token, params);
+    }
+  }, [filter, currentPage, pathname]); // ✅ Include pathname to refresh when navigating back from add-employees
 
 
   const handleUpdatePortalAccess = async (uuid, toggleStatus) => {

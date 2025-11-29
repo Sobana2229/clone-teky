@@ -205,7 +205,9 @@ class ServiceEmployee {
         isEnablePortalAccess: input?.isEnablePortalAccess || false,
         roleUuid: defaultRole?.uuid,
         organizationUuid: organizationsUuid,
+        stepComplated: input?.stepComplated || 1, // ✅ Set to 1 when BasicDetails is created
       };
+      
       const newEmployee = await Employee.create(formData, { transaction });
       
       if(input?.isEnablePortalAccess){
@@ -275,6 +277,20 @@ class ServiceEmployee {
               .build()
           }
           await checking.update(sanitizedInput, { transaction });
+          
+          // ✅ Update stepComplated to 3 when PersonalDetails is completed in Add Employee flow
+          const employeeStepCompletion = await Employee.findByPk(
+            uuid,
+            { transaction }
+          );
+          if (employeeStepCompletion) {
+            employeeStepCompletion.stepComplated = updateStepCompletion(
+              employeeStepCompletion.stepComplated, 
+              3
+            );
+            await employeeStepCompletion.save({ transaction });
+          }
+          
           await transaction.commit();
           return "Success Edit Employee Information";
         } else {
@@ -291,6 +307,20 @@ class ServiceEmployee {
           }
           
           await EmployeePersonalDetail.create(sanitizedInput, { transaction });
+          
+          // ✅ Update stepComplated to 3 when PersonalDetails is created in Add Employee flow
+          const employeeStepCompletion = await Employee.findByPk(
+            uuid,
+            { transaction }
+          );
+          if (employeeStepCompletion) {
+            employeeStepCompletion.stepComplated = updateStepCompletion(
+              employeeStepCompletion.stepComplated, 
+              3
+            );
+            await employeeStepCompletion.save({ transaction });
+          }
+          
           await transaction.commit();
           return "Success Create Employee Information";
         }
@@ -1861,8 +1891,8 @@ class ServiceEmployee {
         }
 
         // Update step completion
-        if (checking?.stepComplated) {
-          updateStepCompletion(checking.stepComplated, 2);
+        if (checking?.stepComplated !== undefined && checking?.stepComplated !== null) {
+          checking.stepComplated = updateStepCompletion(checking.stepComplated, 2);
           await checking.save({ transaction });
         }
 
