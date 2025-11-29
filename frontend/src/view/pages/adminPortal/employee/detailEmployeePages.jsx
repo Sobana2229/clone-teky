@@ -23,6 +23,7 @@ function DetailEmployeePages() {
   const { id } = useParams(); // Route parameter is 'id', not 'uuid'
   const uuid = id; // Use id as uuid for consistency
   const { activeTab: activeTabPayrun, changeActiveTab, loading } = payrunStoreManagements();
+  const { fetchEmployeePersonalDetail, dataEmployeePaymentInformation } = employeeStoreManagements();
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
@@ -57,6 +58,14 @@ function DetailEmployeePages() {
     };
     
     fetchEmployeeData();
+  }, [uuid]);
+
+  // Fetch payment information to check bank details
+  useEffect(() => {
+    if (uuid) {
+      const access_token = localStorage.getItem("accessToken");
+      fetchEmployeePersonalDetail(access_token, uuid, "payment-information");
+    }
   }, [uuid]);
 
   useEffect(() => {
@@ -95,9 +104,43 @@ function DetailEmployeePages() {
     
     // Map tab names to completion status fields
     if (tabName === "Salary Details" && !completionStatus.salaryDetailCompleted) return true;
-    if (tabName === "Personal Info" && !completionStatus.personalDetailCompleted) return true;
+    // Personal Info is incomplete if personal details OR bank details are incomplete
+    if (tabName === "Personal Info" && (!completionStatus.personalDetailCompleted || !completionStatus.bankDetailCompleted)) return true;
     
     return false;
+  };
+
+  // Check which bank detail fields are missing
+  const getMissingBankFields = () => {
+    if (completionStatus.bankDetailCompleted) return [];
+    
+    const missingFields = [];
+    const paymentInfo = dataEmployeePaymentInformation;
+    
+    // If no payment information exists at all
+    if (!paymentInfo) {
+      return ["Payment Method", "Bank Name", "Account Number", "Account Holder Name"];
+    }
+    
+    // Check payment method
+    if (!paymentInfo.paymentMethod) {
+      missingFields.push("Payment Method");
+    }
+    
+    // If payment method is Bank Transfer, check bank details
+    if (paymentInfo.paymentMethod === "Bank Transfer" || !paymentInfo.paymentMethod) {
+      if (!paymentInfo.bankName || paymentInfo.bankName.trim() === "") {
+        missingFields.push("Bank Name");
+      }
+      if (!paymentInfo.accountNumber || paymentInfo.accountNumber.trim() === "") {
+        missingFields.push("Account Number");
+      }
+      if (!paymentInfo.accountHolderName || paymentInfo.accountHolderName.trim() === "") {
+        missingFields.push("Account Holder Name");
+      }
+    }
+    
+    return missingFields;
   };
 
   const getIncompleteSteps = () => {
@@ -106,7 +149,16 @@ function DetailEmployeePages() {
     const incompleteSteps = [];
     if (!completionStatus.salaryDetailCompleted) incompleteSteps.push("Salary Details");
     if (!completionStatus.personalDetailCompleted) incompleteSteps.push("Personal Info");
-    if (!completionStatus.bankDetailCompleted) incompleteSteps.push("Bank Details");
+    
+    // Add Bank Details with specific missing fields
+    if (!completionStatus.bankDetailCompleted) {
+      const missingBankFields = getMissingBankFields();
+      if (missingBankFields.length > 0) {
+        incompleteSteps.push(`Bank Details (${missingBankFields.join(", ")})`);
+      } else {
+        incompleteSteps.push("Bank Details");
+      }
+    }
     
     return incompleteSteps;
   };

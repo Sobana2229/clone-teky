@@ -102,8 +102,9 @@ function IndividualForm({setShowForm}) {
         const access_token = localStorage.getItem("accessToken");
         let response;
 
-        if (taxIndividualData) {
-            response = await updateTax(body, access_token, "individual", taxIndividualData?.uuid);
+        // ✅ Check if taxIndividualData exists AND has uuid to determine update vs create
+        if (taxIndividualData && taxIndividualData?.uuid) {
+            response = await updateTax(body, access_token, "individual", taxIndividualData.uuid);
         } else {
             response = await createTax(body, access_token, "individual");
         }

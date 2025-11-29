@@ -96,8 +96,9 @@ function CompanyForm({setShowForm}) {
         };
         const access_token = localStorage.getItem("accessToken");
         let response;
-        if(taxCompanyData){
-            response = await updateTax(body, access_token, "company", taxCompanyData?.uuid)
+        // ✅ Check if taxCompanyData exists AND has uuid to determine update vs create
+        if(taxCompanyData && taxCompanyData?.uuid){
+            response = await updateTax(body, access_token, "company", taxCompanyData.uuid)
         }else{
             response = await createTax(body, access_token, "company")
         }
