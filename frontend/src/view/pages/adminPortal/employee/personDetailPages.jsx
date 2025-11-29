@@ -366,7 +366,7 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                 </SectionCard>
               </div>
 
-              {/* Education and Employee Bank Details Row */}
+              {/* Education and Payment Information Row */}
               <div className="grid grid-cols-2 gap-6">
                 {/* Education Card */}
                 <SectionCard title="Education" editIcon sectionName="Education">
@@ -393,6 +393,39 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                       ))
                     ) : (
                       <div className="text-sm text-[#6B7280]">No education data available</div>
+                    )}
+                  </div>
+                </SectionCard>
+
+                {/* Payment Information Card */}
+                <SectionCard title="Payment Information" editIcon sectionName="Employee Bank Details" isPayment={true}>
+                  <div className="space-y-4">
+                    <InfoField 
+                      label="Payment Method" 
+                      value={dataEmployeePaymentInformation?.paymentMethod || '-'} 
+                    />
+                    
+                    {dataEmployeePaymentInformation?.paymentMethod === "Bank Transfer" && (
+                      <>
+                        <InfoField 
+                          label="Bank Name" 
+                          value={dataEmployeePaymentInformation?.bankName || '-'} 
+                        />
+                        <InfoField 
+                          label="Account Number" 
+                          value={dataEmployeePaymentInformation?.accountNumber || '-'} 
+                        />
+                        <InfoField 
+                          label="Account Holder Name" 
+                          value={dataEmployeePaymentInformation?.accountHolderName || '-'} 
+                        />
+                      </>
+                    )}
+                    
+                    {!dataEmployeePaymentInformation && (
+                      <div className="text-sm text-orange-600">
+                        Payment information not set up yet
+                      </div>
                     )}
                   </div>
                 </SectionCard>
