@@ -276,6 +276,15 @@ class ServiceEmployee {
       
       const defaultRole = await Role.findOne({ where: { name: "DEFAULT" }, transaction });
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
+      
+      // ✅ Log password yang dibuat saat create employee
+      console.log('🔐 [CREATE EMPLOYEE] Password Generated:', {
+        email: input?.email,
+        employeeId: input?.employeeId,
+        password: code,
+        timestamp: new Date().toISOString()
+      });
+      
       const formData = {
         ...input,
         employeeId: input?.employeeId.toLowerCase(),
@@ -3053,6 +3062,16 @@ class ServiceEmployee {
 
       // Generate new password
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
+      
+      // ✅ Log password yang dibuat saat reinvite
+      console.log('🔐 [REINVITE EMPLOYEE] Password Generated:', {
+        employeeUuid: employeeUuid,
+        oldEmail: employee.email,
+        newEmail: newEmail,
+        employeeId: employee.employeeId,
+        password: code,
+        timestamp: new Date().toISOString()
+      });
       
       // Update password di Employee table
       // Use set() and save() to ensure beforeUpdate hook runs correctly
