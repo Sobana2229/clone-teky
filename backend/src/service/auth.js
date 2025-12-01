@@ -123,6 +123,33 @@ class ServiceAuth {
           const isEmployeeInactive = foundEmployee?.status !== "active";
           const isRoleInactive = foundEmployee?.role?.status !== "active";
 
+          // ✅ Debug logging untuk melihat kondisi validasi
+          console.log('🔍 [EMPLOYEE LOGIN VALIDATION]', {
+            employeeUuid: foundEmployee?.uuid,
+            email: foundEmployee?.email,
+            employeeId: foundEmployee?.employeeId,
+            organizationUuid: organizationUuid,
+            validationChecks: {
+              isRoleDefault,
+              isEmployeePortalDisabled,
+              isOrganizationPortalDisabled,
+              isEmployeeInactive,
+              isRoleInactive
+            },
+            employeeData: {
+              isEnablePortalAccess: foundEmployee?.isEnablePortalAccess,
+              status: foundEmployee?.status,
+              roleName: foundEmployee?.role?.name,
+              roleStatus: foundEmployee?.role?.status
+            },
+            employeePortalData: {
+              found: !!statusEmployeePortal,
+              isEnable: statusEmployeePortal?.isEnable,
+              uuid: statusEmployeePortal?.uuid
+            },
+            timestamp: new Date().toISOString()
+          });
+
           if (
             isRoleDefault ||
             isEmployeePortalDisabled ||
