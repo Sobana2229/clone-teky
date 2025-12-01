@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
-import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, Users, Wallet } from "@phosphor-icons/react";
+import { useState, useEffect, Fragment } from "react";
+import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, Users, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
@@ -14,6 +14,13 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const [menuItems, setMenuItems] = useState([]);
   const [menuActive, setMenuActive] = useState("");
   const {pathname} = useLocation();
+  const isEmployeePortal = location.pathname.includes("/employee-portal");
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 768;
+    }
+    return false;
+  });
 
   const sidebarAdminPortal = [
     { title: "Dashboard", to: "/dashboard", icon: <ChartDonut size={20} />},
@@ -58,9 +65,36 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     if(location.pathname === "/setting"){
       setIsSidebarOpen(false)
     }else{
-      setIsSidebarOpen(true)
+      // For mobile, keep sidebar closed by default for employee portal
+      if (isEmployeePortal && typeof window !== 'undefined' && window.innerWidth < 768) {
+        setIsSidebarOpen(false);
+      } else {
+        setIsSidebarOpen(true);
+      }
     }
-  }, [location.pathname]);
+  }, [location.pathname, isEmployeePortal]);
+
+  // Handle window resize and detect mobile
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    
+    const handleResize = () => {
+      checkMobile();
+      if (window.innerWidth >= 768 && !isEmployeePortal) {
+        setIsSidebarOpen(true);
+      } else if (window.innerWidth < 768 && isEmployeePortal && isSidebarOpen) {
+        // Keep sidebar state on resize, don't auto-close
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isEmployeePortal, isSidebarOpen]);
 
   const handleLogout = async () => {
     const access_token = localStorage.getItem("accessToken");
@@ -70,12 +104,42 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     }
   };
 
+  // Close sidebar on mobile when menu item is clicked
+  const handleMenuClick = () => {
+    if (isEmployeePortal && isMobile) {
+      setIsSidebarOpen(false);
+    }
+  };
+
   return (
-    <div
-      className={`${
-        isSidebarOpen ? "w-[16.9%]" : "w-fit"
-      } h-screen bg-[#21263B] flex flex-col items-center justify-between pt-2 z-20`}
-    >
+    <Fragment>
+      {/* Overlay for mobile */}
+      {isEmployeePortal && isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+      
+      {/* Sidebar */}
+      <div
+        className={`h-screen bg-[#21263B] flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out overflow-hidden ${
+          isEmployeePortal 
+            ? `fixed ${isSidebarOpen ? "translate-x-0 w-80" : "-translate-x-full w-80"} md:relative md:translate-x-0 ${isSidebarOpen ? "md:w-[16.9%]" : "md:w-fit"}`
+            : `${isSidebarOpen ? "w-[16.9%]" : "w-fit"} relative`
+        }`}
+      >
+        {/* Close button for mobile employee portal */}
+        {isEmployeePortal && isSidebarOpen && (
+          <div className="absolute top-4 right-4 md:hidden">
+            <button
+              onClick={() => setIsSidebarOpen(false)}
+              className="p-2 rounded-md hover:bg-gray-700 text-white"
+            >
+              <X size={24} />
+            </button>
+          </div>
+        )}
         {!location.pathname.includes("/employee-portal") && !location.pathname.includes("/setting") && (
           <div 
             className={`
@@ -99,11 +163,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             )}
           </div>
         )}
-      <div className="
-        flex flex-col flex-grow 
-        w-full 
-        space-y-5"
-      >
+        <div className="flex flex-col flex-grow w-full space-y-5 overflow-y-auto overflow-x-hidden">
         {location.pathname.includes("/employee-portal") && (
           <>
             <div 
@@ -145,7 +205,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </div>
           </>
         )}
-        <div className="w-full h-full flex flex-col px-3 space-y-3 overflow-y-auto"
+        <div className="w-full flex flex-col px-3 space-y-3"
         >
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
             const isActive = menuActive === title;
@@ -189,7 +249,11 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 ) : (
                   <Link
                     to={to}
-                    onClick={() => { setActiveDropdown(null); setMenuActive(title); }}
+                    onClick={() => { 
+                      setActiveDropdown(null); 
+                      setMenuActive(title);
+                      handleMenuClick();
+                    }}
                     className={`w-full flex items-center text-white p-2 duration-300 ease-in-out rounded-md ${
                       isActive ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
                     }`}
@@ -263,14 +327,18 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <DoorOpen size={25} />
           {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
         </button>
-        <div
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="w-full h-14 flex items-center justify-center bg-[#181C2E] cursor-pointer"
-        >
-          <ArrowLeft className="text-white text-xl" />
-        </div>
+        {/* Toggle button - hide on mobile for employee portal */}
+        {(!isEmployeePortal || !isMobile) && (
+          <div
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="w-full h-14 flex items-center justify-center bg-[#181C2E] cursor-pointer"
+          >
+            <ArrowLeft className={`text-white text-xl transition-transform duration-300 ${isSidebarOpen ? '' : 'rotate-180'}`} />
+          </div>
+        )}
       </div>
-    </div>
+      </div>
+    </Fragment>
   );
 }
 
