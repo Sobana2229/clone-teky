@@ -5,10 +5,11 @@ const crypto = require('crypto');
 
 const algorithm = process.env.CRYPTO_ALGORITHM
 const password = process.env.CRYPTO_PASSWORD
-const iv = crypto.randomBytes(Number(process.env.CRYPTO_IV));
 const key = crypto.scryptSync(password, 'salt', 32); 
 
 const encrypt = (text) => {
+  // Generate new IV for each encryption
+  const iv = crypto.randomBytes(Number(process.env.CRYPTO_IV));
   const cipher = crypto.createCipheriv(algorithm, key, iv);
   let encrypted = cipher.update(text, 'utf8', 'hex');
   encrypted += cipher.final('hex');
@@ -35,8 +36,12 @@ module.exports = {
     return encrypt(password)
   },
   compare: function (password, hash) {
-    const decrypted = decrypt(hash)
-    return password === decrypted
+    try {
+      const decrypted = decrypt(hash)
+      return password === decrypted
+    } catch (error) {
+      return false
+    }
   },
   decode: function (hash) {
     return decrypt(hash)

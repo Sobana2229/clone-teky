@@ -37,7 +37,8 @@ const {
   PayrunEmployeeSummary,
   EffectiveDayBreakPlan,
   Payrun,
-  EmployeeCompletionStatus
+  EmployeeCompletionStatus,
+  AdditionalUser
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -303,10 +304,9 @@ class ServiceEmployee {
         const linkFormat = `${baseUrl}/invite-employee/${invitationCode}`
         const viewsPath = path.join(__dirname, '../views/inviteEmployee.html');
         let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
-        viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
-        viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
-        viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
-        viewsTemplate = viewsTemplate.replace('{{password}}', code);
+        viewsTemplate = viewsTemplate.replace(/{{link}}/g, linkFormat);
+        viewsTemplate = viewsTemplate.replace(/{{organizationName}}/g, organization?.name || 'the organization');
+        viewsTemplate = viewsTemplate.replace(/{{password}}/g, code);
         await mailer.sendMail({
           from: 'Tekydoct Payroll <tekydoctPayroll@gmail.com>',
           to: `${formData?.email}`,
@@ -3028,8 +3028,11 @@ class ServiceEmployee {
           .build();
       }
 
-      // Update email di Employee table
-      await employee.update({ email: newEmail }, { transaction });
+      // Update email and activate Employee (set status to active for login)
+      await employee.update({ 
+        email: newEmail,
+        status: "active" 
+      }, { transaction });
 
       // Find or create EmployeeOrganizationInvitation
       let invitation = await EmployeeOrganizationInvitation.findOne({
@@ -3053,6 +3056,41 @@ class ServiceEmployee {
       
       // Update password di Employee table
       await employee.update({ password: code }, { transaction });
+      
+      // ✅ Check if email exists in AdditionalUser table (linked to this employee) and update password there too
+      const foundAdditionalUser = await AdditionalUser.findOne({ 
+        where: { 
+          employeeUuid: employeeUuid,
+          organizationUuid: organizationsUuid,
+          status: "active" 
+        }, 
+        transaction 
+      });
+      
+      if (foundAdditionalUser) {
+        await foundAdditionalUser.update({ 
+          email: newEmail,
+          password: code,
+          status: "active"
+        }, { transaction });
+      } else {
+        // Also check by email (in case employeeUuid is not set) - check all statuses
+        const foundAdditionalUserByEmail = await AdditionalUser.findOne({ 
+          where: { 
+            email: newEmail,
+            organizationUuid: organizationsUuid
+          }, 
+          transaction 
+        });
+        
+        if (foundAdditionalUserByEmail) {
+          await foundAdditionalUserByEmail.update({ 
+            email: newEmail,
+            password: code,
+            status: "active"
+          }, { transaction });
+        }
+      }
 
       // Generate invitation link
       const organization = await Organizations.findByPk(organizationsUuid, { transaction });
@@ -3062,9 +3100,9 @@ class ServiceEmployee {
       // Load and replace template
       const viewsPath = path.join(__dirname, '../views/inviteEmployee.html');
       let viewsTemplate = fs.readFileSync(viewsPath, 'utf-8');
-      viewsTemplate = viewsTemplate.replace('{{link}}', linkFormat);
-      viewsTemplate = viewsTemplate.replace('{{organizationName}}', organization?.name);
-      viewsTemplate = viewsTemplate.replace('{{password}}', code);
+      viewsTemplate = viewsTemplate.replace(/{{link}}/g, linkFormat);
+      viewsTemplate = viewsTemplate.replace(/{{organizationName}}/g, organization?.name || 'the organization');
+      viewsTemplate = viewsTemplate.replace(/{{password}}/g, code);
       
       // Send email
       await mailer.sendMail({
