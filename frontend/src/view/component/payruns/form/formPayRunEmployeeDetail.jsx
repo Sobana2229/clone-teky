@@ -390,6 +390,8 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                             type="number"
                                             value={lopDaysInput}
                                             disabled={status !== "draft"}
+                                            min="0"
+                                            max="30"
                                             onChange={(e) => {
                                                 const inputValue = e.target.value;
                                                 setLopDaysInput(inputValue);
@@ -398,13 +400,17 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                                     setLopDays(0);
                                                 } else {
                                                     const numValue = parseFloat(inputValue);
-                                                    if (!isNaN(numValue) && numValue >= 0) {
+                                                    if (!isNaN(numValue) && numValue >= 0 && numValue <= 30) {
                                                         setLopDays(numValue);
+                                                    } else if (numValue > 30) {
+                                                        // If value exceeds 30, cap it at 30
+                                                        setLopDaysInput("30");
+                                                        setLopDays(30);
                                                     }
                                                 }
                                             }}
                                             onBlur={(e) => {
-                                                // On blur, ensure we have a valid number
+                                                // On blur, ensure we have a valid number between 0 and 30
                                                 const inputValue = e.target.value;
                                                 if (inputValue === "" || inputValue === null || inputValue === undefined) {
                                                     setLopDaysInput("0");
@@ -414,6 +420,10 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                                     if (isNaN(numValue) || numValue < 0) {
                                                         setLopDaysInput("0");
                                                         setLopDays(0);
+                                                    } else if (numValue > 30) {
+                                                        // Cap at 30 if exceeds maximum
+                                                        setLopDaysInput("30");
+                                                        setLopDays(30);
                                                     } else {
                                                         setLopDaysInput(numValue.toString());
                                                         setLopDays(numValue);
@@ -531,16 +541,6 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 <span className="text-sm">Custom Allowance</span>
                                 <span className="font-medium">
                                     ${parseFloat(data.payrollCalculation.earnings.customAllowance).toLocaleString("en-US")}
-                                </span>
-                            </div>
-                        )}
-                        
-                        {/* ✅ Display Basic Custom Allowance from payrollCalculation.earnings (jika ada) */}
-                        {data?.payrollCalculation?.earnings?.basicCustomAllowance && parseFloat(data.payrollCalculation.earnings.basicCustomAllowance) > 0 && (
-                            <div className="flex justify-between">
-                                <span className="text-sm">Basic Custom Allowance</span>
-                                <span className="font-medium">
-                                    ${parseFloat(data.payrollCalculation.earnings.basicCustomAllowance).toLocaleString("en-US")}
                                 </span>
                             </div>
                         )}
