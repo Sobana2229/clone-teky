@@ -106,17 +106,29 @@ class ServiceAuth {
           userType = "Employee";
           
           // Employee portal access checks
+          // ✅ Use organizationUuid directly from employee, with fallback to organizationDetail
+          const organizationUuid = foundEmployee.organizationUuid || foundEmployee?.organizationDetail?.uuid;
+          
           const statusEmployeePortal = await EmployeePortal.findOne({
             where: {
-              organizationUuid: foundEmployee?.organizationDetail?.uuid,
+              organizationUuid: organizationUuid,
             },
             transaction
           });
 
+          // ✅ Clear validation logic: Error if any of these conditions are true
+          const isRoleDefault = foundEmployee?.role?.name === "DEFAULT";
+          const isEmployeePortalDisabled = !foundEmployee?.isEnablePortalAccess;
+          const isOrganizationPortalDisabled = !statusEmployeePortal || !statusEmployeePortal?.isEnable;
+          const isEmployeeInactive = foundEmployee?.status !== "active";
+          const isRoleInactive = foundEmployee?.role?.status !== "active";
+
           if (
-            foundEmployee?.role?.name === "DEFAULT" ||
-            ((!foundEmployee?.isEnablePortalAccess || !statusEmployeePortal?.isEnable) ||
-              (foundEmployee?.status !== "active" || foundEmployee?.role?.status !== "active"))
+            isRoleDefault ||
+            isEmployeePortalDisabled ||
+            isOrganizationPortalDisabled ||
+            isEmployeeInactive ||
+            isRoleInactive
           ) {
             const err = new Error("Please contact your organization to enable Employee Portal access before proceeding");
             err.name = "Custom";
