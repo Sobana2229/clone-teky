@@ -771,7 +771,8 @@ function FormReimbursementEmployeePortal({
                 "BILL NUMBER",
                 "CLAIM AMOUNT*",
                 // Hide APPROVED AMOUNT for employees (only show for admin)
-                ...(isEmployee ? [] : ["APPROVED AMOUNT*"]),
+                // also hide for admin
+                // ...(isEmployee ? [] : ["APPROVED AMOUNT*"]),
                 "ATTACHMENTS",
               ]}
               dataTable={formData.bills}

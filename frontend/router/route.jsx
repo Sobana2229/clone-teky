@@ -16,6 +16,10 @@ import PayrollJournalSummary from "../src/view/pages/adminPortal/payrollJournalS
 import PayrollSummary from "../src/view/pages/adminPortal/payrollSummary";
 import LeaveReports from "../src/view/pages/adminPortal/leaveReports";
 import PayrollLOPReport from "../src/view/pages/adminPortal/payrollLOPReport";
+import LOPReport from "../src/view/pages/adminPortal/lopReport";
+import LoanOutstandingSummary from "../src/view/pages/adminPortal/loanOutstandingSummary";
+import LoanOverallSummary from "../src/view/pages/adminPortal/loanOverallSummary";
+import AdvanceSalaryOverallSummary from "../src/view/pages/adminPortal/advanceSalaryOverallSummary";
 import SettingPages from "../src/view/pages/adminPortal/settings";
 import FormEmployees from "../src/view/pages/adminPortal/formAddEmplyees/formEmployees";
 import TimesheetPage from "../src/view/pages/adminPortal/timesheetPage";
@@ -47,6 +51,9 @@ import SubLayout from "../src/view/subLayout";
 import LoanEmployeePortalDetail from "../src/view/pages/employee-portal/loanEmployeeDetailPage";
 import AdvanceSalaryEmployeePortalDetail from "../src/view/pages/employee-portal/advanceSalaryEmployeeDetailPage";
 import AdvanceSalaryEmployeePortal from "../src/view/pages/employee-portal/advanceSalaryEmployeePortal";
+import TypeBasedSummaryReport from "../src/view/pages/adminPortal/typeBasedSummaryReport";
+import LeaveSummaryReport from "../src/view/pages/adminPortal/leaveSummaryReport";
+import AdvanceSalaryOutstandingSummary from "../src/view/pages/adminPortal/advanceSalaryOutstandingSummary";
 
 const isAuthenticated = () => {
   // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -157,8 +164,15 @@ const adminRoutes = [
   { path: "documents", element: <DocumentPages /> },
   { path: "reports/payroll-journal-summary", element: <PayrollJournalSummary /> },
   { path: "reports/payroll-summary", element: <PayrollSummary /> },
+  { path: "reports/lop-report", element: <LOPReport /> },
+  { path: "reports/loan-outstanding-summary", element: <LoanOutstandingSummary /> },
+  { path: "reports/loan-overall-summary", element: <LoanOverallSummary /> },
+  { path: "reports/advance-salary-overall-summary", element: <AdvanceSalaryOverallSummary /> },
   { path: "reports/leave-reports", element: <LeaveReports /> },
   { path: "reports/leave-reports/payroll-lop-report", element: <PayrollLOPReport /> },
+  { path: "reports/leave-reports/type-based-summary", element: <TypeBasedSummaryReport /> },
+  { path: "reports/leave-reports/leave-summary-report", element: <LeaveSummaryReport /> },
+  { path: "reports/advance-salary-outstanding-summary", element: <AdvanceSalaryOutstandingSummary /> },
   { path: "reports", element: <ReportPages /> },
   { path: "setting", element: <SettingPages /> },
   { path: "add-employees", element: <FormEmployees /> },

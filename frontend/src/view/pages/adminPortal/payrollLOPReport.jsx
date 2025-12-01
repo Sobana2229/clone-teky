@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Calendar, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWithQuickOptions";
 
 function PayrollLOPReport() {
+  const navigate = useNavigate();
   // Initialize with October 2025 to match the example in the design
   const october2025 = dayjs("2025-10-01");
   const [selectedPeriod, setSelectedPeriod] = useState(
@@ -147,7 +149,10 @@ function PayrollLOPReport() {
                   >
                     <CaretRight size={16} className="text-[#6B7280]" />
                   </button>
-                  <p className="text-sm font-regular text-[#4B5563]">
+                  <p
+                    onClick={() => navigate("/reports/lop-report")}
+                    className="text-sm font-regular text-[#4B5563] cursor-pointer hover:text-[#1F87FF] transition-colors"
+                  >
                     {formatDateRange(reportData.startDate, reportData.endDate)}
                   </p>
                 </div>

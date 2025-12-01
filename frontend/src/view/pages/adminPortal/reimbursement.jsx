@@ -122,6 +122,9 @@ function Reimbursement() {
     })
   }
 
+  const formatCurrency = (amount) => {
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
 
   return (
     <div 
@@ -151,6 +154,7 @@ function Reimbursement() {
                 dataTable={reimbursementEmployeeList?.list}
                 tableFor={"reimbursementEmployeeApproval"}
                 handleEdit={handleEdit}
+                formatFunction={formatCurrency}
               />
             </div>
 

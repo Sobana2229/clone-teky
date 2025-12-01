@@ -28,6 +28,10 @@ function LoanListEmployeePortal({
         navigate(`/employee-portal/${target}/${uuid}`);
     }
 
+    const formatCurrency = (amount) => {
+        return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+
     return (
         <div 
             className={`
@@ -65,6 +69,7 @@ function LoanListEmployeePortal({
                             dataTable={processedLoans}
                             tableFor="loanEmployeePortal"
                             handleView={handleView}
+                            formatFunction={formatCurrency}
                         />
                         <div className="w-full absolute bottom-5 flex items-center justify-end">
                             <PaginationPages
