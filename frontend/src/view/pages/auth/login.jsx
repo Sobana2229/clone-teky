@@ -45,10 +45,10 @@ function LoginPages() {
     };
 
     return (
-        <div className="w-full h-screen bg-white flex py-5">
+        <div className="w-full h-screen bg-white flex py-5 px-4 lg:px-0">
             {/* Left Side - Login Form */}
-            <div className="w-1/2 flex items-center justify-center relative">
-                <div className="w-full max-w-xl space-y-8">
+            <div className="w-full lg:w-1/2 flex items-center justify-center relative">
+                <div className="w-full max-w-xl space-y-8 px-4 lg:px-0">
                     {/* Logo */}
                     <div className="flex justify-start">
                         <img 
@@ -169,7 +169,7 @@ function LoginPages() {
             </div>
             
             {/* Right Side - Banner */}
-            <div className="w-1/2 relative">
+            <div className="hidden lg:block w-1/2 relative">
                 <img 
                     src="/bannerAuth.png" 
                     alt="Login Banner" 
