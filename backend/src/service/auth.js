@@ -97,45 +97,50 @@ class ServiceAuth {
       let user = null;
       let userType = null;
 
-      if (foundUser) {
+      // ✅ Priority: Employee > AdditionalUser > User
+      // Check Employee first
+      if (foundEmployee) {
+        const employeePasswordCorrect = foundEmployee.comparePassword(password);
+        if (employeePasswordCorrect) {
+          user = foundEmployee;
+          userType = "Employee";
+          
+          // Employee portal access checks
+          const statusEmployeePortal = await EmployeePortal.findOne({
+            where: {
+              organizationUuid: foundEmployee?.organizationDetail?.uuid,
+            },
+            transaction
+          });
+
+          if (
+            foundEmployee?.role?.name === "DEFAULT" ||
+            ((!foundEmployee?.isEnablePortalAccess || !statusEmployeePortal?.isEnable) ||
+              (foundEmployee?.status !== "active" || foundEmployee?.role?.status !== "active"))
+          ) {
+            const err = new Error("Please contact your organization to enable Employee Portal access before proceeding");
+            err.name = "Custom";
+            err.code = 400;
+            throw err;
+          }
+        }
+      }
+
+      // Check AdditionalUser second (only if Employee not found or password wrong)
+      if (foundAdditionalUser && !user) {
+        const additionalUserPasswordCorrect = foundAdditionalUser.comparePassword(password);
+        if (additionalUserPasswordCorrect) {
+          user = foundAdditionalUser;
+          userType = "AdditionalUser";
+        }
+      }
+
+      // Check User last (only if Employee and AdditionalUser not found or password wrong)
+      if (foundUser && !user) {
         const userPasswordCorrect = foundUser.comparePassword(password);
         if (userPasswordCorrect) {
           user = foundUser;
           userType = "User";
-        }
-      }
-
-      if (foundEmployee && !user) {
-        const employeePasswordCorrect = await foundEmployee.comparePassword(password);
-        if (employeePasswordCorrect) {
-          user = foundEmployee;
-          userType = "Employee";
-        }
-        // Employee portal access checks
-        const statusEmployeePortal = await EmployeePortal.findOne({
-          where: {
-            organizationUuid: foundEmployee?.organizationDetail?.uuid,
-          },
-          transaction
-        });
-
-        if (
-          foundEmployee?.role?.name === "DEFAULT" ||
-          ((!foundEmployee?.isEnablePortalAccess || !statusEmployeePortal?.isEnable) ||
-            (foundEmployee?.status !== "active" || foundEmployee?.role?.status !== "active"))
-        ) {
-          const err = new Error("Please contact your organization to enable Employee Portal access before proceeding");
-          err.name = "Custom";
-          err.code = 400;
-          throw err;
-        }
-      }
-
-      if (foundAdditionalUser && !user) {
-        const additionalUserPasswordCorrect = await foundAdditionalUser.comparePassword(password);
-        if (additionalUserPasswordCorrect) {
-          user = foundAdditionalUser;
-          userType = "AdditionalUser";
         }
       }
 
