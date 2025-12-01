@@ -123,33 +123,6 @@ class ServiceAuth {
           const isEmployeeInactive = foundEmployee?.status !== "active";
           const isRoleInactive = foundEmployee?.role?.status !== "active";
 
-          // ✅ Debug logging untuk melihat kondisi validasi
-          console.log('🔍 [EMPLOYEE LOGIN VALIDATION]', {
-            employeeUuid: foundEmployee?.uuid,
-            email: foundEmployee?.email,
-            employeeId: foundEmployee?.employeeId,
-            organizationUuid: organizationUuid,
-            validationChecks: {
-              isRoleDefault,
-              isEmployeePortalDisabled,
-              isOrganizationPortalDisabled,
-              isEmployeeInactive,
-              isRoleInactive
-            },
-            employeeData: {
-              isEnablePortalAccess: foundEmployee?.isEnablePortalAccess,
-              status: foundEmployee?.status,
-              roleName: foundEmployee?.role?.name,
-              roleStatus: foundEmployee?.role?.status
-            },
-            employeePortalData: {
-              found: !!statusEmployeePortal,
-              isEnable: statusEmployeePortal?.isEnable,
-              uuid: statusEmployeePortal?.uuid
-            },
-            timestamp: new Date().toISOString()
-          });
-
           if (
             isRoleDefault ||
             isEmployeePortalDisabled ||
@@ -157,7 +130,22 @@ class ServiceAuth {
             isEmployeeInactive ||
             isRoleInactive
           ) {
-            const err = new Error("Please contact your organization to enable Employee Portal access before proceeding");
+            // ✅ Generate specific error message based on failed condition
+            let errorMessage = "Please contact your organization to enable Employee Portal access before proceeding";
+            
+            if (isRoleDefault) {
+              errorMessage = "Your role is set to DEFAULT. Please contact your organization to assign a proper role.";
+            } else if (isEmployeePortalDisabled) {
+              errorMessage = "Employee Portal access is disabled for your account. Please contact your organization to enable it.";
+            } else if (isOrganizationPortalDisabled) {
+              errorMessage = "Employee Portal access is disabled for your organization. Please contact your organization administrator.";
+            } else if (isEmployeeInactive) {
+              errorMessage = "Your account is inactive. Please contact your organization to activate your account.";
+            } else if (isRoleInactive) {
+              errorMessage = `Your role "${foundEmployee?.role?.name || 'Unknown'}" is inactive. Please contact your organization to activate your role.`;
+            }
+            
+            const err = new Error(errorMessage);
             err.name = "Custom";
             err.code = 400;
             throw err;
