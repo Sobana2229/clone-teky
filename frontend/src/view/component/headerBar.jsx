@@ -1,4 +1,4 @@
-import { Bell, CalculatorIcon, Gear, MagnifyingGlass, PintGlass, User, Wallet } from "@phosphor-icons/react";
+import { Bell, CalculatorIcon, Gear, MagnifyingGlass, PintGlass, User, Wallet, List } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import authStoreManagements from "../../store/tdPayroll/auth";
 import { useState } from "react";
@@ -23,11 +23,13 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
         navigate("/login") 
         }
     };
+    const isEmployeePortal = location.pathname.includes("/employee-portal");
+    
     return (
         <div className={`
                 w-full h-16 flex items-center justify-end absolute top-0 left-0 z-10
                 bg-white border-b
-                ${isSidebarOpen ? "pl-[14.5%]" : "pl-14"}
+                ${isEmployeePortal ? "md:pl-[14.5%] pl-0" : isSidebarOpen ? "pl-[14.5%]" : "pl-14"}
             `}
         >
             {/* {!location.pathname.includes("/setting") && (
@@ -94,7 +96,14 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             {
                 location.pathname.includes("/employee-portal") && (
                     <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
-                        <div className="h-full flex items-center justify-start">
+                        <div className="h-full flex items-center justify-start space-x-4">
+                            {/* Hamburger menu button for mobile */}
+                            <button
+                                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                                className="md:hidden p-2 rounded-md hover:bg-gray-100"
+                            >
+                                <List className="text-2xl text-gray-700" />
+                            </button>
                             <ReuseableInput
                                 id="search"
                                 name="search"
