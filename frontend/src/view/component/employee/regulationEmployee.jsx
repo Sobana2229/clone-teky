@@ -47,7 +47,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
     }, [filter.period, filter.employeeUuid, filter.status]);
     
     const targetUuid = id ? id : employeeUuid;
-    // console.log("QC form data", {formData, targetUuid})
+    // console.log("QCRegularization>>>", {filter, formData})
 
     useEffect(() => {
         if (!dataEmployeesOptions) {
@@ -78,14 +78,13 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
 
     // Populate actualHours form with initial range date
     useEffect(() => {
-        const currActualHoursForm = JSON.stringify(formData.actualHours);
-        const empty = JSON.stringify({});
-
-        if (currActualHoursForm === empty) {
+        if (formData.dateFrom && formData.dateTo) {
+            setFormData(prev => ({
+                ...prev,
+                actualHours: {}
+            }));
             getDateRange().forEach(date => {
-                const attendance = attendanceData[date];
                 const actualHour = formData.actualHours[date];
-                
                 
                 // Actual Hours Check-In
                 const actualHour_checkInDate = actualHour?.checkInDate || date;

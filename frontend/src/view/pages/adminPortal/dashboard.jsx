@@ -169,19 +169,19 @@ function Dashboard() {
         {/* Sub Container - white bg rounded */}
         <div
           className="
-          flex flex-row flex-grow items-start justify-start
-          w-full
-        "        >
+            flex flex-row flex-grow items-start justify-start
+            w-full
+          "        
+        >
           {/* Left Section - Main Area */}
           <div
             className="
-            flex flex-col
-            w-full h-full
-            p-6 px-10
-            bg-white
-            rounded-tl-lg rounded-bl-lg
-          "
-
+              flex flex-col
+              w-full h-full
+              p-6 px-10
+              bg-white
+              rounded-tl-lg rounded-bl-lg
+            "
           >
             {/* Welcome Section */}
             <div

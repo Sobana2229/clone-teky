@@ -118,9 +118,9 @@ function YearPicker({ selectedYear, onYearSelect, formatYearDisplay }) {
             setViewYear(selectedYear);
           }
         }}
-        className="appearance-none cursor-pointer rounded-lg border border-transparent bg-transparent px-0 py-0 pr-0 text-sm font-semibold text-[#111827] focus:outline-none flex items-center gap-2"
+        className="appearance-none cursor-pointer rounded-lg border border-transparent bg-transparent px-0 py-0 pr-0 text-sm font-semibold text-[#6B7280] focus:outline-none flex items-center gap-2"
       >
-        <span className="font-semibold">
+        <span className="font-semibold text-[#6B7280]">
           {formatYearDisplay(selectedYear)}
         </span>
         <CaretDown

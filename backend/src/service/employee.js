@@ -3055,7 +3055,9 @@ class ServiceEmployee {
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
       
       // Update password di Employee table
-      await employee.update({ password: code }, { transaction });
+      // Use set() and save() to ensure beforeUpdate hook runs correctly
+      employee.set('password', code);
+      await employee.save({ transaction });
       
       // ✅ Check if email exists in AdditionalUser table (linked to this employee) and update password there too
       const foundAdditionalUser = await AdditionalUser.findOne({ 
@@ -3068,11 +3070,11 @@ class ServiceEmployee {
       });
       
       if (foundAdditionalUser) {
-        await foundAdditionalUser.update({ 
-          email: newEmail,
-          password: code,
-          status: "active"
-        }, { transaction });
+        // Use set() and save() to ensure beforeUpdate hook runs correctly
+        foundAdditionalUser.set('email', newEmail);
+        foundAdditionalUser.set('password', code);
+        foundAdditionalUser.set('status', 'active');
+        await foundAdditionalUser.save({ transaction });
       } else {
         // Also check by email (in case employeeUuid is not set) - check all statuses
         const foundAdditionalUserByEmail = await AdditionalUser.findOne({ 
@@ -3084,11 +3086,11 @@ class ServiceEmployee {
         });
         
         if (foundAdditionalUserByEmail) {
-          await foundAdditionalUserByEmail.update({ 
-            email: newEmail,
-            password: code,
-            status: "active"
-          }, { transaction });
+          // Use set() and save() to ensure beforeUpdate hook runs correctly
+          foundAdditionalUserByEmail.set('email', newEmail);
+          foundAdditionalUserByEmail.set('password', code);
+          foundAdditionalUserByEmail.set('status', 'active');
+          await foundAdditionalUserByEmail.save({ transaction });
         }
       }
 

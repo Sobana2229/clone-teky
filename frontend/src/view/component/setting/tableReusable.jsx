@@ -55,9 +55,9 @@ function TableReusable({
   const [hoveredColumn, setHoveredColumn] = useState(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const dropdownRef = useRef(null);
-  const [scrollLeft, setScrollLeft] = useState(0);
-
+  
   /* for movable table */
+  const [scrollLeft, setScrollLeft] = useState(0);
   const rightTableRef = useRef(null);
   const [buttonPosition, setButtonPosition] = useState({ top: '50%' });
 
@@ -125,6 +125,7 @@ function TableReusable({
   /* Sori pak sulit saya benerinnya takut nyenggol page lain, jd saya paksa gini */
   if (tableFor === "annualEarningsEmployeePortal") {
     return (
+      /* Target Table */
       <div
         className="max-h-full h-full w-full flex-grow"
       >
@@ -411,7 +412,7 @@ function TableReusable({
               className="bg-white hover:bg-gray-50 cursor-pointer"
             >
               {/* Loan Number */}
-              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-blue-500 border-b-[1px]">
                 {el?.loanId}
               </td>
 
@@ -436,17 +437,17 @@ function TableReusable({
 
               {/* Loan Amount */}
               <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
-                ${el?.totalAmount}
+                {formatFunction(el?.totalAmount)}
               </td>
 
               {/* Amount Repaid */}
               <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
-                ${el?.amountRepaid}
+                {formatFunction(el?.amountRepaid)}
               </td>
 
               {/* Remaining Amount */}
               <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
-                ${el?.remainingAmount}
+                {formatFunction(el?.remainingAmount)}
               </td>
             </tr>
           ))}
@@ -2643,7 +2644,7 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <p className="text-black text-sm font-normal">
-                      ${el?.totalAmount}
+                      {formatFunction(Number(el?.totalAmount || 0))}
                     </p>
                   </div>
                 </td>
@@ -2661,7 +2662,7 @@ function TableReusable({
                     />
                   ) : (
                     <p className="text-gray-800 text-sm font-normal">
-                      ${el?.approvedAmount?.toLocaleString()}
+                      {formatFunction(Number(el?.approvedAmount || 0))}
                     </p>
                   )}
                 </td>
@@ -3076,8 +3077,9 @@ function TableReusable({
                       !isLastRow ? "border-b border-[#E5E7EB]" : ""
                     }`}
                   >
-                    <div className="relative inline-block w-full max-w-[175px]">
-                      <div className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
+                    <div className="relative inline-block w-full max-w-[175px] -ml-20"> {/* added this because relative + absolute make the position bad */}
+                      <div 
+                        className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
                         <span className="text-sm font-medium text-[#111827]">
                           $
                         </span>
@@ -3115,7 +3117,7 @@ function TableReusable({
                     </div>
                   </td>
                   {/* Approved Amount - Only show for admin */}
-                  {!formProps?.hideApprovedAmount && (
+                  {/* !formProps?.hideApprovedAmount */ false && (
                     <td
                       className={`py-4 whitespace-nowrap text-right px-6 ${
                         !isLastRow ? "border-b border-[#E5E7EB]" : ""

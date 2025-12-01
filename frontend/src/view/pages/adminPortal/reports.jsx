@@ -21,11 +21,18 @@ function ReportPages() {
       "Payroll Journal Summary": "/reports/payroll-journal-summary",
       "Payroll Summary": "/reports/payroll-summary",
       "Payroll LOP Report": "/reports/leave-reports/payroll-lop-report",
-      "LOP Report": "/reports/leave-reports",
+      "LOP Report": "/reports/lop-report",
+      "Loan Outstanding Summary": "/reports/loan-outstanding-summary",
+      "Loan Overall Summary": "/reports/loan-overall-summary",
       "Leave Encashment Report": "/reports/leave-reports",
-      "Leave type based summary Report": "/reports/leave-reports",
-      "Leave summary Report": "/reports/leave-reports",
+      "Leave type based summary Report":
+        "/reports/leave-reports/type-based-summary",
+      "Leave summary Report": "/reports/leave-reports/leave-summary-report",
       "Leave Balance Report": "/reports/leave-reports",
+      "Advance Salary Outstanding Summary":
+        "/reports/advance-salary-outstanding-summary",
+      "Advance Salary Overall Summary":
+        "/reports/advance-salary-overall-summary",
       // Add more routes as needed
     };
     return reportRoutes[item] || "#";

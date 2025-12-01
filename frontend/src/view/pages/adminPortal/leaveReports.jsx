@@ -16,6 +16,7 @@ function LeaveReports() {
     // Map report items to their routes
     const reportRoutes = {
       "Payroll LOP Report": "/reports/leave-reports/payroll-lop-report",
+      "LOP Report": "/reports/lop-report",
       // Add more routes as needed
     };
     return reportRoutes[item] || "#";

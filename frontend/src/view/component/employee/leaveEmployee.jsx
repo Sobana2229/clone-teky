@@ -45,6 +45,8 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
         status: "all",
     });
 
+    // console.log("QC>>>", {filter, formData})
+
     const targetUuid = id ? id : employeeUuid;
     const targetFetch = id ? "employee" : fetchType;
     
@@ -71,7 +73,7 @@ const LeaveEmployee = ({employeeUuid, fetchType}) => {
                 };
             getLeaveList(access_token, params, targetFetch, targetUuid)
         // }
-    }, [targetUuid, targetFetch]);
+    }, [targetUuid, targetFetch, currentPage]);
 
     // define what to show on header subsidebar
     useEffect(() => {
