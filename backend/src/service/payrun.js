@@ -287,21 +287,27 @@ class ServicePayrun {
               const lopDays = parseInt(payrunEmployee.lopDays || 0);
               const paidDays = parseFloat(payrunEmployee.paidDay || 30);
               
-              // Calculate absentDays: absent = totalBaseDays - Paid Days
+              // ✅ Use absent override from database if available, otherwise calculate
               let absentDays = null;
-              const paymentDate = payrun.paymentDate;
-              const paymentMonth = dayjs(paymentDate);
-              
-              let totalBaseDays = 30; // default
-              if (dataPaySchedule?.salaryCalculation === "organization" && dataPaySchedule?.orgWorkingDays) {
-                totalBaseDays = dataPaySchedule.orgWorkingDays;
+              if (payrunEmployee.absent !== null && payrunEmployee.absent !== undefined) {
+                // Use the override value from database
+                absentDays = parseFloat(payrunEmployee.absent);
               } else {
-                totalBaseDays = paymentMonth.daysInMonth();
+                // Calculate absentDays: absent = totalBaseDays - Paid Days
+                const paymentDate = payrun.paymentDate;
+                const paymentMonth = dayjs(paymentDate);
+                
+                let totalBaseDays = 30; // default
+                if (dataPaySchedule?.salaryCalculation === "organization" && dataPaySchedule?.orgWorkingDays) {
+                  totalBaseDays = dataPaySchedule.orgWorkingDays;
+                } else {
+                  totalBaseDays = paymentMonth.daysInMonth();
+                }
+                
+                // absent = totalBaseDays - Paid Days
+                // paidDays is already the paid days (after LOP deduction if any)
+                absentDays = Math.max(0, totalBaseDays - paidDays);
               }
-              
-              // absent = totalBaseDays - Paid Days
-              // paidDays is already the paid days (after LOP deduction if any)
-              absentDays = Math.max(0, totalBaseDays - paidDays);
 
               const payrunMonth = dayjs(payrun.paymentDate).month();
               const monthIndex = historicalPayslips.findIndex(item =>
@@ -764,21 +770,27 @@ class ServicePayrun {
               const lopDays = parseInt(payrunEmployee.lopDays || 0);
               const paidDays = parseFloat(payrunEmployee.paidDay || 30);
               
-              // Calculate absentDays: absent = totalBaseDays - Paid Days
+              // ✅ Use absent override from database if available, otherwise calculate
               let absentDays = null;
-              const paymentDate = payrun.paymentDate;
-              const paymentMonth = dayjs(paymentDate);
-              
-              let totalBaseDays = 30; // default
-              if (dataPaySchedule?.salaryCalculation === "organization" && dataPaySchedule?.orgWorkingDays) {
-                totalBaseDays = dataPaySchedule.orgWorkingDays;
+              if (payrunEmployee.absent !== null && payrunEmployee.absent !== undefined) {
+                // Use the override value from database
+                absentDays = parseFloat(payrunEmployee.absent);
               } else {
-                totalBaseDays = paymentMonth.daysInMonth();
+                // Calculate absentDays: absent = totalBaseDays - Paid Days
+                const paymentDate = payrun.paymentDate;
+                const paymentMonth = dayjs(paymentDate);
+                
+                let totalBaseDays = 30; // default
+                if (dataPaySchedule?.salaryCalculation === "organization" && dataPaySchedule?.orgWorkingDays) {
+                  totalBaseDays = dataPaySchedule.orgWorkingDays;
+                } else {
+                  totalBaseDays = paymentMonth.daysInMonth();
+                }
+                
+                // absent = totalBaseDays - Paid Days
+                // paidDays is already the paid days (after LOP deduction if any)
+                absentDays = Math.max(0, totalBaseDays - paidDays);
               }
-              
-              // absent = totalBaseDays - Paid Days
-              // paidDays is already the paid days (after LOP deduction if any)
-              absentDays = Math.max(0, totalBaseDays - paidDays);
 
               const payrunMonth = dayjs(payrun.paymentDate).month();
               const monthIndex = historicalPayslips.findIndex(item =>
@@ -3588,6 +3600,7 @@ class ServicePayrun {
         // ✅ UPDATE: Auto-create employee payrun detail dengan simulate manual flow
         if(checkPayrun.status === "paymentDue"){
           const payrollArray = input?.data?.payroll || [];
+          const listEmployees = input?.data?.listEmployees || [];
           
           for (const item of payrollArray) {
             try {
@@ -3600,6 +3613,10 @@ class ServicePayrun {
                 },
                 transaction
               });
+
+              // ✅ Find corresponding employee in listEmployees to get attendanceMetrics
+              const employeeDetail = listEmployees.find(emp => emp.employeeUuid === item?.employeeUuid);
+              const originalAbsentDaysFromPayload = employeeDetail?.attendanceMetrics?.originalAbsentDays;
 
               const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
               
@@ -3619,15 +3636,22 @@ class ServicePayrun {
               // ✅ Preserve existing absentDays and lopDays if they exist
               const preservedLopDays = existingSummary?.lopDays !== null && existingSummary?.lopDays !== undefined 
                 ? existingSummary.lopDays 
-                : (item?.lopDays || 0);
+                : (employeeDetail?.lopDays || item?.lopDays || 0);
               
+              // ✅ Get absentDays from listEmployees.attendanceMetrics first, then from existingSummary
+              const absentDaysFromPayload = employeeDetail?.attendanceMetrics?.absentDays;
               const preservedAbsentDays = existingSummary?.absent !== null && existingSummary?.absent !== undefined
                 ? existingSummary.absent
-                : (item?.absentDays || null);
+                : (absentDaysFromPayload !== null && absentDaysFromPayload !== undefined
+                  ? absentDaysFromPayload
+                  : (item?.absentDays || null));
               
-              const preservedOriginalAbsent = existingSummary?.originalAbsent !== null && existingSummary?.originalAbsent !== undefined
-                ? existingSummary.originalAbsent
-                : null;
+              // ✅ Use originalAbsentDays from payload first, then from existingSummary, then from data
+              const preservedOriginalAbsent = originalAbsentDaysFromPayload !== null && originalAbsentDaysFromPayload !== undefined
+                ? originalAbsentDaysFromPayload
+                : (existingSummary?.originalAbsent !== null && existingSummary?.originalAbsent !== undefined
+                  ? existingSummary.originalAbsent
+                  : null);
               
               const preservedEffectSpk = existingSummary?.effectSpk !== null && existingSummary?.effectSpk !== undefined
                 ? existingSummary.effectSpk

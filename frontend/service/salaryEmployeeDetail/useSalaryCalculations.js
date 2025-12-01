@@ -272,7 +272,10 @@ export const useSalaryCalculations = ({
             const netSalaryMonthly = netSalaryAnnual / 12;
             
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
-            const totalCostToCompanyAnnual = grossSalaryAnnual;
+            // ✅ For monthly mode, calculate totalCostToCompany from annualCTC if available
+            // Otherwise use grossSalaryAnnual as fallback
+            const annualCTC = parseFloat(formData.annualCTC) || 0;
+            const totalCostToCompanyAnnual = annualCTC > 0 ? annualCTC : grossSalaryAnnual;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
             
             return {
@@ -483,7 +486,9 @@ export const useSalaryCalculations = ({
             const netSalaryMonthly = netSalaryAnnual / 12;
             
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings + (totalSpkMonthly * 12);
-            const totalCostToCompanyAnnual = fixedCTC;
+            // ✅ Total Cost to Company should be the annualCTC directly (not fixedCTC)
+            // This represents the total annual cost including one-time earnings
+            const totalCostToCompanyAnnual = ctc;
             const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
             const totalErrorHandlingAnnual = ctcCalculated;
             const totalErrorHandlingMonthly = totalErrorHandlingAnnual / 12;

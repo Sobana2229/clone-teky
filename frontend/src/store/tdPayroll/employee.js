@@ -329,7 +329,7 @@ const employeeStoreManagements = create((set, get) => ({
                 dataEntertainmentAllowanceComponent: comps.find(i => isType(i, 'entertainment allowance')),
                 dataFoodCouponComponent: comps.find(i => isType(i, 'food coupon')),
                 dataResearchAllowanceComponent: comps.find(i => isType(i, 'research allowance')),
-                dataBooksAndPeriodicalsAllowanceComponent: comps.find(i => isType(i, 'books and periodicals allowance component')),
+                dataBooksAndPeriodicalsAllowanceComponent: comps.find(i => isType(i, 'books and periodicals allowance')),
                 dataFuelAllowanceComponent: comps.find(i => isType(i, 'fuel allowance')),
                 dataDriverAllowanceComponent: comps.find(i => isType(i, 'driver allowance')),
                 dataLeaveTravelAllowanceComponent: comps.find(i => isType(i, 'leave travel allowance')),
