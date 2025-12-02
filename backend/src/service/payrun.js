@@ -4290,7 +4290,112 @@ class ServicePayrun {
             throw new Error("Payrun not found or does not belong to the organization");
         }
 
-        // 1. Delete associated LoanPayments records FIRST, because of the foreign key constraint
+        // ✅ 1. Restore loan data BEFORE deleting LoanPayments
+        // Get paymentDate from payrun for one-time earnings filter
+        const payrunPaymentDate = payrun.paymentDate;
+        const payrunMonthStart = dayjs(payrunPaymentDate).startOf("month").toDate();
+        const payrunMonthEnd = dayjs(payrunPaymentDate).endOf("month").toDate();
+        
+        // ✅ FIX: Get ALL LoanPayments for this payrun (no payDate filter)
+        // We need to restore all loans regardless of payDate because they were all created for this payrun
+        const loanPaymentsToDelete = await LoanPayment.findAll({
+            where: { 
+                payrunUuid: uuid
+            },
+            transaction: transaction
+        });
+
+        // Group by loanUuid and calculate totals
+        const loanRestoreMap = {};
+        loanPaymentsToDelete.forEach(loanPayment => {
+            const loanUuid = loanPayment.loanUuid;
+            if (!loanRestoreMap[loanUuid]) {
+                loanRestoreMap[loanUuid] = {
+                    count: 0,
+                    totalAmount: 0
+                };
+            }
+            loanRestoreMap[loanUuid].count += 1;
+            loanRestoreMap[loanUuid].totalAmount += parseFloat(loanPayment.amount) || 0;
+        });
+
+        // Restore paidOffInstalment and amountRepaid for each loan
+        for (const [loanUuid, restoreData] of Object.entries(loanRestoreMap)) {
+            const loan = await Loan.findByPk(loanUuid, { transaction });
+            if (loan) {
+                // Restore paidOffInstalment: add back the count of deleted payments
+                loan.paidOffInstalment = (parseInt(loan.paidOffInstalment) || 0) + restoreData.count;
+                // Restore amountRepaid: subtract the total amount of deleted payments
+                loan.amountRepaid = Math.max(0, (parseFloat(loan.amountRepaid) || 0) - restoreData.totalAmount);
+                await loan.save({ transaction });
+            }
+        }
+
+        // ✅ 2. Restore one-time earnings: unmark usedInPayrunUuid
+        // Use paymentDate from payrun (already defined above)
+        
+        // Find all SalaryDetailComponents that were marked as used in this payrun
+        const oneTimeEarningsToRestore = await SalaryDetailComponent.findAll({
+            where: {
+                organizationUuid: organizationsUuid,
+                usedInPayrunUuid: uuid,
+                [Op.or]: [
+                    {
+                        type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+                        payoutDate: {
+                            [Op.between]: [payrunMonthStart, payrunMonthEnd]
+                        }
+                    },
+                    {
+                        type: 'Custom Allowance',
+                        payoutDate: {
+                            [Op.between]: [payrunMonthStart, payrunMonthEnd],
+                            [Op.ne]: null
+                        }
+                    }
+                ]
+            },
+            transaction
+        });
+
+        // Restore one-time earnings: set usedInPayrunUuid to null
+        for (const component of oneTimeEarningsToRestore) {
+            await component.update({
+                usedInPayrunUuid: null
+            }, { transaction });
+        }
+
+        // ✅ 3. Restore Variable Pay Custom Allowance: unmark usedInPayrunUuid
+        // Note: Variable Pay components that were created for this payrun will be handled by the delete logic
+        // in createDetailEmployeePayrun when the payrun is recreated. For now, just unmark usedInPayrunUuid.
+        const variablePayToRestore = await SalaryDetailComponent.findAll({
+            where: {
+                organizationUuid: organizationsUuid,
+                type: "Custom Allowance",
+                usedInPayrunUuid: uuid,
+                salaryComponentEarningUuid: { [Op.ne]: null },
+                payoutDate: null // Variable Pay doesn't have payoutDate
+            },
+            include: [{
+                model: SalaryComponentEarning,
+                where: {
+                    payType: "Variable Pay",
+                    isActive: true
+                },
+                required: true
+            }],
+            transaction
+        });
+
+        // Unmark variable pay: set usedInPayrunUuid to null
+        // Variable Pay components created for this payrun will be cleaned up when payrun is recreated
+        for (const component of variablePayToRestore) {
+            await component.update({
+                usedInPayrunUuid: null
+            }, { transaction });
+        }
+
+        // 4. Delete ALL associated LoanPayments records AFTER restoring loan data
         await LoanPayment.destroy({
             where: { payrunUuid: uuid },
             transaction: transaction
