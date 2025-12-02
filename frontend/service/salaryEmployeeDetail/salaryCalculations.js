@@ -754,13 +754,15 @@ export const calculateShiftAllowance = (selectShiftAllowance, formData, fixedCTC
 };
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
     const customAllowanceComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
-    // ✅ FIXED: Exclude Custom Allowance One Time Pay (payType === "One Time Pay" or isSchedule === true)
-    // Only calculate Fixed Pay and Variable Pay custom allowances
+    // ✅ FIXED: Only include Fixed Pay custom allowances (exclude Variable Pay and One Time Pay)
+    // Variable Pay should not be included in allEarningsWithoutFixedAllowance calculation
     return customAllowanceComponents
         .filter(component => {
             // Exclude One Time Pay custom allowances
             const isOneTimePay = component.payType === "One Time Pay" || component.isSchedule === true;
-            return !isOneTimePay;
+            // ✅ FIXED: Only include Fixed Pay, exclude Variable Pay
+            const isFixedPay = component.payType === "Fixed Pay";
+            return !isOneTimePay && isFixedPay; // Only Fixed Pay
         })
         .reduce((total, component) => {
             const inputValue = customAllowances[component.uuid] || component.amount || 0;

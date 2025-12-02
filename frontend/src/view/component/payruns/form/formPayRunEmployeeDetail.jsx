@@ -580,11 +580,13 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 {data.variablePayEarnings.map((earning, idx) => {
                                     const amount = parseFloat(earning.amount) || 0;
                                     if (amount <= 0) return null;
+                                    // ✅ Only show if earningName exists (real data from backend, no hardcode)
+                                    if (!earning.earningName) return null;
                                     
                                     return (
                                         <div key={earning.componentUuid || idx} className="flex justify-between">
-                                            <span className="text-sm">{earning.earningName || 'Variable Pay'}</span>
-                                            <span className="font-medium">
+                                            <span className="text-sm font-medium">{earning.earningName}</span>
+                                            <span className="font-medium text-green-600">
                                                 ${amount.toLocaleString("en-US")}
                                             </span>
                                         </div>

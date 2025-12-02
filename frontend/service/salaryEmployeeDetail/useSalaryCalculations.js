@@ -553,7 +553,7 @@ export const useSalaryCalculations = ({
                 vehicleMaintenanceAllowance: vehicleMaintenanceAllowance.annual,
                 telephoneAndInternetAllowance: telephoneAndInternetAllowance.annual,
                 shiftAllowance: shiftAllowance.annual,
-                customAllowancesTotal: customAllowancesTotal // ✅ Custom Allowance (Fixed Pay + Variable Pay, NOT One Time Pay)
+                customAllowancesTotal: customAllowancesTotal // ✅ Custom Allowance (Fixed Pay ONLY, NOT Variable Pay or One Time Pay)
             };
             
             // Calculate all components in monthly terms
