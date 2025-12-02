@@ -2225,6 +2225,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                                     <p className='text-xs text-gray-td-400'>
                                                         Amount must be greater than zero. Adjust the CTC or any of the component's amount.
                                                     </p>
+                                                    <p className='text-xs text-gray-td-500 mt-1 font-mono'>
+                                                        Formula: (Gross Salary Annual + One Time Earnings) - Annual CTC
+                                                    </p>
                                                 </div>
                                             </div>
                                             <div className="flex text-red-td-500 items-center pe-4" style={{ width: isEditMode ? '28%' : '22%' }}>
