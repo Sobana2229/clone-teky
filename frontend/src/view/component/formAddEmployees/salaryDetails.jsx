@@ -244,6 +244,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         selectedTelephoneAndInternetAllowanceComponent,
         selectedShiftAllowanceComponent,
         customAllowances,
+        customAllowancesOneTime, // ✅ Custom Allowance One Time Pay
         bonuses,
         commissions,
         giftCoupons,

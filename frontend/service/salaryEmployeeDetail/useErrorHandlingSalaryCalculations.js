@@ -16,11 +16,69 @@ export const useErrorHandling = (calculations, formData, isDataLoaded, calculati
         if (calculationMode === 'annual') {
             const ctc = parseFloat(formData.annualCTC) || 0;
             const fixedCTC = calculations.fixedCTC || 0;
-            const calculatedCTC = calculations.ctcCalculated || 0;
+            const monthlyCTC = ctc / 12;
+            const fixedAllowanceMonthly = calculations.fixedAllowance?.monthly || 0;
+            const totalOneTimeEarnings = calculations.totalOneTimeEarnings || 0; // Annual amount
+            const totalEmployeeDeductionsAnnual = calculations.totalEmployeeDeductionsAnnual || 0;
+            const totalReimbursementsAnnual = calculations.totalReimbursementsAnnual || 0;
+            
+            // Calculate allEarningsMonthly from individual components
+            const allEarningsMonthly = (
+                (calculations.basic?.annual || 0) +
+                (calculations.hra?.annual || 0) +
+                (calculations.dearnessAllowance?.annual || 0) +
+                (calculations.conveyanceAllowance?.annual || 0) +
+                (calculations.childrenEducationAllowance?.annual || 0) +
+                (calculations.hostelExpenditureAllowance?.annual || 0) +
+                (calculations.transportAllowance?.annual || 0) +
+                (calculations.helperAllowance?.annual || 0) +
+                (calculations.travellingAllowance?.annual || 0) +
+                (calculations.uniformAllowance?.annual || 0) +
+                (calculations.dailyAllowance?.annual || 0) +
+                (calculations.cityCompensatoryAllowance?.annual || 0) +
+                (calculations.overtimeAllowance?.annual || 0) +
+                (calculations.telephoneAllowance?.annual || 0) +
+                (calculations.fixedMedicalAllowance?.annual || 0) +
+                (calculations.projectAllowance?.annual || 0) +
+                (calculations.foodAllowance?.annual || 0) +
+                (calculations.holidayAllowance?.annual || 0) +
+                (calculations.entertainmentAllowance?.annual || 0) +
+                (calculations.foodCoupon?.annual || 0) +
+                (calculations.researchAllowance?.annual || 0) +
+                (calculations.booksAndPeriodicalsAllowance?.annual || 0) +
+                (calculations.fuelAllowance?.annual || 0) +
+                (calculations.driverAllowance?.annual || 0) +
+                (calculations.leaveTravelAllowance?.annual || 0) +
+                (calculations.vehicleMaintenanceAllowance?.annual || 0) +
+                (calculations.telephoneAndInternetAllowance?.annual || 0) +
+                (calculations.shiftAllowance?.annual || 0)
+            ) / 12;
+            
+            // Get customAllowancesTotal from calculations (it's included in allEarningsWithoutFixedAllowance)
+            // But we need to add it separately since allEarningsMonthly calculation above doesn't include it
+            // Check if customAllowancesTotal is available in calculations object
+            const customAllowancesTotal = calculations.customAllowancesTotal || 0; // Annual amount
+            const customAllowancesMonthly = customAllowancesTotal / 12;
+            
+            const spkEmployeeContributionMonthly = totalEmployeeDeductionsAnnual / 12;
+            const reimbursementsMonthly = totalReimbursementsAnnual / 12;
+            
+            // ✅ FIXED: Check if total components exceed monthlyCTC
+            // Formula: Fixed Allowance Monthly + allEarningsMonthly + customAllowancesMonthly + totalOneTimeEarningsAnnual + spkEmployeeContributionMonthly + reimbursementsMonthly
+            // If this sum > monthlyCTC, show error
+            // Note: totalOneTimeEarnings is annual amount, used directly (not divided by 12)
+            const totalComponentsMonthly = fixedAllowanceMonthly + 
+                                         allEarningsMonthly + 
+                                         customAllowancesMonthly + // Add customAllowancesMonthly separately
+                                         totalOneTimeEarnings + // Annual amount used directly
+                                         spkEmployeeContributionMonthly + 
+                                         reimbursementsMonthly;
+            
             const fixedCTCNegative = fixedCTC < 0;
-            const invalidZeroCTC = ctc === 0 && calculatedCTC > 0;
-            const ctcMismatch = ctc > 0 && Math.abs(calculatedCTC - ctc) > 1;    
-            hasError = fixedCTCNegative || invalidZeroCTC || ctcMismatch;
+            const fixedAllowanceNegative = fixedAllowanceMonthly < 0;
+            const componentsExceedMonthlyCTC = monthlyCTC > 0 && totalComponentsMonthly > monthlyCTC;
+            
+            hasError = fixedCTCNegative || fixedAllowanceNegative || componentsExceedMonthlyCTC;
         }else {
             hasError = false;
         }

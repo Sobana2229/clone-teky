@@ -754,18 +754,26 @@ export const calculateShiftAllowance = (selectShiftAllowance, formData, fixedCTC
 };
 export const calculateCustomAllowances = (salaryComponent, customAllowances, basicAnnual, fixedCTC) => {
     const customAllowanceComponents = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
-    return customAllowanceComponents.reduce((total, component) => {
-        const inputValue = customAllowances[component.uuid] || component.amount || 0;
-        const value = parseFloat(inputValue) || 0;
-        if (component.calculationType === 'Flat Amount') {
-            return total + (value * 12);
-        } else if (component.calculationType === 'Percentage of Basic') {
-            return total + ((basicAnnual * value) / 100);
-        } else if (component.calculationType === 'Percentage of CTC') {
-            return total + ((fixedCTC * value) / 100);
-        }
-        return total;
-    }, 0);
+    // ✅ FIXED: Exclude Custom Allowance One Time Pay (payType === "One Time Pay" or isSchedule === true)
+    // Only calculate Fixed Pay and Variable Pay custom allowances
+    return customAllowanceComponents
+        .filter(component => {
+            // Exclude One Time Pay custom allowances
+            const isOneTimePay = component.payType === "One Time Pay" || component.isSchedule === true;
+            return !isOneTimePay;
+        })
+        .reduce((total, component) => {
+            const inputValue = customAllowances[component.uuid] || component.amount || 0;
+            const value = parseFloat(inputValue) || 0;
+            if (component.calculationType === 'Flat Amount') {
+                return total + (value * 12);
+            } else if (component.calculationType === 'Percentage of Basic') {
+                return total + ((basicAnnual * value) / 100);
+            } else if (component.calculationType === 'Percentage of CTC') {
+                return total + ((fixedCTC * value) / 100);
+            }
+            return total;
+        }, 0);
 };
 
 export const calculateReimbursements = (salaryComponent, reimbursements) => {
