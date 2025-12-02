@@ -2043,6 +2043,20 @@ class ServicePayrun {
 
         const grossPay = Object.values(earningsBreakdown).reduce((sum, val) => sum + val, 0);
         
+        // ✅ LOG: Gross Pay Breakdown (before custom allowance)
+        const earningsBreakdownArray = Object.entries(earningsBreakdown).map(([key, value]) => ({
+          component: key,
+          amount: value
+        }));
+        console.log('📊 [Gross Pay Breakdown - Base Earnings]', {
+          employeeUuid: uuid,
+          employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
+          earningsBreakdown: earningsBreakdown,
+          earningsBreakdownArray: earningsBreakdownArray,
+          grossPay: grossPay,
+          sum: Object.values(earningsBreakdown).reduce((sum, val) => sum + val, 0)
+        });
+        
         // ✅ Calculate one-time earnings from SalaryDetailComponents
         let oneTimeEarningsFromComponents = 0;
         const oneTimeEarningsDetails = [];
@@ -2171,9 +2185,54 @@ class ServicePayrun {
           });
         }
         
+        // ✅ LOG: Custom Allowance Breakdown
+        console.log('💼 [Custom Allowance Breakdown]', {
+          employeeUuid: uuid,
+          employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
+          fixedPayCustomAllowances: fixedPayCustomAllowances,
+          customAllowanceTotal: customAllowanceTotal,
+          basicCustomAllowanceTotal: basicCustomAllowanceTotal,
+          note: 'Custom Allowance (Fixed Pay) is included in grossPay calculation via earningsBreakdown'
+        });
+        
         // Combine with existing bonus/commission/leaveEncashment from PayrunEmployeeSummary
         const additionalEarnings = (parseFloat(plainData.bonus) || 0) + (parseFloat(plainData.commission) || 0) + (parseFloat(plainData.leaveEncashment) || 0) + oneTimeEarningsFromComponents + variablePayEarningsTotal;
+        
+        // ✅ LOG: Additional Earnings Breakdown
+        console.log('➕ [Additional Earnings Breakdown]', {
+          employeeUuid: uuid,
+          employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
+          breakdown: {
+            bonus: parseFloat(plainData.bonus) || 0,
+            commission: parseFloat(plainData.commission) || 0,
+            leaveEncashment: parseFloat(plainData.leaveEncashment) || 0,
+            oneTimeEarningsFromComponents: oneTimeEarningsFromComponents,
+            variablePayEarningsTotal: variablePayEarningsTotal
+          },
+          totalAdditionalEarnings: additionalEarnings
+        });
+        
         const totalGrossPay = grossPay + additionalEarnings + reimbursementDetails.totalAmount;
+        
+        // ✅ LOG: Gross Pay Calculation
+        console.log('💰 [Gross Pay Calculation]', {
+          employeeUuid: uuid,
+          employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
+          breakdown: {
+            grossPay: grossPay,
+            additionalEarnings: additionalEarnings,
+            reimbursementAmount: reimbursementDetails.totalAmount,
+            totalGrossPay: totalGrossPay
+          },
+          additionalEarningsDetails: {
+            bonus: parseFloat(plainData.bonus) || 0,
+            commission: parseFloat(plainData.commission) || 0,
+            leaveEncashment: parseFloat(plainData.leaveEncashment) || 0,
+            oneTimeEarningsFromComponents: oneTimeEarningsFromComponents,
+            variablePayEarningsTotal: variablePayEarningsTotal
+          }
+        });
+        
         const benefitDeductions = (parseFloat(plainData.totalEmployeeMonthly) || 0);
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
@@ -2210,6 +2269,19 @@ class ServicePayrun {
         }
         
         const netPay = totalGrossPay - (employeeContribution?.monthly || 0) - totalLoanDeduction;
+        
+        // ✅ LOG: Net Pay Calculation
+        console.log('💵 [Net Pay Calculation]', {
+          employeeUuid: uuid,
+          employeeName: PayrollHelper.formatEmployeeName(plainData.Employee),
+          breakdown: {
+            totalGrossPay: totalGrossPay,
+            employeeContribution: employeeContribution?.monthly || 0,
+            totalLoanDeduction: totalLoanDeduction,
+            netPay: netPay
+          },
+          formula: `Net Pay = ${totalGrossPay} - ${employeeContribution?.monthly || 0} - ${totalLoanDeduction} = ${netPay}`
+        });
 
         // ✅ Fetch nameInPayslip for monthly allowances from SalaryComponentEarning
         const monthlyAllowanceNames = {};
