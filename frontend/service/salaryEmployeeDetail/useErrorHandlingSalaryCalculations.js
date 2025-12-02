@@ -74,11 +74,23 @@ export const useErrorHandling = (calculations, formData, isDataLoaded, calculati
                                          spkEmployeeContributionMonthly + 
                                          reimbursementsMonthly;
             
-            const fixedCTCNegative = fixedCTC < 0;
-            const fixedAllowanceNegative = fixedAllowanceMonthly < 0;
-            const componentsExceedMonthlyCTC = monthlyCTC > 0 && totalComponentsMonthly > monthlyCTC;
+            // ✅ Check if totalErrorHandling is not zero (should be 0 when balanced)
+            // This is the primary indicator - if totalErrorHandling is 0, no error should be shown
+            const totalErrorHandlingAnnual = calculations.totalErrorHandling?.annual || 0;
+            const totalErrorHandlingNotZero = Math.abs(totalErrorHandlingAnnual) > 0.01; // Use small threshold for floating point comparison
             
-            hasError = fixedCTCNegative || fixedAllowanceNegative || componentsExceedMonthlyCTC;
+            // ✅ If totalErrorHandling is 0 (or very close to 0), no error should be shown
+            // Only check other conditions if totalErrorHandling is not zero
+            if (!totalErrorHandlingNotZero) {
+                hasError = false;
+            } else {
+                // Only check other conditions if totalErrorHandling is not zero
+                const fixedCTCNegative = fixedCTC < 0;
+                const fixedAllowanceNegative = fixedAllowanceMonthly < 0;
+                const componentsExceedMonthlyCTC = monthlyCTC > 0 && totalComponentsMonthly > monthlyCTC;
+                
+                hasError = fixedCTCNegative || fixedAllowanceNegative || componentsExceedMonthlyCTC;
+            }
         }else {
             hasError = false;
         }
