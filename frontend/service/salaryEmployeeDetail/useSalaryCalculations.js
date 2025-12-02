@@ -622,18 +622,11 @@ export const useSalaryCalculations = ({
             // This should balance: grossSalaryAnnual + totalOneTimeEarnings + SPK = annualCTC
             const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings + (totalSpkMonthly * 12);
             
-            // ✅ FIXED: totalErrorHandling should show the difference, but for validation we need to check if components balance
-            // Since fixedAllowance is calculated as leftover, the components should balance to annualCTC
-            // totalErrorHandling represents the difference between calculated and target CTC
-            // But for error checking, we should use a different calculation that accounts for the Fixed Allowance formula
-            // 
-            // The issue: With new Fixed Allowance formula, ctcCalculated might not equal annualCTC
-            // because fixedAllowanceMonthly subtracts totalOneTimeEarnings (annual) from monthly CTC
-            // So we need to adjust totalErrorHandling to reflect the actual balance
-            // 
-            // For now, calculate the difference but note that with the new formula, 
-            // the components are designed to balance differently
-            const totalErrorHandlingAnnual = ctcCalculated - ctc;
+            // ✅ FIXED: totalErrorHandling should show the difference WITHOUT SPK Employer Cost
+            // Formula: (Gross Salary Annual + One Time Earnings) - Annual CTC
+            // SPK Employer Cost is excluded from totalErrorHandling calculation
+            const ctcCalculatedForErrorHandling = grossSalaryAnnual + totalOneTimeEarnings;
+            const totalErrorHandlingAnnual = ctcCalculatedForErrorHandling - ctc;
             const totalErrorHandlingMonthly = totalErrorHandlingAnnual / 12;
             
             // ✅ Total Cost to Company should be the annualCTC directly (not fixedCTC)
