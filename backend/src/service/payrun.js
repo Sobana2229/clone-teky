@@ -2396,18 +2396,26 @@ class ServicePayrun {
         if (dataSalaryDetailForOneTimeEarnings) {
           const payrunUuidForVariablePay = dataPayrunEmployeeSummary?.payrunUuid || null;
           // ✅ Fetch Variable Pay for both draft and paid payrun
-          // ✅ FIX: Use same logic as one-time earnings - for draft/paymentDue, fetch unused (null), for paid, fetch used (payrunUuid)
+          // ✅ FIX: For draft/paymentDue payrun, fetch components that are used in this payrun (usedInPayrunUuid = payrunUuid)
+          // This is different from one-time earnings because Variable Pay components are created and marked immediately when saved
+          // For paid payrun, also fetch components used in this payrun (historical record)
           if (payrunUuidForVariablePay) {
+            // ✅ FIX: For draft payrun, fetch components with usedInPayrunUuid = payrunUuid (after save)
+            // For paid payrun, also fetch components with usedInPayrunUuid = payrunUuid
+            // Variable Pay components are marked with payrun UUID immediately when created/saved
+            const variablePayWhereClause = {
+              organizationUuid,
+              salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+              type: "Custom Allowance",
+              // ✅ Always fetch components used in this payrun (for both draft and paid)
+              // After create/save, Variable Pay components are marked with payrun UUID
+              usedInPayrunUuid: payrunUuidForVariablePay,
+              salaryComponentEarningUuid: { [Op.ne]: null },
+              payoutDate: null // Variable Pay doesn't have payoutDate
+            };
+            
             const variablePayComponents = await SalaryDetailComponent.findAll({
-              where: {
-                organizationUuid,
-                salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
-                type: "Custom Allowance",
-                // ✅ FIX: Use same logic as one-time earnings
-                usedInPayrunUuid: isDraftOrPaymentDuePayrun ? null : payrunUuidForVariablePay,
-                salaryComponentEarningUuid: { [Op.ne]: null },
-                payoutDate: null // Variable Pay doesn't have payoutDate
-              },
+              where: variablePayWhereClause,
               include: [{
                 model: SalaryComponentEarning,
                 where: {
@@ -2527,21 +2535,18 @@ class ServicePayrun {
           adminCharges = calculatedBenefitDetails.find(b => b.uuid === 'spk-admin');
         }
         
-        // ✅ NEW FORMULA: Gross Pay = (All earnings + All Reimbursements + One Time Earnings) - SPK Employee contribution
+        // ✅ FIX: Gross Pay = All earnings + All Reimbursements + One Time Earnings (NO SPK deduction)
         // Note: grossPay already includes Fixed Allowance
-        // ✅ FIX: For Foreigner, don't subtract SPK Employee Contribution from grossPay
-        // Formula: (allearning.total + all reimbursment + one timeearning) - spkEmployeeContribution (only if NOT Foreigner)
+        // SPK Employee Contribution is NOT subtracted from Gross Pay, only from Net Pay
         const spkEmployeeContribution = employeeContribution?.monthly || (parseFloat(plainData.totalEmployeeMonthly) || 0);
         
         // ✅ Get citizenCategory from Employee table (column: citizenCategory)
         const citizenshipCategoryForGrossPay = employeeData?.citizenCategory || null;
         
-        // ✅ FIX: Only subtract SPK Employee Contribution if employee is NOT Foreigner
-        const spkDeductionForGrossPay = citizenshipCategoryForGrossPay === "Foreigner" ? 0 : spkEmployeeContribution;
-        
-        // ✅ FIX: Only include oneTimeEarningsFromComponents (not bonus/commission/leaveEncashment from PayrunEmployeeSummary, and not variablePay)
-        // Variable Pay should be included separately if needed, but based on user formula, it's not included
-        const totalGrossPay = (grossPay + oneTimeEarningsFromComponents + reimbursementDetails.totalAmount) - spkDeductionForGrossPay;
+        // ✅ FIX: Gross Pay should NOT include SPK deduction
+        // Gross Pay = Basic + Allowances (including Fixed Allowance) + One-Time Earnings + Reimbursements
+        // SPK deduction is only subtracted from Net Pay, not Gross Pay
+        const totalGrossPay = grossPay + oneTimeEarningsFromComponents + reimbursementDetails.totalAmount;
         
         const benefitDeductions = spkEmployeeContribution;
         const totalDeductions = benefitDeductions + totalLoanDeduction;
@@ -2556,6 +2561,14 @@ class ServicePayrun {
         const additionalEarningsTotal = variablePayEarningsTotal; // Variable Pay from user input
         
         const netPay = totalGrossPay - spkDeductionForNetPay - totalLoanDeduction + additionalEarningsTotal;
+
+        // ✅ Backend Logging: Gross Pay & Net Pay Breakdown
+        const fixedAllowanceValue = parseFloat(earningsBreakdown.fixedAllowanceMonthly || 0);
+        const basicAdjustedValue = parseFloat(earningsBreakdown.basicMonthly || 0);
+        const otherAllowancesTotal = Object.entries(earningsBreakdown)
+          .filter(([key, val]) => key !== 'basicMonthly' && key !== 'fixedAllowanceMonthly' && key !== 'customAllowanceMonthly')
+          .reduce((sum, [key, val]) => sum + (parseFloat(val) || 0), 0);
+        const customAllowanceValue = parseFloat(earningsBreakdown.customAllowanceMonthly || 0);
 
         // ✅ Fetch nameInPayslip for monthly allowances from SalaryComponentEarning
         const monthlyAllowanceNames = {};
@@ -2702,7 +2715,7 @@ class ServicePayrun {
           totalLoanDeduction,
           totalReimbursementAmount: reimbursementDetails.totalAmount,
           oneTimeEarningsFromSalaryDetail: oneTimeEarningsDetails,
-          variablePayEarnings: variablePayEarnings,
+          variablePayEarnings: variablePayEarnings, // ✅ Variable Pay earnings from SalaryDetailComponent
           attendanceDetails: {
             totalDaysInMonth: attendanceAdjustment.totalDaysInMonth,
             attendanceMetrics: attendanceAdjustment.attendanceMetrics,
@@ -2887,7 +2900,8 @@ class ServicePayrun {
         reimbursementDetails: reimbursementDetails.details,
         totalLoanDeduction,
         totalReimbursementAmount: reimbursementDetails.totalAmount,
-        oneTimeEarningsFromSalaryDetail: oneTimeEarningsDetailsElse
+        oneTimeEarningsFromSalaryDetail: oneTimeEarningsDetailsElse,
+        variablePayEarnings: [] // ✅ Empty for else case (no payrun summary)
       };
       
       return resultElse;
@@ -3154,9 +3168,10 @@ class ServicePayrun {
         });
         
         if (salaryDetail && finalPayrunUuid) {
-          // ✅ FIX: Only delete Variable Pay Custom Allowance earnings (not all Custom Allowance)
-          // First, get all Variable Pay components that should be deleted
-          const existingVariablePayComponents = await SalaryDetailComponent.findAll({
+          // ✅ FIX: Get Variable Pay components that should be deleted
+          // 1. Components already used in this payrun (usedInPayrunUuid = finalPayrunUuid)
+          // 2. Components with usedInPayrunUuid = null (orphaned from deleted payruns)
+          const existingVariablePayComponentsInPayrun = await SalaryDetailComponent.findAll({
             where: {
               organizationUuid,
               salaryDetailUuid: salaryDetail.uuid,
@@ -3175,6 +3190,34 @@ class ServicePayrun {
             }],
             transaction
           });
+          
+          // ✅ FIX: Also get orphaned Variable Pay components (usedInPayrunUuid = null)
+          // These are leftover from deleted payruns and should be cleaned up
+          const orphanedVariablePayComponents = await SalaryDetailComponent.findAll({
+            where: {
+              organizationUuid,
+              salaryDetailUuid: salaryDetail.uuid,
+              type: "Custom Allowance",
+              usedInPayrunUuid: null,
+              salaryComponentEarningUuid: { [Op.ne]: null }
+            },
+            include: [{
+              model: SalaryComponentEarning,
+              where: {
+                payType: "Variable Pay",
+                isActive: true
+              },
+              attributes: ['uuid'],
+              required: true
+            }],
+            transaction
+          });
+          
+          // Combine both lists
+          const existingVariablePayComponents = [
+            ...existingVariablePayComponentsInPayrun,
+            ...orphanedVariablePayComponents
+          ];
           
           // ✅ FIX: Only delete Variable Pay earnings that are not in the new earnings array
           // This ensures existing Variable Pay earnings are preserved if not explicitly removed
@@ -3210,7 +3253,10 @@ class ServicePayrun {
             }
           }
           
-          // Delete only Variable Pay earnings that are NOT in the new earnings array
+          // Delete Variable Pay earnings that are NOT in the new earnings array
+          // This includes:
+          // 1. Components already used in this payrun but not in new earnings
+          // 2. Orphaned components (usedInPayrunUuid = null) - these should always be deleted
           if (existingVariablePayComponents.length > 0) {
             const existingVariablePayComponentUuids = existingVariablePayComponents.map(comp => comp.salaryComponentEarningUuid);
             const componentUuidsToDelete = existingVariablePayComponentUuids.filter(uuid => !newVariablePayComponentUuids.includes(uuid));
@@ -3275,15 +3321,15 @@ class ServicePayrun {
                       }, { transaction });
                     } else {
                       // Create new Variable Pay earning
-                  await SalaryDetailComponent.create({
-                    organizationUuid,
-                    salaryDetailUuid: salaryDetail.uuid,
-                    salaryComponentEarningUuid: earning.componentUuid,
-                    amount: amount.toString(),
-                    type: "Custom Allowance",
-                    // ✅ Mark as used in this payrun
-                    usedInPayrunUuid: finalPayrunUuid
-                  }, { transaction });
+                      await SalaryDetailComponent.create({
+                        organizationUuid,
+                        salaryDetailUuid: salaryDetail.uuid,
+                        salaryComponentEarningUuid: earning.componentUuid,
+                        amount: amount.toString(),
+                        type: "Custom Allowance",
+                        // ✅ Mark as used in this payrun
+                        usedInPayrunUuid: finalPayrunUuid
+                      }, { transaction });
                     }
                   }
                 }
@@ -4390,10 +4436,10 @@ class ServicePayrun {
             }, { transaction });
         }
 
-        // ✅ 3. Restore Variable Pay Custom Allowance: unmark usedInPayrunUuid
-        // Note: Variable Pay components that were created for this payrun will be handled by the delete logic
-        // in createDetailEmployeePayrun when the payrun is recreated. For now, just unmark usedInPayrunUuid.
-        const variablePayToRestore = await SalaryDetailComponent.findAll({
+        // ✅ 3. Delete Variable Pay Custom Allowance components created for this payrun
+        // Variable Pay components that were created specifically for this payrun should be deleted
+        // (not just unmarked) to prevent them from showing up when creating a new payrun
+        const variablePayToDelete = await SalaryDetailComponent.findAll({
             where: {
                 organizationUuid: organizationsUuid,
                 type: "Custom Allowance",
@@ -4412,12 +4458,17 @@ class ServicePayrun {
             transaction
         });
 
-        // Unmark variable pay: set usedInPayrunUuid to null
-        // Variable Pay components created for this payrun will be cleaned up when payrun is recreated
-        for (const component of variablePayToRestore) {
-            await component.update({
-                usedInPayrunUuid: null
-            }, { transaction });
+        // Delete Variable Pay components that were created for this payrun
+        // This ensures they don't show up when creating a new payrun
+        if (variablePayToDelete.length > 0) {
+            const variablePayUuidsToDelete = variablePayToDelete.map(comp => comp.uuid);
+            await SalaryDetailComponent.destroy({
+                where: {
+                    uuid: { [Op.in]: variablePayUuidsToDelete },
+                    organizationUuid: organizationsUuid
+                },
+                transaction
+            });
         }
 
         // 4. Delete ALL associated LoanPayments records AFTER restoring loan data

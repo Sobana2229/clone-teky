@@ -531,6 +531,23 @@ function PersonalDetails({
     };
 
     const handleSubmit = async () => { 
+        // Validate SPK Account Number for Brunei Citizen and Permanent
+        if ((formData.citizenCategory === 'Brunei Citizen' || formData.citizenCategory === 'Permanent') && 
+            (!formData.spkAccountNumber || formData.spkAccountNumber.trim() === '')) {
+            toast(<CustomToast message="SPK Account Number is required for Brunei Citizen and Permanent residents" status={"error"} />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return;
+        }
+
         const access_token = localStorage.getItem("accessToken");
         const params = {
             isPaymentInformation,

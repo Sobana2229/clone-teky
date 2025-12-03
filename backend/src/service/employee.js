@@ -261,6 +261,15 @@ class ServiceEmployee {
         .withEmployeeId()
         .build()
 
+      // Validate SPK Account Number for Brunei Citizen and Permanent
+      if ((input?.citizenCategory === 'Brunei Citizen' || input?.citizenCategory === 'Permanent') && 
+          (!input?.spkAccountNumber || input?.spkAccountNumber.trim() === '')) {
+        const err = new Error("SPK Account Number is required for Brunei Citizen and Permanent residents");
+        err.name = "Custom";
+        err.code = 400;
+        throw err;
+      }
+
       const checkStatusEnablePortal = await EmployeePortal.findOne({ 
         where: { 
           organizationUuid: organizationsUuid,
@@ -347,6 +356,18 @@ class ServiceEmployee {
 
         if (!checkingEmployee) {
           throw new Error("Employee not found");
+        }
+
+        // Validate SPK Account Number for Brunei Citizen and Permanent
+        const citizenCategoryToCheck = input?.citizenCategory !== undefined ? input.citizenCategory : checkingEmployee.citizenCategory;
+        const spkAccountNumberToCheck = input?.spkAccountNumber !== undefined ? input.spkAccountNumber : checkingEmployee.spkAccountNumber;
+        
+        if ((citizenCategoryToCheck === 'Brunei Citizen' || citizenCategoryToCheck === 'Permanent') && 
+            (!spkAccountNumberToCheck || (typeof spkAccountNumberToCheck === 'string' && spkAccountNumberToCheck.trim() === ''))) {
+          const err = new Error("SPK Account Number is required for Brunei Citizen and Permanent residents");
+          err.name = "Custom";
+          err.code = 400;
+          throw err;
         }
 
         // Bangun payload update hanya dari field yang dikirim FE
