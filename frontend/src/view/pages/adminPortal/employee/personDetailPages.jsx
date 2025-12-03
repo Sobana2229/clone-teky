@@ -357,7 +357,7 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                             label={
                               <span className="text-sm font-normal text-[#374151]">Citizenship</span>
                             } 
-                            value={dataEmployeePersonalDetail?.citizenshipCategory || employeeData?.citizenCategory || ''} 
+                            value={employeeData?.citizenCategory || ''} 
                           />
                         </div>
                       </div>

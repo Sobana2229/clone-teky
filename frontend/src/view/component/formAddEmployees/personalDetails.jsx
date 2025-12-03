@@ -60,13 +60,11 @@ function PersonalDetails({
             spk: false,
         },
         employmentTypeUuid: '',
-        citizenshipCategory: 'Local',
+        // ✅ REMOVED: citizenshipCategory, idType, idNumber (moved to Employee table)
         workPermitPassDetails: '',
         employeeStatus: 'Active',
         dateOfExit: '',
         systemRole: 'Employee Self Service',
-        idType: 'IC',
-        idNumber: '',
         workPermitExpiry: '',
         tapNo: '',
         scpNo: '',
@@ -215,15 +213,13 @@ function PersonalDetails({
                     spk: dataEmployeePersonalDetail?.spk,
                 },
                 employmentTypeUuid: dataEmployeePersonalDetail?.EmploymentType?.uuid,
-                citizenshipCategory: dataEmployeePersonalDetail?.citizenshipCategory,
+                // ✅ REMOVED: citizenshipCategory, idType, idNumber (moved to Employee table - use employeeData?.citizenCategory, employeeData?.icType, employeeData?.spkAccountNumber)
                 workPermitPassDetails: dataEmployeePersonalDetail?.workPermitPassDetails,
                 employeeStatus: dataEmployeePersonalDetail?.employeeStatus,
                 dateOfExit: dataEmployeePersonalDetail?.dateOfExit
                     ? new Date(dataEmployeePersonalDetail?.dateOfExit).toISOString().split('T')[0] 
                     : '',
                 systemRole: dataEmployeePersonalDetail?.systemRole,
-                idType: dataEmployeePersonalDetail?.idType,
-                idNumber: dataEmployeePersonalDetail?.idNumber,
                 workPermitExpiry: dataEmployeePersonalDetail?.workPermitExpiry
                     ? new Date(dataEmployeePersonalDetail?.workPermitExpiry).toISOString().split('T')[0] 
                     : '',

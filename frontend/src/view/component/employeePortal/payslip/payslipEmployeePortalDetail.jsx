@@ -669,7 +669,7 @@ const PayslipEmployeePortalDetail = ({
       bankAccountHolder: detail?.bankAccountHolder || "-",
       pfNumber: detail?.tapNo || "-",
       uan: detail?.scpNo || "-",
-      pan: detail?.idNumber || "-",
+      pan: detail?.Employee?.spkAccountNumber || "-", // ✅ FIX: Use Employee.spkAccountNumber instead of EmployeePersonalDetail.idNumber
       esiNumber: detail?.spkNo || "-",
     };
   };

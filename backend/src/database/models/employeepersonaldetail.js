@@ -65,10 +65,8 @@ module.exports = (sequelize, DataTypes) => {
         isUUID: 4
       }
     },
-    citizenshipCategory: {
-      type: DataTypes.STRING,
-      defaultValue: 'Local'
-    },
+    // ✅ REMOVED: citizenshipCategory (moved to Employee table as citizenCategory)
+    // Note: Column will be removed via migration 20251203165545
     workPermitPassDetails: {
       type: DataTypes.STRING
     },
@@ -83,13 +81,8 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       defaultValue: 'Employee Self Service'
     },
-    idType: {
-      type: DataTypes.STRING,
-      defaultValue: 'IC'
-    },
-    idNumber: {
-      type: DataTypes.STRING
-    },
+    // ✅ REMOVED: idType, idNumber (moved to Employee table as icType, spkAccountNumber)
+    // Note: Columns will be removed via migration 20251203165545
     workPermitExpiry: {
       type: DataTypes.DATE
     },

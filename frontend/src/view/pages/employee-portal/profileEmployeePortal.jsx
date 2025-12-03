@@ -151,7 +151,7 @@ const ProfileEmployeePortal = ({}) => {
                             </div>
                             <div>
                                 <label className="text-sm text-gray-600">Citizenship Category</label>
-                                <p className="font-medium">{dataEmployeePersonalDetail?.citizenshipCategory || "-"}</p>
+                                <p className="font-medium">{dataEmployeePersonalDetail?.Employee?.citizenCategory || "-"}</p>
                             </div>
                             <div>
                                 <label className="text-sm text-gray-600">Residential Status</label>
@@ -201,12 +201,12 @@ const ProfileEmployeePortal = ({}) => {
                             <h2 className="text-lg font-semibold text-gray-900 mb-4">Work Permit & Documentation</h2>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="text-sm text-gray-600">ID Type</label>
-                                <p className="font-medium">{dataEmployeePersonalDetail?.idType || "-"}</p>
+                                <label className="text-sm text-gray-600">IC Type</label>
+                                <p className="font-medium">{dataEmployeePersonalDetail?.Employee?.icType || "-"}</p>
                             </div>
                             <div>
-                                <label className="text-sm text-gray-600">ID Number</label>
-                                <p className="font-medium">{dataEmployeePersonalDetail?.idNumber || "-"}</p>
+                                <label className="text-sm text-gray-600">SPK Account Number</label>
+                                <p className="font-medium">{dataEmployeePersonalDetail?.Employee?.spkAccountNumber || "-"}</p>
                             </div>
                             <div>
                                 <label className="text-sm text-gray-600">Work Permit Details</label>

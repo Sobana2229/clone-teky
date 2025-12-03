@@ -277,14 +277,6 @@ class ServiceEmployee {
       const defaultRole = await Role.findOne({ where: { name: "DEFAULT" }, transaction });
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
       
-      // ✅ Log password yang dibuat saat create employee
-      console.log('🔐 [CREATE EMPLOYEE] Password Generated:', {
-        email: input?.email,
-        employeeId: input?.employeeId,
-        password: code,
-        timestamp: new Date().toISOString()
-      });
-      
       const formData = {
         ...input,
         employeeId: input?.employeeId.toLowerCase(),
@@ -819,13 +811,11 @@ class ServiceEmployee {
         ...(input.employmentTypeUuid
           ? { employmentTypeUuid: input.employmentTypeUuid }
           : {}),
-        citizenshipCategory: input.citizenshipCategory,
+        // ✅ REMOVED: citizenshipCategory, idType, idNumber (moved to Employee table)
         workPermitPassDetails: input.workPermitPassDetails,
         employeeStatus: input.employeeStatus,
         dateOfExit: parseDate(input.dateOfExit),
         systemRole: input.systemRole,
-        idType: input.idType,
-        idNumber: input.idNumber,
         workPermitExpiry: parseDate(input.workPermitExpiry),
         tapNo: input.tapNo,
         scpNo: input.scpNo,
@@ -2095,7 +2085,20 @@ class ServiceEmployee {
           for (const [componentUuid, customAllowance] of Object.entries(input.customAllowancesOneTime)) {
             if (customAllowance.amount !== null && customAllowance.amount !== undefined && customAllowance.amount !== "" && !isNaN(customAllowance.amount)) {
               const parsedAmount = parseFloat(customAllowance.amount);
-              if (parsedAmount > 0) {
+              // ✅ FIX: If amount is 0, delete existing record (if any) instead of creating with amount "0"
+              if (parsedAmount === 0) {
+                // Delete existing record if amount is 0
+                await SalaryDetailComponent.destroy({
+                  where: {
+                    organizationUuid: organizationsUuid,
+                    salaryDetailUuid: salaryDetailUuid,
+                    salaryComponentEarningUuid: componentUuid,
+                    type: "Custom Allowance"
+                  },
+                  transaction
+                });
+              } else {
+                // Create/update record if amount > 0
                 await SalaryDetailComponent.create({
                   organizationUuid: organizationsUuid,
                   salaryDetailUuid: salaryDetailUuid,
@@ -3062,16 +3065,6 @@ class ServiceEmployee {
 
       // Generate new password
       const code = `PaSs${generate8Chars()}${generateOtp()}#!@`;
-      
-      // ✅ Log password yang dibuat saat reinvite
-      console.log('🔐 [REINVITE EMPLOYEE] Password Generated:', {
-        employeeUuid: employeeUuid,
-        oldEmail: employee.email,
-        newEmail: newEmail,
-        employeeId: employee.employeeId,
-        password: code,
-        timestamp: new Date().toISOString()
-      });
       
       // Update password di Employee table
       // Use set() and save() to ensure beforeUpdate hook runs correctly

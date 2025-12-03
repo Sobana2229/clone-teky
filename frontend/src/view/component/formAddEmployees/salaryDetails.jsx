@@ -169,10 +169,12 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
     const [calculationMode, setCalculationMode] = useState('annual');
 
     // Calculate fixed CTC by subtracting one-time earnings
+    // ✅ Include Custom Allowance One Time Pay in totalOneTimeEarnings
     const totalOneTimeEarnings = includeOneTimeEarnings ? (
         Object.values(bonuses).reduce((sum, bonus) => sum + parseFloat(bonus.amount || 0), 0) +
         Object.values(commissions).reduce((sum, comm) => sum + parseFloat(comm.amount || 0), 0) +
-        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0)
+        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0) +
+        Object.values(customAllowancesOneTime || {}).reduce((sum, item) => sum + parseFloat(item?.amount || 0), 0)
     ) : 0;
 
     const formDataForCalculation = calculationMode === 'annual' ? {
@@ -252,6 +254,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         fbpSelections,
         statutoryComponentSpk,
         salaryComponent,
+        includeOneTimeEarnings, // ✅ Pass toggle state to calculations
     });
 
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded, calculationMode);
@@ -417,7 +420,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     await fetchStatutoryComponent(accesstoken, "spk", uuid);
                 }
             } catch (error) {
-                // console.error("Data fetch error", error);
+                // Error handled silently
             }
         };
         const timeoutId = setTimeout(fetchAllData, 500);
@@ -863,15 +866,19 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     }
                     
                     if (existingData) {
+                        // ✅ FIX: Keep existing value even if 0 (don't fallback to component default)
                         updatedCustomAllowancesOneTime[component.uuid] = {
-                            amount: existingData.amount ?? '0',
+                            amount: existingData.amount !== null && existingData.amount !== undefined 
+                                ? existingData.amount.toString() 
+                                : '0',
                             payoutDate: existingData.payoutDate 
                                 ? new Date(existingData.payoutDate).toISOString().split('T')[0]
                                 : ''
                         };
                     } else {
+                        // ✅ FIX: Default to '0' instead of component.amount (to prevent reverting to default)
                         updatedCustomAllowancesOneTime[component.uuid] = {
-                            amount: component.amount ?? '0',
+                            amount: '0',
                             payoutDate: ''
                         };
                     }
@@ -938,9 +945,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                        item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid;
             });
         
-        if (hasOneTimeEarningsData) {
-            setIncludeOneTimeEarnings(true);
-        }
+        // ✅ Set toggle based on whether there's any one-time earnings data with amount > 0
+        setIncludeOneTimeEarnings(hasOneTimeEarningsData);
 
         // ✅ Commissions - FIXED
         // Only show commissions that are active AND scheduled (isSchedule: true)
@@ -1136,6 +1142,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         const telephoneAndInternetAllowance = normalizePercentageAmountPair(formData.telephoneAndInternetAllowancePercentage, formData.telephoneAndInternetAllowanceAmount, selectedTelephoneAndInternetAllowanceComponent?.calculationType);
         const shiftAllowance = normalizePercentageAmountPair(formData.shiftAllowancePercentage, formData.shiftAllowanceAmount, selectedShiftAllowanceComponent?.calculationType);
 
+
         const payloadForBackend = {
             calculationMode: calculationMode,
             annualCTC: calculationMode === 'monthly' 
@@ -1315,10 +1322,30 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             totalMonthly: calculations.total.monthly,
             totalAnnual: calculations.total.annual,
             customAllowances: customAllowances, // Fixed/Variable Pay only
-            customAllowancesOneTime: customAllowancesOneTime, // ✅ Custom Allowance One Time Pay
-            bonuses: bonuses,
-            commissions: commissions,
-            giftCoupons: giftCoupons,
+            // ✅ FIX: When toggle OFF, set all one-time earnings to empty/0
+            // Get all active Custom Allowance One Time Pay components from salaryComponent
+            customAllowancesOneTime: includeOneTimeEarnings ? customAllowancesOneTime : (() => {
+                const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
+                const oneTimePayComponents = activeCustomAllowances.filter(component => 
+                    component.payType === "One Time Pay" && component.isSchedule === true
+                );
+                return oneTimePayComponents.reduce((acc, component) => {
+                    acc[component.uuid] = { amount: "0", payoutDate: "" };
+                    return acc;
+                }, {});
+            })(),
+            bonuses: includeOneTimeEarnings ? bonuses : Object.keys(bonuses || {}).reduce((acc, uuid) => {
+                acc[uuid] = { amount: "", payoutDate: "" };
+                return acc;
+            }, {}),
+            commissions: includeOneTimeEarnings ? commissions : Object.keys(commissions || {}).reduce((acc, uuid) => {
+                acc[uuid] = { amount: "", payoutDate: "" };
+                return acc;
+            }, {}),
+            giftCoupons: includeOneTimeEarnings ? giftCoupons : Object.keys(giftCoupons || {}).reduce((acc, uuid) => {
+                acc[uuid] = { amount: "", payoutDate: "" };
+                return acc;
+            }, {}),
             reimbursements: reimbursements,
             fbpSelections: fbpSelections,
             fbpReimbursements: Object.keys(fbpSelections)
@@ -2130,6 +2157,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 setCustomAllowances={setCustomAllowances}
                                 basicAmount={calculations.basic.monthly}
                                 isEditMode={isEditMode}
+                                calculationMode={calculationMode}
                             />
 
                             {/* Conditional Fixed Allowance row */}
@@ -2225,9 +2253,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                                     <p className='text-xs text-gray-td-400'>
                                                         Amount must be greater than zero. Adjust the CTC or any of the component's amount.
                                                     </p>
-                                                    <p className='text-xs text-gray-td-500 mt-1 font-mono'>
+                                                    {/* <p className='text-xs text-gray-td-500 mt-1 font-mono'>
                                                         Formula: (Gross Salary Annual + One Time Earnings) - Annual CTC
-                                                    </p>
+                                                    </p> */}
                                                 </div>
                                             </div>
                                             <div className="flex text-red-td-500 items-center pe-4" style={{ width: isEditMode ? '28%' : '22%' }}>

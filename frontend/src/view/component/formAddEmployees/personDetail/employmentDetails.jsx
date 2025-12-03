@@ -74,7 +74,8 @@ function EmploymentDetails({setFormData, formData, isAdding}) {
         age: age.toString()
       }));
     } else {
-      if (name === 'citizenshipCategory' && value === 'Foreign') {
+      // ✅ FIX: Use citizenCategory (from Employee table) instead of citizenshipCategory
+      if ((name === 'citizenshipCategory' || name === 'citizenCategory') && value === 'Foreign') {
         setFormData(prev => ({
           ...prev,
           [name]: value,
