@@ -2682,14 +2682,7 @@ class ServicePayrun {
           totalLoanDeduction,
           totalReimbursementAmount: reimbursementDetails.totalAmount,
           oneTimeEarningsFromSalaryDetail: oneTimeEarningsDetails,
-          variablePayEarnings: variablePayEarnings, // ✅ NEW: Variable Pay Custom Allowance earnings
-          // ✅ DEBUG: Log final response
-          // ...(variablePayEarnings.length > 0 && {
-          //   _debugVariablePay: {
-          //     count: variablePayEarnings.length,
-          //     data: variablePayEarnings
-          //   }
-          // }),
+          variablePayEarnings: variablePayEarnings,
           attendanceDetails: {
             totalDaysInMonth: attendanceAdjustment.totalDaysInMonth,
             attendanceMetrics: attendanceAdjustment.attendanceMetrics,
@@ -2699,7 +2692,6 @@ class ServicePayrun {
           }
         };
         
-        // ✅ DEBUG: Log final response before returning
         const finalResponse = {
           ...plainData,
           payrollCalculation: {

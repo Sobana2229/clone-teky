@@ -282,12 +282,29 @@ export const useSalaryCalculations = ({
             const netSalaryAnnual = grossSalaryAnnual - totalEmployeeDeductionsAnnual;
             const netSalaryMonthly = netSalaryAnnual / 12;
             
-            const ctcCalculated = grossSalaryAnnual + totalOneTimeEarnings;
-            // ✅ For monthly mode, calculate totalCostToCompany from annualCTC if available
-            // Otherwise use grossSalaryAnnual as fallback
-            const annualCTC = parseFloat(formData.annualCTC) || 0;
-            const totalCostToCompanyAnnual = annualCTC > 0 ? annualCTC : grossSalaryAnnual;
-            const totalCostToCompanyMonthly = totalCostToCompanyAnnual / 12;
+            // ✅ MONTHLY MODE: Calculate CTC according to formula
+            // Formula: monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings
+            // Note: totalOneTimeEarnings is annual amount, but added directly to monthlyCTC per requirement
+            // annualCTC = monthlyCTC * 12
+            const totalEarningsMonthly = basic.monthly + hra.monthly + dearnessAllowance.monthly + 
+                conveyanceAllowance.monthly + childrenEducationAllowance.monthly + hostelExpenditureAllowance.monthly + 
+                transportAllowance.monthly + helperAllowance.monthly + travellingAllowance.monthly + 
+                uniformAllowance.monthly + dailyAllowance.monthly + cityCompensatoryAllowance.monthly + 
+                overtimeAllowance.monthly + telephoneAllowance.monthly + fixedMedicalAllowance.monthly + 
+                projectAllowance.monthly + foodAllowance.monthly + holidayAllowance.monthly + 
+                entertainmentAllowance.monthly + researchAllowance.monthly + foodCoupon.monthly + 
+                booksAndPeriodicalsAllowance.monthly + fuelAllowance.monthly + driverAllowance.monthly + 
+                leaveTravelAllowance.monthly + vehicleMaintenanceAllowance.monthly + telephoneAndInternetAllowance.monthly + 
+                shiftAllowance.monthly + (customAllowancesTotal / 12); // Custom Allowance Fixed Pay (convert annual to monthly)
+            
+            const totalReimbursementsMonthly = totalReimbursementsAnnual / 12;
+            // ✅ Formula: monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings (annual)
+            const monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings;
+            const ctcCalculated = monthlyCTC * 12; // annualCTC
+            
+            // ✅ For monthly mode, totalCostToCompany = calculated annualCTC
+            const totalCostToCompanyAnnual = ctcCalculated;
+            const totalCostToCompanyMonthly = monthlyCTC;
             
             return {
                 basic: { 
@@ -425,6 +442,7 @@ export const useSalaryCalculations = ({
                 totalOneTimeEarnings,
                 totalEmployerBenefitsAnnual,
                 totalEmployeeDeductionsAnnual,
+                totalReimbursementsAnnual, // ✅ Add for Monthly mode logging
                 fixedCTC: 0,
                 ctcCalculated
             };

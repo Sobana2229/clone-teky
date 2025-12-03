@@ -778,16 +778,26 @@ export const calculateCustomAllowances = (salaryComponent, customAllowances, bas
         }, 0);
 };
 
-export const calculateReimbursements = (salaryComponent, reimbursements) => {
-    const reimbursementFromEarning = getComponentsByKeySalaryDetail(salaryComponent, "reimbursement");
-    let activeReimbursements = reimbursementFromEarning;
-    if (activeReimbursements.length === 0 && salaryComponent?.reimbursement) {
-        activeReimbursements = salaryComponent.reimbursement.filter(item => item.markAsActive || item.isActive);
+export const calculateReimbursements = (salaryComponent, reimbursements, fbpSelections = {}) => {
+    // ✅ Reimbursements are stored in salaryComponent.reimbursement, not in earning
+    let activeReimbursements = [];
+    if (salaryComponent?.reimbursement && Array.isArray(salaryComponent.reimbursement)) {
+        activeReimbursements = salaryComponent.reimbursement.filter(item => 
+            item.markAsActive === true || item.isActive === true
+        );
     }
     
     return activeReimbursements.reduce((total, component) => {
+        // For FBP reimbursements, only include if selected
+        const isFBP = component.includeFlexibleBenefit === true;
+        if (isFBP && !fbpSelections[component.uuid]) {
+            return total; // Skip if not selected
+        }
+        
         const inputValue = reimbursements[component.uuid] || 0;
         const value = parseFloat(inputValue) || 0;
+        // ✅ For Monthly mode, reimbursements[uuid] is monthly amount, so multiply by 12
+        // ✅ For Annual mode, reimbursements[uuid] is also monthly amount (from form input), so multiply by 12
         return total + (value * 12);
     }, 0);
 };

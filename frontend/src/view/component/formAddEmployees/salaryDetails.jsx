@@ -256,6 +256,97 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
 
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded, calculationMode);
 
+    // ✅ LOG CALCULATIONS FOR MONTHLY MODE (REAL-TIME)
+    useEffect(() => {
+        if (calculationMode === 'monthly' && calculations && isDataLoaded) {
+            // Calculate Custom Allowance Fixed Pay Monthly
+            const customAllowancesMonthly = Object.values(customAllowances || {}).reduce((sum, val) => {
+                return sum + (parseFloat(val) || 0);
+            }, 0);
+            
+            // Calculate Reimbursements Monthly (use calculations if available, otherwise calculate from state)
+            const totalReimbursementsAnnualFromCalc = calculations.totalReimbursementsAnnual || 0;
+            const totalReimbursementsMonthlyFromCalc = totalReimbursementsAnnualFromCalc / 12;
+            const totalReimbursementsMonthlyFromState = Object.values(reimbursements || {}).reduce((sum, val) => {
+                return sum + (parseFloat(val) || 0);
+            }, 0);
+            const totalReimbursementsMonthly = totalReimbursementsMonthlyFromCalc > 0 ? totalReimbursementsMonthlyFromCalc : totalReimbursementsMonthlyFromState;
+            
+            // Calculate total earnings monthly (including Custom Allowance Fixed Pay)
+            const standardEarningsMonthly = Object.values({
+                basic: calculations.basic?.monthly || 0,
+                hra: calculations.hra?.monthly || 0,
+                dearnessAllowance: calculations.dearnessAllowance?.monthly || 0,
+                conveyanceAllowance: calculations.conveyanceAllowance?.monthly || 0,
+                childrenEducationAllowance: calculations.childrenEducationAllowance?.monthly || 0,
+                hostelExpenditureAllowance: calculations.hostelExpenditureAllowance?.monthly || 0,
+                transportAllowance: calculations.transportAllowance?.monthly || 0,
+                helperAllowance: calculations.helperAllowance?.monthly || 0,
+                travellingAllowance: calculations.travellingAllowance?.monthly || 0,
+                uniformAllowance: calculations.uniformAllowance?.monthly || 0,
+                dailyAllowance: calculations.dailyAllowance?.monthly || 0,
+                cityCompensatoryAllowance: calculations.cityCompensatoryAllowance?.monthly || 0,
+                overtimeAllowance: calculations.overtimeAllowance?.monthly || 0,
+                telephoneAllowance: calculations.telephoneAllowance?.monthly || 0,
+                fixedMedicalAllowance: calculations.fixedMedicalAllowance?.monthly || 0,
+                projectAllowance: calculations.projectAllowance?.monthly || 0,
+                foodAllowance: calculations.foodAllowance?.monthly || 0,
+                holidayAllowance: calculations.holidayAllowance?.monthly || 0,
+                entertainmentAllowance: calculations.entertainmentAllowance?.monthly || 0,
+                foodCoupon: calculations.foodCoupon?.monthly || 0,
+                researchAllowance: calculations.researchAllowance?.monthly || 0,
+                booksAndPeriodicalsAllowance: calculations.booksAndPeriodicalsAllowance?.monthly || 0,
+                fuelAllowance: calculations.fuelAllowance?.monthly || 0,
+                driverAllowance: calculations.driverAllowance?.monthly || 0,
+                leaveTravelAllowance: calculations.leaveTravelAllowance?.monthly || 0,
+                vehicleMaintenanceAllowance: calculations.vehicleMaintenanceAllowance?.monthly || 0,
+                telephoneAndInternetAllowance: calculations.telephoneAndInternetAllowance?.monthly || 0,
+                shiftAllowance: calculations.shiftAllowance?.monthly || 0,
+            }).reduce((sum, val) => sum + val, 0);
+            
+            const totalEarningsMonthly = standardEarningsMonthly + customAllowancesMonthly;
+            
+            // Calculate monthlyCTC and annualCTC according to formula
+            const totalOneTimeEarnings = calculations.totalOneTimeEarnings || 0;
+            const monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings;
+            const annualCTC = monthlyCTC * 12;
+            
+            console.groupCollapsed('%c:mag: [Monthly Mode] Calculations Flow', 'color:#10b981;font-weight:bold;');
+            console.log('📊 EARNINGS (Monthly):', {
+                basic: calculations.basic?.monthly,
+                hra: calculations.hra?.monthly,
+                standardEarningsMonthly,
+                customAllowancesMonthly,
+                totalEarningsMonthly
+            });
+            console.log('💰 REIMBURSEMENTS:', {
+                reimbursementsState: reimbursements,
+                totalReimbursementsMonthly: totalReimbursementsMonthly,
+                totalReimbursementsAnnual: totalReimbursementsMonthly * 12,
+                fromCalculations: totalReimbursementsAnnualFromCalc,
+                fromState: totalReimbursementsMonthlyFromState
+            });
+            console.log('🎁 ONE-TIME EARNINGS:', {
+                bonuses,
+                commissions,
+                giftCoupons,
+                customAllowancesOneTime,
+                totalOneTimeEarnings
+            });
+            console.log('📈 ANNUAL CTC CALCULATION:', {
+                formula: 'monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings',
+                totalEarningsMonthly,
+                totalReimbursementsMonthly,
+                totalOneTimeEarnings,
+                monthlyCTC,
+                annualCTC: annualCTC,
+                calculationsTotalMonthly: calculations.total?.monthly,
+                calculationsTotalAnnual: calculations.total?.annual
+            });
+            console.groupEnd();
+        }
+    }, [calculationMode, calculations, isDataLoaded, reimbursements, bonuses, commissions, giftCoupons, customAllowancesOneTime, customAllowances]);
+
     useEffect(() => {
         if (!includeOneTimeEarnings) {
             const resetBonuses = {};
@@ -1135,6 +1226,91 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         const vehicleMaintenanceAllowance = normalizePercentageAmountPair(formData.vehicleMaintenanceAllowancePercentage, formData.vehicleMaintenanceAllowanceAmount, selectedVehicleMaintenanceAllowanceComponent?.calculationType);
         const telephoneAndInternetAllowance = normalizePercentageAmountPair(formData.telephoneAndInternetAllowancePercentage, formData.telephoneAndInternetAllowanceAmount, selectedTelephoneAndInternetAllowanceComponent?.calculationType);
         const shiftAllowance = normalizePercentageAmountPair(formData.shiftAllowancePercentage, formData.shiftAllowanceAmount, selectedShiftAllowanceComponent?.calculationType);
+
+        // ============================
+        // :mag: LOGGING (MONTHLY MODE)
+        // ============================
+        if (calculationMode === 'monthly') {
+            try {
+                const earningsMonthly = {
+                    basic: calculations?.basic?.monthly || 0,
+                    hra: calculations?.hra?.monthly || 0,
+                    dearnessAllowance: calculations?.dearnessAllowance?.monthly || 0,
+                    conveyanceAllowance: calculations?.conveyanceAllowance?.monthly || 0,
+                    childrenEducationAllowance: calculations?.childrenEducationAllowance?.monthly || 0,
+                    hostelExpenditureAllowance: calculations?.hostelExpenditureAllowance?.monthly || 0,
+                    transportAllowance: calculations?.transportAllowance?.monthly || 0,
+                    helperAllowance: calculations?.helperAllowance?.monthly || 0,
+                    travellingAllowance: calculations?.travellingAllowance?.monthly || 0,
+                    uniformAllowance: calculations?.uniformAllowance?.monthly || 0,
+                    dailyAllowance: calculations?.dailyAllowance?.monthly || 0,
+                    cityCompensatoryAllowance: calculations?.cityCompensatoryAllowance?.monthly || 0,
+                    overtimeAllowance: calculations?.overtimeAllowance?.monthly || 0,
+                    telephoneAllowance: calculations?.telephoneAllowance?.monthly || 0,
+                    fixedMedicalAllowance: calculations?.fixedMedicalAllowance?.monthly || 0,
+                    projectAllowance: calculations?.projectAllowance?.monthly || 0,
+                    foodAllowance: calculations?.foodAllowance?.monthly || 0,
+                    holidayAllowance: calculations?.holidayAllowance?.monthly || 0,
+                    entertainmentAllowance: calculations?.entertainmentAllowance?.monthly || 0,
+                    foodCoupon: calculations?.foodCoupon?.monthly || 0,
+                    researchAllowance: calculations?.researchAllowance?.monthly || 0,
+                    booksAndPeriodicalsAllowance: calculations?.booksAndPeriodicalsAllowance?.monthly || 0,
+                    fuelAllowance: calculations?.fuelAllowance?.monthly || 0,
+                    driverAllowance: calculations?.driverAllowance?.monthly || 0,
+                    leaveTravelAllowance: calculations?.leaveTravelAllowance?.monthly || 0,
+                    vehicleMaintenanceAllowance: calculations?.vehicleMaintenanceAllowance?.monthly || 0,
+                    telephoneAndInternetAllowance: calculations?.telephoneAndInternetAllowance?.monthly || 0,
+                    shiftAllowance: calculations?.shiftAllowance?.monthly || 0,
+                    fixedAllowance: calculations?.fixedAllowance?.monthly || 0,
+                };
+
+                const totalEarningsMonthly = Object.values(earningsMonthly).reduce(
+                    (sum, v) => sum + (parseFloat(String(v)) || 0),
+                    0
+                );
+
+                const totalReimbursementsAnnual = calculations?.totalReimbursementsAnnual || 0;
+                const totalReimbursementsMonthly = totalReimbursementsAnnual / 12;
+
+                const totalOneTimeEarnings = calculations?.totalOneTimeEarnings || 0;
+
+                console.groupCollapsed('%c:mag: [SalaryDetails][Monthly] Debug Snapshot', 'color:#2563eb;font-weight:bold;');
+                console.log('calculationMode:', calculationMode);
+                console.log('formData (monthly fields)', {
+                    basicMonthly: formData.basicMonthly,
+                    hraMonthly: formData.hraMonthly,
+                    dearnessAllowanceMonthly: formData.dearnessAllowanceMonthly,
+                    telephoneAndInternetAllowanceMonthly: formData.telephoneAndInternetAllowanceMonthly,
+                    shiftAllowanceMonthly: formData.shiftAllowanceMonthly,
+                });
+                console.log('EARNINGS (monthly breakdown):', {
+                    earningsMonthly,
+                    totalEarningsMonthly,
+                });
+                console.log('REIMBURSEMENTS:', {
+                    reimbursementsState: reimbursements,
+                    totalReimbursementsMonthly,
+                    totalReimbursementsAnnual,
+                });
+                console.log('ONE-TIME EARNINGS:', {
+                    bonuses,
+                    commissions,
+                    giftCoupons,
+                    customAllowancesOneTime,
+                    totalOneTimeEarnings,
+                });
+                console.log('CALCULATIONS FLOW (CTC):', {
+                    gross: calculations?.gross,
+                    net: calculations?.net,
+                    total: calculations?.total,
+                    totalCostToCompany: calculations?.totalCostToCompany,
+                });
+                console.groupEnd();
+            } catch (logErr) {
+                // Jangan sampai log error mengganggu submit
+                console.error('[SalaryDetails][Monthly] log error:', logErr);
+            }
+        }
 
         const payloadForBackend = {
             calculationMode: calculationMode,
@@ -2130,6 +2306,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                 setCustomAllowances={setCustomAllowances}
                                 basicAmount={calculations.basic.monthly}
                                 isEditMode={isEditMode}
+                                calculationMode={calculationMode}
                             />
 
                             {/* Conditional Fixed Allowance row */}
