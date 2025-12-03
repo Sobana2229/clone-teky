@@ -2194,10 +2194,10 @@ class ServicePayrun {
         const plainData = dataPayrunEmployeeSummary.toJSON();
         const shouldApplySpkAdjustment = plainData?.effectSpk !== false;
 
-        // ✅ Fetch EmployeePersonalDetail to get citizenshipCategory
-        const employeePersonalDetail = await EmployeePersonalDetail.findOne({
-          where: { employeeUuid: uuid, organizationUuid },
-          attributes: ['citizenshipCategory'],
+        // ✅ Fetch Employee to get citizenCategory (from Employees table, column citizenCategory)
+        const employeeData = await Employee.findOne({
+          where: { uuid: uuid, organizationUuid },
+          attributes: ['citizenCategory'],
           transaction
         });
 
@@ -2529,19 +2529,27 @@ class ServicePayrun {
         
         // ✅ NEW FORMULA: Gross Pay = (All earnings + All Reimbursements + One Time Earnings) - SPK Employee contribution
         // Note: grossPay already includes Fixed Allowance
-        // Formula: (allearning.total + all reimbursment + one timeearning) - spkEmployeeContribution
+        // ✅ FIX: For Foreigner, don't subtract SPK Employee Contribution from grossPay
+        // Formula: (allearning.total + all reimbursment + one timeearning) - spkEmployeeContribution (only if NOT Foreigner)
         const spkEmployeeContribution = employeeContribution?.monthly || (parseFloat(plainData.totalEmployeeMonthly) || 0);
+        
+        // ✅ Get citizenCategory from Employee table (column: citizenCategory)
+        const citizenshipCategoryForGrossPay = employeeData?.citizenCategory || null;
+        
+        // ✅ FIX: Only subtract SPK Employee Contribution if employee is NOT Foreigner
+        const spkDeductionForGrossPay = citizenshipCategoryForGrossPay === "Foreigner" ? 0 : spkEmployeeContribution;
+        
         // ✅ FIX: Only include oneTimeEarningsFromComponents (not bonus/commission/leaveEncashment from PayrunEmployeeSummary, and not variablePay)
         // Variable Pay should be included separately if needed, but based on user formula, it's not included
-        const totalGrossPay = (grossPay + oneTimeEarningsFromComponents + reimbursementDetails.totalAmount) - spkEmployeeContribution;
+        const totalGrossPay = (grossPay + oneTimeEarningsFromComponents + reimbursementDetails.totalAmount) - spkDeductionForGrossPay;
         
         const benefitDeductions = spkEmployeeContribution;
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
         
         // ✅ FIX: Net Pay = Gross Pay - SPK Employee Contribution - Loan Deduction
-        // SPK Employee Contribution: Only deduct if citizenshipCategory is NOT "Foreigner"
-        const citizenshipCategory = employeePersonalDetail?.citizenshipCategory || null;
+        // SPK Employee Contribution: Only deduct if citizenCategory is NOT "Foreigner"
+        const citizenshipCategory = employeeData?.citizenCategory || null;
         const spkDeductionForNetPay = citizenshipCategory === "Foreigner" ? 0 : spkEmployeeContribution;
         
         // ✅ Additional Earnings Total = Variable Pay Earnings (from user input in frontend)
