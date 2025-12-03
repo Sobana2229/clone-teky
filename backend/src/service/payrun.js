@@ -2194,6 +2194,13 @@ class ServicePayrun {
         const plainData = dataPayrunEmployeeSummary.toJSON();
         const shouldApplySpkAdjustment = plainData?.effectSpk !== false;
 
+        // ✅ Fetch EmployeePersonalDetail to get citizenshipCategory
+        const employeePersonalDetail = await EmployeePersonalDetail.findOne({
+          where: { employeeUuid: uuid, organizationUuid },
+          attributes: ['citizenshipCategory'],
+          transaction
+        });
+
         const dataSalaryDetailForAllowances = await SalaryDetail.findOne({
           where: { employeeUuid: uuid, organizationUuid },
           attributes: ['fixedAllowanceMonthly', 'hraMonthly', 'dearnessAllowanceMonthly', 'conveyanceAllowanceMonthly', 'childrenEducationAllowanceMonthly', 'hostelExpenditureAllowanceMonthly', 'transportAllowanceMonthly', 'helperAllowanceMonthly', 'travellingAllowanceMonthly', 'uniformAllowanceMonthly', 'dailyAllowanceMonthly', 'cityCompensatoryAllowanceMonthly', 'overtimeAllowanceMonthly', 'telephoneAllowanceMonthly', 'fixedMedicalAllowanceMonthly', 'projectAllowanceMonthly', 'foodAllowanceMonthly', 'holidayAllowanceMonthly', 'entertainmentAllowanceMonthly', 'foodCouponMonthly', 'researchAllowanceMonthly', 'booksAndPeriodicalsAllowanceMonthly', 'fuelAllowanceMonthly', 'driverAllowanceMonthly', 'leaveTravelAllowanceMonthly', 'vehicleMaintenanceAllowanceMonthly', 'telephoneAndInternetAllowanceMonthly', 'shiftAllowanceMonthly'],
@@ -2532,10 +2539,15 @@ class ServicePayrun {
         const totalDeductions = benefitDeductions + totalLoanDeduction;
         const benefits = (parseFloat(plainData.totalEmployerMonthly) || 0) + benefitDeductions;
         
-        // ✅ FIX: Net Pay = Gross Pay - Loan Deduction + Additional Earnings Total
-        // Additional Earnings Total = Variable Pay Earnings (from user input in frontend)
+        // ✅ FIX: Net Pay = Gross Pay - SPK Employee Contribution - Loan Deduction
+        // SPK Employee Contribution: Only deduct if citizenshipCategory is NOT "Foreigner"
+        const citizenshipCategory = employeePersonalDetail?.citizenshipCategory || null;
+        const spkDeductionForNetPay = citizenshipCategory === "Foreigner" ? 0 : spkEmployeeContribution;
+        
+        // ✅ Additional Earnings Total = Variable Pay Earnings (from user input in frontend)
         const additionalEarningsTotal = variablePayEarningsTotal; // Variable Pay from user input
-        const netPay = totalGrossPay - totalLoanDeduction + additionalEarningsTotal;
+        
+        const netPay = totalGrossPay - spkDeductionForNetPay - totalLoanDeduction + additionalEarningsTotal;
 
         // ✅ Fetch nameInPayslip for monthly allowances from SalaryComponentEarning
         const monthlyAllowanceNames = {};

@@ -74,24 +74,28 @@ export const useSalaryCalculations = ({
     fbpSelections,
     statutoryComponentSpk,
     salaryComponent,
+    includeOneTimeEarnings = true, // ✅ Toggle to include/exclude one time earnings
 }) => {
     return useMemo(() => {
         const roundToTwo = (num) => Math.round(num * 100) / 100;
         // ✅ Calculate One Time Earnings (Bonus + Commission + Gift Coupon + Custom Allowance One Time Pay)
-        const totalOneTimeEarningsFromComponents = calculateOneTimeEarnings(
+        // ✅ Only calculate if includeOneTimeEarnings is true
+        const totalOneTimeEarningsFromComponents = includeOneTimeEarnings ? calculateOneTimeEarnings(
             salaryComponent, 
             bonuses, 
             commissions, 
             giftCoupons
-        );
+        ) : 0;
         
         // ✅ Calculate Custom Allowance One Time Pay
-        const customAllowanceOneTimeTotal = Object.values(customAllowancesOneTime || {}).reduce((total, item) => {
+        // ✅ Only calculate if includeOneTimeEarnings is true
+        const customAllowanceOneTimeTotal = includeOneTimeEarnings ? Object.values(customAllowancesOneTime || {}).reduce((total, item) => {
             const amount = parseFloat(item?.amount || 0);
             return total + amount;
-        }, 0);
+        }, 0) : 0;
         
         // ✅ Total One Time Earnings = Bonus + Commission + Gift Coupon + Custom Allowance One Time Pay
+        // ✅ Will be 0 if includeOneTimeEarnings is false
         const totalOneTimeEarnings = totalOneTimeEarningsFromComponents + customAllowanceOneTimeTotal;
 
         if (calculationMode === 'monthly') {
@@ -442,7 +446,7 @@ export const useSalaryCalculations = ({
                 totalOneTimeEarnings,
                 totalEmployerBenefitsAnnual,
                 totalEmployeeDeductionsAnnual,
-                totalReimbursementsAnnual, // ✅ Add for Monthly mode logging
+                totalReimbursementsAnnual,
                 fixedCTC: 0,
                 ctcCalculated
             };
@@ -830,6 +834,7 @@ export const useSalaryCalculations = ({
         selectedTelephoneAndInternetAllowanceComponent,
         selectedShiftAllowanceComponent,
         customAllowances,
+        customAllowancesOneTime, // ✅ Add to dependencies
         bonuses,
         commissions,
         giftCoupons,
@@ -837,5 +842,6 @@ export const useSalaryCalculations = ({
         fbpSelections,
         statutoryComponentSpk,
         salaryComponent,
+        includeOneTimeEarnings, // ✅ Add to dependencies
     ]);
 };

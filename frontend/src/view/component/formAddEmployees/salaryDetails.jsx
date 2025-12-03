@@ -169,10 +169,12 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
     const [calculationMode, setCalculationMode] = useState('annual');
 
     // Calculate fixed CTC by subtracting one-time earnings
+    // ✅ Include Custom Allowance One Time Pay in totalOneTimeEarnings
     const totalOneTimeEarnings = includeOneTimeEarnings ? (
         Object.values(bonuses).reduce((sum, bonus) => sum + parseFloat(bonus.amount || 0), 0) +
         Object.values(commissions).reduce((sum, comm) => sum + parseFloat(comm.amount || 0), 0) +
-        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0)
+        Object.values(giftCoupons).reduce((sum, gift) => sum + parseFloat(gift.amount || 0), 0) +
+        Object.values(customAllowancesOneTime || {}).reduce((sum, item) => sum + parseFloat(item?.amount || 0), 0)
     ) : 0;
 
     const formDataForCalculation = calculationMode === 'annual' ? {
@@ -252,100 +254,10 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         fbpSelections,
         statutoryComponentSpk,
         salaryComponent,
+        includeOneTimeEarnings, // ✅ Pass toggle state to calculations
     });
 
     const { hasCalculationError } = useErrorHandling(calculations, formData, isDataLoaded, calculationMode);
-
-    // ✅ LOG CALCULATIONS FOR MONTHLY MODE (REAL-TIME)
-    useEffect(() => {
-        if (calculationMode === 'monthly' && calculations && isDataLoaded) {
-            // Calculate Custom Allowance Fixed Pay Monthly
-            const customAllowancesMonthly = Object.values(customAllowances || {}).reduce((sum, val) => {
-                return sum + (parseFloat(val) || 0);
-            }, 0);
-            
-            // Calculate Reimbursements Monthly (use calculations if available, otherwise calculate from state)
-            const totalReimbursementsAnnualFromCalc = calculations.totalReimbursementsAnnual || 0;
-            const totalReimbursementsMonthlyFromCalc = totalReimbursementsAnnualFromCalc / 12;
-            const totalReimbursementsMonthlyFromState = Object.values(reimbursements || {}).reduce((sum, val) => {
-                return sum + (parseFloat(val) || 0);
-            }, 0);
-            const totalReimbursementsMonthly = totalReimbursementsMonthlyFromCalc > 0 ? totalReimbursementsMonthlyFromCalc : totalReimbursementsMonthlyFromState;
-            
-            // Calculate total earnings monthly (including Custom Allowance Fixed Pay)
-            const standardEarningsMonthly = Object.values({
-                basic: calculations.basic?.monthly || 0,
-                hra: calculations.hra?.monthly || 0,
-                dearnessAllowance: calculations.dearnessAllowance?.monthly || 0,
-                conveyanceAllowance: calculations.conveyanceAllowance?.monthly || 0,
-                childrenEducationAllowance: calculations.childrenEducationAllowance?.monthly || 0,
-                hostelExpenditureAllowance: calculations.hostelExpenditureAllowance?.monthly || 0,
-                transportAllowance: calculations.transportAllowance?.monthly || 0,
-                helperAllowance: calculations.helperAllowance?.monthly || 0,
-                travellingAllowance: calculations.travellingAllowance?.monthly || 0,
-                uniformAllowance: calculations.uniformAllowance?.monthly || 0,
-                dailyAllowance: calculations.dailyAllowance?.monthly || 0,
-                cityCompensatoryAllowance: calculations.cityCompensatoryAllowance?.monthly || 0,
-                overtimeAllowance: calculations.overtimeAllowance?.monthly || 0,
-                telephoneAllowance: calculations.telephoneAllowance?.monthly || 0,
-                fixedMedicalAllowance: calculations.fixedMedicalAllowance?.monthly || 0,
-                projectAllowance: calculations.projectAllowance?.monthly || 0,
-                foodAllowance: calculations.foodAllowance?.monthly || 0,
-                holidayAllowance: calculations.holidayAllowance?.monthly || 0,
-                entertainmentAllowance: calculations.entertainmentAllowance?.monthly || 0,
-                foodCoupon: calculations.foodCoupon?.monthly || 0,
-                researchAllowance: calculations.researchAllowance?.monthly || 0,
-                booksAndPeriodicalsAllowance: calculations.booksAndPeriodicalsAllowance?.monthly || 0,
-                fuelAllowance: calculations.fuelAllowance?.monthly || 0,
-                driverAllowance: calculations.driverAllowance?.monthly || 0,
-                leaveTravelAllowance: calculations.leaveTravelAllowance?.monthly || 0,
-                vehicleMaintenanceAllowance: calculations.vehicleMaintenanceAllowance?.monthly || 0,
-                telephoneAndInternetAllowance: calculations.telephoneAndInternetAllowance?.monthly || 0,
-                shiftAllowance: calculations.shiftAllowance?.monthly || 0,
-            }).reduce((sum, val) => sum + val, 0);
-            
-            const totalEarningsMonthly = standardEarningsMonthly + customAllowancesMonthly;
-            
-            // Calculate monthlyCTC and annualCTC according to formula
-            const totalOneTimeEarnings = calculations.totalOneTimeEarnings || 0;
-            const monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings;
-            const annualCTC = monthlyCTC * 12;
-            
-            console.groupCollapsed('%c:mag: [Monthly Mode] Calculations Flow', 'color:#10b981;font-weight:bold;');
-            console.log('📊 EARNINGS (Monthly):', {
-                basic: calculations.basic?.monthly,
-                hra: calculations.hra?.monthly,
-                standardEarningsMonthly,
-                customAllowancesMonthly,
-                totalEarningsMonthly
-            });
-            console.log('💰 REIMBURSEMENTS:', {
-                reimbursementsState: reimbursements,
-                totalReimbursementsMonthly: totalReimbursementsMonthly,
-                totalReimbursementsAnnual: totalReimbursementsMonthly * 12,
-                fromCalculations: totalReimbursementsAnnualFromCalc,
-                fromState: totalReimbursementsMonthlyFromState
-            });
-            console.log('🎁 ONE-TIME EARNINGS:', {
-                bonuses,
-                commissions,
-                giftCoupons,
-                customAllowancesOneTime,
-                totalOneTimeEarnings
-            });
-            console.log('📈 ANNUAL CTC CALCULATION:', {
-                formula: 'monthlyCTC = totalEarningsMonthly + totalReimbursementsMonthly + totalOneTimeEarnings',
-                totalEarningsMonthly,
-                totalReimbursementsMonthly,
-                totalOneTimeEarnings,
-                monthlyCTC,
-                annualCTC: annualCTC,
-                calculationsTotalMonthly: calculations.total?.monthly,
-                calculationsTotalAnnual: calculations.total?.annual
-            });
-            console.groupEnd();
-        }
-    }, [calculationMode, calculations, isDataLoaded, reimbursements, bonuses, commissions, giftCoupons, customAllowancesOneTime, customAllowances]);
 
     useEffect(() => {
         if (!includeOneTimeEarnings) {
@@ -508,7 +420,7 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     await fetchStatutoryComponent(accesstoken, "spk", uuid);
                 }
             } catch (error) {
-                // console.error("Data fetch error", error);
+                // Error handled silently
             }
         };
         const timeoutId = setTimeout(fetchAllData, 500);
@@ -954,15 +866,19 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                     }
                     
                     if (existingData) {
+                        // ✅ FIX: Keep existing value even if 0 (don't fallback to component default)
                         updatedCustomAllowancesOneTime[component.uuid] = {
-                            amount: existingData.amount ?? '0',
+                            amount: existingData.amount !== null && existingData.amount !== undefined 
+                                ? existingData.amount.toString() 
+                                : '0',
                             payoutDate: existingData.payoutDate 
                                 ? new Date(existingData.payoutDate).toISOString().split('T')[0]
                                 : ''
                         };
                     } else {
+                        // ✅ FIX: Default to '0' instead of component.amount (to prevent reverting to default)
                         updatedCustomAllowancesOneTime[component.uuid] = {
-                            amount: component.amount ?? '0',
+                            amount: '0',
                             payoutDate: ''
                         };
                     }
@@ -1029,9 +945,8 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                        item.amount && parseFloat(item.amount) > 0 && !item.usedInPayrunUuid;
             });
         
-        if (hasOneTimeEarningsData) {
-            setIncludeOneTimeEarnings(true);
-        }
+        // ✅ Set toggle based on whether there's any one-time earnings data with amount > 0
+        setIncludeOneTimeEarnings(hasOneTimeEarningsData);
 
         // ✅ Commissions - FIXED
         // Only show commissions that are active AND scheduled (isSchedule: true)
@@ -1227,90 +1142,6 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
         const telephoneAndInternetAllowance = normalizePercentageAmountPair(formData.telephoneAndInternetAllowancePercentage, formData.telephoneAndInternetAllowanceAmount, selectedTelephoneAndInternetAllowanceComponent?.calculationType);
         const shiftAllowance = normalizePercentageAmountPair(formData.shiftAllowancePercentage, formData.shiftAllowanceAmount, selectedShiftAllowanceComponent?.calculationType);
 
-        // ============================
-        // :mag: LOGGING (MONTHLY MODE)
-        // ============================
-        if (calculationMode === 'monthly') {
-            try {
-                const earningsMonthly = {
-                    basic: calculations?.basic?.monthly || 0,
-                    hra: calculations?.hra?.monthly || 0,
-                    dearnessAllowance: calculations?.dearnessAllowance?.monthly || 0,
-                    conveyanceAllowance: calculations?.conveyanceAllowance?.monthly || 0,
-                    childrenEducationAllowance: calculations?.childrenEducationAllowance?.monthly || 0,
-                    hostelExpenditureAllowance: calculations?.hostelExpenditureAllowance?.monthly || 0,
-                    transportAllowance: calculations?.transportAllowance?.monthly || 0,
-                    helperAllowance: calculations?.helperAllowance?.monthly || 0,
-                    travellingAllowance: calculations?.travellingAllowance?.monthly || 0,
-                    uniformAllowance: calculations?.uniformAllowance?.monthly || 0,
-                    dailyAllowance: calculations?.dailyAllowance?.monthly || 0,
-                    cityCompensatoryAllowance: calculations?.cityCompensatoryAllowance?.monthly || 0,
-                    overtimeAllowance: calculations?.overtimeAllowance?.monthly || 0,
-                    telephoneAllowance: calculations?.telephoneAllowance?.monthly || 0,
-                    fixedMedicalAllowance: calculations?.fixedMedicalAllowance?.monthly || 0,
-                    projectAllowance: calculations?.projectAllowance?.monthly || 0,
-                    foodAllowance: calculations?.foodAllowance?.monthly || 0,
-                    holidayAllowance: calculations?.holidayAllowance?.monthly || 0,
-                    entertainmentAllowance: calculations?.entertainmentAllowance?.monthly || 0,
-                    foodCoupon: calculations?.foodCoupon?.monthly || 0,
-                    researchAllowance: calculations?.researchAllowance?.monthly || 0,
-                    booksAndPeriodicalsAllowance: calculations?.booksAndPeriodicalsAllowance?.monthly || 0,
-                    fuelAllowance: calculations?.fuelAllowance?.monthly || 0,
-                    driverAllowance: calculations?.driverAllowance?.monthly || 0,
-                    leaveTravelAllowance: calculations?.leaveTravelAllowance?.monthly || 0,
-                    vehicleMaintenanceAllowance: calculations?.vehicleMaintenanceAllowance?.monthly || 0,
-                    telephoneAndInternetAllowance: calculations?.telephoneAndInternetAllowance?.monthly || 0,
-                    shiftAllowance: calculations?.shiftAllowance?.monthly || 0,
-                    fixedAllowance: calculations?.fixedAllowance?.monthly || 0,
-                };
-
-                const totalEarningsMonthly = Object.values(earningsMonthly).reduce(
-                    (sum, v) => sum + (parseFloat(String(v)) || 0),
-                    0
-                );
-
-                const totalReimbursementsAnnual = calculations?.totalReimbursementsAnnual || 0;
-                const totalReimbursementsMonthly = totalReimbursementsAnnual / 12;
-
-                const totalOneTimeEarnings = calculations?.totalOneTimeEarnings || 0;
-
-                console.groupCollapsed('%c:mag: [SalaryDetails][Monthly] Debug Snapshot', 'color:#2563eb;font-weight:bold;');
-                console.log('calculationMode:', calculationMode);
-                console.log('formData (monthly fields)', {
-                    basicMonthly: formData.basicMonthly,
-                    hraMonthly: formData.hraMonthly,
-                    dearnessAllowanceMonthly: formData.dearnessAllowanceMonthly,
-                    telephoneAndInternetAllowanceMonthly: formData.telephoneAndInternetAllowanceMonthly,
-                    shiftAllowanceMonthly: formData.shiftAllowanceMonthly,
-                });
-                console.log('EARNINGS (monthly breakdown):', {
-                    earningsMonthly,
-                    totalEarningsMonthly,
-                });
-                console.log('REIMBURSEMENTS:', {
-                    reimbursementsState: reimbursements,
-                    totalReimbursementsMonthly,
-                    totalReimbursementsAnnual,
-                });
-                console.log('ONE-TIME EARNINGS:', {
-                    bonuses,
-                    commissions,
-                    giftCoupons,
-                    customAllowancesOneTime,
-                    totalOneTimeEarnings,
-                });
-                console.log('CALCULATIONS FLOW (CTC):', {
-                    gross: calculations?.gross,
-                    net: calculations?.net,
-                    total: calculations?.total,
-                    totalCostToCompany: calculations?.totalCostToCompany,
-                });
-                console.groupEnd();
-            } catch (logErr) {
-                // Jangan sampai log error mengganggu submit
-                console.error('[SalaryDetails][Monthly] log error:', logErr);
-            }
-        }
 
         const payloadForBackend = {
             calculationMode: calculationMode,
@@ -1491,10 +1322,30 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
             totalMonthly: calculations.total.monthly,
             totalAnnual: calculations.total.annual,
             customAllowances: customAllowances, // Fixed/Variable Pay only
-            customAllowancesOneTime: customAllowancesOneTime, // ✅ Custom Allowance One Time Pay
-            bonuses: bonuses,
-            commissions: commissions,
-            giftCoupons: giftCoupons,
+            // ✅ FIX: When toggle OFF, set all one-time earnings to empty/0
+            // Get all active Custom Allowance One Time Pay components from salaryComponent
+            customAllowancesOneTime: includeOneTimeEarnings ? customAllowancesOneTime : (() => {
+                const activeCustomAllowances = getComponentsByKeySalaryDetail(salaryComponent, "customAllowance");
+                const oneTimePayComponents = activeCustomAllowances.filter(component => 
+                    component.payType === "One Time Pay" && component.isSchedule === true
+                );
+                return oneTimePayComponents.reduce((acc, component) => {
+                    acc[component.uuid] = { amount: "0", payoutDate: "" };
+                    return acc;
+                }, {});
+            })(),
+            bonuses: includeOneTimeEarnings ? bonuses : Object.keys(bonuses || {}).reduce((acc, uuid) => {
+                acc[uuid] = { amount: "", payoutDate: "" };
+                return acc;
+            }, {}),
+            commissions: includeOneTimeEarnings ? commissions : Object.keys(commissions || {}).reduce((acc, uuid) => {
+                acc[uuid] = { amount: "", payoutDate: "" };
+                return acc;
+            }, {}),
+            giftCoupons: includeOneTimeEarnings ? giftCoupons : Object.keys(giftCoupons || {}).reduce((acc, uuid) => {
+                acc[uuid] = { amount: "", payoutDate: "" };
+                return acc;
+            }, {}),
             reimbursements: reimbursements,
             fbpSelections: fbpSelections,
             fbpReimbursements: Object.keys(fbpSelections)
@@ -2402,9 +2253,9 @@ function SalaryDetails({cancel, uuid, isRevise, isAdding, isEditMode, setIsRevis
                                                     <p className='text-xs text-gray-td-400'>
                                                         Amount must be greater than zero. Adjust the CTC or any of the component's amount.
                                                     </p>
-                                                    <p className='text-xs text-gray-td-500 mt-1 font-mono'>
+                                                    {/* <p className='text-xs text-gray-td-500 mt-1 font-mono'>
                                                         Formula: (Gross Salary Annual + One Time Earnings) - Annual CTC
-                                                    </p>
+                                                    </p> */}
                                                 </div>
                                             </div>
                                             <div className="flex text-red-td-500 items-center pe-4" style={{ width: isEditMode ? '28%' : '22%' }}>
