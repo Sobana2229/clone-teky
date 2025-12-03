@@ -133,13 +133,8 @@ class ServiceTax {
           where: { organizationUuid: organizationsUuid },
           transaction
         });
-        if (!checking) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage('Company tax not found for this organization.')
-            .build();
-        }
-        if (checking.taxIndividualUuid) {
+        // If Tax record exists and has taxIndividualUuid, remove it before creating company tax
+        if (checking && checking.taxIndividualUuid) {
           await Tax.update(
             { taxIndividualUuid: null },
             { 
@@ -292,13 +287,8 @@ class ServiceTax {
           where: { organizationUuid: organizationsUuid },
           transaction
         });
-        if (!checking) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage('Individual tax not found for this organization.')
-            .build();
-        }
-        if (checking.taxCompaniesUuid) {
+        // If Tax record exists and has taxCompaniesUuid, remove it before creating individual tax
+        if (checking && checking.taxCompaniesUuid) {
           await Tax.update(
             { taxCompaniesUuid: null },
             { 
