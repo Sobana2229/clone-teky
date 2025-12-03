@@ -177,25 +177,38 @@ function ElegantTemplate({
       formatTotalEarnings = 0;
     }
 
-    // Calculate deductions - use deductions from backend (excludes SPK, only loans)
-    // Backend already calculates deductions correctly (only loans, not SPK)
-    // SPK items are shown in deductionsList but not included in Total Deductions
+    // Calculate deductions - Total = SPK Employee Contribution + Loan Deductions
+    // Backend sends loan deductions in 'deductions' field
+    // SPK Employee Contribution is in 'deductionsList' with label "Employee Contribution"
+    let loanDeductions = 0;
     if (payrollData.deductions !== undefined && payrollData.deductions !== null) {
-      formatTotalDeductions = parseFloat(payrollData.deductions) || 0;
+      loanDeductions = parseFloat(payrollData.deductions) || 0;
     } else if (Array.isArray(payrollData.deductionsList) && payrollData.deductionsList.length > 0) {
-      // Fallback: filter out SPK items and sum only loans
-      formatTotalDeductions = payrollData.deductionsList
+      // Fallback: sum only loans (exclude SPK items)
+      loanDeductions = payrollData.deductionsList
         .filter(d => {
           const label = (d.label || '').toLowerCase();
-          // Exclude SPK items
           return !label.includes('employee contribution') && 
                  !label.includes('employer contribution') && 
                  !label.includes('admin fees');
         })
         .reduce((sum, d) => sum + parseFloat(d.amount || 0), 0);
-    } else {
-      formatTotalDeductions = 0;
     }
+    
+    // Find SPK Employee Contribution from deductionsList
+    let spkEmployeeContribution = 0;
+    if (Array.isArray(payrollData.deductionsList) && payrollData.deductionsList.length > 0) {
+      const spkEmployeeItem = payrollData.deductionsList.find(d => {
+        const label = (d.label || '').toLowerCase();
+        return label.includes('employee contribution');
+      });
+      if (spkEmployeeItem) {
+        spkEmployeeContribution = parseFloat(spkEmployeeItem.amount || 0);
+      }
+    }
+    
+    // Total Deductions = SPK Employee Contribution + Loan Deductions
+    formatTotalDeductions = spkEmployeeContribution + loanDeductions;
 
     setTotalEarnings(formatTotalEarnings);
     setTotalDeductions(formatTotalDeductions); // Ini langsung dari sum deductionsList
