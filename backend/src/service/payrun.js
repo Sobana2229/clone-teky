@@ -2008,7 +2008,7 @@ class ServicePayrun {
       // ✅ Fetch PayrunEmployeeSummary FIRST to get payrunUuid and paymentDate for one-time earnings query
       const dataPayrunEmployeeSummary = await PayrunEmployeeSummary.findOne({
         where: { employeeUuid: uuid, organizationUuid },
-        include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "employeeId"] }],
+        include: [{ model: Employee, attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "employeeId", "citizenCategory"] }],
         order: [['createdAt', 'DESC']],
         transaction
       });

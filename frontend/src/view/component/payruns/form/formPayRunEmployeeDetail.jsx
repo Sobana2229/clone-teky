@@ -765,37 +765,43 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         <h5 className="font-medium text-gray-800">Benefits</h5>
                         
                         <div className="space-y-2 ml-4">
-                        {/* <div className="space-y-1">
-                            <div className="flex justify-between">
-                            <span className="text-sm">{data?.benefitDetails?.employee?.name}</span>
-                            <span className="font-medium">${data?.benefitDetails?.employee?.monthly?.toLocaleString("en-US")}</span>
+                        {/* SPK Employee Contribution - Hide for Foreigner */}
+                        {data?.Employee?.citizenCategory !== "Foreigner" && data?.benefitDetails?.employee && (
+                            <div className="space-y-1">
+                                <div className="flex justify-between">
+                                <span className="text-sm">{data?.benefitDetails?.employee?.name}</span>
+                                <span className="font-medium">${data?.benefitDetails?.employee?.monthly?.toLocaleString("en-US")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.employee?.description}</span>
+                                </div>
+                                {data?.benefitDetails?.employee?.percentage && (
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employee?.percentage} Basic of Wages</span>
+                                </div>
+                                )}
                             </div>
-                            <div className="flex justify-between">
-                            <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.employee?.description}</span>
-                            </div>
-                            {data?.benefitDetails?.employee?.percentage && (
-                            <div className="flex justify-between">
-                                <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employee?.percentage} Basic of Wages</span>
-                            </div>
-                            )}
-                        </div> */}
+                        )}
                         
-                        <div className="space-y-1">
-                            <div className="flex justify-between">
-                            <span className="text-sm">{data?.benefitDetails?.employer?.name}</span>
-                            <span className="font-medium">${data?.benefitDetails?.employer?.monthly?.toLocaleString("en-US")}</span>
+                        {/* SPK Employer Contribution - Hide for Foreigner */}
+                        {data?.Employee?.citizenCategory !== "Foreigner" && (
+                            <div className="space-y-1">
+                                <div className="flex justify-between">
+                                <span className="text-sm">{data?.benefitDetails?.employer?.name}</span>
+                                <span className="font-medium">${data?.benefitDetails?.employer?.monthly?.toLocaleString("en-US")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.employer?.description}</span>
+                                </div>
+                                {data?.benefitDetails?.employer?.percentage && (
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employer?.percentage} Basic of Wages</span>
+                                </div>
+                                )}
                             </div>
-                            <div className="flex justify-between">
-                            <span className="text-xs text-gray-500 ml-4">{data?.benefitDetails?.employer?.description}</span>
-                            </div>
-                            {data?.benefitDetails?.employer?.percentage && (
-                            <div className="flex justify-between">
-                                <span className="text-xs text-gray-400 ml-4">{data?.benefitDetails?.employer?.percentage} Basic of Wages</span>
-                            </div>
-                            )}
-                        </div>
+                        )}
 
-                        {/* Admin Charges - Only show if admin monthly > 0 (when isAdminCharges is checked) */}
+                        {/* Admin Charges - Show for all (including Foreigner) */}
                         {data?.benefitDetails?.admin?.monthly > 0 && (
                             <div className="space-y-1">
                                 <div className="flex justify-between">
