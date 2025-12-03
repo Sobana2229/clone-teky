@@ -68,6 +68,33 @@ function ExtendedPersonalForm({
         age: age.toString()
       }));
     }
+    // Handle Citizen Category changes
+    if (name === 'citizenCategory') {
+      if (value === 'Brunei Citizen') {
+        setFormData(prev => ({
+          ...prev,
+          icType: 'Yellow'
+        }));
+      } else if (value === 'Permanent') {
+        setFormData(prev => ({
+          ...prev,
+          icType: 'Purple'
+        }));
+      } else if (value === 'Foreigner') {
+        // Clear SPK Account Number for Foreigner
+        setFormData(prev => ({
+          ...prev,
+          icType: 'Green',
+          spkAccountNumber: ''
+        }));
+      } else {
+        // If citizenCategory is cleared, also clear icType
+        setFormData(prev => ({
+          ...prev,
+          icType: ''
+        }));
+      }
+    }
   };
 
   const handleWorkExperienceChange = (index, field, value) => {
@@ -1242,20 +1269,24 @@ function ExtendedPersonalForm({
                         isFocusRing={false}
                         isBorderLeft={true}
                         borderColor={"red-td-500"}
+                        isDisabled={!!formData.citizenCategory}
                       />
                     </div>
-                    <div className="w-full flex items-center justify-start space-x-5">
-                      <h1 className="w-1/5 text-base font-medium text-[#374151]">SPK Account Number</h1>
-                      <ReuseableInput
-                        id="spkAccountNumber"
-                        name="spkAccountNumber"
-                        value={formData.spkAccountNumber}
-                        onChange={handleInputChange}
-                        isFocusRing={false}
-                        isBorderLeft={true}
-                        borderColor={"red-td-500"}
-                      />
-                    </div>
+                    {(formData.citizenCategory === 'Brunei Citizen' || formData.citizenCategory === 'Permanent') && (
+                      <div className="w-full flex items-center justify-start space-x-5">
+                        <h1 className="w-1/5 text-base font-medium text-[#374151]">SPK Account Number</h1>
+                        <ReuseableInput
+                          id="spkAccountNumber"
+                          name="spkAccountNumber"
+                          value={formData.spkAccountNumber}
+                          onChange={handleInputChange}
+                          isFocusRing={false}
+                          isBorderLeft={true}
+                          borderColor={"red-td-500"}
+                          required={true}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
   
