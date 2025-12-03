@@ -92,13 +92,13 @@ function ElegantTemplate({
       // Statutory Details
       pfNumber: detail?.tapNo || "-",
       uan: detail?.scpNo || "-",
-      pan: detail?.idNumber || "-",
+      pan: emp?.spkAccountNumber || "-", // ✅ FIX: Use Employee.spkAccountNumber instead of EmployeePersonalDetail.idNumber
       esiNumber: detail?.spkNo || "-",
 
       // Employment Details
       employmentType: detail?.EmploymentType?.name || "-",
       employeeStatus: detail?.employeeStatus || "-",
-      citizenshipCategory: detail?.citizenshipCategory || "-",
+      citizenshipCategory: emp?.citizenCategory || "-", // ✅ FIX: Use Employee.citizenCategory instead of EmployeePersonalDetail.citizenshipCategory
 
       // Emergency Contact
       emergencyContactName: detail?.emergencyContactName || "-",
@@ -141,7 +141,7 @@ function ElegantTemplate({
           esiNumber: "N/A",
           employmentType: "N/A",
           employeeStatus: "N/A",
-          citizenshipCategory: "N/A",
+          citizenshipCategory: "N/A", // ✅ Note: Now uses Employee.citizenCategory
           emergencyContactName: "N/A",
           emergencyContactMobile: "N/A",
           workLocation: "N/A"

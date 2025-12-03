@@ -811,13 +811,11 @@ class ServiceEmployee {
         ...(input.employmentTypeUuid
           ? { employmentTypeUuid: input.employmentTypeUuid }
           : {}),
-        citizenshipCategory: input.citizenshipCategory,
+        // ✅ REMOVED: citizenshipCategory, idType, idNumber (moved to Employee table)
         workPermitPassDetails: input.workPermitPassDetails,
         employeeStatus: input.employeeStatus,
         dateOfExit: parseDate(input.dateOfExit),
         systemRole: input.systemRole,
-        idType: input.idType,
-        idNumber: input.idNumber,
         workPermitExpiry: parseDate(input.workPermitExpiry),
         tapNo: input.tapNo,
         scpNo: input.scpNo,

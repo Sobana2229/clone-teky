@@ -775,20 +775,21 @@ class ServiceOrganization {
         transaction,
       });
 
-      const foreignWorkers = await EmployeePersonalDetail.count({
+      // ✅ FIX: Use Employee.citizenCategory instead of EmployeePersonalDetail.citizenshipCategory
+      const foreignWorkers = await Employee.count({
         where: {
           organizationUuid,
-          citizenshipCategory: {
+          citizenCategory: {
             [Op.notIn]: ["Local", "Permanent Resident"],
           },
         },
         transaction,
       });
       
-      const localWorkers = await EmployeePersonalDetail.count({
+      const localWorkers = await Employee.count({
         where: {
           organizationUuid,
-          citizenshipCategory: {
+          citizenCategory: {
             [Op.in]: ["Local", "Permanent Resident"],
           },
         },

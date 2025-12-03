@@ -335,11 +335,11 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
       bankAccountHolder: detail?.bankAccountHolder || "-",
       pfNumber: detail?.tapNo || "-",
       uan: detail?.scpNo || "-",
-      pan: detail?.idNumber || "-",
+      pan: detail?.Employee?.spkAccountNumber || "-", // ✅ FIX: Use Employee.spkAccountNumber instead of EmployeePersonalDetail.idNumber
       esiNumber: detail?.spkNo || "-",
       employmentType: detail?.EmploymentType?.name || "-",
       employeeStatus: detail?.employeeStatus || "-",
-      citizenshipCategory: detail?.citizenshipCategory || "-",
+      citizenshipCategory: detail?.Employee?.citizenCategory || "-", // ✅ FIX: Use Employee.citizenCategory instead of EmployeePersonalDetail.citizenshipCategory
       emergencyContactName: detail?.emergencyContactName || "-",
       emergencyContactMobile: detail?.emergencyContactMobile || "-",
       workLocation: org?.addressLine1 || "-"
