@@ -45,6 +45,32 @@ const swaggerOptions = {
         },
       },
     },
+    tags: [
+      {
+        name: 'Authentication',
+        description: 'User authentication endpoints'
+      },
+      {
+        name: 'Employee',
+        description: 'Employee management endpoints'
+      },
+      {
+        name: 'Leave',
+        description: 'Leave request management endpoints'
+      },
+      {
+        name: 'Regulation',
+        description: 'Attendance regulation request endpoints'
+      },
+      {
+        name: 'Reimbursement',
+        description: 'Reimbursement claim management endpoints'
+      },
+      {
+        name: 'Loan',
+        description: 'Loan and advance salary management endpoints'
+      },
+    ],
   },
   apis: ['./src/routes/**/*.js'], // Path to API routes
 };
