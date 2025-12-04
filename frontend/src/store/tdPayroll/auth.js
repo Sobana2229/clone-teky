@@ -10,7 +10,7 @@ const authStoreManagements = create((set, get) => ({
     login: async (formData) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths", formData);
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auth", formData);
             localStorage.setItem("accessToken", response?.data?.accessToken);
             if(response?.data === "user found"){
                 return response?.data;
@@ -28,7 +28,7 @@ const authStoreManagements = create((set, get) => ({
     forgotPassword: async (formData, type) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + `/td-payroll/auths/forgot-password/${type}`, formData);
+            const {data: response} = await axios.post(baseUrl + `/td-payroll/auth/forgot-password/${type}`, formData);
             return response?.data;
         } catch (error) {
             set({ error: error?.response?.data });
@@ -40,7 +40,7 @@ const authStoreManagements = create((set, get) => ({
     logout: async (access_token) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/logout", {}, {
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auth/logout", {}, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
@@ -66,7 +66,7 @@ const authStoreManagements = create((set, get) => ({
                 state: formData.state ? Number(formData.state) : null,
                 country: formData.country ? Number(formData.country) : null,
             }
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/registration-otp", body);
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auth/registration-otp", body);
             if (response?.message?.toLowerCase().includes("success")) {
                 return "success send otp";
             }
@@ -80,7 +80,7 @@ const authStoreManagements = create((set, get) => ({
     register: async (formData) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/register", formData);
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auth/register", formData);
             localStorage.setItem("accessToken", response?.data?.accessToken);
             if (response?.message?.toLowerCase().includes("success")) {
                 return "success register";
@@ -95,7 +95,7 @@ const authStoreManagements = create((set, get) => ({
     resendOtp: async (formData) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.post(baseUrl + "/td-payroll/auths/registration-resend-otp", formData);
+            const {data: response} = await axios.post(baseUrl + "/td-payroll/auth/registration-resend-otp", formData);
             if (response?.message?.toLowerCase().includes("success")) {
                 return "success resend OTP";
             }
@@ -109,7 +109,7 @@ const authStoreManagements = create((set, get) => ({
     fetchMe: async (access_token) => {
         set({ loading: true, error: null });
         try {
-            const {data: response} = await axios.get(baseUrl + "/td-payroll/auths/me", {
+            const {data: response} = await axios.get(baseUrl + "/td-payroll/auth/me", {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
