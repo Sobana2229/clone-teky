@@ -30,6 +30,10 @@ const swaggerOptions = {
         url: `http://localhost:${port}`,
         description: 'Development server',
       },
+      {
+        url: 'https://dev.payroll.tekydoct.com/api',
+        description: 'Development/Staging server',
+      },
     ],
     components: {
       securitySchemes: {
