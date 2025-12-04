@@ -33,7 +33,7 @@ route.use('/states', RouteState)
 route.use('/industry', RouteIndustry)
 route.use('/city', RouteCity)
 
-route.use('/auths', RouteAuth)
+route.use('/auth', RouteAuth)
 route.get('/invitation-validation-employee', MiddlewareAuth.authenticationInviteEmployee, ControllerEmployee.invitationValidation);
 route.get('/invitation-validation-user', MiddlewareAuth.authenticationInviteUser, ControllerUserAndRole.validationInvitation);
 route.get('/invitation-sender-email', MiddlewareAuth.authenticationInviteSenderEmailPreference, ControllerSenderEmailPreference.invitationValidation);
