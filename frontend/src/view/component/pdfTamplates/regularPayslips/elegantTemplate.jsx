@@ -180,6 +180,9 @@ function ElegantTemplate({
     // Calculate deductions - Total = SPK Employee Contribution + Loan Deductions
     // Backend sends loan deductions in 'deductions' field
     // SPK Employee Contribution is in 'deductionsList' with label "Employee Contribution"
+    // ✅ FIX: Skip SPK calculations for Foreigner
+    const isForeigner = employeeData?.citizenshipCategory === "Foreigner";
+    
     let loanDeductions = 0;
     if (payrollData.deductions !== undefined && payrollData.deductions !== null) {
       loanDeductions = parseFloat(payrollData.deductions) || 0;
@@ -196,8 +199,9 @@ function ElegantTemplate({
     }
     
     // Find SPK Employee Contribution from deductionsList
+    // ✅ FIX: Skip SPK Employee Contribution for Foreigner
     let spkEmployeeContribution = 0;
-    if (Array.isArray(payrollData.deductionsList) && payrollData.deductionsList.length > 0) {
+    if (!isForeigner && Array.isArray(payrollData.deductionsList) && payrollData.deductionsList.length > 0) {
       const spkEmployeeItem = payrollData.deductionsList.find(d => {
         const label = (d.label || '').toLowerCase();
         return label.includes('employee contribution');
@@ -208,6 +212,7 @@ function ElegantTemplate({
     }
     
     // Total Deductions = SPK Employee Contribution + Loan Deductions
+    // ✅ FIX: For Foreigner, only include loan deductions (SPK is skipped)
     formatTotalDeductions = spkEmployeeContribution + loanDeductions;
 
     setTotalEarnings(formatTotalEarnings);
@@ -476,7 +481,22 @@ function ElegantTemplate({
                   ? payrollData.earnings.length
                   : 0,
                 Array.isArray(payrollData.deductionsList)
-                  ? payrollData.deductionsList.filter(d => (parseFloat(d?.amount) || 0) > 0).length
+                  ? payrollData.deductionsList.filter(d => {
+                      const amount = parseFloat(d?.amount) || 0;
+                      if (amount <= 0) return false;
+                      
+                      // ✅ Skip SPK Employee and Employer Contribution for Foreigner
+                      const isForeigner = employeeData?.citizenshipCategory === "Foreigner";
+                      if (isForeigner) {
+                        const label = (d.label || '').toLowerCase();
+                        if (label.includes('employee contribution') || 
+                            label.includes('employer contribution')) {
+                          return false;
+                        }
+                      }
+                      
+                      return true;
+                    }).length
                   : 0
               )
             }).map((_, index) => {
@@ -485,8 +505,24 @@ function ElegantTemplate({
                 : null;
               
               // ✅ Filter deductions: hanya ambil yang amount > 0
+              // ✅ FIX: Hide SPK Employee and Employer Contribution for Foreigner
+              const isForeigner = employeeData?.citizenshipCategory === "Foreigner";
               const validDeductions = Array.isArray(payrollData.deductionsList)
-                ? payrollData.deductionsList.filter(d => (parseFloat(d?.amount) || 0) > 0)
+                ? payrollData.deductionsList.filter(d => {
+                    const amount = parseFloat(d?.amount) || 0;
+                    if (amount <= 0) return false;
+                    
+                    // ✅ Skip SPK Employee and Employer Contribution for Foreigner
+                    if (isForeigner) {
+                      const label = (d.label || '').toLowerCase();
+                      if (label.includes('employee contribution') || 
+                          label.includes('employer contribution')) {
+                        return false;
+                      }
+                    }
+                    
+                    return true;
+                  })
                 : [];
               const deduction = validDeductions[index] || null;
 
