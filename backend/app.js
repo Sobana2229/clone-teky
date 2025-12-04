@@ -27,13 +27,13 @@ const swaggerOptions = {
     },
     servers: [
       {
+        url: process.env.SWAGGER_SERVER_URL || `http://localhost:${port}`,
+        description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
+      },
+      ...(process.env.NODE_ENV !== 'production' ? [{
         url: `http://localhost:${port}`,
-        description: 'Development server',
-      },
-      {
-        url: 'https://dev.payroll.tekydoct.com/api',
-        description: 'Development/Staging server',
-      },
+        description: 'Local development server',
+      }] : []),
     ],
     components: {
       securitySchemes: {
