@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import ViewSplitUpPopUp from "./viewSplitUpPopUp";
 import HeaderReusable from "../headerReusable";
 import { subComponentsEmployee, subComponentsEmployer } from "../../../../../data/dummy";
@@ -11,7 +11,7 @@ import Modal from "react-modal";
 import SpkStatutoryCalculation from "./spkStatutoryCalculation";
 
 function FormSpkStatutoryComponents({setShowForm, isEdit}) {
-    const { fetchTax, taxCompanyData } = taxStoreManagements();
+    const { fetchTax, taxCompanyData, taxIndividualData } = taxStoreManagements();
     const { createStatutoryComponent, fetchStatutoryComponent, updateStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
     const [formData, setFormData] = useState({
         tapNumber: '',
@@ -33,40 +33,78 @@ function FormSpkStatutoryComponents({setShowForm, isEdit}) {
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         if (isEdit) {
+            // Fetch both company and individual tax data if not available
             if (!taxCompanyData) {
                 fetchTax(access_token, "company");
+            }
+            if (!taxIndividualData) {
+                fetchTax(access_token, "individual");
             }
             if (!statutoryComponentSpk) {
                 fetchStatutoryComponent(access_token, "spk");
             }
         } else {
+            // Fetch both company and individual tax data if not available
             if (!taxCompanyData) {
                 fetchTax(access_token, "company");
+            }
+            if (!taxIndividualData) {
+                fetchTax(access_token, "individual");
             }
         }
     }, [isEdit]);
 
+    // Helper function to get TAP and SCP from available tax data
+    // Priority: company > individual (company always takes precedence)
+    // TAP and SCP must ALWAYS be overridden from tax detail, never from stored SPK data
+    const getTaxAccountNumbers = useCallback(() => {
+        if (taxCompanyData) {
+            return {
+                tapAccountNo: taxCompanyData?.tapAccountNo || '',
+                scpAccountNo: taxCompanyData?.scpAccountNo || ''
+            };
+        } else if (taxIndividualData) {
+            return {
+                tapAccountNo: taxIndividualData?.tapAccountNo || '',
+                scpAccountNo: taxIndividualData?.scpAccountNo || ''
+            };
+        }
+        return { tapAccountNo: '', scpAccountNo: '' };
+    }, [taxCompanyData, taxIndividualData]);
+
+    // Always override TAP and SCP from tax detail (company or individual)
+    // This ensures TAP and SCP are always synced with tax configuration
+    // This runs whenever tax data changes to keep TAP/SCP in sync
     useEffect(() => {
-        if (isEdit && statutoryComponentSpk && taxCompanyData) {
-            setFormData({
-                tapNumber: taxCompanyData?.tapAccountNo || statutoryComponentSpk?.tapNumber || '',
+        const accountNumbers = getTaxAccountNumbers();
+        // Always override TAP and SCP from tax detail, never use stored SPK values
+        setFormData(prev => ({
+            ...prev,
+            tapNumber: accountNumbers.tapAccountNo,
+            scpNumber: accountNumbers.scpAccountNo
+        }));
+    }, [getTaxAccountNumbers]);
+
+    // Load SPK data for edit mode (excluding TAP and SCP which are overridden from tax)
+    useEffect(() => {
+        if (isEdit && statutoryComponentSpk) {
+            const accountNumbers = getTaxAccountNumbers();
+            setFormData(prev => ({
+                ...prev,
+                // TAP and SCP always from tax detail (overridden, never from stored SPK)
+                tapNumber: accountNumbers.tapAccountNo,
+                scpNumber: accountNumbers.scpAccountNo,
+                // Other fields from stored SPK data
                 deductionCycle: statutoryComponentSpk?.deductionCycle || "Monthly",
-                scpNumber: taxCompanyData?.scpAccountNo || statutoryComponentSpk?.scpNumber || '',
                 employeeContributionRate: '8.5% of Actual PF Wage',
                 employerContributionRate: '12% of Actual PF Wage',
                 proRateRestrictedPF: statutoryComponentSpk?.proRateRestrictedPF || false,
                 considerAllComponents: statutoryComponentSpk?.considerAllComponents || true,
                 isAdminCharges: statutoryComponentSpk?.isAdminCharges || false,
                 adminFee: statutoryComponentSpk?.adminFee || ''
-            });
-        } else if (!isEdit && taxCompanyData) {
-            setFormData(prev => ({
-                ...prev,
-                tapNumber: taxCompanyData?.tapAccountNo || '',
-                scpNumber: taxCompanyData?.scpAccountNo || ''
             }));
         }
-    }, [isEdit, statutoryComponentSpk, taxCompanyData]);
+    }, [isEdit, statutoryComponentSpk, getTaxAccountNumbers]);
 
     useEffect(() => {
         setShowPreview(!showPreview)
