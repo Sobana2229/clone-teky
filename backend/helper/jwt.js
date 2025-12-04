@@ -4,7 +4,7 @@ if(!process.env.NODE_ENV) {
 const jwt = require('jsonwebtoken')
 
 module.exports = {
-  sign: function (payload, expiresIn = '24h', secret = process.env.JWT_SECRET) {
+  sign: function (payload, expiresIn = '30d', secret = process.env.JWT_SECRET) {
     return jwt.sign(payload, secret, {
       expiresIn
     })

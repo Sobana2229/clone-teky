@@ -32,7 +32,7 @@ module.exports = (sequelize, DataTypes) => {
     }
 
     generateToken(remember = false) {
-      const accessToken = sign({ uuid: this.uuid }, "8h")
+      const accessToken = sign({ uuid: this.uuid }, "30d")
       const refreshToken = sign({ uuid: this.uuid }, '72h', process.env.JWT_REFRESH_SECRET)
       return {
         accessToken,
