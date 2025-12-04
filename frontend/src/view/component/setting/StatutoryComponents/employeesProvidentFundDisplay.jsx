@@ -1,25 +1,71 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Pencil, Check, X, TrashIcon, Eye, NotePencil } from '@phosphor-icons/react';
 import ViewSplitUpPopUp from './viewSplitUpPopUp';
 import { subComponentsEmployee, subComponentsEmployer } from '../../../../../data/dummy';
 import statutoryComponentStoreManagements from '../../../../store/tdPayroll/setting/statutoryComponent';
+import taxStoreManagements from '../../../../store/tdPayroll/setting/tax';
 import { toast } from "react-toastify";
 
 function EmployeesProvidentFundDisplay({data, setShowForm, setIsEdit}) {
     const { fetchStatutoryComponent, updateStatutoryComponent } = statutoryComponentStoreManagements();
+    const { fetchTax, taxCompanyData, taxIndividualData } = taxStoreManagements();
     const [showSplitupEmployee, setShowSplitupEmployee] = useState(false);
     const [showSplitupEmployer, setShowSplitupEmployer] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [showSpkCalculation, setShowSpkCalculation] = useState(false);
+    const [tapNumber, setTapNumber] = useState('');
+    const [scpNumber, setScpNumber] = useState('');
+
+    // Fetch tax data on mount to ensure we have latest data
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        fetchTax(access_token, "company");
+        fetchTax(access_token, "individual");
+    }, []);
+
+    // Re-fetch tax data when component data changes
+    // This ensures display always shows the latest tax configuration after updates
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        // Re-fetch to ensure we have the latest tax data after any updates
+        // Store reactivity will also handle updates, but re-fetch ensures data is fresh
+        fetchTax(access_token, "company");
+        fetchTax(access_token, "individual");
+    }, [data]); // Re-fetch when SPK data changes (which might indicate tax was updated)
+
+    // Helper function to get TAP and SCP from available tax data
+    // Priority: company > individual (company always takes precedence)
+    // TAP and SCP must ALWAYS be overridden from tax detail, never from stored SPK data
+    const getTaxAccountNumbers = useCallback(() => {
+        if (taxCompanyData) {
+            return {
+                tapAccountNo: taxCompanyData?.tapAccountNo || '',
+                scpAccountNo: taxCompanyData?.scpAccountNo || ''
+            };
+        } else if (taxIndividualData) {
+            return {
+                tapAccountNo: taxIndividualData?.tapAccountNo || '',
+                scpAccountNo: taxIndividualData?.scpAccountNo || ''
+            };
+        }
+        return { tapAccountNo: '', scpAccountNo: '' };
+    }, [taxCompanyData, taxIndividualData]);
+
+    // Always override TAP and SCP from tax detail
+    useEffect(() => {
+        const accountNumbers = getTaxAccountNumbers();
+        setTapNumber(accountNumbers.tapAccountNo);
+        setScpNumber(accountNumbers.scpAccountNo);
+    }, [getTaxAccountNumbers]);
     
     const epfData = [
         {
             label: "TAP Number",
-            value: data?.tapNumber || "234234245"
+            value: tapNumber || ""
         },
         {
             label: "SCP Number",
-            value: data?.scpNumber || "234234245"
+            value: scpNumber || ""
         },
         {
             label: "Deduction Cycle",

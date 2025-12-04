@@ -31,7 +31,7 @@ function Taxes() {
             fetchTax(access_token, "tax");
         }else{
             setShowEdit(false);
-            setTempData(taxData);
+            setTempData(taxData); // Always update tempData when taxData changes (for real-time update)
         }
     }, [taxData]);
     

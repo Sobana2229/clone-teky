@@ -104,6 +104,7 @@ function CompanyForm({setShowForm}) {
         }
         if(response){
             await fetchTax(access_token, "company");
+            await fetchTax(access_token, "tax"); // Refresh taxData for display
             await clearTaxData("individual");
             toast(<CustomToast message={response} status={"success"} />, {
                 autoClose: 3000,
