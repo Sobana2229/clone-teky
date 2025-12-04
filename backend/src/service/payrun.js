@@ -2004,7 +2004,7 @@ class ServicePayrun {
         include: [{ model: LoanName }],
         transaction
       });
-
+      
       // ✅ Fetch PayrunEmployeeSummary FIRST to get payrunUuid and paymentDate for one-time earnings query
       const dataPayrunEmployeeSummary = await PayrunEmployeeSummary.findOne({
         where: { employeeUuid: uuid, organizationUuid },
@@ -2051,6 +2051,8 @@ class ServicePayrun {
       const calculateLoanDeductions = async (loans) => {
         const results = [];
         const currentDate = dayjs();
+        const payrunUuid = dataPayrunEmployeeSummary?.payrunUuid;
+        
         for (const loan of loans) {
           const disbursementDate = dayjs(loan.disbursementDate);
           const deductionStartDate = dayjs(loan.deductionStartDate);
@@ -2061,22 +2063,60 @@ class ServicePayrun {
           // ✅ Check if this is Salary Advance
           const isSalaryAdvance = loan.isSalaryAdvance === true || loan.LoanName?.isAdvanceSalary === true;
           
+          // ✅ Check if this is one-time loan
+          const isOneTimeLoan = parseFloat(loan.loanAmount) === parseFloat(loan.instalmentAmount);
+          
           // ✅ Filter: Skip loan jika deductionStartDate masih di masa depan
           const isDeductionStarted = currentDate.isSameOrAfter(deductionStartDate, 'day');
           if (!isDeductionStarted) {
             continue; // Skip loan yang deductionStartDate masih di masa depan
           }
           
-          if (isLoanDisbursed && hasRemainingInstalments && parseFloat(loan.instalmentAmount) > 0) {
+          // ✅ FIX: Check if loan already paid in this payrun
+          // Only consider loan as "already paid" if payrun status is "paid"
+          // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
+          let isAlreadyPaid = false;
+          if (payrunUuid && payrunStatus === 'paid') {
+            const existingPayment = await LoanPayment.findOne({
+              where: {
+                loanUuid: loan.uuid,
+                payrunUuid: payrunUuid,
+                organizationUuid
+              },
+              transaction
+            });
+            isAlreadyPaid = !!existingPayment;
+          }
+          
+          // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
+          // This handles the case where one-time loan was paid but payrun was cancelled
+          const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && parseFloat(loan.instalmentAmount) > 0);
+          
+          if (isLoanDisbursed && shouldShowLoan && parseFloat(loan.instalmentAmount) > 0) {
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
             if (isPaused) instalmentAmount = 0;
             
             // ✅ Filter: Only push loan if instalmentAmount > 0
             if (instalmentAmount > 0) {
-              results.push({ loanUuid: loan.uuid, loanName: loan.LoanName.name, loanNumber: loan.loanNumber, instalmentAmount, remainingInstalments: loan.paidOffInstalment, totalLoanAmount: parseFloat(loan.loanAmount) || 0, amountRepaid: parseFloat(loan.amountRepaid) || 0, isPaused, isDeductionStarted, isAlreadyPaid: false, disbursementDate: loan.disbursementDate, deductionStartDate: loan.deductionStartDate, isSalaryAdvance });
+              results.push({ 
+                loanUuid: loan.uuid, 
+                loanName: loan.LoanName.name, 
+                loanNumber: loan.loanNumber, 
+                instalmentAmount, 
+                remainingInstalments: loan.paidOffInstalment, 
+                totalLoanAmount: parseFloat(loan.loanAmount) || 0, 
+                amountRepaid: parseFloat(loan.amountRepaid) || 0, 
+                isPaused, 
+                isDeductionStarted, 
+                isAlreadyPaid, 
+                disbursementDate: loan.disbursementDate, 
+                deductionStartDate: loan.deductionStartDate, 
+                isSalaryAdvance 
+              });
             }
           }
         }
+        
         return results;
       };
 
