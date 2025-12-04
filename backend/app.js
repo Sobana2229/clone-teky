@@ -4,16 +4,59 @@ if(!process.env.NODE_ENV) {
 const express = require("express");
 const cors = require('cors')
 const path = require("path");
+const swaggerJsdoc = require('swagger-jsdoc');
+const swaggerUi = require('swagger-ui-express');
 
 const app = express();
 const port = process.env.PORT || 3000
 const RouteIndex = require('./src/routes/index')
 const MiddlewareError = require('./src/middlewares/error')
 
+// Swagger configuration
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Tekydoct Payroll API',
+      version: '1.0.0',
+      description: 'API Documentation for Tekydoct Payroll System',
+      contact: {
+        name: 'API Support',
+        email: 'support@tekydoct.com'
+      }
+    },
+    servers: [
+      {
+        url: `http://localhost:${port}`,
+        description: 'Development server',
+      },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Enter JWT token obtained from login endpoint'
+        },
+      },
+    },
+  },
+  apis: ['./src/routes/**/*.js'], // Path to API routes
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+
 app.use(cors())
 app.use(express.urlencoded({extended : false}))
 app.use(express.json({limit: "100mb"}))
 app.use(express.static(path.join(__dirname, "public")));
+
+// Swagger UI endpoint
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'Tekydoct Payroll API Documentation'
+}));
 
 app.get("/check-health", (_, res) => {
   res.status(200).json({ message: 'connect' });
