@@ -112,31 +112,36 @@ function FormPayRuns({ handleBack }) {
         data: currentPayrunData,
         earnings
       }
-    const response = await createPayrun(formData, access_token, currentPayrunData?.checkPayrun?.uuid)
-    if(response){
-      const access_token = localStorage.getItem("accessToken");
-      await getPayrunData(access_token);
-      if(formData?.data?.currentMonthStatus == "paymentDue"){
-        const params = {
-          limit: 10, 
-          page: 1,
-        };
-        await getPayrunData(access_token, params, "history");
+    
+    try {
+      const response = await createPayrun(formData, access_token, currentPayrunData?.checkPayrun?.uuid)
+      if(response){
+        const access_token = localStorage.getItem("accessToken");
+        await getPayrunData(access_token);
+        if(formData?.data?.currentMonthStatus == "paymentDue"){
+          const params = {
+            limit: 10, 
+            page: 1,
+          };
+          await getPayrunData(access_token, params, "history");
+        }
+        toast(<CustomToast message={response} status={"success"} />, {
+            autoClose: 3000,
+            closeButton: false,
+            hideProgressBar: true,
+            position: "top-center",
+            style: {
+              background: 'transparent',
+              boxShadow: 'none',
+              padding: 0
+            }
+          });
+        setShowModalApproval(false);
+        setShowModalRecord(false);
       }
-      toast(<CustomToast message={response} status={"success"} />, {
-          autoClose: 3000,
-          closeButton: false,
-          hideProgressBar: true,
-          position: "top-center",
-          style: {
-            background: 'transparent',
-            boxShadow: 'none',
-            padding: 0
-          }
-        });
-      // handleBack();
-      setShowModalApproval(false);
-      setShowModalRecord(false);
+    } catch (error) {
+      // Error handling sudah di component ApprovalPayRun
+      throw error; // Re-throw untuk ditangani di ApprovalPayRun
     }
   };
 
