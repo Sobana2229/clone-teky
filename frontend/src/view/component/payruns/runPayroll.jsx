@@ -44,7 +44,7 @@ function RunPayroll({setShowForm, handleCreate}) {
                 <>
                     <div className="flex items-center justify-center space-x-2">
                         <h1 className="font-medium text-xl">
-                            Process Pay Run for {dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}
+                            Process Pay Run for {payrunThisMonth?.dataPaySchedule?.startMonth ? payrunThisMonth.dataPaySchedule.startMonth.replace('-', ' ') : dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}
                         </h1>
                         <div className={
                             `py-0.5 px-3 rounded-sm capitalize

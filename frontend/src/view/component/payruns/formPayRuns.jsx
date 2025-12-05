@@ -173,7 +173,7 @@ function FormPayRuns({ handleBack }) {
         handleBack();
       }
     } else {
-      setTempData({uuid, type, name, date: dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")});
+      setTempData({uuid, type, name, date: currentPayrunData?.dataPaySchedule?.startMonth ? currentPayrunData.dataPaySchedule.startMonth.replace('-', ' ') : dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")});
       setShowDetailChangeStatus(true);
     }
   }
@@ -254,7 +254,7 @@ function FormPayRuns({ handleBack }) {
             <div className="p-5 rounded-md bg-gray-300">
               <div className="space-y-5">
                 <div className="text-sm flex space-x-3">
-                  <p>Period: <span className="font-medium">{dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")}</span></p>
+                  <p>Period: <span className="font-medium">{currentPayrunData?.dataPaySchedule?.startMonth ? currentPayrunData.dataPaySchedule.startMonth.replace('-', ' ') : dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")}</span></p>
                   <div className="border-s ps-3 border-gray-500">
                     <p>{currentPayrunData?.dataPaySchedule?.payDay} Base Days</p>
                   </div>
@@ -497,7 +497,7 @@ function FormPayRuns({ handleBack }) {
             payrunThisMonth?.checkPayrun?.status == "reject" ? 
             `Editing this pay run will pull all the changes that you might've done for your employees. Are you sure you want to edit this pay run?` :
             payrunThisMonth?.checkPayrun?.status == "paymentDue" ?
-            `You are about to reject the payroll for the period ${dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}` :
+            `You are about to reject the payroll for the period ${payrunThisMonth?.dataPaySchedule?.startMonth ? payrunThisMonth.dataPaySchedule.startMonth.replace('-', ' ') : dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("MMMM YYYY")}` :
             payrunThisMonth?.checkPayrun?.status == "paid" ?
             `You're about to delete the recorded payment for this pay run. Are you sure you want to proceed?`:
             ""
