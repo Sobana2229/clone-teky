@@ -102,6 +102,11 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: true
     },
+    oneTimeEarningsFromSalaryDetail: {
+      type: DataTypes.JSON,
+      allowNull: true,
+      comment: 'Array of one-time earnings components used in this payrun. Format: [{uuid, type, amount, payoutDate, earningName, nameInPayslip}]'
+    },
   }, {
     sequelize,
     modelName: 'PayrunEmployeeSummary',
