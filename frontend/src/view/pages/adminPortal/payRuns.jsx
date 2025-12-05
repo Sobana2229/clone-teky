@@ -23,6 +23,7 @@ function PayRuns() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [showPrior, setShowPrior] = useState(false);
+  const [isCreatingPayrun, setIsCreatingPayrun] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
@@ -60,34 +61,41 @@ function PayRuns() {
     if(payrunThisMonth?.checkPayrun?.status){
       setShowForm(true);
     }else{
-      const access_token = localStorage.getItem("accessToken");
-      const formData = {
-        paymentDate: payrunThisMonth?.dataPaySchedule?.payDate,
-        numberEmployees: 0,
-        taxes: 0,
-        benefit: 0,
-        deduction: 0,
-        totalNetPay: 0,
-        payrollCost: 0,
-        postJournalEntries: false,
-        data: payrunThisMonth
-      }
-      const response = await createPayrun(formData, access_token)
-      if(response){
+      setIsCreatingPayrun(true);
+      try {
         const access_token = localStorage.getItem("accessToken");
-        await getPayrunData(access_token);
-        toast(<CustomToast message={response} status={"success"} />, {
-          autoClose: 3000,
-          closeButton: false,
-          hideProgressBar: true,
-          position: "top-center",
-          style: {
-            background: 'transparent',
-            boxShadow: 'none',
-            padding: 0
-          }
-        });
-        setShowForm(true);
+        const formData = {
+          paymentDate: payrunThisMonth?.dataPaySchedule?.payDate,
+          numberEmployees: 0,
+          taxes: 0,
+          benefit: 0,
+          deduction: 0,
+          totalNetPay: 0,
+          payrollCost: 0,
+          postJournalEntries: false,
+          data: payrunThisMonth
+        }
+        const response = await createPayrun(formData, access_token)
+        if(response){
+          const access_token = localStorage.getItem("accessToken");
+          await getPayrunData(access_token);
+          toast(<CustomToast message={response} status={"success"} />, {
+            autoClose: 3000,
+            closeButton: false,
+            hideProgressBar: true,
+            position: "top-center",
+            style: {
+              background: 'transparent',
+              boxShadow: 'none',
+              padding: 0
+            }
+          });
+          setShowForm(true);
+        }
+      } catch (error) {
+        // Error handling sudah di store
+      } finally {
+        setIsCreatingPayrun(false);
       }
     }
   };
@@ -123,7 +131,7 @@ function PayRuns() {
               <>
                 <HeaderReusable title="Pay Runs" tabs={tabsPayRuns} activeTab={activeTab} setActiveTab={setActiveTab} needTabs={true} isAddData={(activeTab == "Payroll History" && payScheduleData)} addDataTitle="Prior Payroll" handleShowModal={() => setShowPrior(true)} />
                 {activeTab === "Run Payroll" && (
-                  <RunPayroll setShowForm={setShowForm} handleCreate={handleCreate} />
+                  <RunPayroll setShowForm={setShowForm} handleCreate={handleCreate} isCreatingPayrun={isCreatingPayrun} />
                 )}
                 {activeTab === "Payroll History" && (
                   <>

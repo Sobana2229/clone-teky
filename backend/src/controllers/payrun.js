@@ -53,7 +53,8 @@ class ControllerPayrun {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
+      const { payrunMonth } = req.query; // ✅ Get payrunMonth from query parameter if provided
+      let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid, payrunMonth || null);
       new Response(response)
         .customCode(200)
         .build(res)
@@ -79,7 +80,8 @@ class ControllerPayrun {
     try {
       const { organizationsUuid } = req.auth
       const { uuid } = req.params;
-      let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid);
+      const { payrunMonth } = req.query; // ✅ Get payrunMonth from query parameter if provided
+      let response = await ServicePayrun.getDetailEmployeePayrun(organizationsUuid, uuid, payrunMonth || null);
       new Response(response)
         .customCode(200)
         .build(res)

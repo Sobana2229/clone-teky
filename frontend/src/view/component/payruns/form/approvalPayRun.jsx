@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import payrunStoreManagements from '../../../../store/tdPayroll/payrun';
+import dayjs from 'dayjs';
+import LoadingIcon from '../../loadingIcon';
 
 function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
   const { payrunThisMonth } = payrunStoreManagements();
@@ -10,23 +12,52 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
     sendPayslipNotification: false,
     countEmployees: payrunThisMonth?.countEmployees
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleInputChange = (field, value) => {
     setFormDataRecord(prev => ({
       ...prev,
       [field]: value
     }));
+    // Clear error when user types
+    if (error) setError('');
   };
 
-  const handleSubmitAndApprove = () => {
-    if(!isRecordPayment){
-      submit(postJournalEntries);
-    }else{
-      submit(formDataRecord);
+  const handleSubmitAndApprove = async () => {
+    // ✅ Validate paymentDate for Record Payment
+    if (isRecordPayment) {
+      if (!formDataRecord.paymentDate || formDataRecord.paymentDate.trim() === '') {
+        setError('Payment Date is required');
+        return;
+      }
+      
+      // ✅ Validate date format
+      const parsedDate = dayjs(formDataRecord.paymentDate);
+      if (!parsedDate.isValid()) {
+        setError('Please enter a valid payment date');
+        return;
+      }
+    }
+
+    setIsLoading(true);
+    setError('');
+    
+    try {
+      if(!isRecordPayment){
+        await submit(postJournalEntries);
+      }else{
+        await submit(formDataRecord);
+      }
+    } catch (error) {
+      setError('An error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleCancel = () => {
+    if (isLoading) return; // Prevent cancel during loading
     setShowModal(false);
   };
 
@@ -79,6 +110,7 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
           <div className="w-full">
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Payment Date
+              <span className="text-red-500 ml-1">*</span>
               <span className="inline-block w-4 h-4 ml-1">
                 <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
@@ -90,9 +122,15 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
                 type="date"
                 value={formDataRecord.paymentDate}
                 onChange={(e) => handleInputChange('paymentDate', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                disabled={isLoading}
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                  error ? 'border-red-500' : 'border-gray-300'
+                } ${isLoading ? 'bg-gray-100 cursor-not-allowed' : ''}`}
               />
             </div>
+            {error && (
+              <p className="mt-1 text-sm text-red-600">{error}</p>
+            )}
           </div>
 
           {/* Paid Through Account */}
@@ -103,7 +141,10 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
             <select
               value={formDataRecord.paidThroughAccount}
               onChange={(e) => handleInputChange('paidThroughAccount', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+              disabled={isLoading}
+              className={`w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white ${
+                isLoading ? 'bg-gray-100 cursor-not-allowed' : ''
+              }`}
             >
               <option value="Bank Account">Bank Account</option>
               <option value="Cash Account">Cash Account</option>
@@ -131,7 +172,10 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
                 id="sendPayslipNotification"
                 checked={formDataRecord.sendPayslipNotification}
                 onChange={(e) => handleInputChange('sendPayslipNotification', e.target.checked)}
-                className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                disabled={isLoading}
+                className={`mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded ${
+                  isLoading ? 'cursor-not-allowed opacity-50' : ''
+                }`}
               />
               <div>
                 <label htmlFor="sendPayslipNotification" className="text-sm font-medium text-gray-900 cursor-pointer flex items-center">
@@ -167,13 +211,28 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
       <div className="w-full flex space-x-3 pt-4 border-t">
         <button
           onClick={handleSubmitAndApprove}
-          className={`px-6 py-2 text-white font-medium rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-blue-500 hover:bg-blue-600 focus:ring-blue-500`}
+          disabled={isLoading}
+          className={`px-6 py-2 text-white font-medium rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 flex items-center justify-center space-x-2 ${
+            isLoading 
+              ? 'bg-gray-400 cursor-not-allowed' 
+              : 'bg-blue-500 hover:bg-blue-600 focus:ring-blue-500'
+          }`}
         >
-          {isRecordPayment ? 'Confirm' : 'Submit and Approve'}
+          {isLoading && (
+            <div className="w-4 h-4">
+              <LoadingIcon color="#ffffff" />
+            </div>
+          )}
+          <span>
+            {isRecordPayment ? 'Confirm' : 'Submit and Approve'}
+          </span>
         </button>
         <button
           onClick={handleCancel}
-          className="px-6 py-2 bg-white hover:bg-gray-50 text-gray-700 font-medium border border-gray-300 rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+          disabled={isLoading}
+          className={`px-6 py-2 bg-white hover:bg-gray-50 text-gray-700 font-medium border border-gray-300 rounded-md transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 ${
+            isLoading ? 'opacity-50 cursor-not-allowed' : ''
+          }`}
         >
           Cancel
         </button>
