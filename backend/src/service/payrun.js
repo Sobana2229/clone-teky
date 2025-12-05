@@ -2246,12 +2246,12 @@ class ServicePayrun {
       // ✅ Get PaySchedule to determine startMonth for data fetching
       const dataPaySchedule = await PaySchedule.findOne({ where: { organizationUuid }, transaction });
       
-      // ✅ FIX: Use payrunMonth parameter if provided, otherwise use PaySchedule.startMonth
+      // ✅ FIX: Use payrunMonth parameter if provided, otherwise use PayrunEmployeeSummary.paymentDate (more accurate)
       // payrunMonth format: "December-2025" (monthName-year) or dayjs object
       let payrunDate;
       
       if (payrunMonth) {
-        // ✅ Use payrunMonth parameter (from createPayrun)
+        // ✅ Prioritas 1: payrunMonth parameter (from createPayrun)
         if (typeof payrunMonth === 'string') {
           // Format: "December-2025"
           const [monthName, year] = payrunMonth.split('-');
@@ -2267,8 +2267,12 @@ class ServicePayrun {
           // dayjs object or Date
           payrunDate = dayjs(payrunMonth);
         }
+      } else if (dataPayrunEmployeeSummary?.paymentDate) {
+        // ✅ Prioritas 2: paymentDate from PayrunEmployeeSummary (more accurate than PaySchedule.startMonth)
+        // This is the actual payment date from the most recent payrun, which is more accurate
+        payrunDate = dayjs(dataPayrunEmployeeSummary.paymentDate);
       } else if (dataPaySchedule?.startMonth) {
-        // Parse startMonth: "November-2025" -> November 2025
+        // ✅ Prioritas 3: PaySchedule.startMonth (can be outdated)
         const [monthName, year] = dataPaySchedule.startMonth.split('-');
         const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
                            'July', 'August', 'September', 'October', 'November', 'December'];
@@ -2278,14 +2282,9 @@ class ServicePayrun {
           // Create date from startMonth (use day 1 of that month)
           payrunDate = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-01`);
         } else {
-          // Fallback: use paymentDate from PayrunEmployeeSummary if parsing fails
-          payrunDate = dataPayrunEmployeeSummary?.paymentDate 
-            ? dayjs(dataPayrunEmployeeSummary.paymentDate)
-            : dayjs();
+          // Fallback: use current month if parsing fails
+          payrunDate = dayjs();
         }
-      } else if (dataPayrunEmployeeSummary?.paymentDate) {
-        // Fallback: use paymentDate from PayrunEmployeeSummary if startMonth not available
-        payrunDate = dayjs(dataPayrunEmployeeSummary.paymentDate);
       } else {
         // Final fallback: use current month
         payrunDate = dayjs();
@@ -4532,7 +4531,13 @@ class ServicePayrun {
               const employeeDetail = listEmployees.find(emp => emp.employeeUuid === item?.employeeUuid);
               const originalAbsentDaysFromPayload = employeeDetail?.attendanceMetrics?.originalAbsentDays;
 
-              const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid);
+              // ✅ FIX: Pass payrunMonth to getDetailEmployeePayrun based on checkPayrun.paymentDate
+              // Format: "December-2025" (monthName-year)
+              const payrunMonthForDetail = checkPayrun.paymentDate 
+                ? dayjs(checkPayrun.paymentDate).format('MMMM-YYYY')
+                : null;
+
+              const data = await this.getDetailEmployeePayrun(organizationUuid, item?.employeeUuid, payrunMonthForDetail);
               
               // ✅ Extract benefitDetails dari data yang sudah calculated
               const benefitDetails = {
