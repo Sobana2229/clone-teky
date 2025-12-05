@@ -118,13 +118,30 @@ function FormPayRuns({ handleBack }) {
       if(response){
         const access_token = localStorage.getItem("accessToken");
         await getPayrunData(access_token);
-        if(formData?.data?.currentMonthStatus == "paymentDue"){
+        
+        // ✅ Check jika status berubah dari paymentDue ke paid
+        const wasPaymentDue = currentPayrunData?.checkPayrun?.status === "paymentDue";
+        const isRecordPayment = typeof input === "object" && input !== null && input.paymentDate;
+        
+        if(wasPaymentDue && isRecordPayment){
+          // ✅ Fetch history payrun setelah jadi paid
+          const params = {
+            limit: 10, 
+            page: 1,
+          };
+          await getPayrunData(access_token, params, "history");
+          
+          // ✅ Redirect kembali ke Run Payroll setelah payrun di-mark as paid
+          // Card tidak akan muncul karena status sudah paid
+          handleBack(); // Kembali ke halaman Run Payroll
+        } else if(formData?.data?.currentMonthStatus == "paymentDue"){
           const params = {
             limit: 10, 
             page: 1,
           };
           await getPayrunData(access_token, params, "history");
         }
+        
         toast(<CustomToast message={response} status={"success"} />, {
             autoClose: 3000,
             closeButton: false,

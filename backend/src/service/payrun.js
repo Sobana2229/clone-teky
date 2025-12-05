@@ -1204,25 +1204,200 @@ class ServicePayrun {
           transaction
         });
 
-        let enhancedPaySchedule = dataPaySchedule;
-        if (dataPaySchedule) {
-          const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
-          const currentMonthPayDate = dayjs().add(1, 'month').date(payDayOfMonth);
-          enhancedPaySchedule = {
-            ...dataPaySchedule.toJSON(),
-            currentMonthPayDate: currentMonthPayDate.toDate(),
-            isCurrentMonthReady: !checkPayrun,
-            currentMonthName: dayjs().format('MMMM YYYY')
-          };
+        // ✅ FIX: Jika tidak menemukan payrun di bulan payDate, cari payrun terbaru yang belum paid
+        // Ini untuk handle case: payrun baru dibuat di bulan berikutnya (setelah next month logic)
+        let finalCheckPayrun = checkPayrun;
+        let finalPayrunMonth = payrunMonth;
+        let finalMonthStart = monthStart;
+        let finalMonthEnd = monthEnd;
+        let finalCheckPayrunMonthStart = checkPayrunMonthStart;
+        let finalCheckPayrunMonthEnd = checkPayrunMonthEnd;
+        
+        if (!checkPayrun) {
+          // Cari payrun terbaru yang belum paid (bisa di bulan manapun)
+          const latestDraftPayrun = await Payrun.findOne({
+            where: {
+              organizationUuid,
+              status: {
+                [Op.in]: ['draft', 'paymentDue'] // Hanya ambil yang belum paid
+              }
+            },
+            attributes: ['uuid', 'status', 'paymentDate'],
+            order: [['createdAt', 'DESC']],
+            transaction
+          });
+          
+          if (latestDraftPayrun) {
+            // ✅ FIX: Gunakan startMonth dari PaySchedule untuk determine bulan fetch data
+            // paymentDate dari payrun bisa di bulan berikutnya (untuk payment), tapi data fetch tetap dari startMonth
+            finalCheckPayrun = latestDraftPayrun;
+            
+            // Gunakan startMonth untuk finalPayrunMonth (data fetching)
+            if (dataPaySchedule?.startMonth) {
+              const [monthName, year] = dataPaySchedule.startMonth.split('-');
+              const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                                 'July', 'August', 'September', 'October', 'November', 'December'];
+              const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+              
+              if (monthIndex !== -1 && year) {
+                // Parse startMonth untuk mendapatkan finalPayrunMonth
+                finalPayrunMonth = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-01`);
+                finalMonthStart = finalPayrunMonth.startOf('month').toDate();
+                finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
+              } else {
+                // Fallback: gunakan paymentDate - 1 bulan
+                const latestPayDate = dayjs(latestDraftPayrun.paymentDate);
+                finalPayrunMonth = latestPayDate.subtract(1, 'month');
+                finalMonthStart = finalPayrunMonth.startOf('month').toDate();
+                finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
+              }
+            } else {
+              // Fallback: gunakan paymentDate - 1 bulan
+              const latestPayDate = dayjs(latestDraftPayrun.paymentDate);
+              finalPayrunMonth = latestPayDate.subtract(1, 'month');
+              finalMonthStart = finalPayrunMonth.startOf('month').toDate();
+              finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
+            }
+            
+            // Gunakan paymentDate untuk checkPayrun query
+            const latestPayDate = dayjs(latestDraftPayrun.paymentDate);
+            finalCheckPayrunMonthStart = latestPayDate.startOf('month').toDate();
+            finalCheckPayrunMonthEnd = latestPayDate.endOf('month').toDate();
+          }
+        }
+        
+        if (checkPayrun?.status === 'paid' && dataPaySchedule?.startMonth && dataPaySchedule?.payDate) {
+          // Parse startMonth dan payDate untuk calculate next month
+          const [monthName, year] = dataPaySchedule.startMonth.split('-');
+          const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                             'July', 'August', 'September', 'October', 'November', 'December'];
+          const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+          
+          if (monthIndex !== -1 && year) {
+            // Calculate next startMonth (bulan berikutnya)
+            const nextMonthIndex = (monthIndex + 1) % 12;
+            const nextYear = monthIndex === 11 ? parseInt(year) + 1 : parseInt(year);
+            const nextMonthName = monthNames[nextMonthIndex];
+            const nextStartMonth = `${nextMonthName}-${nextYear}`;
+            
+            // Calculate next payDate (payDate + 1 bulan dengan day yang sama)
+            const currentPayDate = dayjs(dataPaySchedule.payDate);
+            const nextPayDate = currentPayDate.add(1, 'month');
+            
+            // Check apakah payrun untuk bulan berikutnya sudah ada
+            const nextPayrunMonthStart = nextPayDate.startOf('month').toDate();
+            const nextPayrunMonthEnd = nextPayDate.endOf('month').toDate();
+            
+            const nextCheckPayrun = await Payrun.findOne({
+              where: {
+                organizationUuid,
+                paymentDate: {
+                  [Op.between]: [nextPayrunMonthStart, nextPayrunMonthEnd]
+                }
+              },
+              attributes: ['uuid', 'status', 'paymentDate'],
+              order: [['createdAt', 'DESC']],
+              transaction
+            });
+            
+            // ✅ Jika belum ada payrun untuk bulan berikutnya, update semua variable untuk bulan berikutnya
+            if (!nextCheckPayrun) {
+              // Update payrunMonth untuk fetch data bulan berikutnya (attendance, loan, reimbursement, dll)
+              finalPayrunMonth = dayjs(`${nextYear}-${String(nextMonthIndex + 1).padStart(2, '0')}-01`);
+              finalMonthStart = finalPayrunMonth.startOf('month').toDate();
+              finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
+              
+              // Update checkPayrunMonth untuk query checkPayrun bulan berikutnya
+              finalCheckPayrunMonthStart = nextPayDate.startOf('month').toDate();
+              finalCheckPayrunMonthEnd = nextPayDate.endOf('month').toDate();
+              
+              // Set checkPayrun ke null karena belum ada payrun untuk bulan berikutnya
+              finalCheckPayrun = null;
+            } else {
+              // Jika sudah ada payrun untuk bulan berikutnya, gunakan itu
+              finalCheckPayrun = nextCheckPayrun;
+            }
+          }
         }
 
-        // ✅ Use payrunMonth instead of current month for employee joinDate filter
-        const payrunMonthEnd = payrunMonth.endOf('month').toDate();
+        let enhancedPaySchedule = dataPaySchedule;
+        if (dataPaySchedule) {
+          // ✅ Use finalPayrunMonth untuk determine current month name
+          const currentMonthName = finalPayrunMonth.format('MMMM YYYY');
+          
+          // ✅ Use nextPayDate jika payrun bulan ini sudah paid, otherwise use original payDate
+          // Note: Check checkPayrun (bulan ini), bukan finalCheckPayrun (bisa bulan berikutnya)
+          let displayPayDate = dayjs(dataPaySchedule.payDate);
+          if (checkPayrun?.status === 'paid' && dataPaySchedule?.startMonth && dataPaySchedule?.payDate) {
+            const [monthName, year] = dataPaySchedule.startMonth.split('-');
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+            
+            if (monthIndex !== -1 && year) {
+              const nextMonthIndex = (monthIndex + 1) % 12;
+              const nextYear = monthIndex === 11 ? parseInt(year) + 1 : parseInt(year);
+              const nextStartMonth = `${monthNames[nextMonthIndex]}-${nextYear}`;
+              const currentPayDate = dayjs(dataPaySchedule.payDate);
+              displayPayDate = currentPayDate.add(1, 'month');
+              
+              // Update enhancedPaySchedule dengan data bulan berikutnya
+              enhancedPaySchedule = {
+                ...dataPaySchedule.toJSON(),
+                startMonth: nextStartMonth, // ✅ "December-2025"
+                payDate: displayPayDate.toDate(), // ✅ "2026-01-05"
+                currentMonthPayDate: displayPayDate.toDate(),
+                isCurrentMonthReady: !finalCheckPayrun,
+                currentMonthName: currentMonthName // ✅ "December 2025"
+              };
+            } else {
+              const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
+              const currentMonthPayDate = dayjs().add(1, 'month').date(payDayOfMonth);
+              enhancedPaySchedule = {
+                ...dataPaySchedule.toJSON(),
+                currentMonthPayDate: currentMonthPayDate.toDate(),
+                isCurrentMonthReady: !finalCheckPayrun,
+                currentMonthName: currentMonthName
+              };
+            }
+          } else {
+            // ✅ FIX: Jika finalCheckPayrun ditemukan dari latestDraftPayrun, update payDate tapi tetap gunakan startMonth dari PaySchedule
+            if (finalCheckPayrun && !checkPayrun) {
+              // Payrun ditemukan dari query latestDraftPayrun (payrun baru di bulan berikutnya)
+              const latestPayDate = dayjs(finalCheckPayrun.paymentDate);
+              
+              // ✅ Gunakan startMonth dari PaySchedule (jika ada), bukan dari paymentDate
+              // startMonth untuk data fetching, payDate untuk payment date
+              const startMonthToUse = dataPaySchedule?.startMonth || `${finalPayrunMonth.format('MMMM')}-${finalPayrunMonth.format('YYYY')}`;
+              
+              enhancedPaySchedule = {
+                ...dataPaySchedule.toJSON(),
+                startMonth: startMonthToUse, // ✅ Tetap gunakan startMonth dari PaySchedule
+                payDate: latestPayDate.toDate(), // ✅ Update payDate berdasarkan payrun terbaru
+                currentMonthPayDate: latestPayDate.toDate(),
+                isCurrentMonthReady: !finalCheckPayrun,
+                currentMonthName: currentMonthName // ✅ Sudah menggunakan finalPayrunMonth yang benar
+              };
+            } else {
+              const payDayOfMonth = dayjs(dataPaySchedule.payDate).date();
+              const currentMonthPayDate = dayjs().add(1, 'month').date(payDayOfMonth);
+              enhancedPaySchedule = {
+                ...dataPaySchedule.toJSON(),
+                currentMonthPayDate: currentMonthPayDate.toDate(),
+                isCurrentMonthReady: !finalCheckPayrun,
+                currentMonthName: currentMonthName
+              };
+            }
+          }
+        }
+
+        // ✅ Use finalPayrunMonth instead of current month for employee joinDate filter
+        const payrunMonthEnd = finalPayrunMonth.endOf('month').toDate();
         let rawSalaryDetailEmployee;
-        if (checkPayrun) {  
+        if (finalCheckPayrun) {  
           const payrunEmployees = await PayrunEmployeeSummary.findAll({
             where: {
-              payrunUuid: checkPayrun.uuid,
+              payrunUuid: finalCheckPayrun.uuid,
               organizationUuid
             },
             attributes: ['employeeUuid'],
@@ -1284,8 +1459,8 @@ class ServicePayrun {
           transaction,
         });
 
-        // ✅ Use payrunMonth instead of current month for loan pause check
-        const payrunMonthYear = payrunMonth.format('YYYY-MM');
+        // ✅ Use finalPayrunMonth instead of current month for loan pause check
+        const payrunMonthYear = finalPayrunMonth.format('YYYY-MM');
 
         const isLoanPausedThisMonth = async (loanUuid) => {
           const loanPause = await LoanPause.findOne({
@@ -1297,8 +1472,8 @@ class ServicePayrun {
                 {
                   pauseInstalment: 'immediately',
                   resumeDate: {
-                    [Op.gte]: payrunMonth.startOf('month').toDate(),
-                    [Op.lte]: payrunMonth.endOf('month').toDate(),
+                    [Op.gte]: finalPayrunMonth.startOf('month').toDate(),
+                    [Op.lte]: finalPayrunMonth.endOf('month').toDate(),
                   },
                 },
                 {
@@ -1332,9 +1507,9 @@ class ServicePayrun {
               transaction
             });
 
-            // ✅ Use payrunMonth instead of current month for reimbursement query
-            const startOfMonth = payrunMonth.startOf("month").toDate();
-            const endOfMonth = payrunMonth.endOf("month").toDate();
+            // ✅ Use finalPayrunMonth instead of current month for reimbursement query
+            const startOfMonth = finalPayrunMonth.startOf("month").toDate();
+            const endOfMonth = finalPayrunMonth.endOf("month").toDate();
             
             const dataReimbursement = await ReimbursementEmployeePortal.findAll({
               where: {
@@ -1411,13 +1586,13 @@ class ServicePayrun {
                 let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
 
                 // ✅ Use deductionStartDate to check if loan is available for this payrun month
-                const isLoanDisbursed = deductionStartDate.isSameOrBefore(payrunMonth.endOf('month'), 'day');
+                const isLoanDisbursed = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
                 const hasRemainingInstalments = loan.paidOffInstalment > 0;
 
                 if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
                   const isPaused = await isLoanPausedThisMonth(loan.uuid);
-                  // ✅ Check apakah deductionStartDate berada dalam bulan payrun (November)
-                  const isDeductionStarted = deductionStartDate.isSameOrBefore(payrunMonth.endOf('month'), 'day');
+                  // ✅ Check apakah deductionStartDate berada dalam bulan payrun
+                  const isDeductionStarted = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
 
                   if (isPaused || !isDeductionStarted) {
                     instalmentAmount = 0;
@@ -1530,7 +1705,7 @@ class ServicePayrun {
                 let startDate, endDate, totalBaseDays, weekendTreatment;
                 
                 if (paySchedule?.salaryCalculation === "organization") {
-                  const monthStart = payrunMonth.startOf("month");
+                  const monthStart = finalPayrunMonth.startOf("month");
                   let currentDate = monthStart;
                   let workingDaysCount = 0;
                   
@@ -1550,9 +1725,9 @@ class ServicePayrun {
                   weekendTreatment = 'unpaid';
                   
                 } else {
-                  startDate = payrunMonth.startOf("month").format('DD-MMM-YYYY');
-                  endDate = payrunMonth.endOf("month").format('DD-MMM-YYYY');
-                  totalBaseDays = payrunMonth.daysInMonth();
+                  startDate = finalPayrunMonth.startOf("month").format('DD-MMM-YYYY');
+                  endDate = finalPayrunMonth.endOf("month").format('DD-MMM-YYYY');
+                  totalBaseDays = finalPayrunMonth.daysInMonth();
                   weekendTreatment = 'paid';
                 }
                 
@@ -1649,7 +1824,7 @@ class ServicePayrun {
               } catch (error) {
                 // ✅ Use payrunMonth instead of current month for error fallback
                 return {
-                  dailyRate: parseFloat(basicMonthly) / payrunMonth.daysInMonth(),
+                  dailyRate: parseFloat(basicMonthly) / finalPayrunMonth.daysInMonth(),
                   attendanceMetrics: null,
                   attendanceAdjustedSalary: parseFloat(basicMonthly)
                 };
@@ -1778,13 +1953,13 @@ class ServicePayrun {
               let instalmentAmount = parseFloat(loan.instalmentAmount) || 0;
 
               // ✅ Use deductionStartDate to check if loan is available for this payrun month
-              const isLoanDisbursed = deductionStartDate.isSameOrBefore(payrunMonth.endOf('month'), 'day');
+              const isLoanDisbursed = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
               const hasRemainingInstalments = loan.paidOffInstalment > 0;
 
               if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
                 const isPaused = await isLoanPausedThisMonth(loan.uuid);
-                // ✅ Check apakah deductionStartDate berada dalam bulan payrun (November)
-                const isDeductionStarted = deductionStartDate.isSameOrBefore(payrunMonth.endOf('month'), 'day');
+                // ✅ Check apakah deductionStartDate berada dalam bulan payrun
+                const isDeductionStarted = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
 
                 if (isPaused || !isDeductionStarted) {
                   instalmentAmount = 0;
@@ -1874,10 +2049,10 @@ class ServicePayrun {
           page,
           totalData,
           totalPage,
-          checkPayrun,
-          isCurrentMonthReady: !checkPayrun,
-          currentMonth: dayjs().format('MMMM YYYY'),
-          currentMonthStatus: checkPayrun ? checkPayrun.status : 'ready'
+          checkPayrun: finalCheckPayrun,
+          isCurrentMonthReady: !finalCheckPayrun,
+          currentMonth: finalPayrunMonth.format('MMMM YYYY'),
+          currentMonthStatus: finalCheckPayrun ? finalCheckPayrun.status : 'ready'
         };
         return result;
       }
@@ -3920,18 +4095,63 @@ class ServicePayrun {
   static async createPayrun(input, organizationUuid) {
     const transaction = await sequelize.transaction();
     try {
-      const checkPayrun = await Payrun.findOne({
+      // ✅ FIX: Cari payrun dengan paymentDate di bulan yang sama dengan input.paymentDate
+      const inputPaymentDate = dayjs(input.paymentDate);
+      const monthStart = inputPaymentDate.startOf('month').toDate();
+      const monthEnd = inputPaymentDate.endOf('month').toDate();
+      
+      // ✅ FIX: Cari semua payrun draft/paymentDue untuk bulan tersebut (bukan hanya yang pertama)
+      const existingPayruns = await Payrun.findAll({
         where: {
           organizationUuid,
           paymentDate: {
-            [Op.lte]: dayjs().add(1, "month").endOf("month").toDate()
+            [Op.between]: [monthStart, monthEnd]
+          },
+          status: {
+            [Op.in]: ['draft', 'paymentDue'] // Hanya ambil yang belum paid
           }
         },
+        order: [['createdAt', 'DESC']],
         transaction
       });
 
+      let checkPayrun = null;
+      
+      // ✅ FIX: Pilih payrun yang paling baru dan punya data (numberEmployees > 0)
+      // Jika tidak ada yang punya data, pilih yang paling baru
+      if (existingPayruns.length > 0) {
+        // Prioritaskan payrun yang sudah punya data
+        checkPayrun = existingPayruns.find(p => p.numberEmployees > 0) || existingPayruns[0];
+        
+        // ✅ FIX: Hapus semua payrun draft yang kosong (numberEmployees = 0) kecuali yang akan di-update
+        // Ini untuk mencegah duplicate payrun, terutama saat user click create multiple times
+        for (const payrun of existingPayruns) {
+          if (payrun.uuid !== checkPayrun.uuid && payrun.numberEmployees === 0) {
+            // Hapus payrun draft yang kosong beserta data employee summary-nya
+            await PayrunEmployeeSummary.destroy({
+              where: { payrunUuid: payrun.uuid },
+              transaction
+            });
+            await payrun.destroy({ transaction });
+          }
+        }
+        
+        // ✅ FIX: Jika checkPayrun kosong dan input punya data, hapus checkPayrun yang kosong juga
+        // Ini untuk case: ada payrun kosong yang dipilih, tapi input punya data
+        if (checkPayrun && checkPayrun.numberEmployees === 0 && input.numberEmployees > 0) {
+          // Hapus payrun kosong yang dipilih, akan create payrun baru
+          await PayrunEmployeeSummary.destroy({
+            where: { payrunUuid: checkPayrun.uuid },
+            transaction
+          });
+          await checkPayrun.destroy({ transaction });
+          checkPayrun = null; // Set ke null agar create payrun baru
+        }
+      }
+
       let newPayrun;
       if (checkPayrun) {
+        // ✅ Update existing draft/paymentDue payrun
         await checkPayrun.update({
           paymentDate: input.paymentDate,
           numberEmployees: input.numberEmployees,
@@ -3947,6 +4167,7 @@ class ServicePayrun {
 
         newPayrun = checkPayrun;
       } else {
+        // ✅ Create new payrun jika belum ada untuk bulan tersebut
         newPayrun = await Payrun.create({
           paymentDate: input.paymentDate,
           numberEmployees: input.numberEmployees,
@@ -3975,16 +4196,35 @@ class ServicePayrun {
         transaction
       });
 
-      for (const employee of employees) {
-        // Check if PayrunEmployeeSummary already exists for this specific payrun
-        const existingSummary = await PayrunEmployeeSummary.findOne({
-          where: { 
-            employeeUuid: employee.uuid, 
-            organizationUuid,
-            payrunUuid: payrunUuid
+      // ✅ OPTIMIZATION: Fetch all existing summaries in one query instead of loop
+      const existingSummaries = await PayrunEmployeeSummary.findAll({
+        where: { 
+          employeeUuid: {
+            [Op.in]: employeeUuids
           },
-          transaction
-        });
+          organizationUuid,
+          payrunUuid: payrunUuid
+        },
+        transaction
+      });
+      
+      // Create a map for quick lookup
+      const existingSummaryMap = new Map();
+      existingSummaries.forEach(summary => {
+        existingSummaryMap.set(summary.employeeUuid, summary);
+      });
+
+      // ✅ OPTIMIZATION: Parallelize getDetailEmployeePayrun calls (uses its own transaction)
+      const employeeDetailPromises = employees.map(employee => 
+        this.getDetailEmployeePayrun(organizationUuid, employee.uuid)
+      );
+      const employeeDetailResults = await Promise.all(employeeDetailPromises);
+
+      // ✅ Process employees sequentially for createDetailEmployeePayrun (uses shared transaction)
+      for (let i = 0; i < employees.length; i++) {
+        const employee = employees[i];
+        const employeeDetailData = employeeDetailResults[i];
+        const existingSummary = existingSummaryMap.get(employee.uuid);
         
         if (existingSummary) {
           // ✅ PRESERVE: Extract existing earnings, LOP, and absent overrides
@@ -4013,7 +4253,6 @@ class ServicePayrun {
           const existingAbsent = existingSummary.absent; // Can be null
           const existingOriginalAbsent = existingSummary.originalAbsent; // Can be null
 
-          const employeeDetailData = await this.getDetailEmployeePayrun(organizationUuid, employee.uuid); 
           if (employeeDetailData) {
             const employeePayrunInput = {
               data: employeeDetailData,
@@ -4032,7 +4271,6 @@ class ServicePayrun {
           }
         } else {
           // ✅ NEW EMPLOYEE: No existing data to preserve
-          const employeeDetailData = await this.getDetailEmployeePayrun(organizationUuid, employee.uuid);
           if (employeeDetailData) {
             const employeePayrunInput = {
               data: employeeDetailData,

@@ -3,14 +3,15 @@ import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import { useEffect } from "react";
 import dayjs from "dayjs";
 import { statusShowGlobal } from "../../../../data/dummy";
+import LoadingIcon from '../loadingIcon';
 
-function RunPayroll({setShowForm, handleCreate}) {
+function RunPayroll({setShowForm, handleCreate, isCreatingPayrun = false}) {
     const { payrunThisMonth, getPayrunData, getPoiExitPayrun, payrunDataExitEmployeePoi } = payrunStoreManagements();
     useEffect(() => {
-        if(!payrunThisMonth){
-            const access_token = localStorage.getItem("accessToken");
-            getPayrunData(access_token);
-        }
+        // ✅ Always fetch fresh data on mount to ensure latest payrun data is displayed
+        // This ensures card appears after creating new payrun and navigating back
+        const access_token = localStorage.getItem("accessToken");
+        getPayrunData(access_token);
     }, [])
 
     useEffect(() => {
@@ -21,22 +22,31 @@ function RunPayroll({setShowForm, handleCreate}) {
     }, []);
 
     const shouldShowPayrun = () => {
-        // Jika status sudah "paid", tidak perlu ditampilkan lagi
+        // ✅ Jika belum ada payrun (checkPayrun === null), show card untuk create payrun baru
+        if (!payrunThisMonth?.checkPayrun) {
+            return true; // Show card untuk create payrun baru
+        }
+
+        // ✅ Jika status sudah "paid", tidak perlu ditampilkan lagi
         if (payrunThisMonth?.checkPayrun?.status === "paid") {
             return false;
         }
 
-        // Validasi berdasarkan payDate
-        if (!payrunThisMonth?.dataPaySchedule?.payDate) {
-            return false;
+        // ✅ Untuk payrun dengan status draft/paymentDue/reject, selalu tampilkan card
+        // Tidak perlu check payDate karena payrun ini masih perlu di-edit/approve
+        const status = payrunThisMonth?.checkPayrun?.status;
+        if (status === "draft" || status === "paymentDue" || status === "reject") {
+            return true;
         }
 
-        const today = dayjs();
-        const payDate = dayjs(payrunThisMonth?.dataPaySchedule?.payDate);
-        
-        // Tampilkan payrun jika hari ini sudah mencapai atau melewati payDate
-        // Menggunakan isAfter atau isSame karena isSameOrAfter memerlukan plugin
-        return today.isAfter(payDate, 'day') || today.isSame(payDate, 'day');
+        // ✅ Fallback: jika ada payDate, check apakah sudah mencapai payDate
+        if (payrunThisMonth?.dataPaySchedule?.payDate) {
+            const today = dayjs();
+            const payDate = dayjs(payrunThisMonth?.dataPaySchedule?.payDate);
+            return today.isAfter(payDate, 'day') || today.isSame(payDate, 'day');
+        }
+
+        return false;
     };
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative p-5 space-y-6">
@@ -73,9 +83,20 @@ function RunPayroll({setShowForm, handleCreate}) {
                                 </div>
                             </div>
 
-                            <button onClick={handleCreate} className="py-2 px-3 bg-blue-500 rounded-md text-white">{
-                                payrunThisMonth?.checkPayrun?.status ? "View Detail" : "Create Pay"
-                            }</button>
+                            <button 
+                                onClick={handleCreate} 
+                                disabled={isCreatingPayrun}
+                                className={`py-2 px-3 bg-blue-500 rounded-md text-white flex items-center justify-center space-x-2 ${
+                                    isCreatingPayrun ? 'opacity-50 cursor-not-allowed' : ''
+                                }`}
+                            >
+                                {isCreatingPayrun && (
+                                    <div className="w-4 h-4">
+                                        <LoadingIcon />
+                                    </div>
+                                )}
+                                <span>{(payrunThisMonth?.checkPayrun?.status && !isCreatingPayrun) ? "View Detail" : "Create Pay"}</span>
+                            </button>
                         </div>
                         <div className="flex items-center justify-start space-x-2">
                             <Info/>
@@ -123,9 +144,20 @@ function RunPayroll({setShowForm, handleCreate}) {
                                     </div>
                                 </div>
 
-                                <button onClick={handleCreate} className="py-2 px-3 bg-blue-500 rounded-md text-white">{
-                                    payrunThisMonth?.checkPayrun?.status ? "View Detail" : "Create Pay"
-                                }</button>
+                                <button 
+                                    onClick={handleCreate} 
+                                    disabled={isCreatingPayrun}
+                                    className={`py-2 px-3 bg-blue-500 rounded-md text-white flex items-center justify-center space-x-2 ${
+                                        isCreatingPayrun ? 'opacity-50 cursor-not-allowed' : ''
+                                    }`}
+                                >
+                                    {isCreatingPayrun && (
+                                        <div className="w-4 h-4">
+                                            <LoadingIcon />
+                                        </div>
+                                    )}
+                                    <span>{payrunThisMonth?.checkPayrun?.status ? "View Detail" : "Create Pay"}</span>
+                                </button>
                             </div>
                             <div className="flex items-center justify-start space-x-2">
                                 <Info/>
