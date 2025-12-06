@@ -106,6 +106,29 @@ class ServiceLeave {
           .build();
       }
       
+      // ✅ Check if any month in dateFrom-dateTo range has existing payrun
+      const { checkPayrunForMonth } = require('../../helper/globalHalper');
+      const dateFromObj = dayjs(dateFrom);
+      const dateToObj = dayjs(dateTo);
+      
+      // Check all months in the range
+      let checkMonth = dateFromObj.startOf('month');
+      const endMonth = dateToObj.endOf('month');
+      
+      // Use isBefore with add(1, 'month') to avoid needing isSameOrBefore plugin
+      while (checkMonth.isBefore(endMonth, 'month') || checkMonth.isSame(endMonth, 'month')) {
+        const payrunCheck = await checkPayrunForMonth(organizationUuid, checkMonth.toDate(), transaction);
+        
+        if (payrunCheck.hasPayrun) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(`Cannot create leave request for ${payrunCheck.periodMonth}. Payrun already exists with status: ${payrunCheck.payrunStatus}`)
+            .build();
+        }
+        
+        checkMonth = checkMonth.add(1, 'month');
+      }
+      
       const { Op } = LeaveEmployee.sequelize.Sequelize;
       const existingHoliday = await LeaveTypeHoliday.findOne({
         where: {

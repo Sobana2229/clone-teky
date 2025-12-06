@@ -1,4 +1,4 @@
-const { LoanName, sequelize, Loan, Employee, LoanPause, LoanPayment } = require('../database/models')
+const { LoanName, sequelize, Loan, Employee, LoanPause, LoanPayment, Payrun } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
 const ValidationLoan = require('../validations/loan');
 const { generateLoanNumber } = require('../../helper/globalHalper');
@@ -610,7 +610,21 @@ class Serviceloan {
         return "Loan updated successfully";
 
       } else {
-        if(input?.isSalaryAdvance){
+        // ✅ Check if this is advance salary (from input or LoanName)
+        let isAdvanceSalary = input?.isSalaryAdvance || false;
+        
+        // ✅ Also check LoanName.isAdvanceSalary if loanNameUuid is provided
+        if (input?.loanNameUuid && !isAdvanceSalary) {
+          const loanName = await LoanName.findOne({
+            where: { uuid: input.loanNameUuid },
+            transaction
+          });
+          if (loanName?.isAdvanceSalary) {
+            isAdvanceSalary = true;
+          }
+        }
+        
+        if(isAdvanceSalary){
           const hasPermission = await MiddlewareAuth.checkPermission(
             auth.roleUuid,
             'Advance Salary',
@@ -624,10 +638,11 @@ class Serviceloan {
               .build();
           }
           // **CREATE MODE: Create new loan**
+          const loanNumber = await generateLoanNumber(organizationUuid, true, transaction);
           const newLoanData = {
             ...input,
             organizationUuid,
-            loanNumber: generateLoanNumber(),
+            loanNumber: loanNumber,
             amountRepaid: 0,
             // **Calculate paidOffInstalment**
             paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
@@ -649,10 +664,11 @@ class Serviceloan {
               .build();
           }
           // **CREATE MODE: Create new loan**
+          const loanNumber = await generateLoanNumber(organizationUuid, false, transaction);
           const newLoanData = {
             ...input,
             organizationUuid,
-            loanNumber: generateLoanNumber(),
+            loanNumber: loanNumber,
             amountRepaid: 0,
             // **Calculate paidOffInstalment**
             paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
@@ -842,6 +858,17 @@ class Serviceloan {
           .build();
       }
 
+      // ✅ Check if repaymentDate falls in a month with existing payrun
+      const { checkPayrunForMonth } = require('../../helper/globalHalper');
+      const payrunCheck = await checkPayrunForMonth(organizationUuid, input.repaymentDate, transaction);
+
+      if (payrunCheck.hasPayrun) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot create loan payment for ${payrunCheck.periodMonth}. Payrun already exists with status: ${payrunCheck.payrunStatus}`)
+          .build();
+      }
+
       // Cek loan exists
       const dataLoan = await Loan.findOne({
         where: { 
@@ -882,7 +909,9 @@ class Serviceloan {
           .build();
       }
 
-      // Simple month validation dengan dayjs - universal untuk semua database
+      // ✅ FIX: Check if payment already exists for this month
+      // Only block if payment is from a paid payrun
+      // If payment is from draft/paymentDue payrun, user should cancel payrun first
       const existingPaymentInMonth = await LoanPayment.findOne({
         where: {
           loanUuid: input.loanUuid,
@@ -893,32 +922,52 @@ class Serviceloan {
             [Op.lte]: paymentDate.endOf('month').toDate()
           }
         },
+        include: [{
+          model: Payrun,
+          attributes: ['uuid', 'status'],
+          required: false // LEFT JOIN - untuk handle manual payment (payrunUuid = null)
+        }],
         transaction
       });
 
       if (existingPaymentInMonth) {
+        // ✅ Check if payment is from a paid payrun
+        if (existingPaymentInMonth.payrunUuid && existingPaymentInMonth.Payrun?.status === 'paid') {
+          throw new Throw()
+            .customCode(409)
+            .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')} in a paid payrun`)
+            .build();
+        }
+        
+        // ✅ If payment is from draft/paymentDue payrun or manual payment, block creation
+        // User should cancel payrun first if they want to create manual payment
+        const payrunStatus = existingPaymentInMonth.Payrun?.status || 'manual payment';
         throw new Throw()
           .customCode(409)
-          .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')}`)
+          .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')} (${payrunStatus === 'draft' ? 'draft payrun' : payrunStatus === 'paymentDue' ? 'payment due payrun' : 'manual payment'}). Please cancel the payrun first if you want to create a manual payment.`)
           .build();
       }
 
-      // Cek LoanPayment yang terakhir untuk validasi lunas
-      const lastPayment = await LoanPayment.findOne({
-        where: {
-          loanUuid: input.loanUuid,
-          employeeUuid: input.employeeUuid,
-          organizationUuid
-        },
-        order: [['payDate', 'DESC']],
-        transaction
-      });
-
-      // Validasi: kalau loan sudah lunas (last instalment = paidOffInstalment), skip
-      if (lastPayment && lastPayment.instalment >= dataLoan.paidOffInstalment) {
+      // ✅ FIX: Check remaining amount, not just instalment count
+      // This handles partial payments correctly
+      const loanAmount = parseFloat(dataLoan.loanAmount) || 0;
+      const amountRepaid = parseFloat(dataLoan.amountRepaid) || 0;
+      const remainingAmount = loanAmount - amountRepaid;
+      
+      // ✅ Validasi: kalau loan sudah lunas (remainingAmount <= 0), skip
+      if (remainingAmount <= 0) {
         throw new Throw()
           .customCode(400)
           .customMessage('Loan is already fully paid')
+          .build();
+      }
+      
+      // ✅ FIX: Validate payment amount doesn't exceed remaining amount
+      const paymentAmount = parseFloat(input.repaymentAmount);
+      if (paymentAmount > remainingAmount) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Payment amount (${paymentAmount}) exceeds remaining amount (${remainingAmount})`)
           .build();
       }
 

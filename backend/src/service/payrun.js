@@ -1213,6 +1213,7 @@ class ServicePayrun {
         let finalCheckPayrunMonthStart = checkPayrunMonthStart;
         let finalCheckPayrunMonthEnd = checkPayrunMonthEnd;
         
+        
         if (!checkPayrun) {
           // Cari payrun terbaru yang belum paid (bisa di bulan manapun)
           const latestDraftPayrun = await Payrun.findOne({
@@ -1263,7 +1264,77 @@ class ServicePayrun {
             const latestPayDate = dayjs(latestDraftPayrun.paymentDate);
             finalCheckPayrunMonthStart = latestPayDate.startOf('month').toDate();
             finalCheckPayrunMonthEnd = latestPayDate.endOf('month').toDate();
+            
           }
+        } else if (checkPayrun) {
+          // ✅ Pendekatan dinamis: Tentukan period month berdasarkan checkPayrun status
+          // Jika checkPayrun sudah paid, cek apakah ada payrun draft yang lebih baru untuk period berikutnya
+          let periodMonthFromStartMonth;
+          
+          // ✅ Cek apakah ada payrun draft yang lebih baru (untuk period berikutnya)
+          let draftPayrunForNextPeriod = null;
+          if (checkPayrun.status === 'paid') {
+            const draftPayruns = await Payrun.findAll({
+              where: {
+                organizationUuid,
+                status: {
+                  [Op.in]: ['draft', 'paymentDue']
+                }
+              },
+              attributes: ['uuid', 'status', 'paymentDate'],
+              order: [['createdAt', 'DESC']],
+              transaction
+            });
+            
+            if (draftPayruns.length > 0) {
+              // Gunakan payrun draft terbaru untuk menentukan period month
+              draftPayrunForNextPeriod = draftPayruns[0];
+            }
+          }
+          
+          if (draftPayrunForNextPeriod) {
+            // ✅ Prioritas 1: Jika ada payrun draft, gunakan paymentDate - 1 month untuk period month
+            // paymentDate selalu di bulan berikutnya dari period month
+            const draftPaymentDate = dayjs(draftPayrunForNextPeriod.paymentDate);
+            periodMonthFromStartMonth = draftPaymentDate.subtract(1, 'month');
+            
+          } else if (dataPaySchedule?.startMonth) {
+            // ✅ Prioritas 2: Jika tidak ada payrun draft, gunakan startMonth dengan logic dinamis
+            const [monthName, year] = dataPaySchedule.startMonth.split('-');
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+            
+            if (monthIndex !== -1 && year) {
+              const startMonthDate = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-01`);
+              
+              // ✅ Jika checkPayrun status = 'paid', period = next month dari startMonth
+              // Ini untuk continuous flow: setelah payrun paid, period berikutnya adalah next month
+              if (checkPayrun.status === 'paid') {
+                const nextMonthIndex = (monthIndex + 1) % 12;
+                const nextYear = monthIndex === 11 ? parseInt(year) + 1 : parseInt(year);
+                periodMonthFromStartMonth = dayjs(`${nextYear}-${String(nextMonthIndex + 1).padStart(2, '0')}-01`);
+              } else {
+                // Payrun masih draft, gunakan startMonth langsung
+                periodMonthFromStartMonth = startMonthDate;
+              }
+            } else {
+              // Fallback: jika parsing gagal, gunakan paymentDate - 1 month
+              const checkPayrunPaymentDate = dayjs(checkPayrun.paymentDate);
+              periodMonthFromStartMonth = checkPayrunPaymentDate.subtract(1, 'month');
+            }
+          } else {
+            // ✅ Prioritas 3: Jika startMonth tidak ada, gunakan paymentDate - 1 month sebagai fallback
+            const checkPayrunPaymentDate = dayjs(checkPayrun.paymentDate);
+            periodMonthFromStartMonth = checkPayrunPaymentDate.subtract(1, 'month');
+          }
+          
+          // ✅ SELALU update
+          const oldFinalPayrunMonth = finalPayrunMonth ? finalPayrunMonth.format('YYYY-MM-DD') : 'null';
+          finalPayrunMonth = periodMonthFromStartMonth;
+          finalMonthStart = finalPayrunMonth.startOf('month').toDate();
+          finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
+          
         }
         
         if (checkPayrun?.status === 'paid' && dataPaySchedule?.startMonth && dataPaySchedule?.payDate) {
@@ -1468,9 +1539,10 @@ class ServicePayrun {
               loanUuid,
               organizationUuid,
               status: 'active',
-              // ✅ Unified logic: pauseDate <= payrunMonth <= resumeDate (works for both immediately and scheduled)
+              // ✅ FIX: Loan paused jika pauseDate <= payrunMonth < resumeDate
+              // Jika resumeDate = 2025-12, loan sudah resume di December (tidak paused lagi)
               pauseDate: { [Op.lte]: payrunMonthYear },
-              resumeDate: { [Op.gte]: payrunMonthYear },
+              resumeDate: { [Op.gt]: payrunMonthYear }, // ✅ Changed from >= to >
             },
             transaction,
           });        
@@ -1577,6 +1649,19 @@ class ServicePayrun {
                 // ✅ Use deductionStartDate to check if loan is available for this payrun month
                 const isLoanDisbursed = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
                 const hasRemainingInstalments = loan.paidOffInstalment > 0;
+                
+                // ✅ FIX: Calculate remaining amount after manual payments
+                const loanAmount = parseFloat(loan.loanAmount) || 0;
+                const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+                const remainingAmount = loanAmount - amountRepaid;
+                
+                // ✅ Skip if loan already fully paid
+                if (remainingAmount <= 0) {
+                  continue; // Loan already fully paid
+                }
+                
+                // ✅ FIX: Use minimum of instalmentAmount and remainingAmount
+                instalmentAmount = Math.min(instalmentAmount, remainingAmount);
 
                 if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
                   const isPaused = await isLoanPausedThisMonth(loan.uuid);
@@ -1718,6 +1803,7 @@ class ServicePayrun {
                   endDate = finalPayrunMonth.endOf("month").format('DD-MMM-YYYY');
                   totalBaseDays = finalPayrunMonth.daysInMonth();
                   weekendTreatment = 'paid';
+                  
                 }
                 
                 const attendanceData = await ServiceReport.getEmployeeAttendanceCalendar(
@@ -1918,11 +2004,122 @@ class ServicePayrun {
                                   vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly + 
                                   shiftAllowanceMonthly;
 
+            // ✅ ADD: Fetch Fixed Pay Custom Allowance (sama seperti detail employee)
+            const dataSalaryDetailForCustomAllowance = await SalaryDetail.findOne({
+              where: { employeeUuid: item.employeeUuid, organizationUuid },
+              transaction
+            });
+
+            let customAllowanceTotal = 0;
+            let basicCustomAllowanceTotal = 0;
+            if (dataSalaryDetailForCustomAllowance) {
+              const fixedPayComponents = await SalaryDetailComponent.findAll({
+                where: {
+                  organizationUuid,
+                  salaryDetailUuid: dataSalaryDetailForCustomAllowance.uuid,
+                  type: "Custom Allowance",
+                  payoutDate: null, // Fixed Pay tidak punya payoutDate
+                  salaryComponentEarningUuid: { [Op.ne]: null }
+                },
+                include: [{
+                  model: SalaryComponentEarning,
+                  where: {
+                    payType: "Fixed Pay",
+                    isActive: true
+                  },
+                  attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                  required: true
+                }],
+                transaction
+              });
+              
+              fixedPayComponents.forEach(comp => {
+                const amount = parseFloat(comp.amount) || 0;
+                const earningName = comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip || '';
+                
+                // ✅ Pisahkan berdasarkan earningName
+                if (earningName.toLowerCase().includes('basic')) {
+                  basicCustomAllowanceTotal += amount;
+                } else {
+                  customAllowanceTotal += amount;
+                }
+              });
+            }
+
             const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
                           (parseFloat(plainData.commission) || 0) + 
                           (parseFloat(plainData.leaveEncashment) || 0);
-            const totalEarnings = basicAdjustedWithLop + totalAllowances + additionalEarnings;
+            // ✅ UPDATE: totalEarnings (include customAllowance, sama seperti detail employee)
+            const totalEarnings = basicAdjustedWithLop + totalAllowances + customAllowanceTotal + basicCustomAllowanceTotal + additionalEarnings;
             const grossPay = totalEarnings + totalApprovedReimbursement;
+
+            // ✅ FETCH ONE-TIME EARNINGS (sama seperti detail employee)
+            const dataSalaryDetailForOneTimeEarnings = await SalaryDetail.findOne({
+              where: { employeeUuid: item.employeeUuid, organizationUuid },
+              transaction
+            });
+
+            let oneTimeEarningsFromComponents = 0;
+            if (dataSalaryDetailForOneTimeEarnings) {
+              const startOfMonth = finalPayrunMonth.startOf('month').toDate();
+              const endOfMonth = finalPayrunMonth.endOf('month').toDate();
+              
+              const whereClause = {
+                organizationUuid,
+                salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+                salaryDetailReviseUuid: null, // Only get from active salary detail, not revise
+                [Op.or]: [
+                  {
+                    type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+                    payoutDate: {
+                      [Op.between]: [startOfMonth, endOfMonth]
+                    }
+                  },
+                  {
+                    type: 'Custom Allowance',
+                    payoutDate: {
+                      [Op.between]: [startOfMonth, endOfMonth],
+                      [Op.ne]: null
+                    }
+                  }
+                ]
+              };
+
+              // ✅ Exclude one-time earnings that have been used in paid payruns
+              const paidPayruns = await Payrun.findAll({
+                where: { organizationUuid, status: 'paid' },
+                attributes: ['uuid'],
+                transaction
+              });
+              
+              const paidPayrunUuids = paidPayruns.map(p => p.uuid);
+              if (paidPayrunUuids.length > 0) {
+                whereClause.usedInPayrunUuid = {
+                  [Op.or]: [
+                    null,
+                    { [Op.notIn]: paidPayrunUuids }
+                  ]
+                };
+              } else {
+                whereClause.usedInPayrunUuid = null;
+              }
+
+              const oneTimeEarningsComponents = await SalaryDetailComponent.findAll({
+                where: whereClause,
+                include: [{
+                  model: SalaryComponentEarning,
+                  attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                  required: false
+                }],
+                transaction
+              });
+
+              oneTimeEarningsComponents.forEach(component => {
+                const componentJson = component.toJSON ? component.toJSON() : component;
+                const amount = parseFloat(componentJson.amount) || 0;
+                oneTimeEarningsFromComponents += amount;
+              });
+            }
 
             // ✅ CALCULATE LOANS
             const loansForEmployee = await Loan.findAll({
@@ -1934,8 +2131,11 @@ class ServicePayrun {
               transaction
             });
 
-            // ✅ Calculate loan deductions (main case)
+            // ✅ Calculate loan deductions (sama seperti detail employee)
             let totalLoanDeduction = 0;
+            // ✅ Get payrunUuid and payrunStatus from finalCheckPayrun (setelah logic di atas)
+            const payrunUuid = finalCheckPayrun?.uuid || null;
+            const payrunStatus = finalCheckPayrun?.status || null;
 
             for (const loan of loansForEmployee) {
               const deductionStartDate = dayjs(loan.deductionStartDate);
@@ -1944,17 +2144,85 @@ class ServicePayrun {
               // ✅ Use deductionStartDate to check if loan is available for this payrun month
               const isLoanDisbursed = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
               const hasRemainingInstalments = loan.paidOffInstalment > 0;
-
-              if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
-                const isPaused = await isLoanPausedThisMonth(loan.uuid);
-                // ✅ Check apakah deductionStartDate berada dalam bulan payrun
-                const isDeductionStarted = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
-
-                if (isPaused || !isDeductionStarted) {
-                  instalmentAmount = 0;
+              
+              // ✅ Check if this is one-time loan
+              const isOneTimeLoan = parseFloat(loan.loanAmount) === parseFloat(loan.instalmentAmount);
+              
+              // ✅ Filter: Skip loan jika deductionStartDate masih di masa depan atau di luar bulan payrun
+              const isDeductionStarted = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
+              
+              if (!isDeductionStarted) {
+                continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
+              }
+              
+              // ✅ FIX: Check if loan already has payment in this payrun (draft or paid)
+              // For one-time loans, we need to show them if they have payment in this payrun
+              // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+              let hasPaymentInThisPayrun = false;
+              let paymentAmountInThisPayrun = 0;
+              if (payrunUuid) {
+                const existingPayment = await LoanPayment.findOne({
+                  where: {
+                    loanUuid: loan.uuid,
+                    payrunUuid: payrunUuid,
+                    organizationUuid
+                  },
+                  transaction
+                });
+                hasPaymentInThisPayrun = !!existingPayment;
+                if (existingPayment) {
+                  paymentAmountInThisPayrun = parseFloat(existingPayment.amount) || 0;
                 }
+              }
+              
+              // ✅ FIX: Calculate remaining amount after manual payments
+              // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
+              const loanAmount = parseFloat(loan.loanAmount) || 0;
+              const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+              const remainingAmount = loanAmount - amountRepaid;
+              
+              // ✅ Skip if loan already fully paid (unless it has payment in this payrun)
+              // For one-time loans with payment in this payrun, we still need to show them
+              // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+              if (remainingAmount <= 0 && !(isOneTimeLoan && hasPaymentInThisPayrun)) {
+                continue; // Loan already fully paid and not in this payrun
+              }
+              
+              // ✅ FIX: Use payment amount from LoanPayment if exists, otherwise calculate from remainingAmount
+              // If payment already exists in this payrun, use that amount (for display purposes)
+              // Otherwise, use minimum of instalmentAmount and remainingAmount
+              if (hasPaymentInThisPayrun && paymentAmountInThisPayrun > 0) {
+                instalmentAmount = paymentAmountInThisPayrun;
+              } else {
+                instalmentAmount = remainingAmount > 0 
+                  ? Math.min(instalmentAmount, remainingAmount)
+                  : (isOneTimeLoan && hasPaymentInThisPayrun ? instalmentAmount : 0);
+              }
+              
+              // ✅ FIX: Check if loan already paid in this payrun (sama seperti detail employee)
+              // Only consider loan as "already paid" if payrun status is "paid"
+              // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
+              let isAlreadyPaid = false;
+              if (payrunUuid && payrunStatus === 'paid') {
+                isAlreadyPaid = hasPaymentInThisPayrun;
+              }
+              
+              // ✅ FIX: For one-time loans, show if:
+              // 1. Has remaining instalments, OR
+              // 2. Has payment in this payrun (even if remainingAmount = 0), OR
+              // 3. No payment in this payrun but still has remaining amount
+              const shouldShowLoan = hasRemainingInstalments || 
+                (isOneTimeLoan && hasPaymentInThisPayrun) || 
+                (isOneTimeLoan && !hasPaymentInThisPayrun && remainingAmount > 0);
 
-                totalLoanDeduction += instalmentAmount;
+              if (isLoanDisbursed && shouldShowLoan && instalmentAmount > 0) {
+                const isPaused = await isLoanPausedThisMonth(loan.uuid);
+                if (isPaused) instalmentAmount = 0;
+                
+                // ✅ Only add if instalmentAmount > 0 (sama seperti detail employee)
+                if (instalmentAmount > 0) {
+                  totalLoanDeduction += instalmentAmount;
+                }
               }
             }
 
@@ -1976,20 +2244,30 @@ class ServicePayrun {
             const employeerSpk = benefitDetails.find(bd => bd.uuid === 'spk-employer');
             const adminSpk = benefitDetails.find(bd => bd.uuid === 'spk-admin');
 
-            // ✅ CALCULATE NET PAY (Gross - SPK Employee - Loans) 
-            const netPay = grossPay - (employeeSpk?.monthly || 0) - totalLoanDeduction;
+            // ✅ UPDATE: Gross Pay (include one-time earnings, sama seperti detail employee)
+            const totalGrossPay = grossPay + oneTimeEarningsFromComponents;
+
+            // ✅ UPDATE: Deductions (include SPK employee contribution, sama seperti detail employee)
+            const spkEmployeeContribution = employeeSpk?.monthly || 0;
+            const totalDeductions = spkEmployeeContribution + totalLoanDeduction;
+
+            // ✅ UPDATE: Net Pay (sama seperti detail employee)
+            // SPK Employee Contribution: Only deduct if citizenCategory is NOT "Foreigner"
+            const citizenshipCategory = item.Employee?.citizenCategory || null;
+            const spkDeductionForNetPay = citizenshipCategory === "Foreigner" ? 0 : spkEmployeeContribution;
+            const netPay = totalGrossPay - spkDeductionForNetPay - totalLoanDeduction;
 
             return {
               employeeUuid: item.employeeUuid,
               employeeName: employeeName,
               paidDays: paidDaysWithLop,
-              grossPay: grossPay,
-              deductions: totalLoanDeduction,
+              grossPay: totalGrossPay, // ✅ Updated: include one-time earnings
+              deductions: totalDeductions, // ✅ Updated: include SPK employee contribution
               taxes: 0,
               benefits: (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
               reimbursements: totalApprovedReimbursement,
-              earnings: totalEarnings,
-              netPay: netPay,
+              earnings: totalEarnings + oneTimeEarningsFromComponents, // ✅ Updated: include one-time earnings
+              netPay: netPay, // ✅ Updated: sama seperti detail employee
               monthlyCtc: Number(item.totalAnnual) / 12,
               lopDays: effectiveLopDays,
               attendanceMetrics: attendanceAdjustment.attendanceMetrics,
@@ -2256,24 +2534,54 @@ class ServicePayrun {
           // dayjs object or Date
           payrunDate = dayjs(payrunMonth);
         }
-      } else if (dataPayrunEmployeeSummary?.paymentDate) {
-        // ✅ Prioritas 2: paymentDate from PayrunEmployeeSummary (more accurate than PaySchedule.startMonth)
-        // This is the actual payment date from the most recent payrun, which is more accurate
-        payrunDate = dayjs(dataPayrunEmployeeSummary.paymentDate);
       } else if (dataPaySchedule?.startMonth) {
-        // ✅ Prioritas 3: PaySchedule.startMonth (can be outdated)
-        const [monthName, year] = dataPaySchedule.startMonth.split('-');
-        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
-                           'July', 'August', 'September', 'October', 'November', 'December'];
-        const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+        // ✅ Prioritas 2: PaySchedule.startMonth dengan logic dinamis (sama seperti getNextMonth)
+        // Cek apakah ada payrun draft yang lebih baru untuk menentukan period month yang benar
+        let draftPayrunForPeriod = null;
+        const draftPayruns = await Payrun.findAll({
+          where: {
+            organizationUuid,
+            status: {
+              [Op.in]: ['draft', 'paymentDue']
+            }
+          },
+          attributes: ['uuid', 'status', 'paymentDate'],
+          order: [['createdAt', 'DESC']],
+          transaction
+        });
         
-        if (monthIndex !== -1 && year) {
-          // Create date from startMonth (use day 1 of that month)
-          payrunDate = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-01`);
-        } else {
-          // Fallback: use current month if parsing fails
-          payrunDate = dayjs();
+        if (draftPayruns.length > 0) {
+          // Gunakan payrun draft terbaru untuk menentukan period month
+          draftPayrunForPeriod = draftPayruns[0];
         }
+        
+        if (draftPayrunForPeriod) {
+          // ✅ Prioritas 1: Jika ada payrun draft, gunakan paymentDate - 1 month untuk period month
+          // paymentDate selalu di bulan berikutnya dari period month
+          const draftPaymentDate = dayjs(draftPayrunForPeriod.paymentDate);
+          payrunDate = draftPaymentDate.subtract(1, 'month');
+          
+        } else {
+          // ✅ Prioritas 2: Jika tidak ada payrun draft, gunakan startMonth langsung
+          const [monthName, year] = dataPaySchedule.startMonth.split('-');
+          const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                             'July', 'August', 'September', 'October', 'November', 'December'];
+          const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+          
+          if (monthIndex !== -1 && year) {
+            payrunDate = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-01`);
+          } else {
+            // Fallback: use current month if parsing fails
+            payrunDate = dayjs();
+          }
+        }
+      } else if (dataPayrunEmployeeSummary?.paymentDate) {
+        // ✅ Prioritas 3: paymentDate from PayrunEmployeeSummary (fallback jika startMonth tidak ada)
+        // ✅ FIX: Period month = payment date - 1 month (payment date is usually in the next month)
+        // Example: paymentDate = 2026-01-04 → period = December 2025
+        // Hanya digunakan sebagai fallback jika startMonth tidak tersedia
+        const paymentDate = dayjs(dataPayrunEmployeeSummary.paymentDate);
+        payrunDate = paymentDate.subtract(1, 'month');
       } else {
         // Final fallback: use current month
         payrunDate = dayjs();
@@ -2282,6 +2590,7 @@ class ServicePayrun {
       const startOfMonth = payrunDate.startOf("month").toDate();
       const endOfMonth = payrunDate.endOf("month").toDate();
       const currentMonthYear = payrunDate.format('YYYY-MM');
+      
 
       const dataReimbursement = await ReimbursementEmployeePortal.findAll({
         where: { employeeUuid: uuid, organizationUuid, status: 'approve', claimDate: { [Op.between]: [startOfMonth, endOfMonth] } },
@@ -2295,9 +2604,10 @@ class ServicePayrun {
             loanUuid, 
             organizationUuid, 
             status: 'active',
-            // ✅ Unified logic: pauseDate <= payrunMonth <= resumeDate (works for both immediately and scheduled)
+            // ✅ FIX: Loan paused jika pauseDate <= payrunMonth < resumeDate
+            // Jika resumeDate = 2025-12, loan sudah resume di December (tidak paused lagi)
             pauseDate: { [Op.lte]: currentMonthYear },
-            resumeDate: { [Op.gte]: currentMonthYear },
+            resumeDate: { [Op.gt]: currentMonthYear }, // ✅ Changed from >= to >
           },
           transaction,
         });        
@@ -2329,11 +2639,12 @@ class ServicePayrun {
             continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
           }
           
-          // ✅ FIX: Check if loan already paid in this payrun
-          // Only consider loan as "already paid" if payrun status is "paid"
-          // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
-          let isAlreadyPaid = false;
-          if (payrunUuid && payrunStatus === 'paid') {
+          // ✅ FIX: Check if loan already has payment in this payrun (draft or paid)
+          // For one-time loans, we need to show them if they have payment in this payrun
+          // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+          let hasPaymentInThisPayrun = false;
+          let paymentAmountInThisPayrun = 0;
+          if (payrunUuid) {
             const existingPayment = await LoanPayment.findOne({
               where: {
                 loanUuid: loan.uuid,
@@ -2342,14 +2653,53 @@ class ServicePayrun {
               },
               transaction
             });
-            isAlreadyPaid = !!existingPayment;
+            hasPaymentInThisPayrun = !!existingPayment;
+            if (existingPayment) {
+              paymentAmountInThisPayrun = parseFloat(existingPayment.amount) || 0;
+            }
           }
           
-          // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
-          // This handles the case where one-time loan was paid but payrun was cancelled
-          const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && parseFloat(loan.instalmentAmount) > 0);
+          // ✅ FIX: Calculate remaining amount after manual payments
+          // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
+          const loanAmount = parseFloat(loan.loanAmount) || 0;
+          const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+          const remainingAmount = loanAmount - amountRepaid;
           
-          if (isLoanDisbursed && shouldShowLoan && parseFloat(loan.instalmentAmount) > 0) {
+          // ✅ Skip if loan already fully paid (unless it has payment in this payrun)
+          // For one-time loans with payment in this payrun, we still need to show them
+          // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+          if (remainingAmount <= 0 && !(isOneTimeLoan && hasPaymentInThisPayrun)) {
+            continue; // Loan already fully paid and not in this payrun
+          }
+          
+          // ✅ FIX: Use payment amount from LoanPayment if exists, otherwise calculate from remainingAmount
+          // If payment already exists in this payrun, use that amount (for display purposes)
+          // Otherwise, use minimum of instalmentAmount and remainingAmount
+          if (hasPaymentInThisPayrun && paymentAmountInThisPayrun > 0) {
+            instalmentAmount = paymentAmountInThisPayrun;
+          } else {
+            instalmentAmount = remainingAmount > 0 
+              ? Math.min(instalmentAmount, remainingAmount)
+              : (isOneTimeLoan && hasPaymentInThisPayrun ? instalmentAmount : 0);
+          }
+          
+          // ✅ FIX: Check if loan already paid in this payrun
+          // Only consider loan as "already paid" if payrun status is "paid"
+          // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
+          let isAlreadyPaid = false;
+          if (payrunUuid && payrunStatus === 'paid') {
+            isAlreadyPaid = hasPaymentInThisPayrun;
+          }
+          
+          // ✅ FIX: For one-time loans, show if:
+          // 1. Has remaining instalments, OR
+          // 2. Has payment in this payrun (even if remainingAmount = 0), OR
+          // 3. No payment in this payrun but still has remaining amount
+          const shouldShowLoan = hasRemainingInstalments || 
+            (isOneTimeLoan && hasPaymentInThisPayrun) || 
+            (isOneTimeLoan && !hasPaymentInThisPayrun && remainingAmount > 0);
+          
+          if (isLoanDisbursed && shouldShowLoan && instalmentAmount > 0) {
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
             if (isPaused) instalmentAmount = 0;
             
@@ -2361,8 +2711,9 @@ class ServicePayrun {
                 loanNumber: loan.loanNumber, 
                 instalmentAmount, 
                 remainingInstalments: loan.paidOffInstalment, 
-                totalLoanAmount: parseFloat(loan.loanAmount) || 0, 
-                amountRepaid: parseFloat(loan.amountRepaid) || 0, 
+                totalLoanAmount: loanAmount, 
+                amountRepaid: amountRepaid, 
+                remainingAmount: remainingAmount, // ✅ Add remainingAmount to result
                 isPaused, 
                 isDeductionStarted, 
                 isAlreadyPaid, 
@@ -3451,6 +3802,26 @@ class ServicePayrun {
           continue; // Skip - loan payment already exists for this payrun
         }
 
+        // ✅ FIX: Calculate remaining amount after manual payments
+        // This ensures we don't deduct more than what's remaining
+        const loanAmount = parseFloat(dataLoan.loanAmount) || 0;
+        const amountRepaid = parseFloat(dataLoan.amountRepaid) || 0;
+        const remainingAmount = loanAmount - amountRepaid;
+        
+        // ✅ Skip if loan already fully paid
+        if (remainingAmount <= 0) {
+          continue; // Loan already fully paid
+        }
+        
+        // ✅ FIX: Use minimum of el.instalmentAmount and remainingAmount
+        // This handles partial payments correctly
+        const paymentAmount = Math.min(parseFloat(el.instalmentAmount) || 0, remainingAmount);
+        
+        // ✅ Skip if payment amount is 0 or negative
+        if (paymentAmount <= 0) {
+          continue;
+        }
+
         // Check if we can create a new loan payment
         const paidCount = await LoanPayment.count({
           where: {
@@ -3474,11 +3845,11 @@ class ServicePayrun {
           payDate: dayjs().format("YYYY-MM-DD"),
           instalment: nextInstalment,
           payrunUuid: finalPayrunUuid, // ✅ Use finalPayrunUuid consistently
-          amount: el.instalmentAmount
+          amount: paymentAmount // ✅ Use adjusted paymentAmount instead of el.instalmentAmount
         }, { transaction });
         
         // ✅ FIX: Only update paidOffInstalment if we actually created a new LoanPayment
-        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(paymentAmount);
         dataLoan.paidOffInstalment = dataLoan?.paidOffInstalment - 1;
         await dataLoan.save({ transaction });
       }
@@ -4261,9 +4632,12 @@ class ServicePayrun {
 
       // ✅ OPTIMIZATION: Parallelize getDetailEmployeePayrun calls (uses its own transaction)
       // ✅ FIX: Pass payrunMonth to getDetailEmployeePayrun to ensure correct month data
-      const payrunMonth = inputPaymentDate.format('MMMM-YYYY'); // "December-2025"
+      // ✅ FIX: Period month = payment date - 1 month (payment date is usually in the next month)
+      // Example: paymentDate = 2026-01-04 → period = December 2025
+      const periodMonth = inputPaymentDate.subtract(1, 'month').format('MMMM-YYYY'); // "December-2025"
+      
       const employeeDetailPromises = employees.map(employee => 
-        this.getDetailEmployeePayrun(organizationUuid, employee.uuid, payrunMonth)
+        this.getDetailEmployeePayrun(organizationUuid, employee.uuid, periodMonth)
       );
       const employeeDetailResults = await Promise.all(employeeDetailPromises);
 

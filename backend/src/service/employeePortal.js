@@ -185,6 +185,17 @@ class ServiceEmployeePortal {
     const transaction = await sequelize.transaction();
     try {
       const { claimDate, bills } = input;
+      
+      // ✅ Check if claimDate falls in a month with existing payrun
+      const { checkPayrunForMonth } = require('../../helper/globalHalper');
+      const payrunCheck = await checkPayrunForMonth(organizationUuid, claimDate, transaction);
+
+      if (payrunCheck.hasPayrun) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot create reimbursement for ${payrunCheck.periodMonth}. Payrun already exists with status: ${payrunCheck.payrunStatus}`)
+          .build();
+      }
       const groupedFiles = {};
       if (req.files && req.files.length > 0) {
         req.files.forEach(file => {
@@ -198,11 +209,47 @@ class ServiceEmployeePortal {
           } 
         });
       }
-      const claimCount = await ReimbursementEmployeePortal.count({
-        where: { organizationUuid, employeeUuid: uuid },
+      // ✅ Generate claimNumber with auto increment (base 6 digit, auto expand to 7 if >= 999999)
+      const prefix = "CLAIM-";
+      const baseLength = 6; // Changed from 5 to 6
+      
+      // Get max claim number for this employee
+      const maxClaim = await ReimbursementEmployeePortal.findOne({
+        where: {
+          organizationUuid,
+          employeeUuid: uuid,
+          claimNumber: {
+            [Op.like]: `${prefix}%`
+          }
+        },
+        attributes: [
+          ['claimNumber', 'maxClaimNumber']
+        ],
+        order: [['createdAt', 'DESC']],
         transaction
       });
-      const claimNumber = `CLAIM-${String(claimCount + 1).padStart(5, '0')}`;
+      
+      let nextNumber = 1;
+      let currentLength = baseLength;
+      
+      if (maxClaim?.maxClaimNumber) {
+        // Extract number from string (e.g., "CLAIM-000001" -> 1)
+        const numberStr = maxClaim.maxClaimNumber.replace(prefix, '');
+        const maxNum = parseInt(numberStr, 10);
+        
+        if (!isNaN(maxNum)) {
+          // If reached 999999, expand to 7 digits and reset to 1
+          if (maxNum >= 999999) {
+            nextNumber = 1;
+            currentLength = 7;
+          } else {
+            nextNumber = maxNum + 1;
+            currentLength = baseLength;
+          }
+        }
+      }
+      
+      const claimNumber = `${prefix}${String(nextNumber).padStart(currentLength, '0')}`;
       let totalAmount = 0;
       bills.forEach(bill => {
         totalAmount += parseFloat(bill.billAmount);
