@@ -1649,6 +1649,19 @@ class ServicePayrun {
                 // ✅ Use deductionStartDate to check if loan is available for this payrun month
                 const isLoanDisbursed = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
                 const hasRemainingInstalments = loan.paidOffInstalment > 0;
+                
+                // ✅ FIX: Calculate remaining amount after manual payments
+                const loanAmount = parseFloat(loan.loanAmount) || 0;
+                const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+                const remainingAmount = loanAmount - amountRepaid;
+                
+                // ✅ Skip if loan already fully paid
+                if (remainingAmount <= 0) {
+                  continue; // Loan already fully paid
+                }
+                
+                // ✅ FIX: Use minimum of instalmentAmount and remainingAmount
+                instalmentAmount = Math.min(instalmentAmount, remainingAmount);
 
                 if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
                   const isPaused = await isLoanPausedThisMonth(loan.uuid);
@@ -2142,6 +2155,21 @@ class ServicePayrun {
                 continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
               }
               
+              // ✅ FIX: Calculate remaining amount after manual payments
+              // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
+              const loanAmount = parseFloat(loan.loanAmount) || 0;
+              const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+              const remainingAmount = loanAmount - amountRepaid;
+              
+              // ✅ Skip if loan already fully paid
+              if (remainingAmount <= 0) {
+                continue; // Loan already fully paid
+              }
+              
+              // ✅ FIX: Use minimum of instalmentAmount and remainingAmount
+              // Example: instalmentAmount = 10, remainingAmount = 5 → use 5
+              instalmentAmount = Math.min(instalmentAmount, remainingAmount);
+              
               // ✅ FIX: Check if loan already paid in this payrun (sama seperti detail employee)
               // Only consider loan as "already paid" if payrun status is "paid"
               let isAlreadyPaid = false;
@@ -2159,9 +2187,9 @@ class ServicePayrun {
               
               // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
               // This handles the case where one-time loan was paid but payrun was cancelled
-              const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && parseFloat(loan.instalmentAmount) > 0);
+              const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && remainingAmount > 0);
 
-              if (isLoanDisbursed && shouldShowLoan && parseFloat(loan.instalmentAmount) > 0) {
+              if (isLoanDisbursed && shouldShowLoan && instalmentAmount > 0) {
                 const isPaused = await isLoanPausedThisMonth(loan.uuid);
                 if (isPaused) instalmentAmount = 0;
                 
@@ -2585,6 +2613,21 @@ class ServicePayrun {
             continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
           }
           
+          // ✅ FIX: Calculate remaining amount after manual payments
+          // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
+          const loanAmount = parseFloat(loan.loanAmount) || 0;
+          const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+          const remainingAmount = loanAmount - amountRepaid;
+          
+          // ✅ Skip if loan already fully paid
+          if (remainingAmount <= 0) {
+            continue; // Loan already fully paid
+          }
+          
+          // ✅ FIX: Use minimum of instalmentAmount and remainingAmount
+          // Example: instalmentAmount = 10, remainingAmount = 5 → use 5
+          instalmentAmount = Math.min(instalmentAmount, remainingAmount);
+          
           // ✅ FIX: Check if loan already paid in this payrun
           // Only consider loan as "already paid" if payrun status is "paid"
           // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
@@ -2603,9 +2646,9 @@ class ServicePayrun {
           
           // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
           // This handles the case where one-time loan was paid but payrun was cancelled
-          const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && parseFloat(loan.instalmentAmount) > 0);
+          const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && remainingAmount > 0);
           
-          if (isLoanDisbursed && shouldShowLoan && parseFloat(loan.instalmentAmount) > 0) {
+          if (isLoanDisbursed && shouldShowLoan && instalmentAmount > 0) {
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
             if (isPaused) instalmentAmount = 0;
             
@@ -2617,8 +2660,9 @@ class ServicePayrun {
                 loanNumber: loan.loanNumber, 
                 instalmentAmount, 
                 remainingInstalments: loan.paidOffInstalment, 
-                totalLoanAmount: parseFloat(loan.loanAmount) || 0, 
-                amountRepaid: parseFloat(loan.amountRepaid) || 0, 
+                totalLoanAmount: loanAmount, 
+                amountRepaid: amountRepaid, 
+                remainingAmount: remainingAmount, // ✅ Add remainingAmount to result
                 isPaused, 
                 isDeductionStarted, 
                 isAlreadyPaid, 
@@ -3707,6 +3751,26 @@ class ServicePayrun {
           continue; // Skip - loan payment already exists for this payrun
         }
 
+        // ✅ FIX: Calculate remaining amount after manual payments
+        // This ensures we don't deduct more than what's remaining
+        const loanAmount = parseFloat(dataLoan.loanAmount) || 0;
+        const amountRepaid = parseFloat(dataLoan.amountRepaid) || 0;
+        const remainingAmount = loanAmount - amountRepaid;
+        
+        // ✅ Skip if loan already fully paid
+        if (remainingAmount <= 0) {
+          continue; // Loan already fully paid
+        }
+        
+        // ✅ FIX: Use minimum of el.instalmentAmount and remainingAmount
+        // This handles partial payments correctly
+        const paymentAmount = Math.min(parseFloat(el.instalmentAmount) || 0, remainingAmount);
+        
+        // ✅ Skip if payment amount is 0 or negative
+        if (paymentAmount <= 0) {
+          continue;
+        }
+
         // Check if we can create a new loan payment
         const paidCount = await LoanPayment.count({
           where: {
@@ -3730,11 +3794,11 @@ class ServicePayrun {
           payDate: dayjs().format("YYYY-MM-DD"),
           instalment: nextInstalment,
           payrunUuid: finalPayrunUuid, // ✅ Use finalPayrunUuid consistently
-          amount: el.instalmentAmount
+          amount: paymentAmount // ✅ Use adjusted paymentAmount instead of el.instalmentAmount
         }, { transaction });
         
         // ✅ FIX: Only update paidOffInstalment if we actually created a new LoanPayment
-        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(el.instalmentAmount);
+        dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(paymentAmount);
         dataLoan.paidOffInstalment = dataLoan?.paidOffInstalment - 1;
         await dataLoan.save({ transaction });
       }

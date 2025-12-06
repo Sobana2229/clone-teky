@@ -903,22 +903,26 @@ class Serviceloan {
           .build();
       }
 
-      // Cek LoanPayment yang terakhir untuk validasi lunas
-      const lastPayment = await LoanPayment.findOne({
-        where: {
-          loanUuid: input.loanUuid,
-          employeeUuid: input.employeeUuid,
-          organizationUuid
-        },
-        order: [['payDate', 'DESC']],
-        transaction
-      });
-
-      // Validasi: kalau loan sudah lunas (last instalment = paidOffInstalment), skip
-      if (lastPayment && lastPayment.instalment >= dataLoan.paidOffInstalment) {
+      // ✅ FIX: Check remaining amount, not just instalment count
+      // This handles partial payments correctly
+      const loanAmount = parseFloat(dataLoan.loanAmount) || 0;
+      const amountRepaid = parseFloat(dataLoan.amountRepaid) || 0;
+      const remainingAmount = loanAmount - amountRepaid;
+      
+      // ✅ Validasi: kalau loan sudah lunas (remainingAmount <= 0), skip
+      if (remainingAmount <= 0) {
         throw new Throw()
           .customCode(400)
           .customMessage('Loan is already fully paid')
+          .build();
+      }
+      
+      // ✅ FIX: Validate payment amount doesn't exceed remaining amount
+      const paymentAmount = parseFloat(input.repaymentAmount);
+      if (paymentAmount > remainingAmount) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Payment amount (${paymentAmount}) exceeds remaining amount (${remainingAmount})`)
           .build();
       }
 
