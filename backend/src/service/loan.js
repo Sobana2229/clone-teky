@@ -610,7 +610,21 @@ class Serviceloan {
         return "Loan updated successfully";
 
       } else {
-        if(input?.isSalaryAdvance){
+        // ✅ Check if this is advance salary (from input or LoanName)
+        let isAdvanceSalary = input?.isSalaryAdvance || false;
+        
+        // ✅ Also check LoanName.isAdvanceSalary if loanNameUuid is provided
+        if (input?.loanNameUuid && !isAdvanceSalary) {
+          const loanName = await LoanName.findOne({
+            where: { uuid: input.loanNameUuid },
+            transaction
+          });
+          if (loanName?.isAdvanceSalary) {
+            isAdvanceSalary = true;
+          }
+        }
+        
+        if(isAdvanceSalary){
           const hasPermission = await MiddlewareAuth.checkPermission(
             auth.roleUuid,
             'Advance Salary',
@@ -624,10 +638,11 @@ class Serviceloan {
               .build();
           }
           // **CREATE MODE: Create new loan**
+          const loanNumber = await generateLoanNumber(organizationUuid, true, transaction);
           const newLoanData = {
             ...input,
             organizationUuid,
-            loanNumber: generateLoanNumber(),
+            loanNumber: loanNumber,
             amountRepaid: 0,
             // **Calculate paidOffInstalment**
             paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 
@@ -649,10 +664,11 @@ class Serviceloan {
               .build();
           }
           // **CREATE MODE: Create new loan**
+          const loanNumber = await generateLoanNumber(organizationUuid, false, transaction);
           const newLoanData = {
             ...input,
             organizationUuid,
-            loanNumber: generateLoanNumber(),
+            loanNumber: loanNumber,
             amountRepaid: 0,
             // **Calculate paidOffInstalment**
             paidOffInstalment: input.loanAmount && input.instalmentAmount && parseFloat(input.instalmentAmount) > 0 ? 

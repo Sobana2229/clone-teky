@@ -101,18 +101,48 @@ const parseCSVFromRequest = (req) => {
   });
 }
 
-const generateLoanNumber = () => {
-  const prefix = "LOAN-";
-  const now = new Date();
-  const timestamp = now.getFullYear().toString() +
-                    (now.getMonth() + 1).toString().padStart(2, '0') +
-                    now.getDate().toString().padStart(2, '0') +
-                    now.getHours().toString().padStart(2, '0') +
-                    now.getMinutes().toString().padStart(2, '0') +
-                    now.getSeconds().toString().padStart(2, '0') +
-                    now.getMilliseconds().toString().padStart(3, '0');
+const generateLoanNumber = async (organizationUuid, isSalaryAdvance = false, transaction = null) => {
+  const { Loan } = require('../src/database/models');
+  const { Op } = require('sequelize');
+  const prefix = isSalaryAdvance ? "ADSA-" : "LOAN-";
+  const baseLength = 6; // Base length 6 digits
   
-  return prefix + timestamp;
+  // Get max loan number for this organization with the same prefix
+  const maxLoan = await Loan.findOne({
+    where: {
+      organizationUuid,
+      loanNumber: {
+        [Op.like]: `${prefix}%`
+      }
+    },
+    attributes: [
+      ['loanNumber', 'maxLoanNumber']
+    ],
+    order: [['createdAt', 'DESC']],
+    transaction
+  });
+  
+  let nextNumber = 1;
+  let currentLength = baseLength;
+  
+  if (maxLoan?.maxLoanNumber) {
+    // Extract number from string (e.g., "LOAN-000001" -> 1)
+    const numberStr = maxLoan.maxLoanNumber.replace(prefix, '');
+    const maxNum = parseInt(numberStr, 10);
+    
+    if (!isNaN(maxNum)) {
+      // If reached 999999, expand to 7 digits and reset to 1
+      if (maxNum >= 999999) {
+        nextNumber = 1;
+        currentLength = 7;
+      } else {
+        nextNumber = maxNum + 1;
+        currentLength = baseLength;
+      }
+    }
+  }
+  
+  return `${prefix}${String(nextNumber).padStart(currentLength, '0')}`;
 }
 
 const getEmployerContributionRate = (monthlySalary) => {
