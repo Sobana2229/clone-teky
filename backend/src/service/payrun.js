@@ -2155,25 +2155,12 @@ class ServicePayrun {
                 continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
               }
               
-              // ✅ FIX: Calculate remaining amount after manual payments
-              // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
-              const loanAmount = parseFloat(loan.loanAmount) || 0;
-              const amountRepaid = parseFloat(loan.amountRepaid) || 0;
-              const remainingAmount = loanAmount - amountRepaid;
-              
-              // ✅ Skip if loan already fully paid
-              if (remainingAmount <= 0) {
-                continue; // Loan already fully paid
-              }
-              
-              // ✅ FIX: Use minimum of instalmentAmount and remainingAmount
-              // Example: instalmentAmount = 10, remainingAmount = 5 → use 5
-              instalmentAmount = Math.min(instalmentAmount, remainingAmount);
-              
-              // ✅ FIX: Check if loan already paid in this payrun (sama seperti detail employee)
-              // Only consider loan as "already paid" if payrun status is "paid"
-              let isAlreadyPaid = false;
-              if (payrunUuid && payrunStatus === 'paid') {
+              // ✅ FIX: Check if loan already has payment in this payrun (draft or paid)
+              // For one-time loans, we need to show them if they have payment in this payrun
+              // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+              let hasPaymentInThisPayrun = false;
+              let paymentAmountInThisPayrun = 0;
+              if (payrunUuid) {
                 const existingPayment = await LoanPayment.findOne({
                   where: {
                     loanUuid: loan.uuid,
@@ -2182,12 +2169,51 @@ class ServicePayrun {
                   },
                   transaction
                 });
-                isAlreadyPaid = !!existingPayment;
+                hasPaymentInThisPayrun = !!existingPayment;
+                if (existingPayment) {
+                  paymentAmountInThisPayrun = parseFloat(existingPayment.amount) || 0;
+                }
               }
               
-              // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
-              // This handles the case where one-time loan was paid but payrun was cancelled
-              const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && remainingAmount > 0);
+              // ✅ FIX: Calculate remaining amount after manual payments
+              // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
+              const loanAmount = parseFloat(loan.loanAmount) || 0;
+              const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+              const remainingAmount = loanAmount - amountRepaid;
+              
+              // ✅ Skip if loan already fully paid (unless it has payment in this payrun)
+              // For one-time loans with payment in this payrun, we still need to show them
+              // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+              if (remainingAmount <= 0 && !(isOneTimeLoan && hasPaymentInThisPayrun)) {
+                continue; // Loan already fully paid and not in this payrun
+              }
+              
+              // ✅ FIX: Use payment amount from LoanPayment if exists, otherwise calculate from remainingAmount
+              // If payment already exists in this payrun, use that amount (for display purposes)
+              // Otherwise, use minimum of instalmentAmount and remainingAmount
+              if (hasPaymentInThisPayrun && paymentAmountInThisPayrun > 0) {
+                instalmentAmount = paymentAmountInThisPayrun;
+              } else {
+                instalmentAmount = remainingAmount > 0 
+                  ? Math.min(instalmentAmount, remainingAmount)
+                  : (isOneTimeLoan && hasPaymentInThisPayrun ? instalmentAmount : 0);
+              }
+              
+              // ✅ FIX: Check if loan already paid in this payrun (sama seperti detail employee)
+              // Only consider loan as "already paid" if payrun status is "paid"
+              // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
+              let isAlreadyPaid = false;
+              if (payrunUuid && payrunStatus === 'paid') {
+                isAlreadyPaid = hasPaymentInThisPayrun;
+              }
+              
+              // ✅ FIX: For one-time loans, show if:
+              // 1. Has remaining instalments, OR
+              // 2. Has payment in this payrun (even if remainingAmount = 0), OR
+              // 3. No payment in this payrun but still has remaining amount
+              const shouldShowLoan = hasRemainingInstalments || 
+                (isOneTimeLoan && hasPaymentInThisPayrun) || 
+                (isOneTimeLoan && !hasPaymentInThisPayrun && remainingAmount > 0);
 
               if (isLoanDisbursed && shouldShowLoan && instalmentAmount > 0) {
                 const isPaused = await isLoanPausedThisMonth(loan.uuid);
@@ -2613,26 +2639,12 @@ class ServicePayrun {
             continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
           }
           
-          // ✅ FIX: Calculate remaining amount after manual payments
-          // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
-          const loanAmount = parseFloat(loan.loanAmount) || 0;
-          const amountRepaid = parseFloat(loan.amountRepaid) || 0;
-          const remainingAmount = loanAmount - amountRepaid;
-          
-          // ✅ Skip if loan already fully paid
-          if (remainingAmount <= 0) {
-            continue; // Loan already fully paid
-          }
-          
-          // ✅ FIX: Use minimum of instalmentAmount and remainingAmount
-          // Example: instalmentAmount = 10, remainingAmount = 5 → use 5
-          instalmentAmount = Math.min(instalmentAmount, remainingAmount);
-          
-          // ✅ FIX: Check if loan already paid in this payrun
-          // Only consider loan as "already paid" if payrun status is "paid"
-          // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
-          let isAlreadyPaid = false;
-          if (payrunUuid && payrunStatus === 'paid') {
+          // ✅ FIX: Check if loan already has payment in this payrun (draft or paid)
+          // For one-time loans, we need to show them if they have payment in this payrun
+          // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+          let hasPaymentInThisPayrun = false;
+          let paymentAmountInThisPayrun = 0;
+          if (payrunUuid) {
             const existingPayment = await LoanPayment.findOne({
               where: {
                 loanUuid: loan.uuid,
@@ -2641,12 +2653,51 @@ class ServicePayrun {
               },
               transaction
             });
-            isAlreadyPaid = !!existingPayment;
+            hasPaymentInThisPayrun = !!existingPayment;
+            if (existingPayment) {
+              paymentAmountInThisPayrun = parseFloat(existingPayment.amount) || 0;
+            }
           }
           
-          // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
-          // This handles the case where one-time loan was paid but payrun was cancelled
-          const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && remainingAmount > 0);
+          // ✅ FIX: Calculate remaining amount after manual payments
+          // If user paid 5 manually from 10, remainingAmount = 5, so deduction should be 5, not 10
+          const loanAmount = parseFloat(loan.loanAmount) || 0;
+          const amountRepaid = parseFloat(loan.amountRepaid) || 0;
+          const remainingAmount = loanAmount - amountRepaid;
+          
+          // ✅ Skip if loan already fully paid (unless it has payment in this payrun)
+          // For one-time loans with payment in this payrun, we still need to show them
+          // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
+          if (remainingAmount <= 0 && !(isOneTimeLoan && hasPaymentInThisPayrun)) {
+            continue; // Loan already fully paid and not in this payrun
+          }
+          
+          // ✅ FIX: Use payment amount from LoanPayment if exists, otherwise calculate from remainingAmount
+          // If payment already exists in this payrun, use that amount (for display purposes)
+          // Otherwise, use minimum of instalmentAmount and remainingAmount
+          if (hasPaymentInThisPayrun && paymentAmountInThisPayrun > 0) {
+            instalmentAmount = paymentAmountInThisPayrun;
+          } else {
+            instalmentAmount = remainingAmount > 0 
+              ? Math.min(instalmentAmount, remainingAmount)
+              : (isOneTimeLoan && hasPaymentInThisPayrun ? instalmentAmount : 0);
+          }
+          
+          // ✅ FIX: Check if loan already paid in this payrun
+          // Only consider loan as "already paid" if payrun status is "paid"
+          // If payrun is cancelled (draft/paymentDue/reject), ignore existing LoanPayment records
+          let isAlreadyPaid = false;
+          if (payrunUuid && payrunStatus === 'paid') {
+            isAlreadyPaid = hasPaymentInThisPayrun;
+          }
+          
+          // ✅ FIX: For one-time loans, show if:
+          // 1. Has remaining instalments, OR
+          // 2. Has payment in this payrun (even if remainingAmount = 0), OR
+          // 3. No payment in this payrun but still has remaining amount
+          const shouldShowLoan = hasRemainingInstalments || 
+            (isOneTimeLoan && hasPaymentInThisPayrun) || 
+            (isOneTimeLoan && !hasPaymentInThisPayrun && remainingAmount > 0);
           
           if (isLoanDisbursed && shouldShowLoan && instalmentAmount > 0) {
             const isPaused = await isLoanPausedThisMonth(loan.uuid);
