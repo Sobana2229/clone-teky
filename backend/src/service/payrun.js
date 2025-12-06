@@ -1991,11 +1991,122 @@ class ServicePayrun {
                                   vehicleMaintenanceAllowanceMonthly + telephoneAndInternetAllowanceMonthly + 
                                   shiftAllowanceMonthly;
 
+            // ✅ ADD: Fetch Fixed Pay Custom Allowance (sama seperti detail employee)
+            const dataSalaryDetailForCustomAllowance = await SalaryDetail.findOne({
+              where: { employeeUuid: item.employeeUuid, organizationUuid },
+              transaction
+            });
+
+            let customAllowanceTotal = 0;
+            let basicCustomAllowanceTotal = 0;
+            if (dataSalaryDetailForCustomAllowance) {
+              const fixedPayComponents = await SalaryDetailComponent.findAll({
+                where: {
+                  organizationUuid,
+                  salaryDetailUuid: dataSalaryDetailForCustomAllowance.uuid,
+                  type: "Custom Allowance",
+                  payoutDate: null, // Fixed Pay tidak punya payoutDate
+                  salaryComponentEarningUuid: { [Op.ne]: null }
+                },
+                include: [{
+                  model: SalaryComponentEarning,
+                  where: {
+                    payType: "Fixed Pay",
+                    isActive: true
+                  },
+                  attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                  required: true
+                }],
+                transaction
+              });
+              
+              fixedPayComponents.forEach(comp => {
+                const amount = parseFloat(comp.amount) || 0;
+                const earningName = comp.SalaryComponentEarning?.earningName || comp.SalaryComponentEarning?.nameInPayslip || '';
+                
+                // ✅ Pisahkan berdasarkan earningName
+                if (earningName.toLowerCase().includes('basic')) {
+                  basicCustomAllowanceTotal += amount;
+                } else {
+                  customAllowanceTotal += amount;
+                }
+              });
+            }
+
             const additionalEarnings = (parseFloat(plainData.bonus) || 0) + 
                           (parseFloat(plainData.commission) || 0) + 
                           (parseFloat(plainData.leaveEncashment) || 0);
-            const totalEarnings = basicAdjustedWithLop + totalAllowances + additionalEarnings;
+            // ✅ UPDATE: totalEarnings (include customAllowance, sama seperti detail employee)
+            const totalEarnings = basicAdjustedWithLop + totalAllowances + customAllowanceTotal + basicCustomAllowanceTotal + additionalEarnings;
             const grossPay = totalEarnings + totalApprovedReimbursement;
+
+            // ✅ FETCH ONE-TIME EARNINGS (sama seperti detail employee)
+            const dataSalaryDetailForOneTimeEarnings = await SalaryDetail.findOne({
+              where: { employeeUuid: item.employeeUuid, organizationUuid },
+              transaction
+            });
+
+            let oneTimeEarningsFromComponents = 0;
+            if (dataSalaryDetailForOneTimeEarnings) {
+              const startOfMonth = finalPayrunMonth.startOf('month').toDate();
+              const endOfMonth = finalPayrunMonth.endOf('month').toDate();
+              
+              const whereClause = {
+                organizationUuid,
+                salaryDetailUuid: dataSalaryDetailForOneTimeEarnings.uuid,
+                salaryDetailReviseUuid: null, // Only get from active salary detail, not revise
+                [Op.or]: [
+                  {
+                    type: { [Op.in]: ['Bonus', 'Commission', 'Gift Coupon'] },
+                    payoutDate: {
+                      [Op.between]: [startOfMonth, endOfMonth]
+                    }
+                  },
+                  {
+                    type: 'Custom Allowance',
+                    payoutDate: {
+                      [Op.between]: [startOfMonth, endOfMonth],
+                      [Op.ne]: null
+                    }
+                  }
+                ]
+              };
+
+              // ✅ Exclude one-time earnings that have been used in paid payruns
+              const paidPayruns = await Payrun.findAll({
+                where: { organizationUuid, status: 'paid' },
+                attributes: ['uuid'],
+                transaction
+              });
+              
+              const paidPayrunUuids = paidPayruns.map(p => p.uuid);
+              if (paidPayrunUuids.length > 0) {
+                whereClause.usedInPayrunUuid = {
+                  [Op.or]: [
+                    null,
+                    { [Op.notIn]: paidPayrunUuids }
+                  ]
+                };
+              } else {
+                whereClause.usedInPayrunUuid = null;
+              }
+
+              const oneTimeEarningsComponents = await SalaryDetailComponent.findAll({
+                where: whereClause,
+                include: [{
+                  model: SalaryComponentEarning,
+                  attributes: ['uuid', 'earningName', 'nameInPayslip'],
+                  required: false
+                }],
+                transaction
+              });
+
+              oneTimeEarningsComponents.forEach(component => {
+                const componentJson = component.toJSON ? component.toJSON() : component;
+                const amount = parseFloat(componentJson.amount) || 0;
+                oneTimeEarningsFromComponents += amount;
+              });
+            }
 
             // ✅ CALCULATE LOANS
             const loansForEmployee = await Loan.findAll({
@@ -2007,8 +2118,11 @@ class ServicePayrun {
               transaction
             });
 
-            // ✅ Calculate loan deductions (main case)
+            // ✅ Calculate loan deductions (sama seperti detail employee)
             let totalLoanDeduction = 0;
+            // ✅ Get payrunUuid and payrunStatus from finalCheckPayrun (setelah logic di atas)
+            const payrunUuid = finalCheckPayrun?.uuid || null;
+            const payrunStatus = finalCheckPayrun?.status || null;
 
             for (const loan of loansForEmployee) {
               const deductionStartDate = dayjs(loan.deductionStartDate);
@@ -2017,17 +2131,44 @@ class ServicePayrun {
               // ✅ Use deductionStartDate to check if loan is available for this payrun month
               const isLoanDisbursed = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
               const hasRemainingInstalments = loan.paidOffInstalment > 0;
+              
+              // ✅ Check if this is one-time loan
+              const isOneTimeLoan = parseFloat(loan.loanAmount) === parseFloat(loan.instalmentAmount);
+              
+              // ✅ Filter: Skip loan jika deductionStartDate masih di masa depan atau di luar bulan payrun
+              const isDeductionStarted = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
+              
+              if (!isDeductionStarted) {
+                continue; // Skip loan yang deductionStartDate masih di masa depan atau di luar bulan payrun
+              }
+              
+              // ✅ FIX: Check if loan already paid in this payrun (sama seperti detail employee)
+              // Only consider loan as "already paid" if payrun status is "paid"
+              let isAlreadyPaid = false;
+              if (payrunUuid && payrunStatus === 'paid') {
+                const existingPayment = await LoanPayment.findOne({
+                  where: {
+                    loanUuid: loan.uuid,
+                    payrunUuid: payrunUuid,
+                    organizationUuid
+                  },
+                  transaction
+                });
+                isAlreadyPaid = !!existingPayment;
+              }
+              
+              // ✅ FIX: For one-time loans, show even if paidOffInstalment is 0 but not yet paid in this payrun
+              // This handles the case where one-time loan was paid but payrun was cancelled
+              const shouldShowLoan = hasRemainingInstalments || (isOneTimeLoan && !isAlreadyPaid && parseFloat(loan.instalmentAmount) > 0);
 
-              if (isLoanDisbursed && hasRemainingInstalments && instalmentAmount > 0) { 
+              if (isLoanDisbursed && shouldShowLoan && parseFloat(loan.instalmentAmount) > 0) {
                 const isPaused = await isLoanPausedThisMonth(loan.uuid);
-                // ✅ Check apakah deductionStartDate berada dalam bulan payrun
-                const isDeductionStarted = deductionStartDate.isSameOrBefore(finalPayrunMonth.endOf('month'), 'day');
-
-                if (isPaused || !isDeductionStarted) {
-                  instalmentAmount = 0;
+                if (isPaused) instalmentAmount = 0;
+                
+                // ✅ Only add if instalmentAmount > 0 (sama seperti detail employee)
+                if (instalmentAmount > 0) {
+                  totalLoanDeduction += instalmentAmount;
                 }
-
-                totalLoanDeduction += instalmentAmount;
               }
             }
 
@@ -2049,20 +2190,30 @@ class ServicePayrun {
             const employeerSpk = benefitDetails.find(bd => bd.uuid === 'spk-employer');
             const adminSpk = benefitDetails.find(bd => bd.uuid === 'spk-admin');
 
-            // ✅ CALCULATE NET PAY (Gross - SPK Employee - Loans) 
-            const netPay = grossPay - (employeeSpk?.monthly || 0) - totalLoanDeduction;
+            // ✅ UPDATE: Gross Pay (include one-time earnings, sama seperti detail employee)
+            const totalGrossPay = grossPay + oneTimeEarningsFromComponents;
+
+            // ✅ UPDATE: Deductions (include SPK employee contribution, sama seperti detail employee)
+            const spkEmployeeContribution = employeeSpk?.monthly || 0;
+            const totalDeductions = spkEmployeeContribution + totalLoanDeduction;
+
+            // ✅ UPDATE: Net Pay (sama seperti detail employee)
+            // SPK Employee Contribution: Only deduct if citizenCategory is NOT "Foreigner"
+            const citizenshipCategory = item.Employee?.citizenCategory || null;
+            const spkDeductionForNetPay = citizenshipCategory === "Foreigner" ? 0 : spkEmployeeContribution;
+            const netPay = totalGrossPay - spkDeductionForNetPay - totalLoanDeduction;
 
             return {
               employeeUuid: item.employeeUuid,
               employeeName: employeeName,
               paidDays: paidDaysWithLop,
-              grossPay: grossPay,
-              deductions: totalLoanDeduction,
+              grossPay: totalGrossPay, // ✅ Updated: include one-time earnings
+              deductions: totalDeductions, // ✅ Updated: include SPK employee contribution
               taxes: 0,
               benefits: (employeerSpk?.monthly || 0) + (adminSpk?.monthly || 0),
               reimbursements: totalApprovedReimbursement,
-              earnings: totalEarnings,
-              netPay: netPay,
+              earnings: totalEarnings + oneTimeEarningsFromComponents, // ✅ Updated: include one-time earnings
+              netPay: netPay, // ✅ Updated: sama seperti detail employee
               monthlyCtc: Number(item.totalAnnual) / 12,
               lopDays: effectiveLopDays,
               attendanceMetrics: attendanceAdjustment.attendanceMetrics,
