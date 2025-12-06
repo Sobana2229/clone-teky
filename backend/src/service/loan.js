@@ -1,4 +1,4 @@
-const { LoanName, sequelize, Loan, Employee, LoanPause, LoanPayment } = require('../database/models')
+const { LoanName, sequelize, Loan, Employee, LoanPause, LoanPayment, Payrun } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
 const ValidationLoan = require('../validations/loan');
 const { generateLoanNumber } = require('../../helper/globalHalper');
@@ -898,7 +898,9 @@ class Serviceloan {
           .build();
       }
 
-      // Simple month validation dengan dayjs - universal untuk semua database
+      // ✅ FIX: Check if payment already exists for this month
+      // Only block if payment is from a paid payrun
+      // If payment is from draft/paymentDue payrun, user should cancel payrun first
       const existingPaymentInMonth = await LoanPayment.findOne({
         where: {
           loanUuid: input.loanUuid,
@@ -909,13 +911,29 @@ class Serviceloan {
             [Op.lte]: paymentDate.endOf('month').toDate()
           }
         },
+        include: [{
+          model: Payrun,
+          attributes: ['uuid', 'status'],
+          required: false // LEFT JOIN - untuk handle manual payment (payrunUuid = null)
+        }],
         transaction
       });
 
       if (existingPaymentInMonth) {
+        // ✅ Check if payment is from a paid payrun
+        if (existingPaymentInMonth.payrunUuid && existingPaymentInMonth.Payrun?.status === 'paid') {
+          throw new Throw()
+            .customCode(409)
+            .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')} in a paid payrun`)
+            .build();
+        }
+        
+        // ✅ If payment is from draft/paymentDue payrun or manual payment, block creation
+        // User should cancel payrun first if they want to create manual payment
+        const payrunStatus = existingPaymentInMonth.Payrun?.status || 'manual payment';
         throw new Throw()
           .customCode(409)
-          .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')}`)
+          .customMessage(`Payment already exists for ${paymentDate.format('MMMM YYYY')} (${payrunStatus === 'draft' ? 'draft payrun' : payrunStatus === 'paymentDue' ? 'payment due payrun' : 'manual payment'}). Please cancel the payrun first if you want to create a manual payment.`)
           .build();
       }
 
