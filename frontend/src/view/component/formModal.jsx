@@ -211,7 +211,7 @@ function FormModal({
             ) : (formFor?.toLowerCase() === 'pauseloans') ? (
               <FormPauseLoan setShowModal={setShowModal} data={data} />
             ) : (formFor?.toLowerCase() === 'recordpaymentloan') ? (
-              <FormRecordPaymentLoan setShowModal={setShowModal} data={data} />
+              <FormRecordPaymentLoan setShowModal={setShowModal} data={data} setData={setData} />
             ) : (formFor?.toLowerCase() === 'payscheduledelete') ? (
               <FormPayScheduleDelete setShowModal={setShowModal} data={data} setShowForm={setShowForm} />
             ) : (formFor?.toLowerCase() === 'exportpayrundetail') ? (
