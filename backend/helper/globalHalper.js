@@ -223,6 +223,60 @@ const calculateUnexcusedAbsentDays = (attendanceData) => {
   return unexcusedAbsentDays;
 };
 
+/**
+ * Check if there's an existing payrun for the given date's month
+ * @param {string} organizationUuid - Organization UUID
+ * @param {string|Date} date - Date to check (can be string or Date object)
+ * @param {Object} transaction - Sequelize transaction (optional)
+ * @returns {Promise<Object>} - { hasPayrun: boolean, payrunStatus: string|null, payrunUuid: string|null, periodMonth: string|null }
+ */
+const checkPayrunForMonth = async (organizationUuid, date, transaction = null) => {
+  const { Payrun } = require('../src/database/models');
+  const dayjs = require('dayjs');
+  const { Op } = require('sequelize');
+  
+  // Get all payruns for this organization (paid, draft, or paymentDue)
+  const payruns = await Payrun.findAll({
+    where: {
+      organizationUuid,
+      status: { [Op.in]: ['paid', 'draft', 'paymentDue'] }
+    },
+    attributes: ['uuid', 'status', 'paymentDate'],
+    order: [['createdAt', 'DESC']],
+    transaction
+  });
+  
+  // Check if any payrun's period month matches the selected date's month
+  const selectedDate = dayjs(date);
+  const selectedMonthYear = selectedDate.format('YYYY-MM');
+  
+  for (const payrun of payruns) {
+    if (!payrun.paymentDate) continue;
+    
+    const paymentDate = dayjs(payrun.paymentDate);
+    // Period month = paymentDate - 1 month (because paymentDate is usually in the next month)
+    const periodMonth = paymentDate.subtract(1, 'month');
+    const periodMonthYear = periodMonth.format('YYYY-MM');
+    
+    // If period month matches selected month, block
+    if (periodMonthYear === selectedMonthYear) {
+      return {
+        hasPayrun: true,
+        payrunStatus: payrun.status,
+        payrunUuid: payrun.uuid,
+        periodMonth: periodMonth.format('MMMM YYYY')
+      };
+    }
+  }
+  
+  return {
+    hasPayrun: false,
+    payrunStatus: null,
+    payrunUuid: null,
+    periodMonth: null
+  };
+};
+
 module.exports = {
     parseTimeToMinutes,
     formatMinutes,
@@ -238,5 +292,6 @@ module.exports = {
     createWeekendScheduleData,
     updateStepCompletion,
     convertDecimalToHHMM,
-    calculateUnexcusedAbsentDays
+    calculateUnexcusedAbsentDays,
+    checkPayrunForMonth
 }

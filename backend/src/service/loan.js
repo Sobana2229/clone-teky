@@ -858,6 +858,17 @@ class Serviceloan {
           .build();
       }
 
+      // ✅ Check if repaymentDate falls in a month with existing payrun
+      const { checkPayrunForMonth } = require('../../helper/globalHalper');
+      const payrunCheck = await checkPayrunForMonth(organizationUuid, input.repaymentDate, transaction);
+
+      if (payrunCheck.hasPayrun) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot create loan payment for ${payrunCheck.periodMonth}. Payrun already exists with status: ${payrunCheck.payrunStatus}`)
+          .build();
+      }
+
       // Cek loan exists
       const dataLoan = await Loan.findOne({
         where: { 

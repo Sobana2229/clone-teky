@@ -185,6 +185,17 @@ class ServiceEmployeePortal {
     const transaction = await sequelize.transaction();
     try {
       const { claimDate, bills } = input;
+      
+      // ✅ Check if claimDate falls in a month with existing payrun
+      const { checkPayrunForMonth } = require('../../helper/globalHalper');
+      const payrunCheck = await checkPayrunForMonth(organizationUuid, claimDate, transaction);
+
+      if (payrunCheck.hasPayrun) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot create reimbursement for ${payrunCheck.periodMonth}. Payrun already exists with status: ${payrunCheck.payrunStatus}`)
+          .build();
+      }
       const groupedFiles = {};
       if (req.files && req.files.length > 0) {
         req.files.forEach(file => {
