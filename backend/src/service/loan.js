@@ -1019,7 +1019,7 @@ class Serviceloan {
       if (existingPause) {
         await existingPause.update({
           pauseInstalment: input.pauseInstalment,
-          pauseDate: input.pauseInstalment === "immediately" ? null : input.pauseDate,
+          pauseDate: input.pauseDate, // ✅ Always store pauseDate (frontend sends currentMonth for immediately)
           resumeDate: input.resumeDate,
           reason: input.reason,
           status: 'active',
@@ -1030,7 +1030,7 @@ class Serviceloan {
           organizationUuid,
           loanUuid,
           pauseInstalment: input.pauseInstalment,
-          pauseDate: input.pauseInstalment === "immediately" ? null : input.pauseDate,
+          pauseDate: input.pauseDate, // ✅ Always store pauseDate (frontend sends currentMonth for immediately)
           resumeDate: input.resumeDate,
           reason: input.reason,
           status: 'active'

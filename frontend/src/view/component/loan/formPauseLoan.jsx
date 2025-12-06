@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
+import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySchedule";
+import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import ButtonReusable from "../buttonReusable";
 import { toast } from "react-toastify";
 import { CustomToast } from "../customToast";
 import ReuseableInput from "../reuseableInput";
+import MonthPicker from "./MonthPicker";
 
 function FormPauseLoan({setShowModal, data}) {
     const { loading, pauseLoan, getLoanPause, loanPauseData } = loanStoreManagements();
+    const { fetchPaySchedule, payScheduleData } = payScheduleStoreManagements();
+    const { getPayrunData, payrunDataHistory } = payrunStoreManagements();
+    
     const [formData, setFormData] = useState({
         pauseInstalment: 'scheduled',
         pauseDate: '',
@@ -14,28 +20,146 @@ function FormPauseLoan({setShowModal, data}) {
         reason: ''
     });
     const [errors, setErrors] = useState({});
+    const [disabledMonths, setDisabledMonths] = useState([]);
+    const [minPauseDate, setMinPauseDate] = useState('');
+    
     const currentDate = new Date();
     const currentYearMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+
+    // ✅ Helper: Parse startMonth "November-2025" to "2025-11"
+    const parseStartMonth = (startMonth) => {
+        if (!startMonth) return null;
+        const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                           'July', 'August', 'September', 'October', 'November', 'December'];
+        const [monthName, year] = startMonth.split('-');
+        const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+        if (monthIndex !== -1 && year) {
+            return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+        }
+        return null;
+    };
+
+    // ✅ Fetch PaySchedule and Payrun data
+    useEffect(() => {
+        const fetchData = async () => {
+            const access_token = localStorage.getItem("accessToken");
+            await fetchPaySchedule(access_token);
+            await getPayrunData(access_token, { limit: 10, page: 1 }, 'history');
+        };
+        fetchData();
+    }, []);
+
+    // ✅ Calculate disabled months and min date
+    useEffect(() => {
+        if (payScheduleData && payrunDataHistory) {
+            const disabled = [];
+            let minDate = null;
+            
+            const payruns = payrunDataHistory?.data || [];
+            const latestPayrun = payruns.length > 0 ? payruns[0] : null;
+            
+            // ✅ Get startMonth from PaySchedule
+            const startMonth = payScheduleData?.startMonth;
+            const startMonthParsed = startMonth ? parseStartMonth(startMonth) : null;
+            
+            if (latestPayrun) {
+                const paymentDate = new Date(latestPayrun.paymentDate);
+                const payrunMonth = `${paymentDate.getFullYear()}-${String(paymentDate.getMonth() + 1).padStart(2, '0')}`;
+                
+                if (latestPayrun.status === 'paid') {
+                    // ✅ Status paid → disable semua bulan sebelum payrun + 1 month
+                    const nextMonth = new Date(paymentDate);
+                    nextMonth.setMonth(nextMonth.getMonth() + 1);
+                    minDate = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}`;
+                    
+                    // Disable semua bulan sebelum minDate
+                    if (startMonthParsed) {
+                        const start = new Date(startMonthParsed + '-01');
+                        const end = new Date(minDate + '-01');
+                        end.setMonth(end.getMonth() - 1);
+                        
+                        let current = new Date(start);
+                        while (current <= end) {
+                            const monthStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
+                            disabled.push(monthStr);
+                            current.setMonth(current.getMonth() + 1);
+                        }
+                    }
+                } else {
+                    // ✅ Status draft/paymentDue → disable semua bulan sebelum payrun month (November bisa dipilih)
+                    minDate = payrunMonth;
+                    
+                    // Disable semua bulan sebelum payrun month (tidak termasuk payrun month itu sendiri)
+                    if (startMonthParsed) {
+                        const start = new Date(startMonthParsed + '-01');
+                        const end = new Date(payrunMonth + '-01');
+                        end.setMonth(end.getMonth() - 1); // Kurangi 1 bulan agar payrun month tidak disabled
+                        
+                        let current = new Date(start);
+                        while (current <= end) {
+                            const monthStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
+                            // ✅ Pastikan tidak disable payrun month itu sendiri
+                            if (monthStr < payrunMonth) {
+                                disabled.push(monthStr);
+                            }
+                            current.setMonth(current.getMonth() + 1);
+                        }
+                    }
+                }
+            } else if (startMonthParsed) {
+                // ✅ Belum ada payrun → disable semua bulan sebelum startMonth
+                minDate = startMonthParsed;
+            }
+            
+            setMinPauseDate(minDate || currentYearMonth);
+            setDisabledMonths(disabled);
+        } else if (payScheduleData) {
+            // Only PaySchedule available
+            const startMonth = payScheduleData?.startMonth;
+            if (startMonth) {
+                const parsed = parseStartMonth(startMonth);
+                setMinPauseDate(parsed || currentYearMonth);
+            } else {
+                setMinPauseDate(currentYearMonth);
+            }
+        }
+    }, [payScheduleData, payrunDataHistory, currentYearMonth]);
 
     useEffect(() => {
         if(!loanPauseData){
             const access_token = localStorage.getItem("accessToken");
             getLoanPause(access_token, data);
         }else{
+            const pauseInstalment = loanPauseData.pauseInstalment || 'scheduled';
+            // ✅ For immediately, if pauseDate is null, set to currentMonth
+            const pauseDate = pauseInstalment === 'immediately' && !loanPauseData.pauseDate
+                ? currentYearMonth
+                : (loanPauseData.pauseDate || '');
+            
             setFormData({
-                pauseInstalment: loanPauseData.pauseInstalment || 'scheduled',
-                pauseDate: loanPauseData.pauseDate || '',
+                pauseInstalment,
+                pauseDate,
                 resumeDate: loanPauseData.resumeDate || '',
                 reason: loanPauseData.reason || ''
             });
         }
-    }, [data, loanPauseData]);
+    }, [data, loanPauseData, currentYearMonth]);
 
     const handleInputChange = (field, value) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        setFormData(prev => {
+            const updated = {
+                ...prev,
+                [field]: value
+            };
+            
+            // ✅ Auto-set pauseDate to currentMonth when "immediately" is selected
+            if (field === 'pauseInstalment' && value === 'immediately') {
+                updated.pauseDate = currentYearMonth;
+            }
+            
+            return updated;
+        });
+        
         if (errors[field]) {
             setErrors(prev => ({
                 ...prev,
@@ -46,9 +170,15 @@ function FormPauseLoan({setShowModal, data}) {
 
     const handleSubmit = async () => {
         const access_token = localStorage.getItem("accessToken");
+        
+        // ✅ Ensure pauseDate is set for immediately (currentMonth)
+        const finalPauseDate = formData.pauseInstalment === 'immediately' 
+            ? currentYearMonth 
+            : formData.pauseDate;
+        
         const submitData = {
             pauseInstalment: formData.pauseInstalment,
-            pauseDate: formData.pauseDate,
+            pauseDate: finalPauseDate, // ✅ Always send pauseDate (currentMonth for immediately)
             resumeDate: formData.resumeDate,
             reason: formData.reason
         };
@@ -131,14 +261,12 @@ function FormPauseLoan({setShowModal, data}) {
                         {/* Scheduled Month Selection */}
                         {formData.pauseInstalment === 'scheduled' && (
                             <div className="mt-4">
-                                <input
-                                    type="month"
+                                <MonthPicker
                                     value={formData.pauseDate}
-                                    onChange={(e) => handleInputChange('pauseDate', e.target.value)}
-                                    min={currentYearMonth}
-                                    className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                                        errors.pauseDate ? 'border-red-500' : 'border-gray-300'
-                                    }`}
+                                    onChange={(value) => handleInputChange('pauseDate', value)}
+                                    minDate={minPauseDate || currentYearMonth}
+                                    disabledMonths={disabledMonths}
+                                    error={!!errors.pauseDate}
                                 />
                                 {errors.pauseDate && (
                                     <p className="mt-1 text-sm text-red-600">{errors.pauseDate}</p>
