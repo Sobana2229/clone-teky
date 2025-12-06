@@ -3,7 +3,7 @@ const ControllerLeave = require("../../controllers/leave");
 
 /**
  * @swagger
- * /td-payroll/leave/{type}:
+ * /td-payroll/leave-employee/{type}:
  *   get:
  *     summary: Get leave types or list of leave requests
  *     description: |
@@ -105,7 +105,7 @@ route.get('/:type', ControllerLeave.get);
 
 /**
  * @swagger
- * /td-payroll/leave/list/{type}:
+ * /td-payroll/leave-employee/list/{type}:
  *   get:
  *     summary: Get list of leave requests
  *     description: |
@@ -150,7 +150,7 @@ route.get('/list/:type/:uuid', ControllerLeave.get);
 
 /**
  * @swagger
- * /td-payroll/leave/get-one/{uuid}:
+ * /td-payroll/leave-employee/get-one/{uuid}:
  *   get:
  *     summary: Get a single leave request by UUID
  *     description: Retrieve detailed information of a specific leave request by its UUID
@@ -207,7 +207,7 @@ route.get('/get-one/:uuid', ControllerLeave.getOne);
 
 /**
  * @swagger
- * /td-payroll/leave/get-limit/{uuid}:
+ * /td-payroll/leave-employee/get-limit/{uuid}:
  *   get:
  *     summary: Get leave balance/limit for a leave type
  *     description: Retrieve leave balance information (allocated, used, remaining days) for a specific leave type and employee
@@ -270,7 +270,7 @@ route.get('/get-limit/:uuid', ControllerLeave.getLimit);
 
 /**
  * @swagger
- * /td-payroll/leave/{type}:
+ * /td-payroll/leave-employee/{type}:
  *   post:
  *     summary: Create a new leave request
  *     description: |
@@ -376,7 +376,7 @@ route.post('/:type', ControllerLeave.create);
 
 /**
  * @swagger
- * /td-payroll/leave/{type}/{uuid}:
+ * /td-payroll/leave-employee/{type}/{uuid}:
  *   post:
  *     summary: Create leave request for specific employee (alternative endpoint)
  *     description: |
@@ -436,7 +436,7 @@ route.post('/:type/:uuid', ControllerLeave.create);
 
 /**
  * @swagger
- * /td-payroll/leave/{uuid}:
+ * /td-payroll/leave-employee/{uuid}:
  *   put:
  *     summary: Update leave request or approve/reject leave
  *     description: |

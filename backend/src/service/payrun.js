@@ -1468,20 +1468,9 @@ class ServicePayrun {
               loanUuid,
               organizationUuid,
               status: 'active',
-              [Op.or]: [
-                {
-                  pauseInstalment: 'immediately',
-                  resumeDate: {
-                    [Op.gte]: finalPayrunMonth.startOf('month').toDate(),
-                    [Op.lte]: finalPayrunMonth.endOf('month').toDate(),
-                  },
-                },
-                {
-                  pauseInstalment: 'scheduled',
-                  pauseDate: { [Op.lte]: payrunMonthYear },
-                  resumeDate: { [Op.gte]: payrunMonthYear },
-                },
-              ],
+              // ✅ Unified logic: pauseDate <= payrunMonth <= resumeDate (works for both immediately and scheduled)
+              pauseDate: { [Op.lte]: payrunMonthYear },
+              resumeDate: { [Op.gte]: payrunMonthYear },
             },
             transaction,
           });        
@@ -2302,7 +2291,14 @@ class ServicePayrun {
 
       const isLoanPausedThisMonth = async (loanUuid) => {
         const loanPause = await LoanPause.findOne({
-          where: { loanUuid, organizationUuid, status: 'active', [Op.or]: [{ pauseInstalment: 'immediately', resumeDate: { [Op.gte]: dayjs(currentMonthYear).startOf('month').toDate(), [Op.lte]: dayjs(currentMonthYear).endOf('month').toDate() } }, { pauseInstalment: 'scheduled', pauseDate: { [Op.lte]: currentMonthYear }, resumeDate: { [Op.gte]: currentMonthYear } }] },
+          where: { 
+            loanUuid, 
+            organizationUuid, 
+            status: 'active',
+            // ✅ Unified logic: pauseDate <= payrunMonth <= resumeDate (works for both immediately and scheduled)
+            pauseDate: { [Op.lte]: currentMonthYear },
+            resumeDate: { [Op.gte]: currentMonthYear },
+          },
           transaction,
         });        
         return !!loanPause;
