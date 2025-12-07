@@ -166,7 +166,7 @@ function LoanPages() {
 
           <div className="">
             <h3 className="text-4xl font-semibold text-gray-800 mb-4">
-              {card.name}
+              {card.name.replace(/ Loan$/, '')}
             </h3>
 
             <div className="flex items-center space-x-2">
