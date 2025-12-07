@@ -114,7 +114,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   return (
     <Fragment>
       {/* Overlay for mobile */}
-      {isEmployeePortal && isSidebarOpen && (
+      {isMobile && isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
           onClick={() => setIsSidebarOpen(false)}
@@ -124,9 +124,11 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       {/* Sidebar */}
       <div
         className={`h-screen bg-[#21263B] flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out overflow-hidden ${
-          isEmployeePortal 
-            ? `fixed ${isSidebarOpen ? "translate-x-0 w-80" : "-translate-x-full w-80"} md:relative md:translate-x-0 ${isSidebarOpen ? "md:w-[16.9%]" : "md:w-fit"}`
-            : `${isSidebarOpen ? "w-[16.9%]" : "w-fit"} relative`
+          isMobile
+            ? `${isSidebarOpen ? "fixed inset-y-0 left-0 w-72 translate-x-0" : "fixed inset-y-0 left-0 w-72 -translate-x-full"}`
+            : isEmployeePortal
+              ? `md:relative md:translate-x-0 ${isSidebarOpen ? "md:w-[16.9%]" : "md:w-fit"}`
+              : `${isSidebarOpen ? "md:w-[16.9%]" : "md:w-fit"} md:relative`
         }`}
       >
         {/* Close button for mobile employee portal */}

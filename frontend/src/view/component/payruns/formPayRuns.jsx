@@ -351,7 +351,7 @@ function FormPayRuns({ handleBack }) {
             </div>
           </div>
           {activeTab === "Employee Summary" && (
-            <>
+            <div className="flex-1 w-full relative">
               <TableReusable 
                 dataHeaders={payRunEmployeeHeaders} 
                 dataTable={currentPayrunData}
@@ -367,7 +367,7 @@ function FormPayRuns({ handleBack }) {
                   setCurrentPage={setCurrentPageEmployeeSummary} 
                 />
               </div>
-            </>
+            </div>
           )}
 
           <div className={`

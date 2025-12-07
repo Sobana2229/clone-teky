@@ -14,6 +14,8 @@ function SalaryStructureEmployeePortal() {
         dataEmployeeSalaryDetail,
         dataBasicSalaryComponent,
         dataReimbursementComponent,
+        getPayslipEmployee,
+        dataPayslipEmployee,
     } = employeePortalStoreManagements();
     const { fetchEmployeePersonalDetail, dataEmployeePersonalDetail } = employeeStoreManagements();
     const { fetchStatutoryComponent, statutoryComponentSpk } = statutoryComponentStoreManagements();
@@ -32,6 +34,12 @@ function SalaryStructureEmployeePortal() {
             fetchStatutoryComponent(access_token, "spk", user.uuid);
         }
     }, [user?.uuid]);
+
+    useEffect(() => {
+        const access_token = localStorage.getItem("accessToken");
+        const currentYear = new Date().getFullYear();
+        getPayslipEmployee(access_token, currentYear, null, null);
+    }, []);
 
     // Helper function to safely parse numbers
     const parseAmount = (value) => {
@@ -127,23 +135,82 @@ function SalaryStructureEmployeePortal() {
         { name: 'Benefits', value: salaryData.breakdown.benefits, color: '#febb65' }
     ];
 
-    // EARNINGS: Basic + Fixed Allowance (only > 0)
-    const earningsData = [];
+    const mapEarningLabel = (label, monthlyAllowanceNames) => {
+        if (!label) return "";
+        const labelLower = label.toLowerCase();
+        if (!monthlyAllowanceNames) return label;
 
-    if (basicMonthly > 0) {
-        earningsData.push({
-            name: getComponentName(dataBasicSalaryComponent?.uuid, [dataBasicSalaryComponent]) || "Basic",
-            amount: basicMonthly,
-            type: "Basic"
+        const directMatch = Object.entries(monthlyAllowanceNames).find(([, nameInPayslip]) => {
+            if (!nameInPayslip) return false;
+            const nameLower = nameInPayslip.toLowerCase();
+            return (
+                labelLower === nameLower ||
+                labelLower.includes(nameLower) ||
+                nameLower.includes(labelLower)
+            );
         });
-    }
 
-    if (fixedAllowanceMonthly > 0) {
-        earningsData.push({
-            name: "Fixed Allowance",
-            amount: fixedAllowanceMonthly,
-            type: "Fixed Allowance"
+        if (directMatch) return directMatch[1];
+
+        const fieldMatch = Object.keys(monthlyAllowanceNames).find((field) => {
+            const fieldPattern = field
+                .replace(/([A-Z])/g, " $1")
+                .toLowerCase()
+                .replace("monthly", "")
+                .trim();
+            return labelLower.includes(fieldPattern) || fieldPattern.includes(labelLower);
         });
+
+        if (fieldMatch && monthlyAllowanceNames[fieldMatch]) {
+            return monthlyAllowanceNames[fieldMatch];
+        }
+
+        return label;
+    };
+
+    // EARNINGS: use detailed earnings from latest payslip when available, fallback to Basic + Fixed Allowance summary
+    let earningsData = [];
+
+    const latestPayslip = Array.isArray(dataPayslipEmployee?.historicalPayslips)
+        ? [...dataPayslipEmployee.historicalPayslips]
+              .reverse()
+              .find(
+                  (p) =>
+                      p.hasPayslip &&
+                      Array.isArray(p.earnings) &&
+                      p.earnings.length > 0
+              )
+        : null;
+
+    const monthlyAllowanceNames = dataPayslipEmployee?.monthlyAllowanceNames || {};
+
+    if (latestPayslip) {
+        earningsData = latestPayslip.earnings
+            .map((e) => ({
+                name: mapEarningLabel(e.label || "", monthlyAllowanceNames),
+                amount: parseAmount(e.amount),
+            }))
+            .filter((e) => e.amount > 0);
+    } else {
+        if (basicMonthly > 0) {
+            earningsData.push({
+                name:
+                    getComponentName(
+                        dataBasicSalaryComponent?.uuid,
+                        [dataBasicSalaryComponent]
+                    ) || "Basic",
+                amount: basicMonthly,
+                type: "Basic",
+            });
+        }
+
+        if (fixedAllowanceMonthly > 0) {
+            earningsData.push({
+                name: "Fixed Allowance",
+                amount: fixedAllowanceMonthly,
+                type: "Fixed Allowance",
+            });
+        }
     }
 
     // Loading state

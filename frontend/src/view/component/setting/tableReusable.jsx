@@ -578,13 +578,13 @@ function TableReusable({
     )
   }
 
-
-
   return (
     <div
       className={`w-full max-h-full overflow-x-auto ${
         tableFor === "reimbursementForm" ? 
           "overflow-y-visible" :
+        tableFor === "employeeSummary" ? 
+          "overflow-y-auto h-[85%]" :
           tableFor !== "epfContributionEmployeePortal" &&
           tableFor !== "loanEmployeePortal" ?
           "overflow-y-auto h-[85%]" :

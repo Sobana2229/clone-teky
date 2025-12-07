@@ -140,7 +140,7 @@ function EmployeesPage() {
                           <td className="px-6 py-4 whitespace-nowrap">
                             <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
                           </td>
-                          <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 whitespace-nowrap cursor-pointer">
+                          <td onClick={() => navigate(`/employees/${employee["uuid"]}`)} className="px-6 py-4 cursor-pointer align-top">
                             <div className="flex items-center">
                               <div className="flex-shrink-0 h-10 w-10">
                                 <div className="h-10 w-10 rounded-full bg-blue-td-50 flex items-center justify-center text-blue-td-500 overflow-hidden">
@@ -150,7 +150,7 @@ function EmployeesPage() {
                                 </div>
                               </div>
                               <div className="ml-4">
-                                <div className="text-sm font-medium text-blue-600">
+                                <div className="text-sm font-medium text-blue-600 break-words max-w-xl whitespace-normal">
                                   {employee["firstName"]} {employee["middleName"]} {employee["lastName"]} - {employee["employeeId"]}
                                 </div>
                                 <div className="text-sm text-gray-500">{employee["Designation"]["name"]}</div>
