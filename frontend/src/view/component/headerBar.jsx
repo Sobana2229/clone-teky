@@ -53,7 +53,15 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             {
                 !location.pathname.includes("/employee-portal") && (
                     <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
-                        <div className="h-full flex items-center justify-start">
+                        <div className="h-full flex items-center justify-start space-x-4">
+                            {/* Hamburger menu button for admin (mobile) */}
+                            <button
+                                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                                className="md:hidden p-2 rounded-md hover:bg-gray-100"
+                            >
+                                <List className="text-2xl text-gray-700" />
+                            </button>
+
                             <ReuseableInput
                                 id="search"
                                 name="search"
