@@ -104,11 +104,14 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const formatHoursFromDecimal = (decimalHours) => {
         if (!decimalHours && decimalHours !== 0) return '00:00';
         
+        console.log('formatHoursFromDecimal - Input:', decimalHours);
         const totalMinutes = Math.round(decimalHours * 60);
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
+        const formatted = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        console.log('formatHoursFromDecimal - Output:', formatted, 'from', decimalHours, 'decimal hours');
         
-        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        return formatted;
     };
 
     const sumHoursWorked = (checkInOutRecords) => {
@@ -132,14 +135,20 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const getTotalHoursForModal = (attendance) => {
         if (!attendance) return '00:00';
         
+        console.log('getTotalHoursForModal - Attendance data:', attendance);
         let totalMinutes = 0;
 
         // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
         if (attendance.regulationDetails?.length > 0) {
+            console.log('getTotalHoursForModal - Using regulation details');
             attendance.regulationDetails.forEach(regulation => {
-                totalMinutes += regulation.hoursWorked * 60;
+                console.log('getTotalHoursForModal - Regulation hoursWorked:', regulation.hoursWorked);
+                const minutes = Math.round(regulation.hoursWorked * 60);
+                totalMinutes += minutes;
+                console.log('getTotalHoursForModal - Added minutes:', minutes, 'from regulation');
             });
         } else if (attendance.checkInOutRecords?.length > 0) {
+            console.log('getTotalHoursForModal - Using check-in/out records');
             attendance.checkInOutRecords.forEach(record => {
                 const [hours, minutes] = record.hoursWorked.split(':').map(Number);
                 totalMinutes += hours * 60 + minutes;
@@ -160,8 +169,10 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
 
         const finalHours = Math.floor(totalMinutes / 60);
         const finalMinutes = totalMinutes % 60;
-
-        return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+        const formatted = `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+        
+        console.log('getTotalHoursForModal - Final result:', formatted, 'from', totalMinutes, 'total minutes');
+        return formatted;
     };
 
     const handleCheckInOutClick = (dateStr, attendance) => {
