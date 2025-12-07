@@ -304,7 +304,7 @@ function ElegantTemplate({
                 <tr>
                   <td className="text-gray-500 w-40">Employee Name</td>
                   <td className="text-gray-500 w-4 text-center py-2">:</td>
-                  <td className="font-medium whitespace-nowrap">
+                  <td className="font-medium max-w-[220px] break-words">
                     {toTitleCase(employeeData.fullName)}
                   </td>
                 </tr>

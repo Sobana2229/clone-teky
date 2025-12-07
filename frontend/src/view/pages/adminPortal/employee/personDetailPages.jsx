@@ -168,18 +168,17 @@ const PersonDetailPages = ({ isEmployeePortal = false }) => {
                   </div>
                   
                   {/* Employee Info */}
-                  <div className="w-[60%] grid grid-cols-2">
-                    <div className='h-full justify- border-gray-[#D1D5DB] relative'>
-                      <div className="">
-                        <h3 className="text-xl font-medium text-[#0F172A]">
+                  <div className="w-[60%] grid grid-cols-2 gap-x-6">
+                    <div className='justify- border-gray-[#D1D5DB]'>
+                      <div className="max-w-[480px] w-full">
+                        <h3 className="text-xl font-medium text-[#0F172A] break-words">
                           {`${employeeData?.firstName || dataEmployeePersonalDetail?.Employee?.firstName || ''} ${employeeData?.middleName || dataEmployeePersonalDetail?.Employee?.middleName || ''} ${employeeData?.lastName || dataEmployeePersonalDetail?.Employee?.lastName || ''}`.trim()}
                         </h3>
                         <p className="text-sm text-gray-400 font-normal">
                           Employee ID : {employeeData?.employeeId || dataEmployeePersonalDetail?.Employee?.employeeId || ''}
                         </p>
                       </div>
-                      
-                      <div className="space-y-2 text-[#6B7280] absolute bottom-0 left-0">
+                      <div className="mt-3 space-y-2 text-[#6B7280]">
                         <div className="flex items-center space-x-2 text-xs">
                           <GenderMale className="h-4 w-4 text-gray-400" />
                           <span className="">{employeeData?.gender || dataEmployeePersonalDetail?.Employee?.gender || ''}</span>
