@@ -104,12 +104,10 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
     const formatHoursFromDecimal = (decimalHours) => {
         if (!decimalHours && decimalHours !== 0) return '00:00';
         
-        console.log('formatHoursFromDecimal - Input:', decimalHours);
         const totalMinutes = Math.round(decimalHours * 60);
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
         const formatted = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-        console.log('formatHoursFromDecimal - Output:', formatted, 'from', decimalHours, 'decimal hours');
         
         return formatted;
     };

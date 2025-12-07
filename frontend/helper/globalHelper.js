@@ -367,7 +367,9 @@ export const sumAllHours = (attendance) => {
     // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
     if (attendance.regulationDetails?.length > 0) {
         attendance.regulationDetails.forEach(regulation => {
-            totalMinutes += regulation.hoursWorked * 60;
+            // Round decimal hours to nearest minute like formatHoursFromDecimal
+            const minutes = Math.round(regulation.hoursWorked * 60);
+            totalMinutes += minutes;
         });
     } else if (attendance.checkInOutRecords?.length > 0) {
         attendance.checkInOutRecords.forEach(record => {
@@ -390,8 +392,10 @@ export const sumAllHours = (attendance) => {
 
     const finalHours = Math.floor(totalMinutes / 60);
     const finalMinutes = totalMinutes % 60;
-
-    return `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+    const formatted = `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
+    
+    console.log('sumAllHours - Final result:', formatted, 'from', totalMinutes, 'total minutes');
+    return formatted;
 };
 
 
