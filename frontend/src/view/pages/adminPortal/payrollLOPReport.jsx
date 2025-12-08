@@ -3,51 +3,69 @@ import { useNavigate } from "react-router-dom";
 import { Calendar, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWithQuickOptions";
+import reportStoreManagements from "../../../store/tdPayroll/report";
+import authStoreManagements from "../../../store/tdPayroll/auth";
 
 function PayrollLOPReport() {
   const navigate = useNavigate();
-  // Initialize with October 2025 to match the example in the design
-  const october2025 = dayjs("2025-10-01");
+  const { fetchDataReport, dataPayrollLopReport, loading, error } = reportStoreManagements();
+  const { user } = authStoreManagements();
+  const today = dayjs();
   const [selectedPeriod, setSelectedPeriod] = useState(
-    october2025.format("YYYY-MM")
+    today.format("YYYY-MM")
   );
 
-  // Mock data - replace with actual API call
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Report data from API
   const [reportData, setReportData] = useState({
-    organizationName: "Emaar 4",
-    startDate: october2025.startOf("month"),
-    endDate: october2025.endOf("month"),
-    employees: [
-      {
-        id: 1,
-        name: "fsfrfdf - ffa",
-        initials: "F",
-        totalDays: 31,
-        lossOfPay: 5,
-        encashedDays: 0,
-        paidDays: 15,
-      },
-      // Add more employees as needed
-      {
-        id: 2,
-        name: "John Doe - J.D",
-        initials: "J",
-        totalDays: 31,
-        lossOfPay: 5,
-        encashedDays: 0,
-        paidDays: 15,
-      },
-    ],
+    organizationName: "",
+    startDate: today.startOf("month"),
+    endDate: today.endOf("month"),
+    employees: [],
   });
 
   useEffect(() => {
-    // TODO: Fetch data from API based on selectedPeriod
-    // const fetchReportData = async () => {
-    //   const access_token = localStorage.getItem("accessToken");
-    //   // API call here
-    // };
-    // fetchReportData();
-  }, [selectedPeriod]);
+    const fetchReportData = async () => {
+      const access_token = localStorage.getItem("accessToken");
+      if (!access_token) return;
+      
+      const periodDate = dayjs(selectedPeriod);
+      const dateRange = {
+        startDate: periodDate.startOf("month").format("YYYY-MM-DD"),
+        endDate: periodDate.endOf("month").format("YYYY-MM-DD")
+      };
+      
+      try {
+        await fetchDataReport(access_token, dateRange, "payroll-lop-report", searchQuery);
+      } catch (error) {
+        // console.error("Failed to fetch payroll LOP report:", error);
+      }
+    };
+    
+    fetchReportData();
+  }, [selectedPeriod, searchQuery]);
+
+  // Update report data when API data changes
+  useEffect(() => {
+    if (dataPayrollLopReport) {
+      const periodDate = dayjs(selectedPeriod);
+      setReportData({
+        organizationName: user?.organization?.organizationDetail?.name, // You might want to get this from API or context
+        startDate: periodDate.startOf("month"),
+        endDate: periodDate.endOf("month"),
+        employees: dataPayrollLopReport?.map((employee, index) => ({
+          id: employee.employeeUuid || index,
+          name: `${employee.employeeName} - ${employee.employeeId}`,
+          initials: getInitials(employee.employeeName),
+          totalDays: employee.totalDays,
+          lossOfPay: employee.lopDays,
+          encashedDays: employee.absent, // Using absent as encashed days based on table structure
+          paidDays: employee.paidDay,
+        })),
+      });
+    }
+  }, [dataPayrollLopReport, selectedPeriod]);
 
   const handlePeriodSelect = (period) => {
     setSelectedPeriod(period);
@@ -174,7 +192,7 @@ function PayrollLOPReport() {
                       LOSS OF PAY
                     </th>
                     <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF]">
-                      ENCASHED DAYS
+                      ABSENT DAYS
                     </th>
                     <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF]">
                       PAID DAYS
@@ -214,7 +232,7 @@ function PayrollLOPReport() {
                         {employee.lossOfPay}
                       </td>
                       <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
-                        {employee.encashedDays}
+                        {employee.absent}
                       </td>
                       <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
                         {employee.paidDays}

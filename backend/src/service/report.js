@@ -30,7 +30,9 @@ const {
   AttendanceBreakApplicableShift,
   ShiftEmployee,
   BreakEmployee,
-  EffectiveDayBreakPlan
+  EffectiveDayBreakPlan,
+  PayrunEmployeeSummary,
+  Designation
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -524,6 +526,97 @@ class ServiceReport {
       await transaction.commit();
       const response = { result: result };
       return await this.formatingAttendance(response);
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getPayrollLopReport(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { startDate, endDate, search } = input;
+      
+      // Build where clause for filtering
+      let whereClause = {
+        organizationUuid
+      };
+      
+      // Add date range filter if provided
+      if (startDate || endDate) {
+        whereClause.paymentDate = {};
+        if (startDate) {
+          whereClause.paymentDate[Op.gte] = dayjs(startDate).startOf('day').toDate();
+        }
+        if (endDate) {
+          whereClause.paymentDate[Op.lte] = dayjs(endDate).endOf('day').toDate();
+        }
+      }
+      
+      // Fetch PayrunEmployeeSummaries with employee details
+      const payrunEmployeeSummaries = await PayrunEmployeeSummary.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            attributes: ['uuid', 'employeeId', 'firstName', 'middleName', 'lastName'],
+            include: [
+              { model: Departement, attributes: ['name'] },
+              { model: Designation, attributes: ['name'] }
+            ],
+            where: search ? {
+              [Op.or]: [
+                { firstName: { [Op.iLike]: `%${search}%` } },
+                { middleName: { [Op.iLike]: `%${search}%` } },
+                { lastName: { [Op.iLike]: `%${search}%` } },
+                { employeeId: { [Op.iLike]: `%${search}%` } }
+              ]
+            } : {}
+          }
+        ],
+        attributes: [
+          'paidDay',
+          'lopDays', 
+          'absent',
+          'paymentDate',
+          'employeeUuid'
+        ],
+        order: [['paymentDate', 'DESC']],
+        transaction
+      });
+      
+      // Calculate total days in month for each record and format response
+      const formattedData = payrunEmployeeSummaries.map(summary => {
+        const paymentDate = dayjs(summary.paymentDate);
+        const totalDays = paymentDate.daysInMonth();
+        
+        const employee = summary.Employee;
+        const fullName = [employee.firstName, employee.middleName, employee.lastName]
+          .filter(name => name)
+          .join(' ');
+        
+        return {
+          employeeUuid: employee.uuid,
+          employeeId: employee.employeeId,
+          employeeName: fullName,
+          department: employee.Departement?.name || '',
+          designation: employee.Designation?.name || '',
+          totalDays: totalDays,
+          paidDay: parseFloat(summary.paidDay) || 0,
+          lopDays: parseInt(summary.lopDays) || 0,
+          absent: parseFloat(summary.absent) || 0,
+          paymentDate: summary.paymentDate
+        };
+      });
+      
+      await transaction.commit();
+      
+      return {
+        success: true,
+        data: formattedData,
+        totalCount: formattedData.length
+      };
+      
     } catch (error) {
       await transaction.rollback();
       throw error;

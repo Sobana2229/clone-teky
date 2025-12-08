@@ -10,6 +10,8 @@ class ControllerReport {
       let response;
       if(type === "attandance"){
         response = await ServiceReport.getReport(req.body,organizationsUuid, type);
+      } else if(type === "payroll-lop-report"){
+        response = await ServiceReport.getPayrollLopReport(req.body,organizationsUuid);
       }
       new Response(response)
         .customCode(200)
