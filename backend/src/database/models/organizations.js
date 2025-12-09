@@ -13,6 +13,15 @@ module.exports = (sequelize, DataTypes) => {
       Organizations.belongsTo(models.Designation, { foreignKey: 'designationUuid' });
       Organizations.belongsTo(models.WorkLocation, { foreignKey: 'workLocationUuid' });
     }
+
+    static generateOrganizationId() {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let result = '';
+      for (let i = 0; i < 6; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
   }
 
   Organizations.init({
@@ -86,6 +95,17 @@ module.exports = (sequelize, DataTypes) => {
     lastName: DataTypes.STRING,
     designationUuid: {
       type: DataTypes.UUID,
+    },
+    organizationId: {
+      type: DataTypes.STRING,
+      defaultValue() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let result = '';
+        for (let i = 0; i < 6; i++) {
+          result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return result;
+      }
     },
   }, {
     sequelize,

@@ -33,6 +33,15 @@ module.exports = (sequelize, DataTypes) => {
         ...(remember && { refreshToken })
       }
     }
+
+    static generateUserId() {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let result = '';
+      for (let i = 0; i < 6; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
   }
 
   User.init(
@@ -180,6 +189,17 @@ module.exports = (sequelize, DataTypes) => {
       isRegisterDone: {
         type: DataTypes.BOOLEAN,
         allowNull: false
+      },
+      userId: {
+        type: DataTypes.STRING,
+        defaultValue() {
+          const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+          let result = '';
+          for (let i = 0; i < 6; i++) {
+            result += chars.charAt(Math.floor(Math.random() * chars.length));
+          }
+          return result;
+        }
       },
     },
     {

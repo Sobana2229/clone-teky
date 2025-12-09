@@ -154,11 +154,11 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                         <div className="w-full flex items-start justify-start flex-col space-y-2">
                             <div className="w-full flex flex-col justify-start items-start">
                                 <p className="text-xs font-light capitalize">User ID:</p>
-                                <span className="text-xs font-medium">{user?.uuid}</span>
+                                <span className="text-xs font-medium">{user?.employeeId ? user?.employeeId : user?.userId}</span>
                             </div>
                             <div className="w-full flex flex-col justify-start items-start">
                                 <p className="text-xs font-light">Organisation ID:</p>
-                                <span className="text-xs font-medium">{user?.organization?.organizationUuid}</span>
+                                <span className="text-xs font-medium">{user?.organization?.organizationDetail?.organizationId ? user?.organization?.organizationDetail?.organizationId : user?.organizationDetail?.organizationId}</span>
                             </div>
                         </div>
                     </div>

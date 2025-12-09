@@ -219,7 +219,7 @@ class ServiceAuth {
     const transaction = await sequelize.transaction();
     try {
       let user = await User.findByPk(uuid, {
-        attributes: ['name', 'isRegisterDone', 'uuid', 'email'],
+        attributes: ['name', 'isRegisterDone', 'uuid', 'email', 'userId'],
         include: [
           {
             model: Role,
@@ -242,7 +242,7 @@ class ServiceAuth {
               {
                 model: Organizations,
                 as: "organizationDetail",
-                attributes: ['countryId', 'name'],
+                attributes: ['countryId', 'name', 'organizationId', 'uuid'],
               }
             ]
           }
@@ -269,7 +269,7 @@ class ServiceAuth {
                 }
               ]
             },
-            { model: Organizations, as: 'organizationDetail' }
+            { model: Organizations, as: 'organizationDetail', attributes: ['countryId', 'name', 'organizationId', 'uuid'] }
           ],
           transaction
         });
@@ -277,7 +277,7 @@ class ServiceAuth {
 
       if (!user) {
         user = await AdditionalUser.findByPk(uuid, {
-          attributes: { exclude: ['password'] },
+          attributes: { exclude: ['password'], include: ['additionalUserId'] },
           include: [
             {
               model: Role,
@@ -291,10 +291,42 @@ class ServiceAuth {
                 }
               ]
             },
-            { model: Organizations, as: "organizationDetail" }
+            { model: Organizations, as: "organizationDetail", attributes: ['countryId', 'name', 'organizationId', 'uuid'] }
           ],
           transaction
         });
+      }
+
+      if (user) {
+        // Check and update User userId
+        if (user.constructor.name === 'User' && !user.userId) {
+          const newUserId = User.generateUserId();
+          await User.update(
+            { userId: newUserId },
+            { where: { uuid: user.uuid }, transaction }
+          );
+          user.userId = newUserId;
+        }
+        
+        // Check and update AdditionalUser additionalUserId
+        if (user.constructor.name === 'AdditionalUser' && !user.additionalUserId) {
+          const newAdditionalUserId = AdditionalUser.generateAdditionalUserId();
+          await AdditionalUser.update(
+            { additionalUserId: newAdditionalUserId },
+            { where: { uuid: user.uuid }, transaction }
+          );
+          user.additionalUserId = newAdditionalUserId;
+        }
+        
+        // Check and update organizationId (independent of user type)
+        if (user.organization?.organizationDetail && !user.organization.organizationDetail.organizationId) {
+          const newOrganizationId = Organizations.generateOrganizationId();
+          await Organizations.update(
+            { organizationId: newOrganizationId },
+            { where: { uuid: user.organization.organizationDetail.uuid }, transaction }
+          );
+          user.organization.organizationDetail.organizationId = newOrganizationId;
+        }
       }
       await transaction.commit();
       return user;
