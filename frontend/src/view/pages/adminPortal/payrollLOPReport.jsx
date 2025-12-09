@@ -232,7 +232,7 @@ function PayrollLOPReport() {
                         {employee.lossOfPay}
                       </td>
                       <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
-                        {employee.absent}
+                        {employee.encashedDays}
                       </td>
                       <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
                         {employee.paidDays}
