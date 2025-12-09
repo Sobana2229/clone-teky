@@ -9,6 +9,7 @@ const reportStoreManagements = create((set, get) => ({
     dataAttandanceEmployee: {},
     dataPayrollLopReport: null,
     dataPaySummaryReport: null,
+    dataDashboard: null,
 
     fetchDataReport: async (access_token, date, type, search, uuid) => {
         set({ loading: true, error: null });
@@ -49,6 +50,16 @@ const reportStoreManagements = create((set, get) => ({
                             ? attendance.data
                             : [];
                     set({ dataPaySummaryReport: list });
+                    break;
+                }
+                case "dashboard": {
+                    // BE response shape: { code, message, data: { success, data: {...dashboardData} } }
+                    // Extract deepest data field to keep UI simple.
+                    const dashboardPayload = attendance?.data?.data?.data
+                        ?? attendance?.data?.data
+                        ?? attendance?.data
+                        ?? null;
+                    set({ dataDashboard: dashboardPayload });
                     break;
                 }
                 default:

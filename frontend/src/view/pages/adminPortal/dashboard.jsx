@@ -4,16 +4,18 @@ import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
 import DashboardAreaChart from "../../component/adminPortal/dashboardAreaChart";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import reportStoreManagements from "../../../store/tdPayroll/report";
+import authStoreManagements from "../../../store/tdPayroll/auth";
 
 function Dashboard() {
+  const { fetchDataReport, dataDashboard, loading } = reportStoreManagements();
+  const { user } = authStoreManagements();
   const [isDropdownPeriodOpen, setIsDropdownPeriodOpen] = useState(false);
   const [isDropdownFilterOpen, setIsDropdownFilterOpen] = useState(false);
   const [filter, setFilter] = useState({
     selectedPeriod: dayjs().format("YYYY-MM"),
     component: "All Components + Taxes",
   })
-
-  // console.log("QCFilter>>>", {filter})
   
   // Period Picker
   const [currentView, setCurrentView] = useState("month"); // "month" or "year"
@@ -69,46 +71,42 @@ function Dashboard() {
     };
   }, [isDropdownPeriodOpen, isDropdownFilterOpen]);
 
-  // DUMMIES SECTIOOOON
-  const userData = {
-    username: 'mubeenbus',
-    totalEmployees: 50,
-    citizenCount: 25,
-    permanentCount: 40,
-    foreignCount: 10,
-    totalOutstanding: 50000.00,
-    upcomingPaymentDate: 'Oct 22, 2025'
-  };
+  // Fetch dashboard data on mount and when period changes
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      const access_token = localStorage.getItem("accessToken");
+      if (!access_token) return;
+      
+      const periodDate = dayjs(filter.selectedPeriod);
+      const dateRange = {
+        startDate: periodDate.startOf("month").format("YYYY-MM-DD"),
+        endDate: periodDate.endOf("month").format("YYYY-MM-DD")
+      };
+      
+      await fetchDataReport(access_token, dateRange, "dashboard");
+    };
+    
+    fetchDashboardData();
+  }, [filter.selectedPeriod]);
 
-  const citizenPercentage = (userData.citizenCount / userData.totalEmployees) * 100;
-  const permanentPercentage = (userData.permanentCount / userData.totalEmployees) * 100;
-  const foreignPercentage = (userData.foreignCount / userData.totalEmployees) * 100;
+  // Get data from API or use defaults
+  const employeeData = dataDashboard?.employees || { total: 0, citizen: 0, permanent: 0, foreign: 0 };
+  const advanceData = dataDashboard?.advance || { salary: 0, spk: 0 };
+  const deductionData = dataDashboard?.deduction || { loan: 0, advanceSalary: 0 };
+  const pieChartData = dataDashboard?.loanPieData?.length > 0 
+    ? dataDashboard.loanPieData 
+    : [{ name: 'No Data', value: 1, color: '#e5e7eb' }];
+  const pieChartDataAdvanceSalary = dataDashboard?.advanceSalaryPieData?.length > 0 
+    ? dataDashboard.advanceSalaryPieData 
+    : [{ name: 'No Data', value: 1, color: '#e5e7eb' }];
 
-  const advanceData = {
-    salary: 1000000.00,
-    spk: 50000.00
-  };
+  const total = dataDashboard?.totalLoan || 0;
+  const totalAdvanceSalary = dataDashboard?.totalAdvanceSalary || 0;
 
-  const deductionData = {
-    loan: 10000.00,
-    advanceSalary: 20000.00
-  };
-
-  const pieChartData = [
-    { name: 'Car Loan', value: 4000, color: '#5fe6c2' },      // 40%
-    { name: 'Bike Loan', value: 2000, color: '#ffb85c' },     // 20%
-    { name: 'Personal Loan', value: 1000, color: '#75b6ff' }, // 10%
-    { name: 'Home Loan', value: 3000, color: '#fbbf24' }      // 30%
-  ];
-  const total = pieChartData.reduce((sum, item) => sum + item.value, 0);
-
-  const pieChartDataAdvanceSalary = [
-    { name: 'Festival', value: 6000, color: '#35d8b8' },   // 30%
-    { name: 'Personal', value: 4000, color: '#7ab4fc' },   // 20%
-    { name: 'Travel', value: 10000, color: '#fbbf24' }     // 50%
-  ];
-
-  const totalAdvanceSalary =  pieChartDataAdvanceSalary.reduce((sum, item) => sum + item.value, 0);
+  // Calculate percentages for employee bar
+  const citizenPercentage = employeeData.total > 0 ? (employeeData.citizen / employeeData.total) * 100 : 0;
+  const permanentPercentage = employeeData.total > 0 ? (employeeData.permanent / employeeData.total) * 100 : 0;
+  const foreignPercentage = employeeData.total > 0 ? (employeeData.foreign / employeeData.total) * 100 : 0;
 
   const claims = [
     { id: 1, type: 'Reimbursements', label: 'Reimbursements claim(s) pending approval.' },
@@ -203,13 +201,13 @@ function Dashboard() {
                   bg-[#eaf3ff] rounded-lg 
                 "
                 >
-                  <span className="text-[#1f87ff] text-5xl font-semibold">M</span>
+                  <span className="text-[#1f87ff] text-5xl font-semibold">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
                 </div>
 
                 <div
                 >
                   <h1 className="text-2xl font-semibold text-gray-800">
-                    Welcome back, {userData.username}
+                    Welcome back, {user?.name || 'User'}
                   </h1>
                   <p className="text-sm font-semibold text-gray-500">Have a productive day!</p>
                 </div>
@@ -248,7 +246,7 @@ function Dashboard() {
                 >
 
                   <div className="text-5xl font-normal text-gray-800 mb-4">
-                    {userData.totalEmployees}
+                    {employeeData.total}
                   </div>
 
                   {/* Progress Bar */}
@@ -278,15 +276,15 @@ function Dashboard() {
                   >
                     <div className="flex items-center gap-2">
                       <div className="w-[2px] h-6 bg-[#fbbf24]"></div>
-                      <span>{userData.citizenCount} Citizen</span>
+                      <span>{employeeData.citizen} Citizen</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-[2px] h-6 bg-[#5fe6c2]"></div>
-                      <span>{userData.permanentCount} Permanent</span>
+                      <span>{employeeData.permanent} Permanent</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-[2px] h-6 bg-[#75b6ff]"></div>
-                      <span>{userData.foreignCount} Foreign</span>
+                      <span>{employeeData.foreign} Foreign</span>
                     </div>
                   </div>
                 </div>
@@ -313,7 +311,7 @@ function Dashboard() {
                     <div>
                       <p className="text-sm text-gray-600 mb-1">Total Outstanding</p>
                       <p className="text-2xl font-normal text-gray-800">
-                        ${userData.totalOutstanding.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatCurrency(deductionData.loan + deductionData.advanceSalary)}
                       </p>
                     </div>
                   </div>
@@ -328,7 +326,7 @@ function Dashboard() {
                     <div>
                       <p className="text-sm text-gray-600 mb-1">Upcoming Payment</p>
                       <p className="text-2xl font-normal text-gray-800">
-                        {userData.upcomingPaymentDate}
+                        {dayjs(filter.selectedPeriod).add(1, 'month').startOf('month').add(3, 'day').format('MMM DD, YYYY')}
                       </p>
                     </div>
                   </div>
@@ -487,22 +485,19 @@ function Dashboard() {
               "
               >
                 {/* Filter Dropdown */}
-                <button
+                {/* <button
                   onClick={() => setIsDropdownFilterOpen(!isDropdownFilterOpen)}
                   className="flex items-center flex-shrink-0 px-2 gap-2 rounded-lg border border-gray-300"
                 >
-                  {/* Green Dot */}
                   <div className={`w-2 h-2 ${filter.component === "All Components + Taxes" ? "bg-[#5de4c2]" :
                       filter.component === "All Components" ? "bg-blue-500" :
                         "bg-orange-500"
                     } rounded-full`}></div>
 
-                  {/* Selected Filter Text */}
                   <span className="text-sm text-gray-600 whitespace-nowrap">
                     {filter.component}
                   </span>
 
-                  {/* Filter Button */}
                   <div className="relative">
                     <div
                       className="flex items-center space-x-2 text-sm font-medium text-blue-600 hover:text-blue-700"
@@ -518,7 +513,6 @@ function Dashboard() {
                         ref={filterPickerRef}
                         className="absolute top-full -right-2 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50"
                       >
-                        {/* Option 1: All Components + Taxes (Selected) */}
                         <button
                           onClick={() => {
                             handleFilterChange("All Components + Taxes");
@@ -534,7 +528,6 @@ function Dashboard() {
                           </span>
                         </button>
 
-                        {/* Option 2: All Components */}
                         <button
                           onClick={() => {
                             handleFilterChange("All Components");
@@ -548,7 +541,6 @@ function Dashboard() {
                           <span className="text-sm text-gray-700">All Components</span>
                         </button>
 
-                        {/* Option 3: Taxes */}
                         <button
                           onClick={() => {
                             handleFilterChange("Taxes");
@@ -564,7 +556,7 @@ function Dashboard() {
                       </div>
                     )}
                   </div>
-                </button>
+                </button> */}
 
                 {/* Period Dropdown */}
                 <button

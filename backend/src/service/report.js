@@ -34,7 +34,9 @@ const {
   PayrunEmployeeSummary,
   Designation,
   ReimbursementEmployeePortal,
-  ReimbursementEmployeePortalBill
+  ReimbursementEmployeePortalBill,
+  Loan,
+  LoanName
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -1825,11 +1827,144 @@ class ServiceReport {
           .build();
       }
 
-      // ✅ Jangan throw raw Error, wrap dengan Throw
       throw new Throw()
         .customCode(500)
         .customMessage(`Failed to delete ${type}: ${error.message}`)
         .build();
+    }
+  }
+
+  // Dashboard Data Service
+  static async getDashboardData(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { startDate, endDate } = input;
+      
+      // 1. Get Employee Statistics by citizenCategory
+      const employees = await Employee.findAll({
+        where: { organizationUuid },
+        attributes: ['uuid', 'citizenCategory'],
+        transaction
+      });
+      
+      const totalEmployees = employees.length;
+      const citizenCount = employees.filter(e => e.citizenCategory === 'Brunei Citizen').length;
+      const permanentCount = employees.filter(e => e.citizenCategory === 'Permanent').length;
+      const foreignCount = employees.filter(e => e.citizenCategory === 'Foreigner').length;
+      
+      // 2. Get Advance Data from PayrunEmployeeSummaries (filtered by period)
+      let payrunWhereClause = { organizationUuid };
+      if (startDate || endDate) {
+        payrunWhereClause.paymentDate = {};
+        if (startDate) {
+          payrunWhereClause.paymentDate[Op.gte] = dayjs(startDate).startOf('day').toDate();
+        }
+        if (endDate) {
+          payrunWhereClause.paymentDate[Op.lte] = dayjs(endDate).endOf('day').toDate();
+        }
+      }
+      
+      const payrunSummaries = await PayrunEmployeeSummary.findAll({
+        where: payrunWhereClause,
+        attributes: ['basic', 'admin', 'totalEmployeeMonthly', 'totalEmployerMonthly'],
+        transaction
+      });
+      
+      // Advance: Salary = sum(basic), SPK = sum(admin + totalEmployeeMonthly + totalEmployerMonthly)
+      const advanceSalary = payrunSummaries.reduce((sum, s) => sum + (parseFloat(s.basic) || 0), 0);
+      const advanceSpk = payrunSummaries.reduce((sum, s) => {
+        return sum + (parseFloat(s.admin) || 0) + 
+               (parseFloat(s.totalEmployeeMonthly) || 0) + 
+               (parseFloat(s.totalEmployerMonthly) || 0);
+      }, 0);
+      
+      // 3. Get Deduction Data from Loans (grouped by isSalaryAdvance)
+      const loans = await Loan.findAll({
+        where: { organizationUuid },
+        include: [{ model: LoanName, attributes: ['name', 'isAdvanceSalary'] }],
+        attributes: ['uuid', 'loanAmount', 'amountRepaid', 'isSalaryAdvance', 'loanNameUuid'],
+        transaction
+      });
+      
+      // Calculate remaining loan amounts
+      const regularLoans = loans.filter(l => !l.isSalaryAdvance && !l.LoanName?.isAdvanceSalary);
+      const advanceSalaryLoans = loans.filter(l => l.isSalaryAdvance || l.LoanName?.isAdvanceSalary);
+      
+      const deductionLoan = regularLoans.reduce((sum, l) => {
+        const remaining = (parseFloat(l.loanAmount) || 0) - (parseFloat(l.amountRepaid) || 0);
+        return sum + Math.max(0, remaining);
+      }, 0);
+      
+      const deductionAdvanceSalary = advanceSalaryLoans.reduce((sum, l) => {
+        const remaining = (parseFloat(l.loanAmount) || 0) - (parseFloat(l.amountRepaid) || 0);
+        return sum + Math.max(0, remaining);
+      }, 0);
+      
+      // 4. Get Loan breakdown by LoanName for Pie Charts
+      const loansByType = {};
+      regularLoans.forEach(loan => {
+        const loanName = loan.LoanName?.name || 'Other';
+        if (!loansByType[loanName]) {
+          loansByType[loanName] = 0;
+        }
+        const remaining = (parseFloat(loan.loanAmount) || 0) - (parseFloat(loan.amountRepaid) || 0);
+        loansByType[loanName] += Math.max(0, remaining);
+      });
+      
+      const advanceSalaryByType = {};
+      advanceSalaryLoans.forEach(loan => {
+        const loanName = loan.LoanName?.name || 'Other';
+        if (!advanceSalaryByType[loanName]) {
+          advanceSalaryByType[loanName] = 0;
+        }
+        const remaining = (parseFloat(loan.loanAmount) || 0) - (parseFloat(loan.amountRepaid) || 0);
+        advanceSalaryByType[loanName] += Math.max(0, remaining);
+      });
+      
+      // Convert to array format for pie charts
+      const pieColors = ['#5fe6c2', '#ffb85c', '#75b6ff', '#fbbf24', '#a78bfa', '#f87171', '#34d399'];
+      
+      const loanPieData = Object.entries(loansByType).map(([name, value], index) => ({
+        name,
+        value,
+        color: pieColors[index % pieColors.length]
+      }));
+      
+      const advanceSalaryPieData = Object.entries(advanceSalaryByType).map(([name, value], index) => ({
+        name,
+        value,
+        color: pieColors[index % pieColors.length]
+      }));
+      
+      await transaction.commit();
+      
+      return {
+        success: true,
+        data: {
+          employees: {
+            total: totalEmployees,
+            citizen: citizenCount,
+            permanent: permanentCount,
+            foreign: foreignCount
+          },
+          advance: {
+            salary: advanceSalary,
+            spk: advanceSpk
+          },
+          deduction: {
+            loan: deductionLoan,
+            advanceSalary: deductionAdvanceSalary
+          },
+          loanPieData,
+          advanceSalaryPieData,
+          totalLoan: deductionLoan,
+          totalAdvanceSalary: deductionAdvanceSalary
+        }
+      };
+      
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
   }
 }
