@@ -427,8 +427,12 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                     <h2 className="font-normal text-4xl text-left">
                                         {loanPaymentHistory?.paymentSchedule 
                                             ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
-                                            : 0}
-                                        {` / ${data?.paidOffInstalment}`}
+                                            : 0
+                                        } / {data?.paidOffInstalment + (
+                                            loanPaymentHistory?.paymentSchedule 
+                                            ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
+                                            : 0
+                                        )}
                                     </h2>
                                 </div>
                                 <div className="bg-gray-td-50 flex p-12 flex-col rounded-bl-2xl">
