@@ -24,7 +24,23 @@ function RunPayroll({setShowForm, handleCreate, isCreatingPayrun = false}) {
     const shouldShowPayrun = () => {
         // ✅ Jika belum ada payrun (checkPayrun === null), show card untuk create payrun baru
         if (!payrunThisMonth?.checkPayrun) {
-            return true; // Show card untuk create payrun baru
+            // Jika belum ada payrun, cek apakah sudah tanggal payDay atau sesudahnya
+            const payDay = payrunThisMonth?.dataPaySchedule?.payDay; // Corrected to use 'payDay' property
+            const today = dayjs();
+            const currentDayOfMonth = today.date();
+            const currentMonth = today.month(); // 0-indexed month
+            const currentYear = today.year();
+
+            // Mendapatkan bulan dan tahun dari payrun yang akan datang (contoh: Desember 2025)
+            // Kita asumsikan payrunThisMonth?.dataPaySchedule?.startMonth merepresentasikan bulan payrun tersebut
+            const payrunMonth = dayjs(payrunThisMonth?.dataPaySchedule?.startMonth, 'MMMM-YYYY').month();
+            const payrunYear = dayjs(payrunThisMonth?.dataPaySchedule?.startMonth, 'MMMM-YYYY').year();
+            
+            // Tampilkan card hanya jika bulan dan tahun cocok dan sudah tanggal payDay atau sesudahnya
+            if (payDay && currentMonth === payrunMonth && currentYear === payrunYear && currentDayOfMonth >= payDay) {
+                return true; // Show card untuk create payrun baru
+            }
+            return false; // Jangan tampilkan jika belum tanggal payDay
         }
 
         // ✅ Jika status sudah "paid", tidak perlu ditampilkan lagi
