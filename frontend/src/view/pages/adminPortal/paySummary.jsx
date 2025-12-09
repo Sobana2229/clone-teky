@@ -1,90 +1,102 @@
 import { useState, useEffect } from "react";
-import { Calendar } from "@phosphor-icons/react";
+import { Calendar, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import dayjs from "dayjs";
-import YearPicker from "../../component/reports/YearPicker";
+import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWithQuickOptions";
+import reportStoreManagements from "../../../store/tdPayroll/report";
+import authStoreManagements from "../../../store/tdPayroll/auth";
 
 function PaySummary() {
-  // Year picker state
-  const [selectedYear, setSelectedYear] = useState(dayjs().year());
+  const { fetchDataReport, dataPaySummaryReport, loading, error } = reportStoreManagements();
+  const { user } = authStoreManagements();
+  const today = dayjs();
+  const [selectedPeriod, setSelectedPeriod] = useState(
+    today.format("YYYY-MM")
+  );
 
-  // Mock data - replace with actual API call
   const [reportData, setReportData] = useState({
-    organizationName: "Emaar 4",
-    startDate: "01/04/2025",
-    endDate: "31/03/2025",
-    employees: [
-      {
-        id: "TEK234",
-        name: "Ijlal Alim",
-        grossPay: 520050.0,
-        benefits: 36000.0,
-        donations: 0.0,
-        deductions: 3000.0,
-        taxes: 1250.0,
-        reimbursements: 0.0,
-        netPay: 479800.0,
-      },
-      {
-        id: "TEK232",
-        name: "Mubeen",
-        grossPay: 413550.0,
-        benefits: 28800.0,
-        donations: 2000.0,
-        deductions: 7500.0,
-        taxes: 1250.0,
-        reimbursements: 0.0,
-        netPay: 374000.0,
-      },
-      {
-        id: "7564646",
-        name: "Vabik",
-        grossPay: 624700.0,
-        benefits: 40000.0,
-        donations: 0.0,
-        deductions: 11000.0,
-        taxes: 44205.0,
-        reimbursements: 0.0,
-        netPay: 529495.0,
-      },
-      {
-        id: "46575654",
-        name: "Vabik",
-        grossPay: 304.0,
-        benefits: 28.0,
-        donations: 0.0,
-        deductions: 0.0,
-        taxes: 0.0,
-        reimbursements: 0.0,
-        netPay: 276.0,
-      },
-    ],
+    organizationName: "",
+    startDate: today.startOf("month"),
+    endDate: today.endOf("month"),
+    employees: [],
   });
 
   useEffect(() => {
-    // TODO: Fetch data from API based on selectedYear
-    // const fetchReportData = async () => {
-    //   const access_token = localStorage.getItem("accessToken");
-    //   // API call here with selectedYear
-    // };
-    // fetchReportData();
-  }, [selectedYear]);
+    const fetchReportData = async () => {
+      const access_token = localStorage.getItem("accessToken");
+      if (!access_token) return;
+      
+      const periodDate = dayjs(selectedPeriod);
+      const dateRange = {
+        startDate: periodDate.startOf("month").format("YYYY-MM-DD"),
+        endDate: periodDate.endOf("month").format("YYYY-MM-DD")
+      };
+      
+      try {
+        await fetchDataReport(access_token, dateRange, "pay-summary");
+      } catch (error) {
+        // console.error("Failed to fetch pay summary report:", error);
+      }
+    };
+    
+    fetchReportData();
+  }, [selectedPeriod]);
 
-  const handleYearSelect = (year) => {
-    setSelectedYear(year);
+  // Update report data when API data changes
+  useEffect(() => {
+    if (dataPaySummaryReport) {
+      const periodDate = dayjs(selectedPeriod);
+      setReportData({
+        organizationName: user?.organization?.organizationDetail?.name,
+        startDate: periodDate.startOf("month"),
+        endDate: periodDate.endOf("month"),
+        employees: dataPaySummaryReport?.map((employee, index) => ({
+          id: employee.employeeId,
+          name: employee.employeeName,
+          grossPay: employee.grossPay || 0,
+          benefits: employee.benefits || 0,
+          deductions: employee.deductions || 0,
+          reimbursements: employee.reimbursements || 0,
+          netPay: employee.netPay || 0,
+        })),
+      });
+    }
+  }, [dataPaySummaryReport, selectedPeriod, user]);
+
+  const handlePeriodSelect = (period) => {
+    setSelectedPeriod(period);
   };
 
-  const formatYearDisplay = (year) => {
-    if (!year) return "Select Year";
-    const currentYear = dayjs().year();
-    const prevYear = currentYear - 1;
+  const formatPeriodDisplay = (period) => {
+    if (!period) return "Select Month";
+    const periodDate = dayjs(period);
+    const currentMonth = dayjs();
+    const prevMonth = currentMonth.subtract(1, "month");
 
-    if (year === prevYear) {
-      return "Previous Year";
+    if (periodDate.isSame(prevMonth, "month")) {
+      return "Previous Month";
     }
-    if (year === currentYear) {
-      return "This Year";
+    if (periodDate.isSame(currentMonth, "month")) {
+      return "Current Month";
     }
-    return year.toString();
+    return periodDate.format("MMMM YYYY");
+  };
+
+  const handlePreviousPeriod = () => {
+    const newPeriod = dayjs(selectedPeriod)
+      .subtract(1, "month")
+      .format("YYYY-MM");
+    handlePeriodSelect(newPeriod);
+  };
+
+  const handleNextPeriod = () => {
+    const newPeriod = dayjs(selectedPeriod).add(1, "month").format("YYYY-MM");
+    handlePeriodSelect(newPeriod);
+  };
+
+  const formatDateRange = (startDate, endDate) => {
+    return `${startDate.format("DD-MMM-YYYY")} - ${endDate.format(
+      "DD-MMM-YYYY"
+    )}`;
   };
 
   const formatCurrency = (value) => {
@@ -101,18 +113,14 @@ function PaySummary() {
     (acc, employee) => ({
       grossPay: acc.grossPay + employee.grossPay,
       benefits: acc.benefits + employee.benefits,
-      donations: acc.donations + employee.donations,
       deductions: acc.deductions + employee.deductions,
-      taxes: acc.taxes + employee.taxes,
       reimbursements: acc.reimbursements + employee.reimbursements,
       netPay: acc.netPay + employee.netPay,
     }),
     {
       grossPay: 0,
       benefits: 0,
-      donations: 0,
       deductions: 0,
-      taxes: 0,
       reimbursements: 0,
       netPay: 0,
     }
@@ -127,10 +135,10 @@ function PaySummary() {
           <div className="flex items-center gap-2 relative z-30">
             <div className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md bg-white">
               <Calendar size={16} className="text-[#6B7280]" />
-              <YearPicker
-                selectedYear={selectedYear}
-                onYearSelect={handleYearSelect}
-                formatYearDisplay={formatYearDisplay}
+              <PeriodPickerWithQuickOptions
+                selectedPeriod={selectedPeriod}
+                onPeriodSelect={handlePeriodSelect}
+                formatPeriodDisplay={formatPeriodDisplay}
               />
             </div>
           </div>
@@ -147,12 +155,27 @@ function PaySummary() {
                 <h2 className="text-lg font-regular text-[#374151] mb-2">
                   {reportData.organizationName}
                 </h2>
-                <h3 className="text-xl font-regular text-[#1F2937] mb-2">
+                <h3 className="text-xl font-regular text-[#1F2937] mb-4">
                   Pay Summary
                 </h3>
-                <p className="text-sm font-regular text-[#4B5563]">
-                  {reportData.startDate} to {reportData.endDate}
-                </p>
+                {/* Date Range with Navigation */}
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    onClick={handlePreviousPeriod}
+                    className="p-1 hover:bg-[#F3F4F6] rounded transition-colors"
+                  >
+                    <CaretLeft size={16} className="text-[#6B7280]" />
+                  </button>
+                  <button
+                    onClick={handleNextPeriod}
+                    className="p-1 hover:bg-[#F3F4F6] rounded transition-colors"
+                  >
+                    <CaretRight size={16} className="text-[#6B7280]" />
+                  </button>
+                  <p className="text-sm font-regular text-[#4B5563]">
+                    {formatDateRange(reportData.startDate, reportData.endDate)}
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -174,13 +197,7 @@ function PaySummary() {
                       BENEFITS
                     </th>
                     <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF] whitespace-nowrap">
-                      DONATIONS
-                    </th>
-                    <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF] whitespace-nowrap">
                       DEDUCTIONS
-                    </th>
-                    <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF] whitespace-nowrap">
-                      TAXES
                     </th>
                     <th className="pl-2 pr-8 py-4 text-right text-sm font-medium text-[#4A9EFF] whitespace-nowrap">
                       REIMBURSEMENTS
@@ -209,13 +226,7 @@ function PaySummary() {
                         {formatCurrency(employee.benefits)}
                       </td>
                       <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
-                        {formatCurrency(employee.donations)}
-                      </td>
-                      <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
                         {formatCurrency(employee.deductions)}
-                      </td>
-                      <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
-                        {formatCurrency(employee.taxes)}
                       </td>
                       <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
                         {formatCurrency(employee.reimbursements)}
@@ -238,18 +249,12 @@ function PaySummary() {
                       {formatCurrency(totals.benefits)}
                     </td>
                     <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
-                      {formatCurrency(totals.donations)}
-                    </td>
-                    <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
                       {formatCurrency(totals.deductions)}
-                    </td>
-                    <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
-                      {formatCurrency(totals.taxes)}
                     </td>
                     <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
                       {formatCurrency(totals.reimbursements)}
                     </td>
-                    <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] border-b border-[#E5E7EB]">
+                    <td className="pl-2 pr-8 py-3 text-[16px] text-right text-[#374151] font-medium border-b border-[#E5E7EB]">
                       {formatCurrency(totals.netPay)}
                     </td>
                   </tr>

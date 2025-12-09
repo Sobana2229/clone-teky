@@ -12,6 +12,8 @@ class ControllerReport {
         response = await ServiceReport.getReport(req.body,organizationsUuid, type);
       } else if(type === "payroll-lop-report"){
         response = await ServiceReport.getPayrollLopReport(req.body,organizationsUuid);
+      } else if(type === "pay-summary"){
+        response = await ServiceReport.getPaySummaryReport(req.body,organizationsUuid);
       }
       new Response(response)
         .customCode(200)
