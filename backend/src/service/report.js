@@ -32,7 +32,9 @@ const {
   BreakEmployee,
   EffectiveDayBreakPlan,
   PayrunEmployeeSummary,
-  Designation
+  Designation,
+  ReimbursementEmployeePortal,
+  ReimbursementEmployeePortalBill
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -608,6 +610,120 @@ class ServiceReport {
           paymentDate: summary.paymentDate
         };
       });
+      
+      await transaction.commit();
+      
+      return {
+        success: true,
+        data: formattedData,
+        totalCount: formattedData.length
+      };
+      
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getPaySummaryReport(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { startDate, endDate, search } = input;
+      
+      // Build where clause for filtering
+      let whereClause = {
+        organizationUuid
+      };
+      
+      // Add date range filter if provided
+      if (startDate || endDate) {
+        whereClause.paymentDate = {};
+        if (startDate) {
+          whereClause.paymentDate[Op.gte] = dayjs(startDate).startOf('day').toDate();
+        }
+        if (endDate) {
+          whereClause.paymentDate[Op.lte] = dayjs(endDate).endOf('day').toDate();
+        }
+      }
+      
+      // Fetch PayrunEmployeeSummaries with employee details
+      const payrunEmployeeSummaries = await PayrunEmployeeSummary.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            attributes: ['uuid', 'employeeId', 'firstName', 'middleName', 'lastName'],
+            where: search ? {
+              [Op.or]: [
+                { firstName: { [Op.iLike]: `%${search}%` } },
+                { middleName: { [Op.iLike]: `%${search}%` } },
+                { lastName: { [Op.iLike]: `%${search}%` } },
+                { employeeId: { [Op.iLike]: `%${search}%` } }
+              ]
+            } : {}
+          }
+        ],
+        attributes: [
+          'uuid',
+          'employeeUuid',
+          'netPayMonthly',
+          'deductions',
+          'grossPay',
+          'totalEmployeeMonthly',
+          'totalEmployerMonthly',
+          'admin',
+          'paymentDate'
+        ],
+        order: [['paymentDate', 'DESC']],
+        transaction
+      });
+      
+      // Calculate reimbursements for each employee
+      const formattedData = await Promise.all(payrunEmployeeSummaries.map(async (summary) => {
+        const employee = summary.Employee;
+        const fullName = [employee.firstName, employee.middleName, employee.lastName]
+          .filter(name => name)
+          .join(' ');
+        
+        // Calculate benefits = totalEmployeeMonthly + totalEmployerMonthly + admin
+        const benefits = (parseFloat(summary.totalEmployeeMonthly) || 0) + 
+                         (parseFloat(summary.totalEmployerMonthly) || 0) + 
+                         (parseFloat(summary.admin) || 0);
+        
+        // Calculate reimbursements for this employee in the payrun period
+        const paymentDate = dayjs(summary.paymentDate);
+        const periodStartDate = paymentDate.subtract(1, 'month').startOf('month').toDate();
+        const periodEndDate = paymentDate.subtract(1, 'month').endOf('month').toDate();
+        
+        const reimbursements = await ReimbursementEmployeePortal.findAll({
+          where: {
+            employeeUuid: employee.uuid,
+            organizationUuid,
+            status: 'approve',
+            claimDate: {
+              [Op.between]: [periodStartDate, periodEndDate]
+            }
+          },
+          attributes: ['approvedAmount'],
+          transaction
+        });
+        
+        const totalReimbursementAmount = reimbursements.reduce((sum, reimb) => {
+          return sum + (parseFloat(reimb.approvedAmount) || 0);
+        }, 0);
+        
+        return {
+          employeeUuid: employee.uuid,
+          employeeId: employee.employeeId,
+          employeeName: fullName,
+          grossPay: parseFloat(summary.grossPay) || 0,
+          benefits: benefits,
+          deductions: parseFloat(summary.deductions) || 0,
+          reimbursements: totalReimbursementAmount,
+          netPay: parseFloat(summary.netPayMonthly) || 0,
+          paymentDate: summary.paymentDate
+        };
+      }));
       
       await transaction.commit();
       

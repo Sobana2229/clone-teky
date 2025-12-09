@@ -14,6 +14,7 @@ import DocumentPages from "../src/view/pages/adminPortal/documents";
 import ReportPages from "../src/view/pages/adminPortal/reports";
 import PayrollJournalSummary from "../src/view/pages/adminPortal/payrollJournalSummary";
 import PayrollSummary from "../src/view/pages/adminPortal/payrollSummary";
+import PaySummary from "../src/view/pages/adminPortal/paySummary";
 import LeaveReports from "../src/view/pages/adminPortal/leaveReports";
 import PayrollLOPReport from "../src/view/pages/adminPortal/payrollLOPReport";
 import LOPReport from "../src/view/pages/adminPortal/lopReport";
@@ -164,6 +165,7 @@ const adminRoutes = [
   { path: "documents", element: <DocumentPages /> },
   { path: "reports/payroll-journal-summary", element: <PayrollJournalSummary /> },
   { path: "reports/payroll-summary", element: <PayrollSummary /> },
+  { path: "reports/pay-summary", element: <PaySummary /> },
   { path: "reports/lop-report", element: <LOPReport /> },
   { path: "reports/loan-outstanding-summary", element: <LoanOutstandingSummary /> },
   { path: "reports/loan-overall-summary", element: <LoanOverallSummary /> },
