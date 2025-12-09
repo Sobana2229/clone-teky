@@ -22,44 +22,70 @@ function RunPayroll({setShowForm, handleCreate, isCreatingPayrun = false}) {
     }, []);
 
     const shouldShowPayrun = () => {
-        // ✅ Jika belum ada payrun (checkPayrun === null), show card untuk create payrun baru
-        if (!payrunThisMonth?.checkPayrun) {
-            // Jika belum ada payrun, cek apakah sudah tanggal payDay atau sesudahnya
-            const payDay = payrunThisMonth?.dataPaySchedule?.payDay; // Corrected to use 'payDay' property
-            const today = dayjs();
-            const currentDayOfMonth = today.date();
-            const currentMonth = today.month(); // 0-indexed month
-            const currentYear = today.year();
-
-            // Mendapatkan bulan dan tahun dari payrun yang akan datang (contoh: Desember 2025)
-            // Kita asumsikan payrunThisMonth?.dataPaySchedule?.startMonth merepresentasikan bulan payrun tersebut
-            const payrunMonth = dayjs(payrunThisMonth?.dataPaySchedule?.startMonth, 'MMMM-YYYY').month();
-            const payrunYear = dayjs(payrunThisMonth?.dataPaySchedule?.startMonth, 'MMMM-YYYY').year();
-            
-            // Tampilkan card hanya jika bulan dan tahun cocok dan sudah tanggal payDay atau sesudahnya
-            if (payDay && currentMonth === payrunMonth && currentYear === payrunYear && currentDayOfMonth >= payDay) {
-                return true; // Show card untuk create payrun baru
-            }
-            return false; // Jangan tampilkan jika belum tanggal payDay
-        }
-
-        // ✅ Jika status sudah "paid", tidak perlu ditampilkan lagi
-        if (payrunThisMonth?.checkPayrun?.status === "paid") {
+        // ✅ Jika tidak ada dataPaySchedule, tidak bisa show payrun
+        if (!payrunThisMonth?.dataPaySchedule) {
             return false;
         }
 
-        // ✅ Untuk payrun dengan status draft/paymentDue/reject, selalu tampilkan card
-        // Tidak perlu check payDate karena payrun ini masih perlu di-edit/approve
+        const today = dayjs();
+        const currentDayOfMonth = today.date();
+        const currentMonth = today.month(); // 0-indexed
+        const currentYear = today.year();
+        
+        // Ambil payDay dari dataPaySchedule
+        const payDay = payrunThisMonth?.dataPaySchedule?.payDay || 1;
+        
+        // Parse startMonth untuk mendapatkan bulan payrun dari backend
+        // Backend sudah menghitung bulan yang benar (loop dari April sampai bulan yang belum paid)
+        const startMonth = payrunThisMonth?.dataPaySchedule?.startMonth;
+        let payrunMonth = currentMonth;
+        let payrunYear = currentYear;
+        
+        if (startMonth) {
+            const payrunMonthDate = dayjs(startMonth, 'MMMM-YYYY');
+            if (payrunMonthDate.isValid()) {
+                payrunMonth = payrunMonthDate.month();
+                payrunYear = payrunMonthDate.year();
+            }
+        }
+
+        // ✅ Jika ada payrun dengan status draft/paymentDue/reject, selalu tampilkan card
         const status = payrunThisMonth?.checkPayrun?.status;
         if (status === "draft" || status === "paymentDue" || status === "reject") {
             return true;
         }
 
-        // ✅ Fallback: jika ada payDate, check apakah sudah mencapai payDate
-        if (payrunThisMonth?.dataPaySchedule?.payDate) {
-            const today = dayjs();
-            const payDate = dayjs(payrunThisMonth?.dataPaySchedule?.payDate);
-            return today.isAfter(payDate, 'day') || today.isSame(payDate, 'day');
+        // ✅ Jika status sudah "paid", tidak perlu ditampilkan
+        // Backend akan return bulan berikutnya dengan checkPayrun = null
+        if (status === "paid") {
+            return false;
+        }
+
+        // ✅ Jika belum ada payrun (checkPayrun === null), cek apakah sudah waktunya show card
+        // Logic: Show card jika:
+        // 1. Bulan saat ini > bulan payrun (sudah lewat) -> show langsung
+        // 2. Bulan saat ini = bulan payrun DAN sudah tanggal payDay -> show
+        // 3. Bulan saat ini < bulan payrun -> jangan show (belum waktunya)
+        if (!payrunThisMonth?.checkPayrun) {
+            // Case 1: Tahun saat ini > tahun payrun -> sudah lewat, show
+            if (currentYear > payrunYear) {
+                return true;
+            }
+            
+            // Case 2: Tahun sama
+            if (currentYear === payrunYear) {
+                // Bulan saat ini > bulan payrun -> sudah lewat, show
+                if (currentMonth > payrunMonth) {
+                    return true;
+                }
+                // Bulan sama, cek payDay
+                if (currentMonth === payrunMonth && currentDayOfMonth >= payDay) {
+                    return true;
+                }
+            }
+            
+            // Belum waktunya
+            return false;
         }
 
         return false;
