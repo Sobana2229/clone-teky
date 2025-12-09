@@ -20,6 +20,7 @@ function ReportPages() {
     const reportRoutes = {
       "Payroll Journal Summary": "/reports/payroll-journal-summary",
       "Payroll Summary": "/reports/payroll-summary",
+      "Pay Summary": "/reports/pay-summary",
       "Payroll LOP Report": "/reports/leave-reports/payroll-lop-report",
       "LOP Report": "/reports/lop-report",
       "Loan Outstanding Summary": "/reports/loan-outstanding-summary",
