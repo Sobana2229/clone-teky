@@ -1,7 +1,7 @@
 const { LoanName, sequelize, Loan, Employee, LoanPause, LoanPayment, Payrun } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
 const ValidationLoan = require('../validations/loan');
-const { generateLoanNumber } = require('../../helper/globalHalper');
+const { generateLoanNumber, checkPayrunForMonth } = require('../../helper/globalHalper');
 const dayjs = require('dayjs');
 const { Op } = require('sequelize');
 const MiddlewareAuth = require('../middlewares/auth');
@@ -499,6 +499,24 @@ class Serviceloan {
         .withLoanNameUuid()
         .withReason()
         .build()
+      
+      // ✅ Check if there's an existing payrun for the loan's deduction start month
+      if (input.deductionStartDate) {
+        const payrunCheck = await checkPayrunForMonth(
+          organizationUuid, 
+          input.deductionStartDate, 
+          transaction
+        );
+        
+        if (payrunCheck.hasPayrun) {
+          throw new Throw()
+            .customCode(400)
+            .customMessage(
+              `Cannot ${uuid ? 'update' : 'create'} loan because payrun for ${payrunCheck.periodMonth} has already been created with status: ${payrunCheck.payrunStatus}. Please delete or reject the payrun first.`
+            )
+            .build();
+        }
+      }
         
       if(uuid){
         // **UPDATE MODE: Check if loan exists**
