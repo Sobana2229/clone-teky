@@ -72,9 +72,8 @@ class ServiceAuth {
         .withRemember()
         .build();
 
-      // Find user in each model
-      const foundUser = await User.findOne({ where: { email, status: "active" }, transaction });
-      const foundEmployee = await Employee.findOne({
+      // Fetch ALL candidates to support duplicate emails across organizations
+      const employeeCandidates = await Employee.findAll({
         where: { email, status: "active" },
         include: [
           { model: WorkLocation },
@@ -85,9 +84,10 @@ class ServiceAuth {
         ],
         transaction
       });
-      const foundAdditionalUser = await AdditionalUser.findOne({ where: { email, status: "active" }, transaction });
+      const additionalUserCandidates = await AdditionalUser.findAll({ where: { email, status: "active" }, transaction });
+      const userCandidates = await User.findAll({ where: { email, status: "active" }, transaction });
 
-      if (!foundUser && !foundEmployee && !foundAdditionalUser) {
+      if (employeeCandidates.length === 0 && additionalUserCandidates.length === 0 && userCandidates.length === 0) {
         throw new Throw()
           .customCode(400)
           .customMessage("Please check your email or password, try again.")
@@ -97,76 +97,67 @@ class ServiceAuth {
       let user = null;
       let userType = null;
 
-      // ✅ Priority: Employee > AdditionalUser > User
-      // Check Employee first
-      if (foundEmployee) {
-        const employeePasswordCorrect = foundEmployee.comparePassword(password);
-        if (employeePasswordCorrect) {
-          user = foundEmployee;
-          userType = "Employee";
-          
-          // Employee portal access checks
-          // ✅ Use organizationUuid directly from employee, with fallback to organizationDetail
-          const organizationUuid = foundEmployee.organizationUuid || foundEmployee?.organizationDetail?.uuid;
-          
-          const statusEmployeePortal = await EmployeePortal.findOne({
-            where: {
-              organizationUuid: organizationUuid,
-            },
-            transaction
-          });
+      const pickLatest = (arr) => arr.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0];
 
-          // ✅ Clear validation logic: Error if any of these conditions are true
-          const isRoleDefault = foundEmployee?.role?.name === "DEFAULT";
-          const isEmployeePortalDisabled = !foundEmployee?.isEnablePortalAccess;
-          const isOrganizationPortalDisabled = !statusEmployeePortal || !statusEmployeePortal?.isEnable;
-          const isEmployeeInactive = foundEmployee?.status !== "active";
-          const isRoleInactive = foundEmployee?.role?.status !== "active";
+      // Priority: Employee > AdditionalUser > User
+      const matchedEmployees = employeeCandidates.filter(e => e.comparePassword(password));
+      if (matchedEmployees.length > 0) {
+        const foundEmployee = pickLatest(matchedEmployees);
+        user = foundEmployee;
+        userType = "Employee";
 
-          if (
-            isRoleDefault ||
-            isEmployeePortalDisabled ||
-            isOrganizationPortalDisabled ||
-            isEmployeeInactive ||
-            isRoleInactive
-          ) {
-            // ✅ Generate specific error message based on failed condition
-            let errorMessage = "Please contact your organization to enable Employee Portal access before proceeding";
-            
-            if (isRoleDefault) {
-              errorMessage = "Your role is set to DEFAULT. Please contact your organization to assign a proper role.";
-            } else if (isEmployeePortalDisabled) {
-              errorMessage = "Employee Portal access is disabled for your account. Please contact your organization to enable it.";
-            } else if (isOrganizationPortalDisabled) {
-              errorMessage = "Employee Portal access is disabled for your organization. Please contact your organization administrator.";
-            } else if (isEmployeeInactive) {
-              errorMessage = "Your account is inactive. Please contact your organization to activate your account.";
-            } else if (isRoleInactive) {
-              errorMessage = `Your role "${foundEmployee?.role?.name || 'Unknown'}" is inactive. Please contact your organization to activate your role.`;
-            }
-            
-            const err = new Error(errorMessage);
-            err.name = "Custom";
-            err.code = 400;
-            throw err;
+        // Employee portal access checks
+        const organizationUuid = foundEmployee.organizationUuid || foundEmployee?.organizationDetail?.uuid;
+        const statusEmployeePortal = await EmployeePortal.findOne({
+          where: { organizationUuid },
+          transaction
+        });
+
+        const isRoleDefault = foundEmployee?.role?.name === "DEFAULT";
+        const isEmployeePortalDisabled = !foundEmployee?.isEnablePortalAccess;
+        const isOrganizationPortalDisabled = !statusEmployeePortal || !statusEmployeePortal?.isEnable;
+        const isEmployeeInactive = foundEmployee?.status !== "active";
+        const isRoleInactive = foundEmployee?.role?.status !== "active";
+
+        if (
+          isRoleDefault ||
+          isEmployeePortalDisabled ||
+          isOrganizationPortalDisabled ||
+          isEmployeeInactive ||
+          isRoleInactive
+        ) {
+          let errorMessage = "Please contact your organization to enable Employee Portal access before proceeding";
+          if (isRoleDefault) {
+            errorMessage = "Your role is set to DEFAULT. Please contact your organization to assign a proper role.";
+          } else if (isEmployeePortalDisabled) {
+            errorMessage = "Employee Portal access is disabled for your account. Please contact your organization to enable it.";
+          } else if (isOrganizationPortalDisabled) {
+            errorMessage = "Employee Portal access is disabled for your organization. Please contact your organization administrator.";
+          } else if (isEmployeeInactive) {
+            errorMessage = "Your account is inactive. Please contact your organization to activate your account.";
+          } else if (isRoleInactive) {
+            errorMessage = `Your role "${foundEmployee?.role?.name || 'Unknown'}" is inactive. Please contact your organization to activate your role.`;
           }
+
+          const err = new Error(errorMessage);
+          err.name = "Custom";
+          err.code = 400;
+          throw err;
         }
       }
 
-      // Check AdditionalUser second (only if Employee not found or password wrong)
-      if (foundAdditionalUser && !user) {
-        const additionalUserPasswordCorrect = foundAdditionalUser.comparePassword(password);
-        if (additionalUserPasswordCorrect) {
-          user = foundAdditionalUser;
+      if (!user) {
+        const matchedAdditionalUsers = additionalUserCandidates.filter(u => u.comparePassword(password));
+        if (matchedAdditionalUsers.length > 0) {
+          user = pickLatest(matchedAdditionalUsers);
           userType = "AdditionalUser";
         }
       }
 
-      // Check User last (only if Employee and AdditionalUser not found or password wrong)
-      if (foundUser && !user) {
-        const userPasswordCorrect = foundUser.comparePassword(password);
-        if (userPasswordCorrect) {
-          user = foundUser;
+      if (!user) {
+        const matchedUsers = userCandidates.filter(u => u.comparePassword(password));
+        if (matchedUsers.length > 0) {
+          user = pickLatest(matchedUsers);
           userType = "User";
         }
       }
