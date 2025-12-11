@@ -168,7 +168,6 @@ function Dashboard() {
           items-start justify-start
           w-full h-full
           p-6
-          bg-gray-td-300
           overflow-auto
           "
       >
@@ -310,10 +309,10 @@ function Dashboard() {
                   <h2 className="text-lg font-normal text-gray-700">Employees Status</h2>
                   <div className="w-full flex items-center justify-between space-x-5">
                     <div className="w-full rounded-lg bg-green-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.active} <span className="text-sm font-light">Active</span>
+                      {employeeData.active} <span className="text-sm font-normal text-green-600">Active</span>
                     </div>
                     <div className="w-full rounded-lg bg-red-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.inactive} <span className="text-sm font-light">Inactive</span>
+                      {employeeData.inactive} <span className="text-sm font-normal text-red-600">Inactive</span>
                     </div>
                   </div>
                 </div>
@@ -322,10 +321,10 @@ function Dashboard() {
                   <h2 className="text-lg font-normal text-gray-700 mb-2">SPK Status</h2>
                   <div className="w-full flex items-center justify-between space-x-5">
                     <div className="w-full rounded-lg bg-green-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.spkEnabled} <span className="text-sm font-light">Enabled</span>
+                      {employeeData.spkEnabled} <span className="text-sm font-normal text-green-600">Enabled</span>
                     </div>
                     <div className="w-full rounded-lg bg-red-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.spkDisabled} <span className="text-sm font-light">Disabled</span>
+                      {employeeData.spkDisabled} <span className="text-sm font-normal text-red-600">Disabled</span>
                     </div>
                   </div>
                 </div>
@@ -403,7 +402,7 @@ function Dashboard() {
               "
               >
                 {/* Filter Dropdown */}
-                {/* <button
+                <button
                   onClick={() => setIsDropdownFilterOpen(!isDropdownFilterOpen)}
                   className="flex items-center flex-shrink-0 px-2 gap-2 rounded-lg border border-gray-300"
                 >
@@ -443,7 +442,7 @@ function Dashboard() {
                         >
                           <div className="w-2 h-2 bg-[#5de4c2] rounded-full"></div>
                           <span className="text-sm font-medium text-gray-900">
-                            All Components + Taxes
+                            Net Salary + SPK Con...
                           </span>
                         </button>
 
@@ -475,7 +474,7 @@ function Dashboard() {
                       </div>
                     )}
                   </div>
-                </button> */}
+                </button>
 
                 {/* Period Dropdown */}
                 <button
