@@ -1939,7 +1939,56 @@ class ServiceReport {
         value,
         color: pieColors[index % pieColors.length]
       }));
-      
+
+      // 5. Get Notification Data
+      // Reimbursements with status 'submitted'
+      const reimbursements = await ReimbursementEmployeePortal.findAll({
+        where: { 
+          organizationUuid,
+          status: 'submitted'
+        },
+        include: [{
+          model: Employee,
+          attributes: ['firstName']
+        }],
+        transaction
+      });
+      const reimbursementInitials = reimbursements
+        .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .filter(Boolean);
+
+      // Leave with status 'pending'
+      const leaves = await LeaveEmployee.findAll({
+        where: { 
+          organizationUuid,
+          status: 'pending'
+        },
+        include: [{
+          model: Employee,
+          attributes: ['firstName']
+        }],
+        transaction
+      });
+      const leaveInitials = leaves
+        .map(l => l.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .filter(Boolean);
+
+      // Regularization with status 'pending'
+      const regularizations = await EmployeeRegilastion.findAll({
+        where: { 
+          organizationUuid,
+          status: 'pending'
+        },
+        include: [{
+          model: Employee,
+          attributes: ['firstName']
+        }],
+        transaction
+      });
+      const regularizationInitials = regularizations
+        .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .filter(Boolean);
+
       await transaction.commit();
       
       return {
@@ -1966,7 +2015,12 @@ class ServiceReport {
           loanPieData,
           advanceSalaryPieData,
           totalLoan: deductionLoan,
-          totalAdvanceSalary: deductionAdvanceSalary
+          totalAdvanceSalary: deductionAdvanceSalary,
+          dataNotif: {
+            reimbursements: reimbursementInitials,
+            leave: leaveInitials,
+            regulation: regularizationInitials,
+          }
         }
       };
       

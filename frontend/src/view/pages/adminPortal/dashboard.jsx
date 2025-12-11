@@ -7,6 +7,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import reportStoreManagements from "../../../store/tdPayroll/report";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { Plant } from "@phosphor-icons/react/dist/ssr";
+import { Link } from "react-router-dom";
 
 function Dashboard() {
   const { fetchDataReport, dataDashboard, loading } = reportStoreManagements();
@@ -144,15 +145,25 @@ function Dashboard() {
   const permanentPercentage = employeeData.total > 0 ? (employeeData.permanent / employeeData.total) * 100 : 0;
   const foreignPercentage = employeeData.total > 0 ? (employeeData.foreign / employeeData.total) * 100 : 0;
 
+  // Get notification data from API
+  const dataNotif = dataDashboard?.dataNotif || { reimbursements: [], leave: [], regulation: [] };
+
   const claims = [
-    { id: 1, type: 'Reimbursements', label: 'Reimbursements claim(s) pending approval.' },
-    { id: 2, type: 'Salary', label: 'Salary claim(s) pending approval.' },
-    { id: 3, type: 'Regularization', label: 'Regularization claim(s) pending approval.' },
-    { id: 4, type: 'Leave', label: 'Leave claim(s) pending approval.', hasArrow: true },
-    { id: 5, type: 'Attendance', label: 'Attendance claim(s) pending approval.' },
+    { id: 1, type: 'Reimbursements', label: 'Reimbursements claim(s) pending approval.', initials: dataNotif.reimbursements || [] },
+    { id: 2, type: 'Leave', label: 'Leave claim(s) pending approval.', initials: dataNotif.leave || [] },
+    { id: 3, type: 'Attendance', label: 'Attendance claim(s) pending approval.', initials: dataNotif.regulation || [] },
   ];
-  const avatarInitials = ['A','B','C'];
-  const extraAvatarCount = 4;
+
+  // Random background colors for avatars
+  const avatarColors = [
+    'bg-red-200', 'bg-blue-200', 'bg-green-200', 'bg-yellow-200', 
+    'bg-purple-200', 'bg-pink-200', 'bg-indigo-200', 'bg-teal-200',
+    'bg-orange-200', 'bg-cyan-200'
+  ];
+
+  const getRandomColor = (index) => {
+    return avatarColors[index % avatarColors.length];
+  };
 
   const formatCurrency = (amount) => {
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -971,45 +982,54 @@ function Dashboard() {
             <div
               className="w-full h-full flex flex-col items-start justify-start p-6 space-y-6 overflow-y-auto"
             >
-              {claims.map((claim, index) => (
-                <div
-                  className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
-                >
+              {claims.map((claim, index) => {
+                if(claim.initials.length === 0){
+                  return null;
+                }
+                return (
                   <div
-                    key={claim.id}
-                    className="flex items-start justify-start p-2 cursor-pointer w-full gap-4 flex-col"
-                    onClick={() => handleClaimClick(claim)}
+                    className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
                   >
-                    <h1 className="font-semibold text-lg">{claim.type}</h1>
-                    <span className="text-gray-700 text-base flex-1">
-                      {claim.label}
-                    </span>
-                    {claim.hasArrow && (
-                      <ArrowRightIcon size={16} className="text-black -rotate-45" />
-                    )}
-                    <div className="w-full flex items-center justify-between">
-                      {/* icon and  */}
-                      <div className="flex items-center">
-                        {avatarInitials.map((ch, idx) => (
-                          <div
-                            key={idx}
-                            className={`h-8 w-8 rounded-full bg-gray-300 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
-                          >
-                            {ch}
-                          </div>
-                        ))}
-                        <div className="h-8 w-8 rounded-full bg-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white -ml-3">
-                          +{extraAvatarCount}
+                    <div
+                      key={claim.id}
+                      className="flex items-start justify-start p-2 cursor-pointer w-full gap-4 flex-col"
+                      onClick={() => handleClaimClick(claim)}
+                    >
+                      <h1 className="font-semibold text-lg">{claim.type}</h1>
+                      <span className="text-gray-700 text-base flex-1">
+                        {claim.label}
+                      </span>
+                      <div className="w-full flex items-center justify-between">
+                        {/* Avatar initials from API */}
+                        <div className="flex items-center">
+                          {claim.initials.slice(0, 3).map((ch, idx) => (
+                            <div
+                              key={idx}
+                              className={`h-8 w-8 rounded-full ${getRandomColor(idx)} text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
+                            >
+                              {ch}
+                            </div>
+                          ))}
+                          {claim.initials.length > 3 && (
+                            <div className="h-8 w-8 rounded-full bg-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white -ml-3">
+                              +{claim.initials.length - 3}
+                            </div>
+                          )}
                         </div>
+                        <Link 
+                          to={
+                            claim.type === "Leave" ? "/leave-approval" : 
+                            claim.type === "Attendance" ? "/regularization-attendance" : "/reimbursement"
+                          }
+                          className="flex items-center justify-center text-[#1F87FF] space-x-2 text-base font-medium">
+                          <span className="pt-1">View All</span>
+                          <ArrowSquareOut size={23} weight="fill" />
+                        </Link>
                       </div>
-                      <button className="flex items-center justify-center text-[#1F87FF] space-x-2 text-base font-medium">
-                        <span className="pt-1">View All</span>
-                        <ArrowSquareOut size={23} weight="fill" />
-                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>
