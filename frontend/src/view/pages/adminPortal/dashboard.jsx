@@ -7,6 +7,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import reportStoreManagements from "../../../store/tdPayroll/report";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { Plant } from "@phosphor-icons/react/dist/ssr";
+import { Link } from "react-router-dom";
 
 function Dashboard() {
   const { fetchDataReport, dataDashboard, loading } = reportStoreManagements();
@@ -18,6 +19,7 @@ function Dashboard() {
     selectedPeriod: dayjs().format("YYYY-MM"),
     component: "All Components + Taxes",
   })
+  const [periodType, setPeriodType] = useState('1Y'); // '3M', '6M', '1Y', 'CF'
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState('All Notification');
   
@@ -46,6 +48,33 @@ function Dashboard() {
       selectedPeriod: `${viewYear}-${monthIndex.toString().padStart(2, '0')}`,
     }));
     setIsDropdownPeriodOpen(false);
+  };
+
+  const handlePeriodTypeSelect = (type) => {
+    setPeriodType(type);
+    if (type === 'CF') {
+      setIsDropdownPeriodOpen(true);
+    } else {
+      setIsDropdownPeriodOpen(false);
+      const now = dayjs();
+      let startDate;
+      switch (type) {
+        case '3M':
+          startDate = now.subtract(3, 'month');
+          break;
+        case '6M':
+          startDate = now.subtract(6, 'month');
+          break;
+        case '1Y':
+        default:
+          startDate = now.subtract(1, 'year');
+          break;
+      }
+      setFilter((prev) => ({
+        ...prev,
+        selectedPeriod: startDate.format('YYYY-MM'),
+      }));
+    }
   };
 
   const handleFilterChange = (filterOption) => {
@@ -116,15 +145,25 @@ function Dashboard() {
   const permanentPercentage = employeeData.total > 0 ? (employeeData.permanent / employeeData.total) * 100 : 0;
   const foreignPercentage = employeeData.total > 0 ? (employeeData.foreign / employeeData.total) * 100 : 0;
 
+  // Get notification data from API
+  const dataNotif = dataDashboard?.dataNotif || { reimbursements: [], leave: [], regulation: [] };
+
   const claims = [
-    { id: 1, type: 'Reimbursements', label: 'Reimbursements claim(s) pending approval.' },
-    { id: 2, type: 'Salary', label: 'Salary claim(s) pending approval.' },
-    { id: 3, type: 'Regularization', label: 'Regularization claim(s) pending approval.' },
-    { id: 4, type: 'Leave', label: 'Leave claim(s) pending approval.', hasArrow: true },
-    { id: 5, type: 'Attendance', label: 'Attendance claim(s) pending approval.' },
+    { id: 1, type: 'Reimbursements', label: 'Reimbursements claim(s) pending approval.', initials: dataNotif.reimbursements || [] },
+    { id: 2, type: 'Leave', label: 'Leave claim(s) pending approval.', initials: dataNotif.leave || [] },
+    { id: 3, type: 'Attendance', label: 'Attendance claim(s) pending approval.', initials: dataNotif.regulation || [] },
   ];
-  const avatarInitials = ['A','B','C'];
-  const extraAvatarCount = 4;
+
+  // Random background colors for avatars
+  const avatarColors = [
+    'bg-red-200', 'bg-blue-200', 'bg-green-200', 'bg-yellow-200', 
+    'bg-purple-200', 'bg-pink-200', 'bg-indigo-200', 'bg-teal-200',
+    'bg-orange-200', 'bg-cyan-200'
+  ];
+
+  const getRandomColor = (index) => {
+    return avatarColors[index % avatarColors.length];
+  };
 
   const formatCurrency = (amount) => {
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -168,7 +207,6 @@ function Dashboard() {
           items-start justify-start
           w-full h-full
           p-6
-          bg-gray-td-300
           overflow-auto
           "
       >
@@ -193,7 +231,7 @@ function Dashboard() {
             <div
               className="
               w-full h-fit
-              rounded-2xl
+              rounded-lg
               px-8 py-1
               bg-gradient-to-r from-orange-300 via-orange-400 to-pink-400
               shadow-lg
@@ -221,7 +259,7 @@ function Dashboard() {
                 ></div>
 
                 <div>
-                  <p className="text-sm text-gray-700 mb-1">Have a productive day!</p>
+                  <p className="text-sm text-gray-500 mb-1">Have a productive day!</p>
                   <h1 className="text-3xl font-semibold text-gray-900">
                     Welcome back, {user?.name || 'User'}
                   </h1>
@@ -276,7 +314,7 @@ function Dashboard() {
                       style={{ width: `${permanentPercentage}%` }}
                     ></div>
                     <div
-                      className="h-full bg-[#75b6ff]"
+                      className="h-full bg-[#75b6ff] rounded-r-full"
                       style={{ width: `${foreignPercentage}%` }}
                     ></div>
                   </div>
@@ -289,16 +327,16 @@ function Dashboard() {
                   "
                   >
                     <div className="flex items-center gap-2">
-                      <div className="w-[2px] h-6 bg-[#fbbf24]"></div>
-                      <span>{employeeData.citizen} Citizen</span>
+                      <div className="w-2 h-2 rounded-full bg-[#fbbf24]"></div>
+                      <span>{Math.round(citizenPercentage)}% Citizen</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-[2px] h-6 bg-[#5fe6c2]"></div>
-                      <span>{employeeData.permanent} Permanent</span>
+                      <div className="w-2 h-2 rounded-full bg-[#5fe6c2]"></div>
+                      <span>{Math.round(permanentPercentage)}% Permanent</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-[2px] h-6 bg-[#75b6ff]"></div>
-                      <span>{employeeData.foreign} Foreign</span>
+                      <div className="w-2 h-2 rounded-full bg-[#75b6ff]"></div>
+                      <span>{Math.round(foreignPercentage)}% Foreigner</span>
                     </div>
                   </div>
                 </div>
@@ -310,10 +348,10 @@ function Dashboard() {
                   <h2 className="text-lg font-normal text-gray-700">Employees Status</h2>
                   <div className="w-full flex items-center justify-between space-x-5">
                     <div className="w-full rounded-lg bg-green-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.active} <span className="text-sm font-light">Active</span>
+                      {employeeData.active} <span className="text-sm font-normal text-green-600">Active</span>
                     </div>
                     <div className="w-full rounded-lg bg-red-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.inactive} <span className="text-sm font-light">Inactive</span>
+                      {employeeData.inactive} <span className="text-sm font-normal text-red-600">Inactive</span>
                     </div>
                   </div>
                 </div>
@@ -322,10 +360,10 @@ function Dashboard() {
                   <h2 className="text-lg font-normal text-gray-700 mb-2">SPK Status</h2>
                   <div className="w-full flex items-center justify-between space-x-5">
                     <div className="w-full rounded-lg bg-green-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.spkEnabled} <span className="text-sm font-light">Enabled</span>
+                      {employeeData.spkEnabled} <span className="text-sm font-normal text-green-600">Enabled</span>
                     </div>
                     <div className="w-full rounded-lg bg-red-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
-                      {employeeData.spkDisabled} <span className="text-sm font-light">Disabled</span>
+                      {employeeData.spkDisabled} <span className="text-sm font-normal text-red-600">Disabled</span>
                     </div>
                   </div>
                 </div>
@@ -397,13 +435,10 @@ function Dashboard() {
               </h1>
 
               <div
-                className="
-                flex flex-row items-center justify-between
-                gap-4
-              "
+                className="flex flex-row items-center justify-between gap-4 relative"
               >
                 {/* Filter Dropdown */}
-                {/* <button
+                <button
                   onClick={() => setIsDropdownFilterOpen(!isDropdownFilterOpen)}
                   className="flex items-center flex-shrink-0 px-2 gap-2 rounded-lg border border-gray-300"
                 >
@@ -443,7 +478,7 @@ function Dashboard() {
                         >
                           <div className="w-2 h-2 bg-[#5de4c2] rounded-full"></div>
                           <span className="text-sm font-medium text-gray-900">
-                            All Components + Taxes
+                            Net Salary + SPK Con...
                           </span>
                         </button>
 
@@ -475,174 +510,161 @@ function Dashboard() {
                       </div>
                     )}
                   </div>
-                </button> */}
+                </button>
 
-                {/* Period Dropdown */}
-                <button
-                  onClick={() => setIsDropdownPeriodOpen(!isDropdownPeriodOpen)}
-                  className="
-                    flex items-center
-                    flex-shrink-0
-                    px-2 gap-2
-                    rounded-lg
-                    border border-gray-300"
-                >
-                  {/* Filter Icon */}
-                  <Funnel size={16} className="text-gray-600" />
-
-                  {/* Financial Year */}
-                  <span className="text-sm text-gray-600 whitespace-nowrap">Financial Year :</span>
-
-                  {/* Period Range */}
-                  <div className="relative">
-                    <div
-                      className="flex items-center space-x-2 text-sm font-medium text-black hover:text-blue-700"
+                {/* Period Filter Buttons */}
+                <div className="flex items-center overflow-hidden relative">
+                  {['3M', '6M', '1Y', 'CF'].map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => handlePeriodTypeSelect(type)}
+                      className={`px-3 py-1 text-sm font-medium transition-colors ${
+                        periodType === type
+                          ? 'bg-gray-100 text-gray-900'
+                          : 'text-gray-600 hover:bg-gray-50'
+                      }`}
                     >
-                      <span>{filter.selectedPeriod}</span>
-                      <CaretDownIcon
-                        size={16}
-                        className={`transition-transform duration-200 ${isDropdownPeriodOpen ? 'rotate-180' : ''
-                          }`}
-                      />
+                      {type}
+                    </button>
+                  ))}
+                </div>
+
+                {/* CF Month Picker Dropdown */}
+                {isDropdownPeriodOpen && periodType === 'CF' && (
+                  <div
+                    className="absolute top-full right-0 mt-1 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-20 w-80"
+                    ref={periodPickerRef}
+                  >
+                    {/* Header */}
+                    <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]">
+                      {currentView === "month" ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewYear(viewYear - 1);
+                            }}
+                            className="p-1 hover:bg-[#F3F4F6] rounded"
+                          >
+                            <CaretLeft size={16} className="text-[#6B7280]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentView("year");
+                            }}
+                            className="text-sm font-medium text-[#111827] hover:text-[#1F87FF] px-3 py-1"
+                          >
+                            {viewYear}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewYear(viewYear + 1);
+                            }}
+                            className="p-1 hover:bg-[#F3F4F6] rounded"
+                          >
+                            <CaretRight size={16} className="text-[#6B7280]" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewYear(viewYear - 10);
+                            }}
+                            className="p-1 hover:bg-[#F3F4F6] rounded"
+                          >
+                            <CaretLeft size={16} className="text-[#6B7280]" />
+                          </button>
+                          <span className="text-sm font-medium text-[#111827]">
+                            {viewYear - 5} - {viewYear + 5}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewYear(viewYear + 10);
+                            }}
+                            className="p-1 hover:bg-[#F3F4F6] rounded"
+                          >
+                            <CaretRight size={16} className="text-[#6B7280]" />
+                          </button>
+                        </>
+                      )}
                     </div>
 
-                    {isDropdownPeriodOpen && (
-                      <div
-                        className="absolute top-full -right-2 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-10 w-80"
-                        ref={periodPickerRef}
-                      >
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]">
-                          {currentView === "month" ? (
-                            <>
+                    {/* Content */}
+                    <div className="p-4">
+                      {currentView === "month" ? (
+                        <div className="grid grid-cols-3 gap-2">
+                          {months.map((month, index) => {
+                            const monthIndex = index + 1;
+                            const isSelected =
+                              filter.selectedPeriod &&
+                              dayjs(filter.selectedPeriod).year() === viewYear &&
+                              dayjs(filter.selectedPeriod).month() === index;
+                            const isCurrentMonth =
+                              dayjs().year() === viewYear && dayjs().month() === index;
+
+                            return (
                               <button
+                                key={month}
                                 type="button"
                                 onClick={(e) => {
-                                  e.stopPropagation(); // ← ADD THIS
-                                  setViewYear(viewYear - 1);
+                                  handlePeriodSelect(viewYear, monthIndex);
                                 }}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
+                                  ? "bg-[#1F87FF] text-white"
+                                  : isCurrentMonth
+                                    ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                    : "text-[#111827] hover:bg-[#F3F4F6]"
+                                  }`}
                               >
-                                <CaretLeft size={16} className="text-[#6B7280]" />
+                                {month}
                               </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation(); // ← ADD THIS
-                                  setCurrentView("year");
-                                }}
-                                className="text-sm font-medium text-[#111827] hover:text-[#1F87FF] px-3 py-1"
-                              >
-                                {viewYear}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation(); // ← ADD THIS
-                                  setViewYear(viewYear + 1);
-                                }}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretRight size={16} className="text-[#6B7280]" />
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation(); // ← ADD THIS
-                                  setViewYear(viewYear - 10);
-                                }}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretLeft size={16} className="text-[#6B7280]" />
-                              </button>
-                              <span className="text-sm font-medium text-[#111827]">
-                                {viewYear - 5} - {viewYear + 5}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation(); // ← ADD THIS
-                                  setViewYear(viewYear + 10);
-                                }}
-                                className="p-1 hover:bg-[#F3F4F6] rounded"
-                              >
-                                <CaretRight size={16} className="text-[#6B7280]" />
-                              </button>
-                            </>
-                          )}
+                            );
+                          })}
                         </div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
+                          {yearsPeriodPicker.map((year) => {
+                            const isSelected =
+                              filter.selectedPeriod && dayjs(filter.selectedPeriod).year() === year;
+                            const isCurrentYear = dayjs().year() === year;
 
-                        {/* Content*/}
-                        <div className="p-4">
-                          {currentView === "month" ? (
-                            <div className="grid grid-cols-3 gap-2">
-                              {months.map((month, index) => {
-                                const monthIndex = index + 1;
-                                const isSelected =
-                                  filter.selectedPeriod &&
-                                  dayjs(filter.selectedPeriod).year() === viewYear &&
-                                  dayjs(filter.selectedPeriod).month() === index;
-                                const isCurrentMonth =
-                                  dayjs().year() === viewYear && dayjs().month() === index;
-
-                                return (
-                                  <button
-                                    key={month}
-                                    type="button"
-                                    onClick={(e) => {
-                                      handlePeriodSelect(viewYear, monthIndex);
-                                    }}
-                                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
-                                      ? "bg-[#1F87FF] text-white"
-                                      : isCurrentMonth
-                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                        : "text-[#111827] hover:bg-[#F3F4F6]"
-                                      }`}
-                                  >
-                                    {month}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
-                              {yearsPeriodPicker.map((year) => {
-                                const isSelected =
-                                  filter.selectedPeriod && dayjs(filter.selectedPeriod).year() === year;
-                                const isCurrentYear = dayjs().year() === year;
-
-                                return (
-                                  <button
-                                    key={year}
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation(); // ← ADD THIS
-                                      setViewYear(year);
-                                      setCurrentView("month");
-                                    }}
-                                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
-                                      ? "bg-[#1F87FF] text-white"
-                                      : isCurrentYear
-                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                        : "text-[#111827] hover:bg-[#F3F4F6]"
-                                      }`}
-                                  >
-                                    {year}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
+                            return (
+                              <button
+                                key={year}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setViewYear(year);
+                                  setCurrentView("month");
+                                }}
+                                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
+                                  ? "bg-[#1F87FF] text-white"
+                                  : isCurrentYear
+                                    ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                    : "text-[#111827] hover:bg-[#F3F4F6]"
+                                  }`}
+                              >
+                                {year}
+                              </button>
+                            );
+                          })}
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </button>
+                )}
               </div>
-
             </div>
 
             {/* Area Chart Section */}
@@ -960,45 +982,54 @@ function Dashboard() {
             <div
               className="w-full h-full flex flex-col items-start justify-start p-6 space-y-6 overflow-y-auto"
             >
-              {claims.map((claim, index) => (
-                <div
-                  className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
-                >
+              {claims.map((claim, index) => {
+                if(claim.initials.length === 0){
+                  return null;
+                }
+                return (
                   <div
-                    key={claim.id}
-                    className="flex items-start justify-start p-2 cursor-pointer w-full gap-4 flex-col"
-                    onClick={() => handleClaimClick(claim)}
+                    className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
                   >
-                    <h1 className="font-semibold text-lg">{claim.type}</h1>
-                    <span className="text-gray-700 text-base flex-1">
-                      {claim.label}
-                    </span>
-                    {claim.hasArrow && (
-                      <ArrowRightIcon size={16} className="text-black -rotate-45" />
-                    )}
-                    <div className="w-full flex items-center justify-between">
-                      {/* icon and  */}
-                      <div className="flex items-center">
-                        {avatarInitials.map((ch, idx) => (
-                          <div
-                            key={idx}
-                            className={`h-8 w-8 rounded-full bg-gray-300 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
-                          >
-                            {ch}
-                          </div>
-                        ))}
-                        <div className="h-8 w-8 rounded-full bg-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white -ml-3">
-                          +{extraAvatarCount}
+                    <div
+                      key={claim.id}
+                      className="flex items-start justify-start p-2 cursor-pointer w-full gap-4 flex-col"
+                      onClick={() => handleClaimClick(claim)}
+                    >
+                      <h1 className="font-semibold text-lg">{claim.type}</h1>
+                      <span className="text-gray-700 text-base flex-1">
+                        {claim.label}
+                      </span>
+                      <div className="w-full flex items-center justify-between">
+                        {/* Avatar initials from API */}
+                        <div className="flex items-center">
+                          {claim.initials.slice(0, 3).map((ch, idx) => (
+                            <div
+                              key={idx}
+                              className={`h-8 w-8 rounded-full ${getRandomColor(idx)} text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
+                            >
+                              {ch}
+                            </div>
+                          ))}
+                          {claim.initials.length > 3 && (
+                            <div className="h-8 w-8 rounded-full bg-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white -ml-3">
+                              +{claim.initials.length - 3}
+                            </div>
+                          )}
                         </div>
+                        <Link 
+                          to={
+                            claim.type === "Leave" ? "/leave-approval" : 
+                            claim.type === "Attendance" ? "/regularization-attendance" : "/reimbursement"
+                          }
+                          className="flex items-center justify-center text-[#1F87FF] space-x-2 text-base font-medium">
+                          <span className="pt-1">View All</span>
+                          <ArrowSquareOut size={23} weight="fill" />
+                        </Link>
                       </div>
-                      <button className="flex items-center justify-center text-[#1F87FF] space-x-2 text-base font-medium">
-                        <span className="pt-1">View All</span>
-                        <ArrowSquareOut size={23} weight="fill" />
-                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>

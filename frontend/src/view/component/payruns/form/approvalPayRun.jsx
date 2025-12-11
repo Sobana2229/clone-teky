@@ -3,11 +3,26 @@ import payrunStoreManagements from '../../../../store/tdPayroll/payrun';
 import dayjs from 'dayjs';
 import LoadingIcon from '../../loadingIcon';
 
-function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
+function ApprovalPayRun({ setShowModal, isRecordPayment, submit, currentPayrunData }) {
   const { payrunThisMonth } = payrunStoreManagements();
   const [postJournalEntries, setPostJournalEntries] = useState(false);
+  
+  // Calculate default payment date from payDay + month/year
+  const getDefaultPaymentDate = () => {
+    const payDay = currentPayrunData?.dataPaySchedule?.payDay || payrunThisMonth?.dataPaySchedule?.payDay;
+    const paymentDateFromPayrun = currentPayrunData?.checkPayrun?.paymentDate || payrunThisMonth?.checkPayrun?.paymentDate;
+    
+    if (payDay && paymentDateFromPayrun) {
+      const paymentMonth = dayjs(paymentDateFromPayrun);
+      // Combine payDay with month/year from paymentDate
+      const defaultDate = paymentMonth.date(payDay);
+      return defaultDate.format('YYYY-MM-DD');
+    }
+    return '';
+  };
+
   const [formDataRecord, setFormDataRecord] = useState({
-    paymentDate: '',
+    paymentDate: getDefaultPaymentDate(),
     paidThroughAccount: 'Bank Account',
     sendPayslipNotification: false,
     countEmployees: payrunThisMonth?.countEmployees
@@ -159,7 +174,7 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
               <span className="text-sm font-medium text-gray-700">Employees</span>
             </div>
             <div className="flex justify-between items-center py-2 border-b border-gray-200">
-              <span className="text-sm text-gray-600">Cash</span>
+              <span className="text-sm text-gray-600">{formDataRecord.paidThroughAccount}</span>
               <span className="text-sm text-gray-600">{formDataRecord?.countEmployees}</span>
             </div>
           </div>

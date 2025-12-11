@@ -27,16 +27,33 @@ function SubSideBar({children}) {
         headerDropDownProps,
     } = subSidebarStoreManagements();
 
+    // init + update saat menuItems atau path berubah
     useEffect(() => {
         if (!menuItems?.length) return;
 
-        const initialActive = 
-            menuItems.find(item => item.title === savedActiveTab) ||
-            menuItems[0];
+        // 1. coba match dengan current path
+        let initialActive =
+        menuItems.find(item => item.to === location.pathname);
 
-        setActiveTab(initialActive)
-        navigate(initialActive?.to);
-    }, [menuItems])
+        // 2. kalau nggak ketemu, coba pakai savedActiveTab dari zustand
+        if (!initialActive && savedActiveTab) {
+        initialActive =
+            menuItems.find(item => item.title === savedActiveTab);
+        }
+
+        // 3. kalau masih nggak ada, baru fallback ke item pertama
+        if (!initialActive) {
+        initialActive = menuItems[0];
+        // opsional: auto navigate cuma kalau path sekarang
+        // bukan salah satu menuItems
+        const valid = menuItems.some(item => item.to === location.pathname);
+        if (!valid) {
+            navigate(initialActive.to, { replace: true });
+        }
+        }
+
+        setActiveTab(initialActive);
+    }, [menuItems, location.pathname, savedActiveTab, navigate]);
 
     // save last active tab to zustand after unmount
     useEffect(() => {
