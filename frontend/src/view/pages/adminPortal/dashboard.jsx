@@ -1,4 +1,4 @@
-import { ArrowRightIcon, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, SuitcaseIcon, Wallet } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowSquareOut, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, SuitcaseIcon, Wallet } from "@phosphor-icons/react";
 import HeaderReusable from "../../component/setting/headerReusable";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,8 @@ function Dashboard() {
     selectedPeriod: dayjs().format("YYYY-MM"),
     component: "All Components + Taxes",
   })
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState('All Notification');
   
   // Period Picker
   const [currentView, setCurrentView] = useState("month"); // "month" or "year"
@@ -57,6 +59,7 @@ function Dashboard() {
   // handleClickOutside for both dropdowns
   const periodPickerRef = useRef(null);
   const filterPickerRef = useRef(null);
+  const notifPickerRef = useRef(null);
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (isDropdownPeriodOpen && periodPickerRef.current && !periodPickerRef.current.contains(event.target)) {
@@ -65,13 +68,16 @@ function Dashboard() {
       if (isDropdownFilterOpen && filterPickerRef.current && !filterPickerRef.current.contains(event.target)) {
         setIsDropdownFilterOpen(false);
       }
+      if (notifDropdownOpen && notifPickerRef.current && !notifPickerRef.current.contains(event.target)) {
+        setNotifDropdownOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isDropdownPeriodOpen, isDropdownFilterOpen]);
+  }, [isDropdownPeriodOpen, isDropdownFilterOpen, notifDropdownOpen]);
 
   // Fetch dashboard data on mount and when period changes
   useEffect(() => {
@@ -92,7 +98,7 @@ function Dashboard() {
   }, [filter.selectedPeriod]);
 
   // Get data from API or use defaults
-  const employeeData = dataDashboard?.employees || { total: 0, citizen: 0, permanent: 0, foreign: 0 };
+  const employeeData = dataDashboard?.employees || { total: 0, citizen: 0, permanent: 0, foreign: 0, active: 0, inactive: 0, spkEnabled: 0, spkDisabled: 0 };
   const advanceData = dataDashboard?.advance || { salary: 0, spk: 0 };
   const deductionData = dataDashboard?.deduction || { loan: 0, advanceSalary: 0 };
   const pieChartData = dataDashboard?.loanPieData?.length > 0 
@@ -117,6 +123,8 @@ function Dashboard() {
     { id: 4, type: 'Leave', label: 'Leave claim(s) pending approval.', hasArrow: true },
     { id: 5, type: 'Attendance', label: 'Attendance claim(s) pending approval.' },
   ];
+  const avatarInitials = ['A','B','C'];
+  const extraAvatarCount = 4;
 
   const formatCurrency = (amount) => {
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -242,7 +250,7 @@ function Dashboard() {
                 <div
                   className="
                   flex flex-col items-start justify-start
-                  w-full h-fit
+                  w-full h-[250px]
                   border border-gray-200
                   rounded-lg 
                   px-6 py-4
@@ -296,14 +304,30 @@ function Dashboard() {
                 </div>
               </div>
 
-              <div className="flex flex-col w-[60%] h-full space-y-6">
-                <div className="w-full h-full border border-gray-200 rounded-lg px-6 py-4 space-y-6">
+              <div className="flex flex-col w-[60%] h-full space-y-4">
+                <div className="w-full h-full border border-gray-200 rounded-lg p-4 space-y-2">
                   {/* Employees Status */}
-                  <h2 className="text-lg font-normal text-gray-700 mb-2">Employees Status</h2>
+                  <h2 className="text-lg font-normal text-gray-700">Employees Status</h2>
+                  <div className="w-full flex items-center justify-between space-x-5">
+                    <div className="w-full rounded-lg bg-green-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
+                      {employeeData.active} <span className="text-sm font-light">Active</span>
+                    </div>
+                    <div className="w-full rounded-lg bg-red-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
+                      {employeeData.inactive} <span className="text-sm font-light">Inactive</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="w-full h-full border border-gray-200 rounded-lg px-6 py-4 space-y-6">
+                <div className="w-full h-full border border-gray-200 rounded-lg p-4 space-y-2">
                   {/* SPK Status */}
                   <h2 className="text-lg font-normal text-gray-700 mb-2">SPK Status</h2>
+                  <div className="w-full flex items-center justify-between space-x-5">
+                    <div className="w-full rounded-lg bg-green-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
+                      {employeeData.spkEnabled} <span className="text-sm font-light">Enabled</span>
+                    </div>
+                    <div className="w-full rounded-lg bg-red-100 py-2 px-4 text-lg flex items-center justify-between font-medium">
+                      {employeeData.spkDisabled} <span className="text-sm font-light">Disabled</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -398,7 +422,8 @@ function Dashboard() {
                     >
                       <CaretDownIcon
                         size={16}
-                        className={`transition-transform duration-200 ${isDropdownFilterOpen ? 'rotate-180' : ''}`}
+                        className={`transition-transform duration-200 ${isDropdownFilterOpen ? 'rotate-180' : ''
+                          }`}
                       />
                     </div>
 
@@ -886,7 +911,7 @@ function Dashboard() {
             flex flex-col items-start justify-start
             w-1/2 h-full
             bg-white
-            border-l-2 border-l-gray-200
+            border-l-2 border-l-gray-200 border-dashed
             rounded-tr-lg rounded-br-lg
           "
           >
@@ -894,62 +919,87 @@ function Dashboard() {
             <div
               className="
                 w-full h-fit
-                p-6 border-b border-gray-200
+                p-6 border-b border-gray-200 border-dashed flex items-center justify-between
               "
             >
               <h1
-                className="text-lg font-normal text-gray-700"
+                className="text-2xl font-bold text-gray-700"
               >
                 To Do Tasks
               </h1>
+              <div className="">
+                {/* select options */}
+                <div className="relative inline-block" ref={notifPickerRef}>
+                  <button
+                    type="button"
+                    onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
+                    className="inline-flex items-center px-5 py-1 bg-gray-100 text-black rounded-lg text-base shadow-sm hover:bg-gray-200"
+                  >
+                    <span className="mr-2">{notifFilter}</span>
+                    <CaretDownIcon size={14} className={`${notifDropdownOpen ? 'rotate-180' : ''} transition-transform`} />
+                  </button>
+                  {notifDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20">
+                      {['All Notification', 'Pending', 'Completed'].map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => { setNotifFilter(opt); setNotifDropdownOpen(false); }}
+                          className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 ${notifFilter === opt ? 'text-blue-600' : 'text-gray-700'}`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Points */}
-
             <div
-              className="
-                w-full h-full
-                flex flex-col items-start justify-start p-6 gap-4 overflow-y-auto
-              "
+              className="w-full h-full flex flex-col items-start justify-start p-6 space-y-6 overflow-y-auto"
             >
-              <div
-                className="
-                flex flex-col items-start justify-start
-                flex-shrink-0
-                w-full p-2
-                border border-gray-200
-                rounded-lg
-              "
-              >
-                {claims.map((claim, index) => (
+              {claims.map((claim, index) => (
+                <div
+                  className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
+                >
                   <div
                     key={claim.id}
-                    className="
-                      flex items-center 
-                      py-4 px-2 
-                      cursor-pointer 
-                      hover:bg-gray-50 transition-colors
-                      gap-4
-                    "
+                    className="flex items-start justify-start p-2 cursor-pointer w-full gap-4 flex-col"
                     onClick={() => handleClaimClick(claim)}
                   >
-                    <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center">
-                      <span className="text-blue-500 font-normal text-sm">
-                        {claim.id}
-                      </span>
-                    </div>
-                    <span className="text-gray-700 text-sm flex-1">
+                    <h1 className="font-semibold text-lg">{claim.type}</h1>
+                    <span className="text-gray-700 text-base flex-1">
                       {claim.label}
                     </span>
                     {claim.hasArrow && (
                       <ArrowRightIcon size={16} className="text-black -rotate-45" />
                     )}
+                    <div className="w-full flex items-center justify-between">
+                      {/* icon and  */}
+                      <div className="flex items-center">
+                        {avatarInitials.map((ch, idx) => (
+                          <div
+                            key={idx}
+                            className={`h-8 w-8 rounded-full bg-gray-300 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
+                          >
+                            {ch}
+                          </div>
+                        ))}
+                        <div className="h-8 w-8 rounded-full bg-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white -ml-3">
+                          +{extraAvatarCount}
+                        </div>
+                      </div>
+                      <button className="flex items-center justify-center text-[#1F87FF] space-x-2 text-base font-medium">
+                        <span className="pt-1">View All</span>
+                        <ArrowSquareOut size={23} weight="fill" />
+                      </button>
+                    </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
-
-
           </div>
         </div>
       </div>

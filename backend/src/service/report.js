@@ -1840,10 +1840,10 @@ class ServiceReport {
     try {
       const { startDate, endDate } = input;
       
-      // 1. Get Employee Statistics by citizenCategory
+      // 1. Get Employee Statistics by citizenCategory and status
       const employees = await Employee.findAll({
         where: { organizationUuid },
-        attributes: ['uuid', 'citizenCategory'],
+        attributes: ['uuid', 'citizenCategory', 'status'],
         transaction
       });
       
@@ -1851,6 +1851,10 @@ class ServiceReport {
       const citizenCount = employees.filter(e => e.citizenCategory === 'Brunei Citizen').length;
       const permanentCount = employees.filter(e => e.citizenCategory === 'Permanent').length;
       const foreignCount = employees.filter(e => e.citizenCategory === 'Foreigner').length;
+      
+      // Count active and inactive employees
+      const activeCount = employees.filter(e => e.status === 'active').length;
+      const inactiveCount = employees.filter(e => e.status === 'inactive').length;
       
       // 2. Get Advance Data from PayrunEmployeeSummaries (filtered by period)
       let payrunWhereClause = { organizationUuid };
@@ -1945,7 +1949,11 @@ class ServiceReport {
             total: totalEmployees,
             citizen: citizenCount,
             permanent: permanentCount,
-            foreign: foreignCount
+            foreign: foreignCount,
+            active: activeCount,
+            inactive: inactiveCount,
+            spkEnabled: permanentCount + citizenCount,
+            spkDisabled: foreignCount,
           },
           advance: {
             salary: advanceSalary,
