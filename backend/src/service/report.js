@@ -1333,7 +1333,9 @@ class ServiceReport {
           
           let thresholds = { fullDayHours: 8, halfDayHours: 4 };
           
-          if (attendance?.hoursSettingMode === "shift-hours" && shift?.fromTime && shift?.toTime) {
+          // Check hoursSettingMode first: "setManually" or "shiftHours"
+          if (attendance?.hoursSettingMode === "shiftHours" && shift?.fromTime && shift?.toTime) {
+            // Shift hours mode: calculate from shift times
             const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
             const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
             const fullDayMinutes = endTime.diff(startTime, 'minute');
@@ -1341,7 +1343,25 @@ class ServiceReport {
             const halfDayHours = fullDayHours / 2;
             
             thresholds = { fullDayHours, halfDayHours };
+          } else if (attendance?.hoursSettingMode === "setManually") {
+            // Set manually mode: check expectedHoursMode (strict or lenient)
+            if (attendance?.expectedHoursMode === "strict") {
+              // Strict mode: use fullDayHours and halfDayHours directly
+              if (attendance?.fullDayHours && attendance?.halfDayHours) {
+                const fullDayHours = timeStringToHours(attendance.fullDayHours);
+                const halfDayHours = timeStringToHours(attendance.halfDayHours);
+                thresholds = { fullDayHours, halfDayHours };
+              }
+            } else if (attendance?.expectedHoursMode === "lenient") {
+              // Lenient mode: use expectedHoursPerDay, half day = expectedHoursPerDay / 2
+              if (attendance?.expectedHoursPerDay) {
+                const fullDayHours = timeStringToHours(attendance.expectedHoursPerDay);
+                const halfDayHours = fullDayHours / 2;
+                thresholds = { fullDayHours, halfDayHours };
+              }
+            }
           } else if (attendance?.fullDayHours && attendance?.halfDayHours) {
+            // Fallback: use fullDayHours and halfDayHours if available
             const fullDayHours = timeStringToHours(attendance.fullDayHours);
             const halfDayHours = timeStringToHours(attendance.halfDayHours);
             thresholds = { fullDayHours, halfDayHours };
