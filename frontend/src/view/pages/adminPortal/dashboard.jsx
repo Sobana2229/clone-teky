@@ -1,4 +1,4 @@
-import { ArrowRightIcon, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, Wallet } from "@phosphor-icons/react";
+import { ArrowRightIcon, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, SuitcaseIcon, Wallet } from "@phosphor-icons/react";
 import HeaderReusable from "../../component/setting/headerReusable";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
@@ -6,12 +6,14 @@ import DashboardAreaChart from "../../component/adminPortal/dashboardAreaChart";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import reportStoreManagements from "../../../store/tdPayroll/report";
 import authStoreManagements from "../../../store/tdPayroll/auth";
+import { Plant } from "@phosphor-icons/react/dist/ssr";
 
 function Dashboard() {
   const { fetchDataReport, dataDashboard, loading } = reportStoreManagements();
   const { user } = authStoreManagements();
   const [isDropdownPeriodOpen, setIsDropdownPeriodOpen] = useState(false);
   const [isDropdownFilterOpen, setIsDropdownFilterOpen] = useState(false);
+  const [pieChartToggle, setPieChartToggle] = useState('loan'); // 'loan' or 'advanceSalary'
   const [filter, setFilter] = useState({
     selectedPeriod: dayjs().format("YYYY-MM"),
     component: "All Components + Taxes",
@@ -162,8 +164,6 @@ function Dashboard() {
           overflow-auto
           "
       >
-
-
         {/* Sub Container - white bg rounded */}
         <div
           className="
@@ -185,44 +185,51 @@ function Dashboard() {
             <div
               className="
               w-full h-fit
-              rounded-lg shadow-sm 
-              px-6 py-4
-              border border-gray-200
-              bg-gradient-to-r from-white to-gray-100
+              rounded-2xl
+              px-8 py-1
+              bg-gradient-to-r from-orange-300 via-orange-400 to-pink-400
+              shadow-lg
+              flex items-center justify-between
             "
             >
-              <div
-                className="flex items-center gap-4"
-              >
+              <div className="flex items-center gap-6">
                 <div
                   className="
-                  w-16 h-16 
+                  px-5
                   flex items-center justify-center
-                  bg-[#eaf3ff] rounded-lg 
                 "
                 >
-                  <span className="text-[#1f87ff] text-5xl font-semibold">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
+                  <span className="text-orange-600 text-[70px] font-bold">{user?.name?.charAt(0)?.toUpperCase() || 'M'}</span>
                 </div>
 
+                {/* Pipe Dashed Separator */}
                 <div
-                >
-                  <h1 className="text-2xl font-semibold text-gray-800">
+                  className="
+                  h-[90px] mx-2
+                  border-l 
+                  border-dashed 
+                  border-gray-500
+                "
+                ></div>
+
+                <div>
+                  <p className="text-sm text-gray-700 mb-1">Have a productive day!</p>
+                  <h1 className="text-3xl font-semibold text-gray-900">
                     Welcome back, {user?.name || 'User'}
                   </h1>
-                  <p className="text-sm font-semibold text-gray-500">Have a productive day!</p>
                 </div>
+              </div>
+              
+              <div className="text-right">
+                <p className="text-sm text-gray-700">{dayjs().format('DD MMMM YYYY')}</p>
+                <h2 className="text-4xl font-bold text-gray-900">Today</h2>
               </div>
             </div>
 
             {/* Total Employees Section */}
             <div
-              className="
-              flex flex-col items-start justify-start
-              w-full h-fit
-              gap-6 mt-6
-            "
+              className="w-full flex items-center justify-between space-x-6 my-6"
             >
-
               {/* First Part */}
               <div
                 className="
@@ -231,9 +238,6 @@ function Dashboard() {
                 gap-4
               "
               >
-                {/* Total Employees */}
-                <h2 className="text-lg font-normal text-gray-700">Total Employees</h2>
-
                 {/* Progress Section */}
                 <div
                   className="
@@ -244,6 +248,8 @@ function Dashboard() {
                   px-6 py-4
                 "
                 >
+                  {/* Total Employees */}
+                  <h2 className="text-lg font-normal text-gray-700 mb-10">Employees</h2>
 
                   <div className="text-5xl font-normal text-gray-800 mb-4">
                     {employeeData.total}
@@ -290,177 +296,65 @@ function Dashboard() {
                 </div>
               </div>
 
-              {/* Second Part */}
+              <div className="flex flex-col w-[60%] h-full space-y-6">
+                <div className="w-full h-full border border-gray-200 rounded-lg px-6 py-4 space-y-6">
+                  {/* Employees Status */}
+                  <h2 className="text-lg font-normal text-gray-700 mb-2">Employees Status</h2>
+                </div>
+                <div className="w-full h-full border border-gray-200 rounded-lg px-6 py-4 space-y-6">
+                  {/* SPK Status */}
+                  <h2 className="text-lg font-normal text-gray-700 mb-2">SPK Status</h2>
+                </div>
+              </div>
+            </div>
+
+            <div className="w-full flex items-center justify-between space-x-6">
               <div
                 className="
-                  flex flex-row items-start justify-start
-                  w-full h-fit
-                  border border-gray-200
-                  rounded-lg 
-                  px-6 py-4
-                  gap-64
-                "
+                flex items-start justify-start
+                w-full h-fit
+                border border-gray-200
+                rounded-lg 
+                px-6 py-4
+              "
               >
-
-                {/* Total Outstanding */}
-                <div>
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                      <ChartBar size={24} className="text-blue-500" weight="regular" />
-                    </div>
+                <div className="w-full h-[100px] flex flex-col items-center gap-4 justify-center relative">
+                  <h2 className="w-full text-lg text-left font-normal text-gray-600 mb-1">Upcoming Payment</h2>
+                  <div className="w-full flex items-center justify-">
                     <div>
-                      <p className="text-sm text-gray-600 mb-1">Total Outstanding</p>
-                      <p className="text-2xl font-normal text-gray-800">
+                      <p className="text-3xl font-semibold text-gray-800">
+                        {dayjs(filter.selectedPeriod).add(1, 'month').startOf('month').add(3, 'day').format('MMM DD')}<span className="text-gray-400 font-normal text-2xl">{dayjs(filter.selectedPeriod).add(1, 'month').startOf('month').add(3, 'day').format(',YYYY')}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center absolute top-1/2 right-0  -translate-y-1/2">
+                    <Calendar className="text-5xl" weight="regular" />
+                  </div>
+                </div>
+              </div>
+              <div
+                className="
+                flex items-start justify-start
+                w-full h-fit
+                border border-gray-200
+                rounded-lg 
+                px-6 py-4
+              "
+              >
+                <div className="w-full h-[100px] flex flex-col items-center gap-4 justify-center relative">
+                  <h2 className="w-full text-lg text-left font-normal text-gray-600 mb-1">Total Outstanding</h2>
+                  <div className="w-full flex items-center justify-">
+                    <div>
+                      <p className="text-3xl font-semibold text-gray-800">
                         {formatCurrency(deductionData.loan + deductionData.advanceSalary)}
                       </p>
                     </div>
                   </div>
-                </div>
-
-                {/* Upcoming Payment */}
-                <div>
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                      <Calendar size={24} className="text-blue-500" weight="regular" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Upcoming Payment</p>
-                      <p className="text-2xl font-normal text-gray-800">
-                        {dayjs(filter.selectedPeriod).add(1, 'month').startOf('month').add(3, 'day').format('MMM DD, YYYY')}
-                      </p>
-                    </div>
+                  <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center absolute top-1/2 right-0  -translate-y-1/2">
+                    <ChartBar className="text-5xl" weight="regular" />
                   </div>
                 </div>
               </div>
-
-            </div>
-
-            {/* Advance - Deduction Section */}
-            <div
-              className="
-              flex flex-row items-start justify-start
-              w-full h-fit
-              gap-6 mt-6
-            "
-            >
-
-              {/* Advance Section */}
-              <div
-                className="
-                    flex flex-col flex-1
-                    gap-4
-                  "
-              >
-                <h2 className="text-lg font-normal text-gray-700">Advance</h2>
-
-                {/* Content */}
-                <div
-                  className="
-                  flex flex-row items-center justify-center
-                  w-full h-fit
-                  border border-gray-200
-                  rounded-lg 
-                  px-6 py-4
-                  gap-32
-                "
-
-                >
-                  {/* Salary Card */}
-                  <div
-                    className="
-                    flex flex-col items-start justify-start
-                  "
-                  >
-                    <div className="w-8 h-8 bg-teal-50 rounded-full flex items-center justify-center mb-3">
-                      <Wallet size={16} className="text-teal-500" weight="regular" />
-                    </div>
-                    <p className="text-base text-gray-600">Salary</p>
-                    <p className="text-base text-gray-600">{formatCurrency(advanceData.salary)}</p>
-                  </div>
-
-                  {/* Pipe Dashed Separator */}
-                  <div
-                    className="
-                    h-[100px] mx-6
-                    border-l 
-                    border-dashed 
-                    border-gray-300
-                  "
-                  ></div>
-
-                  {/* SPK Card */}
-                  <div
-                    className="
-                    flex flex-col items-start justify-start
-                  "
-                  >
-                    <div className="w-8 h-8 bg-orange-50 rounded-full flex items-center justify-center mb-3">
-                      <FileText size={16} className="text-orange-500" weight="regular" />
-                    </div>
-                    <p className="text-base text-gray-600">SPK</p>
-                    <p className="text-base text-gray-600">{formatCurrency(advanceData.spk)}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Deduction Section */}
-              <div
-                className="
-                    flex flex-col flex-1
-                    gap-4
-                  "
-              >
-                <h2 className="text-lg font-normal text-gray-700">Deduction</h2>
-
-                {/* Content */}
-                <div
-                  className="
-                  flex flex-row items-center justify-center
-                  w-full h-fit
-                  border border-gray-200
-                  rounded-lg 
-                  px-6 py-4
-                  gap-32
-                "
-                >
-                  {/* Loan Card */}
-                  <div
-                    className="
-                    flex flex-col items-start justify-start
-                  "
-                  >
-                    <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center mb-3">
-                      <CurrencyDollarIcon size={16} className="text-blue-500" weight="regular" />
-                    </div>
-                    <p className="text-base text-gray-600">Loan</p>
-                    <p className="text-base text-gray-600">{formatCurrency(deductionData.loan)}</p>
-                  </div>
-
-                  {/* Pipe Dashed Separator */}
-                  <div
-                    className="
-                    h-[100px] mx-6
-                    border-l 
-                    border-dashed 
-                    border-gray-300
-                  "
-                  ></div>
-
-                  {/* Advance Salary Card */}
-                  <div
-                    className="
-                    flex flex-col items-start justify-start
-                  "
-                  >
-                    <div className="w-8 h-8 bg-teal-50 rounded-full flex items-center justify-center mb-3">
-                      <Wallet size={16} className="text-teal-500" weight="regular" />
-                    </div>
-                    <p className="text-base text-gray-600">Advance Salary</p>
-                    <p className="text-base text-gray-600">{formatCurrency(deductionData.advanceSalary)}</p>
-                  </div>
-                </div>
-              </div>
-
             </div>
 
             {/* Header Filterbar Section */}
@@ -736,230 +630,261 @@ function Dashboard() {
               <DashboardAreaChart />
             </div>
 
-            {/* Pie Chart Section */}
             <div
-              className="
-              flex flex-row items-start justify-start
-              w-full h-fit
-              gap-6 mt-6
-            "
+              className="flex flex-col w-full h-full bg-white rounded-tl-lg rounded-bl-lg"
             >
-              {/* Left Pie */}
               <div
                 className="
-                    flex flex-col flex-1
-                    gap-4
-                  "
+                flex flex-row items-center justify-between h-fit
+                border border-gray-200
+                rounded-lg 
+                px-6 py-4
+              "
+
               >
-                {/* Content */}
+                {/* Salary Card */}
                 <div
                   className="
-                  flex flex-col items-start justify-start
-                  w-full h-fit
-                  border border-gray-200
-                  rounded-lg 
-                  px-6 py-4
-                  gap-4
+                  w-1/5 flex flex-col items-center justify-center space-y-2
                 "
                 >
-                  <h1
-                    className="text-xl font-semibold text-gray-900"
-                  >
-                    Loan
-                  </h1>
-
-                  {/* Pie and Legend */}
-                  <div
-                    className="flex flex-row gap-8 items-center"
-                  >
-                    {/* Pie */}
-                    <div
-                      className="
-                        relative 
-                        w-full
-                        h-full"
-                    >
-                      <ResponsiveContainer width="100%" height="100%" minHeight={180} minWidth={180}>
-                        <PieChart>
-                          <Pie
-                            data={pieChartData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={60}
-                            outerRadius={90}
-                            paddingAngle={2}
-                            startAngle={90}
-                            endAngle={-270}
-                            dataKey="value"
-                          >
-                            {pieChartData.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
-                          </Pie>
-                          {/* Center label */}
-                          <text
-                            x="50%"
-                            y="50%"
-                            textAnchor="middle"
-                            dominantBaseline="middle"
-                          >
-                            <tspan
-                              className="text-base text-gray-600"
-                              x="50%" dy="-0.8em"
-                            >
-                              Total
-                            </tspan>
-                            <tspan
-                              className="text-xl text-gray-600"
-                              x="50%" dy="1.5em"
-                            >
-                              {formatCurrency(total)}
-                            </tspan>
-                          </text>
-                        </PieChart>
-                      </ResponsiveContainer>
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <div className="rounded-full flex items-center justify-center text-2xl">
+                      <Wallet className="text-green-500" weight="regular" />
                     </div>
-
-                    {/* Legend with dots */}
-                    <div
-                      className="flex flex-col gap-3"
-                    >
-                      {pieChartData.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center gap-3"
-                        >
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span className="text-base text-gray-600 min-w-[120px]">
-                            {item.name}
-                          </span>
-                          <span className="text-base text-black">
-                            {Math.round((item.value / total) * 100)}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-lg text-gray-600">Salary</p>
                   </div>
-
-
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <p className="font-semibold text-lg text-gray-600 ps-[20%]">{formatCurrency(advanceData.salary)}</p>
+                  </div>
                 </div>
-              </div>
 
-              {/* Right Pie */}
-              <div
-                className="
-                    flex flex-col flex-1
-                    gap-4
-                  "
-              >
-                {/* Content */}
+                {/* Pipe Dashed Separator */}
                 <div
                   className="
-                  flex flex-col items-start justify-start
-                  w-full h-fit
-                  border border-gray-200
-                  rounded-lg 
-                  px-6 py-4
-                  gap-4
+                  h-[100px] mx-2
+                  border-l 
+                  border-dashed 
+                  border-gray-300
+                "
+                ></div>
+
+                {/* SPK Card */}
+                <div
+                  className="
+                  w-1/5 flex flex-col items-center justify-center space-y-2
                 "
                 >
-                  <h1
-                    className="text-xl font-semibold text-gray-900"
-                  >
-                    Advance Salary
-                  </h1>
-
-                  {/* Pie and Legend */}
-                  <div
-                    className="flex flex-row gap-8 items-center"
-                  >
-                    {/* Pie */}
-                    <div
-                      className="
-                        relative 
-                        w-full
-                        h-full"
-                    >
-                      <ResponsiveContainer width="100%" height="100%" minHeight={180} minWidth={180}>
-                        <PieChart>
-                          <Pie
-                            data={pieChartDataAdvanceSalary}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={60}
-                            outerRadius={90}
-                            paddingAngle={2}
-                            startAngle={90}
-                            endAngle={-270}
-                            dataKey="value"
-                          >
-                            {pieChartDataAdvanceSalary.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
-                          </Pie>
-                          {/* Center label */}
-                          <text
-                            x="50%"
-                            y="50%"
-                            textAnchor="middle"
-                            dominantBaseline="middle"
-                          >
-                            <tspan
-                              className="text-base text-gray-600"
-                              x="50%" dy="-0.8em"
-                            >
-                              Total
-                            </tspan>
-                            <tspan
-                              className="text-xl text-gray-600"
-                              x="50%" dy="1.5em"
-                            >
-                              {formatCurrency(totalAdvanceSalary)}
-                            </tspan>
-                          </text>
-                        </PieChart>
-                      </ResponsiveContainer>
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <div className="rounded-full flex items-center justify-center text-2xl">
+                      <Plant className="text-orange-500" weight="regular" />
                     </div>
-
-                    {/* Legend with dots */}
-                    <div
-                      className="flex flex-col gap-3"
-                    >
-                      {pieChartDataAdvanceSalary.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center gap-3"
-                        >
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span className="text-base text-gray-600 min-w-[120px]">
-                            {item.name}
-                          </span>
-                          <span className="text-base text-black">
-                            {Math.round((item.value / totalAdvanceSalary) * 100)}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-lg text-gray-600">SPK</p>
                   </div>
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <p className="font-semibold text-lg text-gray-600 ps-[20%]">{formatCurrency(advanceData.spk)}</p>
+                  </div>
+                </div>
 
+                {/* Pipe Dashed Separator */}
+                <div
+                  className="
+                  h-[100px] mx-2
+                  border-l 
+                  border-dashed 
+                  border-gray-300
+                "
+                ></div>
 
+                {/* Loan Card */}
+                <div
+                  className="
+                  w-1/5 flex flex-col items-center justify-center space-y-2
+                "
+                >
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <div className="rounded-full flex items-center justify-center text-2xl">
+                      <SuitcaseIcon className="text-blue-500" weight="regular" />
+                    </div>
+                    <p className="text-lg text-gray-600">Loan</p>
+                  </div>
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <p className="font-semibold text-lg text-gray-600 ps-[20%]">{formatCurrency(deductionData.loan)}</p>
+                  </div>
+                </div>
+
+                {/* Pipe Dashed Separator */}
+                <div
+                  className="
+                  h-[100px] mx-2
+                  border-l 
+                  border-dashed 
+                  border-gray-300
+                "
+                ></div>
+
+                {/* Loan Card */}
+                <div
+                  className="
+                  w-1/5 flex flex-col items-center justify-center space-y-2
+                "
+                >
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <div className="bg-teal-50 rounded-full flex items-center justify-center text-2xl">
+                      <Wallet className="text-teal-500" weight="regular" />
+                    </div>
+                    <p className="text-lg text-gray-600">Advance Salary</p>
+                  </div>
+                  <div className="w-full flex items-center justify-start space-x-3">
+                    <p className="font-semibold text-lg text-gray-600 ps-[20%]">{formatCurrency(deductionData.advanceSalary)}</p>
+                  </div>
                 </div>
               </div>
             </div>
-            
+
+            {/* Benefits Section with Toggle */}
+            <div
+              className="
+              flex items-start justify-start
+              w-full h-fit
+              mt-6
+              border border-gray-200
+              rounded-lg 
+              px-6 py-6
+            "
+            >
+              <div className="w-1/3 flex flex-col">
+                <h1 className="text-2xl font-semibold text-[#1C1C1C80]">Benefits</h1>
+                <div className="flex-shrink-0">
+                  <div className="relative w-64 h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={70}
+                          outerRadius={100}
+                          paddingAngle={0}
+                          startAngle={90}
+                          endAngle={-270}
+                          dataKey="value"
+                        >
+                          {(pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary).map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    {/* Center label */}
+                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
+                      <p className="text-sm text-gray-500">All Loans</p>
+                      <p className="text-2xl font-semibold text-gray-900">
+                        {formatCurrency(pieChartToggle === 'loan' ? total : totalAdvanceSalary).replace('$', '$')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="w-1/3 flex flex-col space-y-10">
+                {/* Toggle Buttons */}
+                <div className="flex bg-[#1C1C1C0D] rounded-full items-center justify-between p-2">
+                  <button
+                    onClick={() => setPieChartToggle('loan')}
+                    className={`
+                      px-7 py-1 rounded-full font-medium text-sm text-black transition-all flex items-center gap-2
+                      ${pieChartToggle === 'loan' 
+                        ? 'bg-white' 
+                        : ''
+                      }
+                    `}
+                  >
+                    <SuitcaseIcon size={18} weight="fill" />
+                    Loan
+                  </button>
+                  <button
+                    onClick={() => setPieChartToggle('advanceSalary')}
+                    className={`
+                      px-7 py-1 rounded-full font-medium text-sm text-black transition-all flex items-center gap-2
+                      ${pieChartToggle === 'advanceSalary' 
+                        ? 'bg-white' 
+                        : ''
+                      }
+                    `}
+                  >
+                    <Wallet size={18} weight="fill" />
+                    Advance Salary
+                  </button>
+                </div>
+                <div className="w-1/2 flex flex-col gap-6 flex-1">
+                  {/* Stats */}
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between px-2 border-s-2 border-black">
+                      <span className="text-gray-700 font-medium">Paid</span>
+                      <span className="text-gray-900 font-semibold">{formatCurrency(pieChartToggle === 'loan' ? total * 0.65 : totalAdvanceSalary * 0.65)}</span>
+                    </div>
+                    {/* Pipe Dashed Separator */}
+                    <div
+                      className="
+                        w-full
+                        border-t
+                        border-dashed
+                        border-gray-500
+                      "
+                    ></div>
+                    <div className="flex items-center justify-between px-2 border-s-2 border-gray-300">
+                      <span className="text-gray-700 font-medium">Pending</span>
+                      <span className="text-gray-900 font-semibold">{formatCurrency(pieChartToggle === 'loan' ? total * 0.35 : totalAdvanceSalary * 0.35)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="w-1/3 flex h-full">
+                <div className="flex items-start gap-6">
+                  {/* Pipe Dashed Separator */}
+                  <div
+                    className="
+                    h-full ms-5
+                    border-l 
+                    border-dashed 
+                    border-gray-300
+                  "
+                  ></div>
+                  <div className="flex flex-col gap-3 min-w-[200px] h-full overflow-y-auto">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-semibold text-gray-700">All Loans</span>
+                    </div>
+                    {(pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary).map((item, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="text-sm text-gray-600">
+                            {item.name}
+                          </span>
+                        </div>
+                        <span className="text-sm font-medium text-gray-900">
+                          {formatCurrency(item.value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Right Section - Sidebar To do Tasks */}
           <div
             className="
             flex flex-col items-start justify-start
-            w-1/4 h-full
+            w-1/2 h-full
             bg-white
             border-l-2 border-l-gray-200
             rounded-tr-lg rounded-br-lg
@@ -1026,7 +951,6 @@ function Dashboard() {
 
 
           </div>
-
         </div>
       </div>
     </div>
