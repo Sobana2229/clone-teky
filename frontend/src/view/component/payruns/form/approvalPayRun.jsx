@@ -159,7 +159,7 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit }) {
               <span className="text-sm font-medium text-gray-700">Employees</span>
             </div>
             <div className="flex justify-between items-center py-2 border-b border-gray-200">
-              <span className="text-sm text-gray-600">Cash</span>
+              <span className="text-sm text-gray-600">{formDataRecord.paidThroughAccount}</span>
               <span className="text-sm text-gray-600">{formDataRecord?.countEmployees}</span>
             </div>
           </div>
