@@ -4,6 +4,7 @@ function MonthPicker({
     value, 
     onChange, 
     minDate, 
+    maxDate, // New: Maximum selectable date "YYYY-MM"
     disabledMonths = [], // Array of "YYYY-MM" yang disabled
     className = "",
     error = false
@@ -41,6 +42,11 @@ function MonthPicker({
         
         // Check min date
         if (minDate && monthStr < minDate) {
+            return true;
+        }
+        
+        // Check max date
+        if (maxDate && monthStr > maxDate) {
             return true;
         }
         

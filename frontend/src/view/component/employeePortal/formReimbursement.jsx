@@ -4,6 +4,7 @@ import TableReusable from "../setting/tableReusable";
 import employeePortalStoreManagements from "../../../store/tdPayroll/employeePortal";
 import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import authStoreManagements from "../../../store/tdPayroll/auth";
+import reimbursementStoreManagements from "../../../store/tdPayroll/approval/reimbursement";
 import { toast } from "react-toastify";
 import { CustomToast } from "../customToast";
 import dayjs from "dayjs";
@@ -39,6 +40,7 @@ function FormReimbursementEmployeePortal({
   } = employeeStoreManagements();
 
   const { user } = authStoreManagements();
+  const { getReimbursementEmployeeList } = reimbursementStoreManagements();
   const [formData, setFormData] = useState({
     claimDate: dayjs().format("YYYY-MM-DD"),
     employeeUuid: "",
@@ -572,7 +574,14 @@ function FormReimbursementEmployeePortal({
     }
 
     if (response) {
-      await getReimbursementEmployee(access_token, "reimbursementList");
+      // Refresh data based on which portal we're in
+      if (pathname === "/reimbursement") {
+        // Admin portal - refresh approval store
+        await getReimbursementEmployeeList(access_token, 'reimbursement');
+      } else {
+        // Employee portal - refresh employee portal store
+        await getReimbursementEmployee(access_token, "reimbursementList");
+      }
       toast(<CustomToast message={response} status={"success"} />, {
         autoClose: 3000,
         closeButton: false,
