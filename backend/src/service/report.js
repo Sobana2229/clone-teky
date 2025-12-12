@@ -873,12 +873,12 @@ class ServiceReport {
               uuid,
               "employeeUuid",
               "organizationUuid",
-              TO_CHAR("checkIn" AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS.MS') as "checkIn",
-              TO_CHAR("checkOut" AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS.MS') as "checkOut",
+              TO_CHAR("checkIn" AT TIME ZONE 'Asia/Brunei', 'YYYY-MM-DD HH24:MI:SS.MS') as "checkIn",
+              TO_CHAR("checkOut" AT TIME ZONE 'Asia/Brunei', 'YYYY-MM-DD HH24:MI:SS.MS') as "checkOut",
               "createdAt"
           FROM "AttendanceEmployees"
           WHERE "employeeUuid" = ?
-          AND DATE("checkIn" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta') 
+          AND DATE("checkIn" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Brunei') 
               BETWEEN ? AND ?
           ORDER BY "createdAt" ASC
       `, {

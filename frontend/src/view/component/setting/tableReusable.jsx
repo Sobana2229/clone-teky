@@ -3059,12 +3059,12 @@ function TableReusable({
                   >
                     <input
                       type="text"
-                      value={bill.billNo}
+                      value={bill.billNo ?? ""} // pastikan string
                       onChange={(e) =>
                         formProps?.handleBillChange(
                           index,
                           "billNo",
-                          parseFloat(e.target.value) || 0
+                          e.target.value // kirim string, jangan parseFloat
                         )
                       }
                       className="w-full px-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"

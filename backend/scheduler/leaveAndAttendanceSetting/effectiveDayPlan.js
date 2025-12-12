@@ -12,9 +12,9 @@ cron.schedule('0 0 * * *', async () => { // 00:00
 // cron.schedule('*/10 * * * * *', async () => {
     const transaction = await sequelize.transaction();
     try {
-        // Use Asia/Jakarta timezone explicitly to get the correct date
-        const today = dayjs().tz('Asia/Jakarta').format('YYYY-MM-DD');
-        console.log('Starting Scheduler at:', dayjs().tz('Asia/Jakarta').format('YYYY-MM-DD HH:mm:ss'));
+        // Use Asia/Brunei timezone explicitly to get the correct date
+        const today = dayjs().tz('Asia/Brunei').format('YYYY-MM-DD');
+        console.log('Starting Scheduler at:', dayjs().tz('Asia/Brunei').format('YYYY-MM-DD HH:mm:ss'));
         console.log('Looking for effective plans on:', today);
 
         // ========== LEAVE TYPES SCHEDULER ==========
@@ -224,12 +224,12 @@ cron.schedule('0 0 * * *', async () => { // 00:00
 
         // ========== COMMIT TRANSACTION ==========
         await transaction.commit();
-        console.log('\nAll schedulers done!', dayjs().tz('Asia/Jakarta').format('YYYY-MM-DD HH:mm:ss'));
+        console.log('\nAll schedulers done!', dayjs().tz('Asia/Brunei').format('YYYY-MM-DD HH:mm:ss'));
 
     } catch (error) {
         await transaction.rollback();
         console.error('Scheduler error:', error);
     }
 }, {
-    timezone: "Asia/Jakarta"
+    timezone: "Asia/Brunei"
 });

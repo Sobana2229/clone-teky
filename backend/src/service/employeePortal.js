@@ -5,7 +5,8 @@ const {
   SalaryDetailComponent, 
   SalaryComponentReimbursement, 
   ReimbursementEmployeePortal,
-  ReimbursementEmployeePortalBill 
+  ReimbursementEmployeePortalBill,
+  Employee
 } = require('../database/models')
 const { List, Throw } = require('../../helper/response')
 const path = require("path");
@@ -130,9 +131,23 @@ class ServiceEmployeePortal {
     try {
       const { page, limit, offset } = pagination;
       const whereClause = {
-        employeeUuid: uuid,
         organizationUuid,
       };
+
+      // ✅ FIX: Only filter by employeeUuid if provided (for employee portal)
+      // For admin portal without specific employee, show all reimbursements for the organization
+      if (uuid) {
+        // Check if uuid is actually an employee (not a user/admin)
+        const isEmployee = await Employee.findOne({
+          where: { uuid, organizationUuid },
+          transaction
+        });
+        
+        if (isEmployee) {
+          whereClause.employeeUuid = uuid;
+        }
+        // If not an employee (admin), don't filter by employeeUuid - show all
+      }
 
       // Filter by period if provided (format: YYYY-MM)
       if (period) {
@@ -211,41 +226,36 @@ class ServiceEmployeePortal {
       }
       // ✅ Generate claimNumber with auto increment (base 6 digit, auto expand to 7 if >= 999999)
       const prefix = "CLAIM-";
-      const baseLength = 6; // Changed from 5 to 6
+      const baseLength = 6;
       
-      // Get max claim number for this employee
-      const maxClaim = await ReimbursementEmployeePortal.findOne({
-        where: {
-          organizationUuid,
-          employeeUuid: uuid,
-          claimNumber: {
-            [Op.like]: `${prefix}%`
-          }
+      // Get max claim number for this organization using MAX() to get highest number
+      const maxClaimResult = await sequelize.query(`
+        SELECT MAX(CAST(REPLACE("claimNumber", :prefix, '') AS INTEGER)) as "maxNum"
+        FROM "ReimbursementEmployeePortals"
+        WHERE "organizationUuid" = :organizationUuid
+        AND "claimNumber" LIKE :pattern
+      `, {
+        replacements: {
+          prefix: prefix,
+          organizationUuid: organizationUuid,
+          pattern: `${prefix}%`
         },
-        attributes: [
-          ['claimNumber', 'maxClaimNumber']
-        ],
-        order: [['createdAt', 'DESC']],
+        type: sequelize.QueryTypes.SELECT,
         transaction
       });
       
       let nextNumber = 1;
       let currentLength = baseLength;
+      const maxNum = maxClaimResult[0]?.maxNum;
       
-      if (maxClaim?.maxClaimNumber) {
-        // Extract number from string (e.g., "CLAIM-000001" -> 1)
-        const numberStr = maxClaim.maxClaimNumber.replace(prefix, '');
-        const maxNum = parseInt(numberStr, 10);
-        
-        if (!isNaN(maxNum)) {
-          // If reached 999999, expand to 7 digits and reset to 1
-          if (maxNum >= 999999) {
-            nextNumber = 1;
-            currentLength = 7;
-          } else {
-            nextNumber = maxNum + 1;
-            currentLength = baseLength;
-          }
+      if (maxNum && !isNaN(maxNum)) {
+        // If reached 999999, expand to 7 digits and reset to 1
+        if (maxNum >= 999999) {
+          nextNumber = 1;
+          currentLength = 7;
+        } else {
+          nextNumber = maxNum + 1;
+          currentLength = baseLength;
         }
       }
       

@@ -78,7 +78,7 @@ const parseCSVFromRequest = (req) => {
     
     busboy.on('file', (fieldname, file, info) => {
       fileName = info.filename;
-      console.log(`Receiving file: ${fileName}`);
+      // console.log(`Receiving file: ${fileName}`);
       
       file
         .pipe(csv())
@@ -107,42 +107,40 @@ const generateLoanNumber = async (organizationUuid, isSalaryAdvance = false, tra
   const prefix = isSalaryAdvance ? "ADSA-" : "LOAN-";
   const baseLength = 6; // Base length 6 digits
   
-  // Get max loan number for this organization with the same prefix
-  const maxLoan = await Loan.findOne({
+  // ✅ FIX: Use Sequelize ORM to get all loan numbers, then find max in JavaScript
+  // This avoids SQL casting issues and handles edge cases better
+  const loans = await Loan.findAll({
     where: {
       organizationUuid,
-      loanNumber: {
-        [Op.like]: `${prefix}%`
-      }
+      loanNumber: { [Op.like]: `${prefix}%` }
     },
-    attributes: [
-      ['loanNumber', 'maxLoanNumber']
-    ],
-    order: [['createdAt', 'DESC']],
+    attributes: ['loanNumber'],
     transaction
   });
   
-  let nextNumber = 1;
-  let currentLength = baseLength;
+  let maxNum = 0;
   
-  if (maxLoan?.maxLoanNumber) {
-    // Extract number from string (e.g., "LOAN-000001" -> 1)
-    const numberStr = maxLoan.maxLoanNumber.replace(prefix, '');
-    const maxNum = parseInt(numberStr, 10);
-    
-    if (!isNaN(maxNum)) {
-      // If reached 999999, expand to 7 digits and reset to 1
-      if (maxNum >= 999999) {
-        nextNumber = 1;
-        currentLength = 7;
-      } else {
-        nextNumber = maxNum + 1;
-        currentLength = baseLength;
+  for (const loan of loans) {
+    const numPart = loan.loanNumber.replace(prefix, '');
+    // Only consider valid numeric parts (6-7 digits, no timestamps)
+    if (/^\d{1,7}$/.test(numPart)) {
+      const num = parseInt(numPart, 10);
+      if (!isNaN(num) && num > maxNum) {
+        maxNum = num;
       }
     }
   }
+
+  let nextNumber = maxNum + 1;
+  let currentLength = baseLength;
   
-  return `${prefix}${String(nextNumber).padStart(currentLength, '0')}`;
+  // If reached 999999, expand to 7 digits
+  if (nextNumber > 999999) {
+    currentLength = 7;
+  }
+  
+  const loanNumber = `${prefix}${String(nextNumber).padStart(currentLength, '0')}`;
+  return loanNumber;
 }
 
 const getEmployerContributionRate = (monthlySalary) => {

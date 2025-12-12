@@ -2,8 +2,11 @@ import { Info } from "@phosphor-icons/react";
 import payrunStoreManagements from "../../../store/tdPayroll/payrun";
 import { useEffect } from "react";
 import dayjs from "dayjs";
+import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 import { statusShowGlobal } from "../../../../data/dummy";
 import LoadingIcon from '../loadingIcon';
+
+dayjs.extend(isSameOrBefore);
 
 function RunPayroll({setShowForm, handleCreate, isCreatingPayrun = false}) {
     const { payrunThisMonth, getPayrunData, getPoiExitPayrun, payrunDataExitEmployeePoi } = payrunStoreManagements();
@@ -27,20 +30,19 @@ function RunPayroll({setShowForm, handleCreate, isCreatingPayrun = false}) {
             return false;
         }
 
-        const today = dayjs().format("DD/MM/YYYY");
-        const payDate = dayjs(payrunThisMonth?.dataPaySchedule?.payDate).format("DD/MM/YYYY");
-        
-        // ✅ Show card only when payDate equals today
-        if (payDate === today) {
-            return true;
-        }
-
-        // ✅ Jika ada payrun dengan status draft/paymentDue/reject, selalu tampilkan card
+        const today = dayjs().startOf('day');
+        const payDate = dayjs(payrunThisMonth?.dataPaySchedule?.payDate).startOf('day');
         const status = payrunThisMonth?.checkPayrun?.status;
+        
+        // ✅ Jika ada payrun dengan status draft/paymentDue/reject, selalu tampilkan card
         if (status === "draft" || status === "paymentDue" || status === "reject") {
             return true;
         }
 
+        // ✅ Show card if payDate is today or in the past (payDate <= today)
+        if (payDate.isSameOrBefore(today)) {
+            return true;
+        }
         return false;
     };
     return (
