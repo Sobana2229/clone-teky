@@ -204,5 +204,5 @@ cron.schedule('0 0 * * *', async () => { // 00:00
         console.error('Scheduler error:', error);
     }
 }, {
-    timezone: "Asia/Jakarta"
+    timezone: "Asia/Brunei"
 });

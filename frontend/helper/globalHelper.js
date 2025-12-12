@@ -393,8 +393,6 @@ export const sumAllHours = (attendance) => {
     const finalHours = Math.floor(totalMinutes / 60);
     const finalMinutes = totalMinutes % 60;
     const formatted = `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
-    
-    console.log('sumAllHours - Final result:', formatted, 'from', totalMinutes, 'total minutes');
     return formatted;
 };
 

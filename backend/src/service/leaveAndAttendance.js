@@ -867,8 +867,8 @@ class ServiceLeaveAndAttendance {
       }
 
       const isToday = (date) => {
-        const now = dayjs().tz('Asia/Jakarta');
-        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        const now = dayjs().tz('Asia/Brunei');
+        const compareDate = dayjs(date).tz('Asia/Brunei');
         return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
@@ -1225,8 +1225,8 @@ class ServiceLeaveAndAttendance {
 
       // Step 0: Helper function - check if date is today
       const isToday = (date) => {
-        const now = dayjs().tz('Asia/Jakarta');
-        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        const now = dayjs().tz('Asia/Brunei');
+        const compareDate = dayjs(date).tz('Asia/Brunei');
         return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
@@ -1486,8 +1486,8 @@ class ServiceLeaveAndAttendance {
 
       // Step 2: Helper function - check if date is today
       const isToday = (date) => {
-        const now = dayjs().tz('Asia/Jakarta');
-        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        const now = dayjs().tz('Asia/Brunei');
+        const compareDate = dayjs(date).tz('Asia/Brunei');
         return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 
@@ -1930,8 +1930,8 @@ class ServiceLeaveAndAttendance {
 
       // Helper function: check if date is today
       const isToday = (date) => {
-        const now = dayjs().tz('Asia/Jakarta');
-        const compareDate = dayjs(date).tz('Asia/Jakarta');
+        const now = dayjs().tz('Asia/Brunei');
+        const compareDate = dayjs(date).tz('Asia/Brunei');
         return compareDate.format('YYYY-MM-DD') === now.format('YYYY-MM-DD');
       };
 

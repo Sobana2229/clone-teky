@@ -1226,6 +1226,7 @@ class ServicePayrun {
             let foundTargetMonth = false;
             let loopCount = 0;
             const maxLoops = 24; // Max 2 years
+            const today = dayjs().startOf('day'); // Get today's date for comparison
             
             while (!foundTargetMonth && loopCount < maxLoops) {
               // Calculate payment date for this period (period month + 1 = payment month)
@@ -1243,17 +1244,33 @@ class ServicePayrun {
                 transaction
               });
               
+              // Check if payDate is in the future (payDate > today)
+              // If payDate is in the future and no existing payrun, don't show card
+              const isPayDateFuture = currentPayDateLoop.startOf('day').isAfter(today);
+              
               if (!existingPayrun) {
-                // No payrun for this period - this is the target month
-                foundTargetMonth = true;
-                finalCheckPayrun = null;
-                finalStartMonth = `${monthNames[currentMonthIndex]}-${currentYear}`;
-                finalPayrunMonth = dayjs(`${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-01`);
-                finalMonthStart = finalPayrunMonth.startOf('month').toDate();
-                finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
-                finalPayDate = currentPayDateLoop;
+                // No payrun for this period
+                if (isPayDateFuture) {
+                  // PayDate is in the future - stop loop, don't show card
+                  foundTargetMonth = true;
+                  finalCheckPayrun = null;
+                  finalStartMonth = null; // Signal to not show card
+                  finalPayrunMonth = null;
+                  finalMonthStart = null;
+                  finalMonthEnd = null;
+                  finalPayDate = null;
+                } else {
+                  // PayDate is today or past - this is the target month
+                  foundTargetMonth = true;
+                  finalCheckPayrun = null;
+                  finalStartMonth = `${monthNames[currentMonthIndex]}-${currentYear}`;
+                  finalPayrunMonth = dayjs(`${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-01`);
+                  finalMonthStart = finalPayrunMonth.startOf('month').toDate();
+                  finalMonthEnd = finalPayrunMonth.endOf('month').toDate();
+                  finalPayDate = currentPayDateLoop;
+                }
               } else if (existingPayrun.status !== 'paid') {
-                // Payrun exists but not paid (draft/paymentDue/reject) - show this
+                // Payrun exists but not paid (draft/paymentDue/reject) - always show this
                 foundTargetMonth = true;
                 finalCheckPayrun = existingPayrun;
                 finalStartMonth = `${monthNames[currentMonthIndex]}-${currentYear}`;
@@ -1276,8 +1293,9 @@ class ServicePayrun {
         }
 
         // ✅ SIMPLIFIED: Build enhancedPaySchedule using values from the loop
-        let enhancedPaySchedule = dataPaySchedule;
-        if (dataPaySchedule) {
+        // If finalStartMonth is null, it means payDate is in the future - return null to hide card
+        let enhancedPaySchedule = null;
+        if (dataPaySchedule && finalStartMonth && finalPayrunMonth) {
           const currentMonthName = finalPayrunMonth.format('MMMM YYYY');
           
           enhancedPaySchedule = {
@@ -1287,6 +1305,19 @@ class ServicePayrun {
             currentMonthPayDate: finalPayDate.toDate(),
             isCurrentMonthReady: !finalCheckPayrun,
             currentMonthName: currentMonthName // ✅ "December 2025"
+          };
+        }
+
+        // ✅ If no valid payrun month (payDate is in future), return early with null dataPaySchedule
+        if (!finalPayrunMonth || !finalStartMonth) {
+          await transaction.commit();
+          return {
+            dataPaySchedule: null,
+            checkPayrun: null,
+            totalNetMonthly: 0,
+            totalGrossMonthly: 0,
+            countEmployees: 0,
+            listEmployees: []
           };
         }
 
