@@ -169,6 +169,23 @@ const loanStoreManagements = create((set, get) => ({
         }
     },
 
+    revertLoanPayment: async (access_token, paymentUuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/loan/loan-payment/${paymentUuid}/revert`;
+            const {data: response} = await axios.put(baseUrl + url, {}, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

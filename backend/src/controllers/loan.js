@@ -165,6 +165,19 @@ class ControllerLoan {
       next(error)
     }
   }
+
+  static async revertLoanPayment(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { uuid } = req.params;
+      const response = await Serviceloan.revertLoanPayment(organizationsUuid, uuid, req.auth);
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ControllerLoan

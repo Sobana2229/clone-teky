@@ -46,6 +46,7 @@ function TableReusable({
   dataReimbursementEmployee,
   formatReimbursementName,
   formatFunction = () => {},
+  handleRevertPayment,
 }) {
   const [openMenu, setOpenMenu] = useState(null);
   const menuRef = useRef(null);
@@ -1382,11 +1383,15 @@ function TableReusable({
                     className={`flex-col h-9 w-9 rounded-full ${
                       el?.status === "paid"
                         ? "bg-blue-td-500"
+                        : el?.status === "reverted"
+                        ? "bg-orange-400"
                         : "bg-white border border-black"
                     } space-y-2 flex items-center justify-center z-20`}
                   >
                     {el?.status === "paid" ? (
                       <CheckFat className="text-white text-lg" weight="fill" />
+                    ) : el?.status === "reverted" ? (
+                      <X className="text-white text-lg" weight="bold" />
                     ) : (
                       <h1 className="text-xl">{idx + 1}</h1>
                     )}
@@ -1422,6 +1427,24 @@ function TableReusable({
               <td className="px-6 py-4 whitespace-nowrap text-right text-base text-red-td-400">
                 ${el?.remainingAmount?.toLocaleString("en-US")}
               </td>
+
+              {/* Action Column - Only show for manual payments (no payrunUuid) */}
+              {handleRevertPayment && (
+                <td className="px-6 py-4 whitespace-nowrap text-center text-base">
+                  {(el?.status === "paid" || el?.status === "reverted") && !el?.payrunUuid && (
+                    <button
+                      onClick={() => handleRevertPayment(el?.uuid)}
+                      className={`px-3 py-1 rounded text-sm font-medium ${
+                        el?.isReverted 
+                          ? "bg-green-100 text-green-700 hover:bg-green-200" 
+                          : "bg-orange-100 text-orange-700 hover:bg-orange-200"
+                      }`}
+                    >
+                      {el?.isReverted ? "Re-activate" : "Revert"}
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

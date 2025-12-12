@@ -296,25 +296,28 @@ class Serviceloan {
       const instalmentAmount = parseFloat(loanData.instalmentAmount);
       const totalInstalments = parseInt(loanData.paidOffInstalment);
       
-      // Calculate actual total amount repaid from payments
       const totalAmountRepaid = existingPayments.reduce((sum, payment) => {
+        if (payment.isReverted) return sum;
         return sum + parseFloat(payment.amount || 0);
       }, 0);
       
       let runningTotalPaid = 0;
-      let runningRemainingBalance = loanAmount; // Start with full amount
+      let runningRemainingBalance = loanAmount;
 
-      // Generate payment schedule
       for (let i = 0; i < totalInstalments; i++) {
         const existingPayment = existingPayments[i];
         
         if (existingPayment) {
-          // PAID installment
           const paidAmount = parseFloat(existingPayment.amount || 0);
-          runningTotalPaid += paidAmount;
-          runningRemainingBalance -= paidAmount; // Reduce from running balance
+          const isReverted = existingPayment.isReverted || false;
           
-          const response = {
+          if (!isReverted) {
+            runningTotalPaid += paidAmount;
+            runningRemainingBalance -= paidAmount;
+          }
+          
+          result.push({
+            uuid: existingPayment.uuid,
             installmentNumber: i + 1,
             date: existingPayment.payDate,
             amountRepaid: paidAmount,
@@ -322,43 +325,35 @@ class Serviceloan {
             remainingAmount: Math.max(0, runningRemainingBalance),
             instalment: existingPayment.instalment,
             payrunUuid: existingPayment.payrunUuid,
-            status: 'paid'
-          };
-          
-          result.push(response);
+            isReverted: isReverted,
+            revertedAt: existingPayment.revertedAt,
+            status: isReverted ? 'reverted' : 'paid'
+          });
         } else {
-          // UNPAID installment
-          const unpaidInstalmentNumber = i + 1;
-          
           const futureDate = dayjs(loanData.deductionStartDate)
             .add(i, 'month')
             .format('YYYY-MM-DD');
 
-          // Adjust instalment amount untuk cicilan terakhir
           const adjustedInstalmentAmount = runningRemainingBalance < instalmentAmount ? 
             runningRemainingBalance : instalmentAmount;
           
-          // Calculate remaining setelah cicilan ini dibayar (hypothetical)
           const hypotheticalRemainingAfterPayment = Math.max(0, runningRemainingBalance - adjustedInstalmentAmount);
           
-          const response = {
-            installmentNumber: unpaidInstalmentNumber,
+          result.push({
+            installmentNumber: i + 1,
             date: futureDate,
             amountRepaid: 0,
             expectedAmount: adjustedInstalmentAmount,
-            totalAmountRepaid: runningTotalPaid, // Actual total paid so far
-            remainingAmount: hypotheticalRemainingAfterPayment, // Progressive decrease!
-            instalment: unpaidInstalmentNumber,
+            totalAmountRepaid: runningTotalPaid,
+            remainingAmount: hypotheticalRemainingAfterPayment,
+            instalment: i + 1,
             payrunUuid: null,
+            isReverted: false,
             status: 'unpaid'
-          };
+          });
           
-          result.push(response);
-          
-          // Update running balance untuk next iteration (hypothetical calculation)
           runningRemainingBalance = hypotheticalRemainingAfterPayment;
           
-          // Break jika balance habis
           if (runningRemainingBalance === 0) {
             break;
           }
@@ -376,8 +371,9 @@ class Serviceloan {
           remainingAmount: Math.max(0, loanAmount - totalAmountRepaid),
           totalInstalments: result.length,
           originalInstalments: totalInstalments,
-          paidInstalments: existingPayments.length,
-          unpaidInstalments: result.length - existingPayments.length,
+          paidInstalments: existingPayments.filter(p => !p.isReverted).length,
+          unpaidInstalments: result.filter(r => r.status === 'unpaid').length,
+          revertedInstalments: existingPayments.filter(p => p.isReverted).length,
           nextPaymentDate: result.find(r => r.status === 'unpaid')?.date || null
         }
       };
@@ -1097,7 +1093,7 @@ class Serviceloan {
           organizationUuid,
           loanUuid,
           pauseInstalment: input.pauseInstalment,
-          pauseDate: input.pauseDate, // ✅ Always store pauseDate (frontend sends currentMonth for immediately)
+          pauseDate: input.pauseDate,
           resumeDate: input.resumeDate,
           reason: input.reason,
           status: 'active'
@@ -1106,6 +1102,98 @@ class Serviceloan {
 
       await transaction.commit();
       return "success create Pause Loan";
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async revertLoanPayment(organizationUuid, paymentUuid, auth) {
+    const transaction = await sequelize.transaction();
+    try {
+      // 1. Find the payment
+      const payment = await LoanPayment.findOne({
+        where: {
+          uuid: paymentUuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      if (!payment) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage('Loan payment not found')
+          .build();
+      }
+
+      // 2. Validate: Only manual payments can be reverted (payrunUuid must be null)
+      if (payment.payrunUuid) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage('Only manual record payments can be reverted. Payrun payments cannot be reverted.')
+          .build();
+      }
+
+      // 3. Check if payrun exists for that month with status 'paid' - BLOCK revert
+      const paymentDate = dayjs(payment.payDate);
+      const existingPaidPayrun = await Payrun.findOne({
+        where: {
+          organizationUuid,
+          status: 'paid',
+          [Op.and]: [
+            sequelize.where(
+              sequelize.fn('TO_CHAR', sequelize.col('paymentDate'), 'YYYY-MM'),
+              paymentDate.format('YYYY-MM')
+            )
+          ]
+        },
+        transaction
+      });
+
+      if (existingPaidPayrun) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage(`Cannot revert payment. Payrun for ${paymentDate.format('MMMM YYYY')} is already paid.`)
+          .build();
+      }
+
+      // 4. Get the loan to update amountRepaid
+      const loan = await Loan.findOne({
+        where: {
+          uuid: payment.loanUuid,
+          organizationUuid
+        },
+        transaction
+      });
+
+      if (!loan) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage('Loan not found')
+          .build();
+      }
+
+      const paymentAmount = parseFloat(payment.amount) || 0;
+      const currentIsReverted = payment.isReverted;
+
+      // Revert or re-revert payment
+      loan.amountRepaid = currentIsReverted
+        ? (parseFloat(loan.amountRepaid) || 0) + paymentAmount
+        : Math.max(0, (parseFloat(loan.amountRepaid) || 0) - paymentAmount);
+
+      payment.isReverted = !currentIsReverted;
+      payment.revertedAt = currentIsReverted ? null : new Date();
+      payment.revertedBy = currentIsReverted ? null : auth.uuid;
+
+      await payment.save({ transaction });
+      await loan.save({ transaction });
+
+      await transaction.commit();
+      
+      return currentIsReverted 
+        ? "Payment has been re-activated successfully" 
+        : "Payment has been reverted successfully";
     } catch (error) {
       await transaction.rollback();
       throw error;
