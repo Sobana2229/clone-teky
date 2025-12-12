@@ -433,6 +433,46 @@ route.get('/pause-loan/:uuid', ControllerLoan.getLoanPause);
 
 /**
  * @swagger
+ * /td-payroll/loan/loan-payment/{uuid}/revert:
+ *   put:
+ *     summary: Revert or re-revert a manual loan payment
+ *     description: Toggle the revert status of a manual loan payment. Only manual payments (not from payrun) can be reverted. Cannot revert if payrun for that month is already paid.
+ *     tags: [Loan]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: uuid
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: UUID of the loan payment to revert
+ *     responses:
+ *       200:
+ *         description: Payment reverted/re-reverted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: string
+ *                   example: "Payment has been reverted successfully"
+ *                 message:
+ *                   type: string
+ *                   example: Success
+ *       400:
+ *         description: Bad request - Cannot revert payrun payment or payrun already paid
+ *       404:
+ *         description: Loan payment not found
+ */
+route.put('/loan-payment/:uuid/revert', ControllerLoan.revertLoanPayment);
+
+/**
+ * @swagger
  * /td-payroll/loan/{type}/{uuid}:
  *   get:
  *     summary: Get detailed loan information with payment schedule

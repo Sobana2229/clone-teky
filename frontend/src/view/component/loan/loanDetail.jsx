@@ -12,7 +12,7 @@ import { toast } from "react-toastify";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 
 function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate, setSelectedLoanData, isAdvance, loanNameUuid, isLoanEmployeePortal = false}) {
-    const { getLoanByUuid, loanPaymentHistory, getLoan, deleteLoans } = loanStoreManagements();
+    const { getLoanByUuid, loanPaymentHistory, getLoan, deleteLoans, revertLoanPayment } = loanStoreManagements();
     const [loanData, setLoanData] = useState({
         loanNumber: "",
         status: "",
@@ -176,6 +176,20 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
             });
             setShowModalConfirm(false);
             setShowDetail(false);
+        }
+    };
+
+    const handleRevertPayment = async (paymentUuid) => {
+        const access_token = localStorage.getItem("accessToken");
+        const response = await revertLoanPayment(access_token, paymentUuid);
+        if (response) {
+            await getLoanByUuid(access_token, data?.uuid, "loan-payment");
+            const params = { limit: 10, page: 1, isSalaryAdvance: isAdvance, loanNameUuid };
+            await getLoan(access_token, "loan", params);
+            toast(<CustomToast message={response} status={"success"} />, {
+                autoClose: 3000, closeButton: false, hideProgressBar: true,
+                position: "top-center", style: { background: 'transparent', boxShadow: 'none', padding: 0 }
+            });
         }
     };
 
@@ -531,6 +545,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                     dataHeaders={loanDetailHeaders} 
                                     tableFor="loanDetails" 
                                     dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
+                                    handleRevertPayment={handleRevertPayment}
                                 />
                             </div>
                         </div>
@@ -675,6 +690,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                             dataHeaders={loanDetailHeaders}
                                             tableFor="loanDetails"
                                             dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
+                                            handleRevertPayment={handleRevertPayment}
                                         />
                                     </div>
                                 </div>

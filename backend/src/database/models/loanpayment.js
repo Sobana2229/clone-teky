@@ -38,7 +38,19 @@ module.exports = (sequelize, DataTypes) => {
     },
     payDate: DataTypes.STRING,
     instalment: DataTypes.INTEGER,
-    amount: DataTypes.DECIMAL
+    amount: DataTypes.DECIMAL,
+    isReverted: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    },
+    revertedAt: {
+      type: DataTypes.DATE,
+      allowNull: true
+    },
+    revertedBy: {
+      type: DataTypes.UUID,
+      allowNull: true
+    }
   }, {
     sequelize,
     modelName: 'LoanPayment',
