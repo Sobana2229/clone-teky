@@ -2524,6 +2524,28 @@ class ServicePayrun {
           const amountRepaid = parseFloat(loan.amountRepaid) || 0;
           const remainingAmount = loanAmount - amountRepaid;
           
+          // ✅ NEW: Check for manual payments in the same month as payrun
+          const payrunMonthStart = payrunDate.startOf('month').toDate();
+          const payrunMonthEnd = payrunDate.endOf('month').toDate();
+          
+          const manualPaymentsThisMonth = await LoanPayment.findAll({
+            where: {
+              loanUuid: loan.uuid,
+              organizationUuid,
+              payrunUuid: null,
+              isReverted: false,
+              payDate: {
+                [Op.gte]: payrunMonthStart,
+                [Op.lte]: payrunMonthEnd
+              }
+            },
+            transaction
+          });
+          
+          const totalManualPaymentThisMonth = manualPaymentsThisMonth.reduce((sum, payment) => {
+            return sum + (parseFloat(payment.amount) || 0);
+          }, 0);
+          
           // ✅ Skip if loan already fully paid (unless it has payment in this payrun)
           // For one-time loans with payment in this payrun, we still need to show them
           // even if remainingAmount = 0 (so they can be cancelled if payrun is cancelled)
@@ -2537,8 +2559,10 @@ class ServicePayrun {
           if (hasPaymentInThisPayrun && paymentAmountInThisPayrun > 0) {
             instalmentAmount = paymentAmountInThisPayrun;
           } else {
+            // ✅ NEW: Reduce instalment by manual payments this month
+            const adjustedInstalment = Math.max(0, instalmentAmount - totalManualPaymentThisMonth);
             instalmentAmount = remainingAmount > 0 
-              ? Math.min(instalmentAmount, remainingAmount)
+              ? Math.min(adjustedInstalment, remainingAmount)
               : (isOneTimeLoan && hasPaymentInThisPayrun ? instalmentAmount : 0);
           }
           

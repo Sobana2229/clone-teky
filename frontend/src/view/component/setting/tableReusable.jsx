@@ -1398,7 +1398,7 @@ function TableReusable({
                   </div>
 
                   {idx !== dataTable?.length - 1 && (
-                    <div className="w-0.5 h-16 absolute -bottom-[70%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
+                    <div className="w-0.5 h-16 absolute -bottom-[90%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
                   )}
                 </div>
               </td>
@@ -1410,17 +1410,14 @@ function TableReusable({
 
               {/* Amount Paid Column - Right Aligned */}
               <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black">
-                {el?.status === "paid"
-                  ? `$${el?.amountRepaid?.toLocaleString("en-US")}`
-                  : `$${el?.expectedAmount?.toLocaleString("en-US")}`}
+                {el?.status === "paid" || el?.status === "reverted"
+                  ? `$${(el?.amountRepaid ?? 0)?.toLocaleString("en-US")}`
+                  : `$${(el?.expectedAmount ?? 0)?.toLocaleString("en-US")}`}
               </td>
 
               {/* Total Amount Repaid Column - Right Aligned */}
               <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black">
-                $
-                {idx == dataTable?.length - 1
-                  ? `${el?.expectedAmount?.toLocaleString("en-US")}`
-                  : el?.totalAmountRepaid?.toLocaleString("en-US")}
+                ${(el?.totalAmountRepaid ?? 0)?.toLocaleString("en-US")}
               </td>
 
               {/* Remaining Amount Column - Right Aligned */}
