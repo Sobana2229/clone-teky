@@ -745,6 +745,38 @@ class ServiceReport {
     const transaction = await sequelize.transaction();
     try {
       const { startDate, endDate, search } = input;
+
+      const attendanceCalendarDebugEnabled = String(process.env.ATTENDANCE_CALENDAR_DEBUG || '').toLowerCase() === 'true';
+      const attendanceCalendarDebugEmployeeUuid = process.env.ATTENDANCE_CALENDAR_DEBUG_EMPLOYEE_UUID;
+      const attendanceCalendarDebugDates = String(process.env.ATTENDANCE_CALENDAR_DEBUG_DATES || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const shouldDebugEmployee = !attendanceCalendarDebugEmployeeUuid || attendanceCalendarDebugEmployeeUuid === uuid;
+      const shouldDebugDate = (dateStr) => attendanceCalendarDebugDates.length === 0 || attendanceCalendarDebugDates.includes(dateStr);
+
+      const debugLog = (tag, payload) => {
+        if (!attendanceCalendarDebugEnabled || !shouldDebugEmployee) return;
+        try {
+          console.log('[attendance-calendar]', tag, JSON.stringify(payload));
+        } catch (e) {
+          console.log('[attendance-calendar]', tag, payload);
+        }
+      };
+
+      const normalizeModeForLog = (mode) => {
+        if (!mode || typeof mode !== 'string') return '';
+        return mode.replace(/[-_\s]/g, '').toLowerCase();
+      };
+
+      debugLog('request', {
+        organizationUuid,
+        employeeUuid: uuid,
+        startDate,
+        endDate,
+        search,
+      });
       
       const dataPaySchedule = await PaySchedule.findOne({
           where: {
@@ -804,6 +836,9 @@ class ServiceReport {
       const eligibleShifts = await getEligibleShiftsForEmployee(employee, transaction);
 
       const attendanceShiftData = await AttendanceAndShift.findOne({
+          where: {
+              organizationUuid,
+          },
           include: [
               {
                   model: Shift,
@@ -824,8 +859,19 @@ class ServiceReport {
           transaction,
       });
 
+      let assignedShiftUuids = [];
+      let attendanceShiftPolicies = [];
+      let attendancePolicyByShiftUuid = new Map();
+
       const parsedStartDate = dayjs(startDate, 'DD-MMM-YYYY').startOf('day').toDate();
       const parsedEndDate = dayjs(endDate, 'DD-MMM-YYYY').endOf('day').toDate();
+
+      debugLog('range', {
+        parsedStartDate,
+        parsedEndDate,
+        parsedStartDateIso: dayjs(parsedStartDate).toISOString(),
+        parsedEndDateIso: dayjs(parsedEndDate).toISOString(),
+      });
 
       const employeeShiftAssignments = await ShiftEmployee.findAll({
           where: {
@@ -866,6 +912,67 @@ class ServiceReport {
               }
           ],
           transaction,
+      });
+
+      debugLog('shiftAssignments', {
+        count: employeeShiftAssignments?.length || 0,
+        sample: (employeeShiftAssignments || []).slice(0, 10).map(a => ({
+          shiftUuid: a?.shiftUuid,
+          fromDate: a?.fromDate,
+          toDate: a?.toDate,
+          shiftName: a?.Shift?.shiftName,
+          fromTime: a?.Shift?.fromTime,
+          toTime: a?.Shift?.toTime,
+        })),
+      });
+
+      assignedShiftUuids = Array.from(
+        new Set(
+          (employeeShiftAssignments || [])
+            .map(a => a?.shiftUuid)
+            .filter(Boolean)
+        )
+      );
+
+      attendanceShiftPolicies = assignedShiftUuids.length
+        ? await AttendanceAndShift.findAll({
+            where: {
+              organizationUuid,
+              shiftUuid: { [Op.in]: assignedShiftUuids },
+            },
+            include: [
+              {
+                model: Shift,
+                attributes: ['uuid', 'shiftName', 'fromTime', 'toTime'],
+              },
+              {
+                model: Attendance,
+              },
+            ],
+            transaction,
+          })
+        : [];
+
+      attendancePolicyByShiftUuid = new Map(
+        (attendanceShiftPolicies || [])
+          .filter(item => item?.shiftUuid)
+          .map(item => [item.shiftUuid, item])
+      );
+
+      debugLog('policiesByShift', {
+        assignedShiftUuids,
+        policyCount: attendanceShiftPolicies?.length || 0,
+        policies: (attendanceShiftPolicies || []).map(p => ({
+          shiftUuid: p?.shiftUuid,
+          shiftName: p?.Shift?.shiftName,
+          attendanceUuid: p?.attendanceUuid,
+          hoursSettingMode: p?.Attendance?.hoursSettingMode,
+          hoursSettingModeNormalized: normalizeModeForLog(p?.Attendance?.hoursSettingMode),
+          expectedHoursMode: p?.Attendance?.expectedHoursMode,
+          fullDayHours: p?.Attendance?.fullDayHours,
+          halfDayHours: p?.Attendance?.halfDayHours,
+          expectedHoursPerDay: p?.Attendance?.expectedHoursPerDay,
+        })),
       });
 
       const attendanceRecords = await sequelize.query(`
@@ -1196,6 +1303,7 @@ class ServiceReport {
                   dateTo: leave.dateTo,
                   status: leave.status,
                   leaveTypeUuid: leave.leaveUuid,
+                  isPaidLeave: leave.LeaveTypes?.selectType === 'paid',
                   createdAt: leave.createdAt,
                   updatedAt: leave.updatedAt
               });
@@ -1332,9 +1440,16 @@ class ServiceReport {
           const shift = specificShift || attendanceShiftData?.Shift;
           
           let thresholds = { fullDayHours: 8, halfDayHours: 4 };
+
+          const normalizeMode = (mode) => {
+            if (!mode || typeof mode !== 'string') return '';
+            return mode.replace(/[-_\s]/g, '').toLowerCase();
+          };
+
+          const normalizedHoursSettingMode = normalizeMode(attendance?.hoursSettingMode);
           
           // Check hoursSettingMode first: "setManually" or "shiftHours"
-          if (attendance?.hoursSettingMode === "shiftHours" && shift?.fromTime && shift?.toTime) {
+          if (normalizedHoursSettingMode === "shifthours" && shift?.fromTime && shift?.toTime) {
             // Shift hours mode: calculate from shift times
             const startTime = dayjs(`2000-01-01 ${shift.fromTime}`);
             const endTime = dayjs(`2000-01-01 ${shift.toTime}`);
@@ -1343,7 +1458,7 @@ class ServiceReport {
             const halfDayHours = fullDayHours / 2;
             
             thresholds = { fullDayHours, halfDayHours };
-          } else if (attendance?.hoursSettingMode === "setManually") {
+          } else if (normalizedHoursSettingMode === "setmanually") {
             // Set manually mode: check expectedHoursMode (strict or lenient)
             if (attendance?.expectedHoursMode === "strict") {
               // Strict mode: use fullDayHours and halfDayHours directly
@@ -1484,6 +1599,22 @@ class ServiceReport {
         
         const shiftForDate = getShiftForDate(dateStr, employeeShiftAssignments);
         const employeeBreakPolicy = getEmployeeBreakPolicy(applicableBreaksForEmployee);
+
+        if (attendanceCalendarDebugEnabled && shouldDebugEmployee && shouldDebugDate(dateStr)) {
+          debugLog('dateContext', {
+            dateStr,
+            hasShiftForDate: !!shiftForDate,
+            shiftForDate,
+            attendanceRecordCount: attendanceByDate[dateStr]?.length || 0,
+            breakRecordCount: breaksByDate[dateStr]?.length || 0,
+            hasRegulationRecords: regulationDetailsDates.has(dateStr),
+            employeeBreakPolicy: employeeBreakPolicy ? {
+              uuid: employeeBreakPolicy.uuid,
+              name: employeeBreakPolicy.name,
+              type: employeeBreakPolicy.type,
+            } : null,
+          });
+        }
         
         if (leaveDates.has(dateStr)) {
           const leaveInfo = leaveDates.get(dateStr);
@@ -1613,7 +1744,35 @@ class ServiceReport {
             const hasRegulation = dayRegulationDetails.length > 0;
             const hasBreak = breakHoursUsed > 0;
             
-            const thresholds = getAttendanceThresholds(attendanceShiftData, shiftForDate);
+            const attendanceShiftDataForDate = shiftForDate?.shiftUuid
+              ? (attendancePolicyByShiftUuid.get(shiftForDate.shiftUuid) || attendanceShiftData)
+              : attendanceShiftData;
+
+            if (attendanceCalendarDebugEnabled && shouldDebugEmployee && shouldDebugDate(dateStr)) {
+              debugLog('policyPick', {
+                dateStr,
+                shiftUuid: shiftForDate?.shiftUuid,
+                pickedPolicyShiftUuid: attendanceShiftDataForDate?.shiftUuid,
+                hoursSettingMode: attendanceShiftDataForDate?.Attendance?.hoursSettingMode,
+                hoursSettingModeNormalized: normalizeModeForLog(attendanceShiftDataForDate?.Attendance?.hoursSettingMode),
+                expectedHoursMode: attendanceShiftDataForDate?.Attendance?.expectedHoursMode,
+              });
+            }
+
+            const thresholds = getAttendanceThresholds(attendanceShiftDataForDate, shiftForDate);
+
+            if (attendanceCalendarDebugEnabled && shouldDebugEmployee && shouldDebugDate(dateStr)) {
+              debugLog('thresholds', {
+                dateStr,
+                shiftUuid: shiftForDate?.shiftUuid,
+                thresholds,
+                grossAttendanceHours: calculateTotalHours(dayAttendance),
+                regulationHours: dayRegulationDetails.reduce((sum, detail) => sum + detail.hoursWorked, 0),
+                paidBreakHours,
+                unpaidBreakHours,
+                netWorkingHours,
+              });
+            }
             const attendanceStatus = determineAttendanceStatus(
               netWorkingHours, 
               thresholds, 
