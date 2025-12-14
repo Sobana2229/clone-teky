@@ -1,9 +1,58 @@
-import { Info, PencilLine, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Info, PencilLine, X } from "@phosphor-icons/react";
 import ButtonReusable from "./buttonReusable";
 import { useState } from "react";
 
-function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, isDelete=false, title, tempUuid, isInput=false, modalFor}) {
+function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, isDelete=false, title, tempUuid, isInput=false, modalFor, variant = "default", description, confirmText = "Confirm", cancelText = "Cancel"}) {
     const [inputUser, setInputUser] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+
+    if (variant === "actionConfirm") {
+        const onClose = () => setShowModal(false);
+        const onConfirm = async () => {
+            try {
+                setIsLoading(true);
+                const result = handleConfirm?.();
+                if (result && typeof result.then === "function") {
+                    await result;
+                }
+                setShowModal(false);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        return (
+            <div className="w-full h-full flex items-center justify-center">
+                <div className="w-1/3 bg-white rounded-md shadow-md overflow-hidden">
+                    <div className="w-full flex items-center justify-between px-5 py-3 border-b">
+                        <h1 className="text-lg font-medium text-black">{title}</h1>
+                        <button onClick={onClose} className="h-7 w-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-500">
+                            <X size={14} />
+                        </button>
+                    </div>
+
+                    <div className="w-full px-5 py-8 flex flex-col items-center justify-center space-y-5">
+                        <div className="h-16 w-16 rounded-full bg-yellow-100 flex items-center justify-center">
+                            <ArrowCounterClockwise size={28} className="text-yellow-td-500" />
+                        </div>
+
+                        <div className="w-full flex flex-col items-center justify-center space-y-2">
+                            <p className="text-base text-center text-gray-700">{message}</p>
+                            {description ? (
+                                <p className="text-sm text-center text-gray-400">{description}</p>
+                            ) : null}
+                        </div>
+
+                        <div className="flex items-center justify-center space-x-3">
+                            <ButtonReusable title={confirmText} action={onConfirm} isLoading={isLoading} />
+                            <ButtonReusable title={cancelText} action={onClose} isBLue={false} disabled={isLoading} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="w-full h-full flex items-center justify-center">
             <div className="w-1/3 bg-white py-5 rounded-md shadow-md">
