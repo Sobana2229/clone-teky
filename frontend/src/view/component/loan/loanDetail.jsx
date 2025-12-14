@@ -35,7 +35,9 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     const [modalPauseLoans, setModalPauseLoans] = useState(false);
     const [showModalConfirm, setShowModalConfirm] = useState(false);
     const [showModalRecordPayment, setShowModalRecordPayment] = useState(false);
-    
+    const [showModalConfirmRevertPayment, setShowModalConfirmRevertPayment] = useState(false);
+    const [revertPaymentTarget, setRevertPaymentTarget] = useState(null);
+
     // NEW: Employee filter state
     const [selectedEmployeeUuid, setSelectedEmployeeUuid] = useState("");
     const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
@@ -179,11 +181,19 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         }
     };
 
+    const setShowModalConfirmRevertPaymentWithCleanup = (nextValue) => {
+        setShowModalConfirmRevertPayment(nextValue);
+        if (!nextValue) {
+            setRevertPaymentTarget(null);
+        }
+    };
+
     const handleRevertPayment = async (paymentUuid) => {
         const access_token = localStorage.getItem("accessToken");
         const response = await revertLoanPayment(access_token, paymentUuid);
         if (response) {
             await getLoanByUuid(access_token, data?.uuid, "loan-payment");
+
             const params = { limit: 10, page: 1, isSalaryAdvance: isAdvance, loanNameUuid };
             await getLoan(access_token, "loan", params);
             toast(<CustomToast message={response} status={"success"} />, {
@@ -191,6 +201,11 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                 position: "top-center", style: { background: 'transparent', boxShadow: 'none', padding: 0 }
             });
         }
+    };
+
+    const handleRevertPaymentWithConfirm = (paymentUuid, isReverted) => {
+        setRevertPaymentTarget({ uuid: paymentUuid, isReverted: !!isReverted });
+        setShowModalConfirmRevertPayment(true);
     };
 
     const employeeOptions = getEmployeeOptions();
@@ -545,7 +560,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                     dataHeaders={loanDetailHeaders} 
                                     tableFor="loanDetails" 
                                     dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
-                                    handleRevertPayment={handleRevertPayment}
+                                    handleRevertPayment={handleRevertPaymentWithConfirm}
                                 />
                             </div>
                         </div>
@@ -690,7 +705,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                             dataHeaders={loanDetailHeaders}
                                             tableFor="loanDetails"
                                             dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
-                                            handleRevertPayment={handleRevertPayment}
+                                            handleRevertPayment={handleRevertPaymentWithConfirm}
                                         />
                                     </div>
                                 </div>
@@ -785,6 +800,51 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                 isDelete={true}
                 modalFor={"loan"}
                 handleConfirm={handleDelete}
+            />
+            </Modal>
+
+            <Modal
+                isOpen={showModalConfirmRevertPayment}
+                contentLabel="Full Screen Modal"
+                ariaHideApp={false}
+                style={{
+                overlay: {
+                    backgroundColor: "rgba(0, 0, 0, 0.5)",
+                    zIndex: 1000,
+                },
+                content: {
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    border: "none",
+                    backgroundColor: "transparent",
+                    padding: 0,
+                    margin: 0,
+                    overflow: "hidden",
+                },
+            }}>
+            <SimpleModalMessage
+                setShowModal={setShowModalConfirmRevertPaymentWithCleanup}
+                showModal={showModalConfirmRevertPayment}
+                title={revertPaymentTarget?.isReverted ? "Re-activate Payment" : "Revert Payment"}
+                message={
+                    revertPaymentTarget?.isReverted
+                    ? "Are you sure you want to re-activate this repayment?"
+                    : "Are you sure you want to revert this repayment?"
+                }
+                description={
+                    revertPaymentTarget?.isReverted
+                    ? "The repayment entry will be restored and the loan balance will be updated accordingly."
+                    : "The repayment entry will be removed and the loan balance will be updated accordingly."
+                }
+                confirmText={revertPaymentTarget?.isReverted ? "Re-activate" : "Revert"}
+                cancelText="Cancel"
+                variant="actionConfirm"
+                handleConfirm={() => {
+                    if (!revertPaymentTarget?.uuid) return null;
+                    return handleRevertPayment(revertPaymentTarget.uuid);
+                }}
             />
             </Modal>
         </div>

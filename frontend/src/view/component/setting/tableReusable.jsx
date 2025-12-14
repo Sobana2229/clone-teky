@@ -56,7 +56,7 @@ function TableReusable({
   const [hoveredColumn, setHoveredColumn] = useState(null);
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const dropdownRef = useRef(null);
-  
+
   /* for movable table */
   const [scrollLeft, setScrollLeft] = useState(0);
   const rightTableRef = useRef(null);
@@ -1430,7 +1430,7 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-center text-base">
                   {(el?.status === "paid" || el?.status === "reverted") && !el?.payrunUuid && (
                     <button
-                      onClick={() => handleRevertPayment(el?.uuid)}
+                      onClick={() => handleRevertPayment(el?.uuid, el?.isReverted)}
                       className={`px-3 py-1 rounded text-sm font-medium ${
                         el?.isReverted 
                           ? "bg-green-100 text-green-700 hover:bg-green-200" 
