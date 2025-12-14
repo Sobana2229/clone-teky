@@ -900,22 +900,11 @@ class Serviceloan {
           .build();
       }
 
-      // Validasi payment date range berdasarkan loan schedule
+      // ✅ UPDATED: Removed strict date range validation
+      // Now payment is allowed anytime as long as remainingAmount > 0
+      // Only validate: payment date cannot be before deduction start month
       const deductionStartDate = dayjs(dataLoan.deductionStartDate);
-      const totalInstalments = parseInt(dataLoan.paidOffInstalment);
       
-      // Calculate final installment date (start + total instalments - 1 month)
-      const finalInstallmentDate = deductionStartDate.add(totalInstalments - 1, 'month');
-      const maxAllowedPaymentDate = finalInstallmentDate.endOf('month');
-      
-      if (paymentDate.isAfter(maxAllowedPaymentDate)) {
-        throw new Throw()
-          .customCode(400)
-          .customMessage(`Payment date cannot be after ${maxAllowedPaymentDate.format('MMMM YYYY')}. Loan schedule ends in ${finalInstallmentDate.format('MMMM YYYY')}.`)
-          .build();
-      }
-
-      // Validasi minimum date - tidak boleh sebelum deduction start
       if (paymentDate.isBefore(deductionStartDate.startOf('month'))) {
         throw new Throw()
           .customCode(400)
@@ -985,7 +974,8 @@ class Serviceloan {
           .build();
       }
 
-      // Hitung installment count
+      // ✅ UPDATED: Calculate next instalment number for record keeping only
+      // Removed strict max instalment validation - now based on remainingAmount
       const installmentCount = await LoanPayment.count({
         where: {
           loanUuid: input.loanUuid,
@@ -996,14 +986,6 @@ class Serviceloan {
       });
 
       const nextInstalment = installmentCount + 1;
-
-      // Validasi: jangan sampai over max cicilan (double check)
-      if (nextInstalment > dataLoan.paidOffInstalment) {
-        throw new Throw()
-          .customCode(400)
-          .customMessage(`Cannot exceed maximum instalments (${dataLoan.paidOffInstalment})`)
-          .build();
-      }
 
       if(dataLoan?.isSalaryAdvance){
         const hasPermission = await MiddlewareAuth.checkPermission(
@@ -1137,6 +1119,7 @@ class Serviceloan {
 
       // 3. Check if payrun exists for that month with status 'paid' - BLOCK revert
       const paymentDate = dayjs(payment.payDate);
+      const nextMonthPaymentDate = paymentDate.add(1, 'month');
       const existingPaidPayrun = await Payrun.findOne({
         where: {
           organizationUuid,
@@ -1144,7 +1127,7 @@ class Serviceloan {
           [Op.and]: [
             sequelize.where(
               sequelize.fn('TO_CHAR', sequelize.col('paymentDate'), 'YYYY-MM'),
-              paymentDate.format('YYYY-MM')
+              nextMonthPaymentDate.format('YYYY-MM')
             )
           ]
         },
@@ -1154,7 +1137,9 @@ class Serviceloan {
       if (existingPaidPayrun) {
         throw new Throw()
           .customCode(400)
-          .customMessage(`Cannot revert payment. Payrun for ${paymentDate.format('MMMM YYYY')} is already paid.`)
+          .customMessage(
+            `Cannot revert payment. Payrun for ${nextMonthPaymentDate.format('MMMM YYYY')} is already paid.`
+          )
           .build();
       }
 
