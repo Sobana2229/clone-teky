@@ -1398,7 +1398,7 @@ function TableReusable({
                   </div>
 
                   {idx !== dataTable?.length - 1 && (
-                    <div className="w-0.5 h-16 absolute -bottom-[70%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
+                    <div className="w-0.5 h-16 absolute -bottom-[90%] left-1/2 -translate-x-1/2 bg-blue-td-500 z-10"></div>
                   )}
                 </div>
               </td>
