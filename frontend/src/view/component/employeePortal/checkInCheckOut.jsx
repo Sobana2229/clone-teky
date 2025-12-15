@@ -418,6 +418,7 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
         setCheckInTime(now);
         setStatus('Remote In');
         await getEmployeeOverview(access_token, "attendance");
+        await refreshCalendarData();
       }
     } catch (error) {
       toast(<CustomToast message={error?.response?.data?.message || 'Failed to check in'} status="error" />, {

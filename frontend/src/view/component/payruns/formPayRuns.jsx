@@ -51,7 +51,9 @@ function FormPayRuns({ handleBack }) {
   const handleView = async (uuid, name) => {
     const access_token = localStorage.getItem("accessToken");
     if(!showDetail){
-      const response = await getDetailEmployeePayrun(access_token, uuid);
+      // Pass payrunMonth (period month) to ensure correct attendance data is fetched
+      const payrunMonth = currentPayrunData?.dataPaySchedule?.startMonth || null;
+      const response = await getDetailEmployeePayrun(access_token, uuid, payrunMonth);
       if(response){
       }
     }

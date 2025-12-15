@@ -9,9 +9,29 @@ function ApprovalPayRun({ setShowModal, isRecordPayment, submit, currentPayrunDa
   
   // Calculate default payment date from payDay + month/year
   const getDefaultPaymentDate = () => {
-    const payDay = currentPayrunData?.dataPaySchedule?.payDay || payrunThisMonth?.dataPaySchedule?.payDay;
+    const paySchedule = currentPayrunData?.dataPaySchedule || payrunThisMonth?.dataPaySchedule;
+    const payOn = paySchedule?.payOn;
+    const payDay = paySchedule?.payDay;
+    const startMonth = paySchedule?.startMonth; // e.g., "October-2025"
     const paymentDateFromPayrun = currentPayrunData?.checkPayrun?.paymentDate || payrunThisMonth?.checkPayrun?.paymentDate;
     
+    // Handle lastWorkingDay: use last day of the period month
+    if (payOn === 'lastWorkingDay' && startMonth) {
+      // Parse startMonth format: "October-2025"
+      const [monthName, year] = startMonth.split('-');
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                         'July', 'August', 'September', 'October', 'November', 'December'];
+      const monthIndex = monthNames.findIndex(m => m.toLowerCase() === monthName.toLowerCase());
+      
+      if (monthIndex !== -1 && year) {
+        // Get last day of the period month
+        const periodMonth = dayjs(`${year}-${String(monthIndex + 1).padStart(2, '0')}-01`);
+        const lastDayOfMonth = periodMonth.endOf('month');
+        return lastDayOfMonth.format('YYYY-MM-DD');
+      }
+    }
+    
+    // Handle specific payDay (e.g., 4th of next month)
     if (payDay && paymentDateFromPayrun) {
       const paymentMonth = dayjs(paymentDateFromPayrun);
       // Combine payDay with month/year from paymentDate

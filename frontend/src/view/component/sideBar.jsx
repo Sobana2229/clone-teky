@@ -310,7 +310,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               )}
             </button>
           )}
-        {location.pathname.includes("/employee-portal") && (
+        {location.pathname.includes("/employee-portal") && user?.role?.permissions?.length > 0 && (
           <button
             onClick={() => navigate("/dashboard")}
             className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md hover:bg-[#3F8DFB]"

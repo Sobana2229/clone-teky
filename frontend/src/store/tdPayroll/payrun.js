@@ -73,13 +73,15 @@ const payrunStoreManagements = create((set, get) => ({
         }
     },
 
-    getDetailEmployeePayrun: async (access_token, uuid) => {
+    getDetailEmployeePayrun: async (access_token, uuid, payrunMonth = null) => {
         set({ loading: true, error: null });
         try {
+            const params = payrunMonth ? { payrunMonth } : {};
             const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/detail-employee/${uuid}`, {
                 headers: {
                     Authorization: `Bearer ${access_token}`
                 },
+                params
             });
             set({ payrunEmployee: response?.data ?? null });
             return true;
