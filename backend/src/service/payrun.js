@@ -1632,37 +1632,21 @@ class ServicePayrun {
             }
 
             // ✅ CALCULATE ATTENDANCE ADJUSTMENT
-            // ✅ Use payrunMonth instead of current month for attendance calculation
             const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, manualAbsentDays = null) => {
               try {
                 let startDate, endDate, totalBaseDays, weekendTreatment;
                 
                 if (paySchedule?.salaryCalculation === "organization") {
-                  const monthStart = finalPayrunMonth.startOf("month");
-                  let currentDate = monthStart;
-                  let workingDaysCount = 0;
-                  
-                  while (workingDaysCount < paySchedule.orgWorkingDays) {
-                    const dayOfWeek = currentDate.day();
-                    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-                      workingDaysCount++;
-                    }
-                    if (workingDaysCount < paySchedule.orgWorkingDays) {
-                      currentDate = currentDate.add(1, 'day');
-                    }
-                  }
-                  
-                  startDate = monthStart.format('DD-MMM-YYYY');
-                  endDate = currentDate.format('DD-MMM-YYYY');
+                  // FIX: Always fetch full month attendance data
+                  startDate = finalPayrunMonth.startOf("month").format('DD-MMM-YYYY');
+                  endDate = finalPayrunMonth.endOf("month").format('DD-MMM-YYYY');
                   totalBaseDays = paySchedule.orgWorkingDays;
                   weekendTreatment = 'unpaid';
-                  
                 } else {
                   startDate = finalPayrunMonth.startOf("month").format('DD-MMM-YYYY');
                   endDate = finalPayrunMonth.endOf("month").format('DD-MMM-YYYY');
                   totalBaseDays = finalPayrunMonth.daysInMonth();
                   weekendTreatment = 'paid';
-                  
                 }
                 
                 const attendanceData = await ServiceReport.getEmployeeAttendanceCalendar(
@@ -1677,7 +1661,7 @@ class ServicePayrun {
                   weekendDays: 0,
                   halfDays: 0,
                   absentDays: 0,
-                  originalAbsentDays: 0, // ✅ Track original
+                  originalAbsentDays: 0, 
                   holidayDays: 0,
                   paidLeaveDays: 0,
                   unpaidLeaveDays: 0,
@@ -1718,6 +1702,7 @@ class ServicePayrun {
                       attendanceMetrics.paidDaysEquivalent += 0.5;
                       break;
                     case 'absent':
+                      attendanceMetrics.absentDays++;
                       attendanceMetrics.paidDaysEquivalent += 0.0;
                       break;
                     case 'no-shift-assigned':
@@ -1731,11 +1716,10 @@ class ServicePayrun {
                   }
                 });
 
-                // ✅ Calculate absent days: Total Days - Paid Days Equivalent
-                attendanceMetrics.absentDays = attendanceMetrics.totalDays - attendanceMetrics.paidDaysEquivalent;
+                // absentDays already counted in switch case (only full absent days)
                 attendanceMetrics.originalAbsentDays = attendanceMetrics.absentDays;
 
-                // ✅ Apply manual absent override if provided
+                // Apply manual absent override if provided
                 if (manualAbsentDays !== null && manualAbsentDays !== undefined) {
                   const absentDifference = attendanceMetrics.originalAbsentDays - manualAbsentDays;
                   
@@ -2804,12 +2788,13 @@ class ServicePayrun {
                 case 'paid-leave': attendanceMetrics.paidLeaveDays++; attendanceMetrics.paidDaysEquivalent += 1.0; break;
                 case 'unpaid-leave': attendanceMetrics.unpaidLeaveDays++; break;
                 case 'half-day': attendanceMetrics.halfDays++; attendanceMetrics.paidDaysEquivalent += 0.5; break;
+                case 'absent': attendanceMetrics.absentDays++; break;
                 case 'no-shift-assigned': attendanceMetrics.noShiftDays = (attendanceMetrics.noShiftDays || 0) + 1; break;
                 default: attendanceMetrics.unknownStatusDays = (attendanceMetrics.unknownStatusDays || 0) + 1; break;
               }
             });
 
-            attendanceMetrics.absentDays = attendanceMetrics.totalDays - attendanceMetrics.paidDaysEquivalent;
+            // absentDays already counted in switch case (only full absent days)
             attendanceMetrics.originalAbsentDays = attendanceMetrics.absentDays;
             
             const paidDaysBeforeManualAdjust = attendanceMetrics.paidDaysEquivalent;
