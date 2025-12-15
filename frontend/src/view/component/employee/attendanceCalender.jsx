@@ -453,17 +453,19 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                             </span>
                                                         </div>
 
-                                                        <div className="flex items-center justify-between">
-                                                            <span className="text-xs text-gray-500">Check-out</span>
-                                                            <span className="text-sm font-medium text-red-600">
-                                                                {formatTime(record.checkOut)}
-                                                            </span>
-                                                        </div>
+                                                        {record.checkOut && (
+                                                            <div className="flex items-center justify-between">
+                                                                <span className="text-xs text-gray-500">Check-out</span>
+                                                                <span className="text-sm font-medium text-red-600">
+                                                                    {formatTime(record.checkOut)}
+                                                                </span>
+                                                            </div>
+                                                        )}
 
                                                         <div className="flex items-center justify-between pt-2 border-t border-gray-100">
                                                             <span className="text-xs text-gray-500">Duration</span>
-                                                            <span className="text-sm font-medium text-blue-600">
-                                                                {record.hoursWorked}
+                                                            <span className={`text-sm font-medium ${record.checkOut ? 'text-blue-600' : 'text-orange-500'}`}>
+                                                                {record.checkOut ? record.hoursWorked : 'Working'}
                                                             </span>
                                                         </div>
                                                     </div>
