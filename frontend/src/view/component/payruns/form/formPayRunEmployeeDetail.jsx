@@ -18,6 +18,16 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     const [absentDays, setAbsentDays] = useState(0);
     const [effectSpk, setEffectSpk] = useState(true);
 
+    // Helper: Get max LOP days based on salaryCalculation mode
+    const getMaxLopDays = () => {
+        const salaryCalc = data?.attendanceDetails?.attendanceMetrics?.salaryCalculationMode;
+        if (salaryCalc === 'organization') {
+            return data?.attendanceDetails?.payScheduleInfo?.orgWorkingDays || 
+                   data?.attendanceDetails?.attendanceMetrics?.baseDays || 30;
+        }
+        return data?.attendanceDetails?.totalDaysInMonth || 30;
+    };
+
     // **DEBUG: Replace useMemo with useState to force updates**
     const [netPayCalculation, setNetPayCalculation] = useState({
         netPay: 0,
@@ -363,7 +373,20 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                         type="number"
                                         disabled={status !== "draft"}
                                         value={absentDays}
-                                        onChange={(e) => setAbsentDays(Math.max(0, parseFloat(e.target.value) || 0))}
+                                        min="0"
+                                        max={getMaxLopDays()}
+                                        onChange={(e) => {
+                                            const maxDays = getMaxLopDays();
+                                            const numValue = parseFloat(e.target.value) || 0;
+                                            setAbsentDays(Math.min(Math.max(0, numValue), maxDays));
+                                        }}
+                                        onBlur={(e) => {
+                                            const maxDays = getMaxLopDays();
+                                            const numValue = parseFloat(e.target.value) || 0;
+                                            if (numValue > maxDays) {
+                                                setAbsentDays(maxDays);
+                                            }
+                                        }}
                                         isDays={true}
                                     />
                                 </div>
@@ -391,7 +414,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                             value={lopDaysInput}
                                             disabled={status !== "draft"}
                                             min="0"
-                                            max="30"
+                                            max={getMaxLopDays()}
                                             onChange={(e) => {
                                                 const inputValue = e.target.value;
                                                 setLopDaysInput(inputValue);
@@ -400,17 +423,17 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                                     setLopDays(0);
                                                 } else {
                                                     const numValue = parseFloat(inputValue);
-                                                    if (!isNaN(numValue) && numValue >= 0 && numValue <= 30) {
+                                                    const maxDays = getMaxLopDays();
+                                                    if (!isNaN(numValue) && numValue >= 0 && numValue <= maxDays) {
                                                         setLopDays(numValue);
-                                                    } else if (numValue > 30) {
-                                                        // If value exceeds 30, cap it at 30
-                                                        setLopDaysInput("30");
-                                                        setLopDays(30);
+                                                    } else if (numValue > maxDays) {
+                                                        setLopDaysInput(maxDays.toString());
+                                                        setLopDays(maxDays);
                                                     }
                                                 }
                                             }}
                                             onBlur={(e) => {
-                                                // On blur, ensure we have a valid number between 0 and 30
+                                                const maxDays = getMaxLopDays();
                                                 const inputValue = e.target.value;
                                                 if (inputValue === "" || inputValue === null || inputValue === undefined) {
                                                     setLopDaysInput("0");
@@ -420,10 +443,9 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                                     if (isNaN(numValue) || numValue < 0) {
                                                         setLopDaysInput("0");
                                                         setLopDays(0);
-                                                    } else if (numValue > 30) {
-                                                        // Cap at 30 if exceeds maximum
-                                                        setLopDaysInput("30");
-                                                        setLopDays(30);
+                                                    } else if (numValue > maxDays) {
+                                                        setLopDaysInput(maxDays.toString());
+                                                        setLopDays(maxDays);
                                                     } else {
                                                         setLopDaysInput(numValue.toString());
                                                         setLopDays(numValue);
