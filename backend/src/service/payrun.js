@@ -2773,21 +2773,16 @@ class ServicePayrun {
           
         }
 
-        // ✅ Use payrunDate instead of current month for attendance calculation
+        // Use payrunDate instead of current month for attendance calculation
         const calculateAttendanceAdjustment = async (employeeUuid, organizationUuid, basicMonthly, paySchedule, lopDays, manualAbsentDays = null) => {
           try {
             let startDate, endDate, totalBaseDays, weekendTreatment;
             if (paySchedule?.salaryCalculation === "organization") {
-              const monthStart = payrunDate.startOf("month");
-              let currentDate = monthStart;
-              let workingDaysCount = 0;
-              while (workingDaysCount < paySchedule.orgWorkingDays) {
-                const dayOfWeek = currentDate.day();
-                if (dayOfWeek !== 0 && dayOfWeek !== 6) workingDaysCount++;
-                if (workingDaysCount < paySchedule.orgWorkingDays) currentDate = currentDate.add(1, 'day');
-              }
-              startDate = monthStart.format('DD-MMM-YYYY');
-              endDate = currentDate.format('DD-MMM-YYYY');
+              // FIX: Always fetch attendance for FULL MONTH, but use orgWorkingDays for salary calculation
+              // Previously: endDate was calculated to the day when orgWorkingDays working days were reached
+              // This caused attendance data to be truncated (e.g., Oct 1-28 instead of Oct 1-31)
+              startDate = payrunDate.startOf("month").format('DD-MMM-YYYY');
+              endDate = payrunDate.endOf("month").format('DD-MMM-YYYY');
               totalBaseDays = paySchedule.orgWorkingDays;
               weekendTreatment = 'unpaid';
             } else {
