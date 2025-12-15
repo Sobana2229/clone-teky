@@ -6,7 +6,7 @@ import CustomOption from "../../customOption";
 import { checkPermission, flagImage } from "../../../../../helper/globalHelper";
 import employeeStoreManagements from "../../../../store/tdPayroll/employee";
 import authStoreManagements from "../../../../store/tdPayroll/auth";
-import { useLocation } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { employeeCitizenCategory, employeeDifferentlyAbledType } from "../../../../../data/dummy";
 import ToggleAction from "../../toggle";
 import { toast } from "react-toastify";
@@ -41,7 +41,9 @@ function ExtendedPersonalForm({
 }) {
   const { pathname } = useLocation();
   const { dataEmployeePersonalDetail, reinviteEmployee } = employeeStoreManagements();
+  const { fetchEmployeePersonalDetail } = employeeStoreManagements();
   const { user } = authStoreManagements();
+  const { id } = useParams();
   
   // ✅ Reinvite state
   const [showReinviteInput, setShowReinviteInput] = useState(false);
@@ -196,6 +198,8 @@ function ExtendedPersonalForm({
           hideProgressBar: true,
           position: "top-center",
         });
+
+        await fetchEmployeePersonalDetail(access_token, id);
         
         // Update formData email
         setFormData(prev => ({
