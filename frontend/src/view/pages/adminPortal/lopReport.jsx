@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { CaretLeft, CaretRight, CaretDown } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import TablePagination from "../../component/reports/TablePagination";
+import authStoreManagements from "../../../store/tdPayroll/auth";
 
 function LOPReport() {
   // Initialize with October 2025 to match the example in the design
@@ -11,6 +12,7 @@ function LOPReport() {
   const leaveTypeDropdownRef = useRef(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  const { user } = authStoreManagements();
 
   const leaveTypes = [
     "sick leave",
@@ -22,7 +24,7 @@ function LOPReport() {
 
   // Mock data - replace with actual API call
   const [reportData, setReportData] = useState({
-    organizationName: "Emaar 4",
+    organizationName: user?.organization?.organizationDetail?.name,
     startDate: october2025,
     endDate: dayjs("2025-11-02"),
     employees: [
