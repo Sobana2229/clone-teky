@@ -1,242 +1,250 @@
 import { useState, useEffect, useRef } from "react";
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, Calendar, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import dayjs from "dayjs";
+import authStoreManagements from "../../../store/tdPayroll/auth";
+import reportStoreManagements from "../../../store/tdPayroll/report";
+import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWithQuickOptions";
 
 function SalaryStatement() {
-    const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 5; // Example: 5 items per page
+    const { user } = authStoreManagements();
+    const { fetchDataReport, dataSalaryStatement, loading: reportLoading } = reportStoreManagements();
+    
+    const today = dayjs();
+    const [selectedPeriod, setSelectedPeriod] = useState(today.format("YYYY-MM"));
+    const [loadingDetails, setLoadingDetails] = useState(false);
 
-    // Mock data - replace with actual API call
     const [reportData, setReportData] = useState({
-        organizationName: "Emaar 4",
-        loans: [
-            {
-                id: 1,
-                employeeId: "TEK232",
-                employeeName: "Mubeen",
-                // Earnings
-                basic: 40000.0,
-                houseRentAllowance: 8000.0,
-                conveyanceAllowance: 5000.0,
-                transportAllowance: 0.0,
-                transportAllowancePercent: 4000.0,
-                onSiteAllowance: 0.0,
-                telephoneAllowancePercent: 400.0,
-                fixedAllowance: 5025.0,
-                unclaimedVehicleMaintenanceReimbursement: 6000.0,
-                unclaimedDress: 500.0,
-                // Reimbursements
-                fuelReimbursement: 0.0,
-                vehicleMaintenanceReimbursement: 0.0,
-                laptop: 0.0,
-                dress: 0.0,
-                // Benefits
-                epfContribution: 4800.0,
-                // Taxes
-                taxOnIncome: 0.0,
-                surcharge: 0.0,
-                cess: 0.0,
-                totalIncomeTax: 0.0,
-                professionalTax: 0.0,
-                // Deductions
-                gold: 0.0,
-                business: 2500.0,
-                // Gross Pay & Net Pay
-                grossPay: 68925.0,
-                netPay: 61625.0,
-            },
-            {
-                id: 2,
-                employeeId: "7564646",
-                employeeName: "Vabik",
-                // Earnings
-                basic: 83334.0,
-                houseRentAllowance: 41667.0,
-                conveyanceAllowance: 0.0,
-                transportAllowance: 1600.0,
-                transportAllowancePercent: 0.0,
-                onSiteAllowance: 16667.0,
-                telephoneAllowancePercent: 0.0,
-                fixedAllowance: 12907.0,
-                unclaimedVehicleMaintenanceReimbursement: 0.0,
-                unclaimedDress: 0.0,
-                // Reimbursements
-                fuelReimbursement: 0.0,
-                vehicleMaintenanceReimbursement: 0.0,
-                laptop: 0.0,
-                dress: 0.0,
-                // Benefits
-                epfContribution: 10000.0,
-                // Taxes
-                taxOnIncome: 10322.0,
-                surcharge: 0.0,
-                cess: 413.0,
-                totalIncomeTax: 10735.0,
-                professionalTax: 0.0,
-                // Deductions
-                gold: 3500.0,
-                business: 1000.0,
-                // Gross Pay & Net Pay
-                grossPay: 156175.0,
-                netPay: 130840.0,
-            },
-            {
-                id: 3,
-                employeeId: "TEK234",
-                employeeName: "Ijlal Alim",
-                // Earnings
-                basic: 50000.0,
-                houseRentAllowance: 15000.0,
-                conveyanceAllowance: 0.0,
-                transportAllowance: 1600.0,
-                transportAllowancePercent: 0.0,
-                onSiteAllowance: 5000.0,
-                telephoneAllowancePercent: 1500.0,
-                fixedAllowance: 7075.0,
-                unclaimedVehicleMaintenanceReimbursement: 6000.0,
-                unclaimedDress: 500.0,
-                // Reimbursements
-                fuelReimbursement: 0.0,
-                vehicleMaintenanceReimbursement: 0.0,
-                laptop: 0.0,
-                dress: 0.0,
-                // Benefits
-                epfContribution: 6000.0,
-                // Taxes
-                taxOnIncome: 0.0,
-                surcharge: 0.0,
-                cess: 0.0,
-                totalIncomeTax: 0.0,
-                professionalTax: 0.0,
-                // Deductions
-                gold: 0.0,
-                business: 0.0,
-                // Gross Pay & Net Pay
-                grossPay: 86675.0,
-                netPay: 80675.0,
-            },
-            {
-                id: 4,
-                employeeId: "46575654",
-                employeeName: "Vabik",
-                // Earnings
-                basic: 42.0,
-                houseRentAllowance: 21.0,
-                conveyanceAllowance: 0.0,
-                transportAllowance: 0.0,
-                transportAllowancePercent: 0.0,
-                onSiteAllowance: 0.0,
-                telephoneAllowancePercent: 0.0,
-                fixedAllowance: 5.0,
-                unclaimedVehicleMaintenanceReimbursement: 0.0,
-                unclaimedDress: 0.0,
-                // Reimbursements
-                fuelReimbursement: 0.0,
-                vehicleMaintenanceReimbursement: 0.0,
-                laptop: 0.0,
-                dress: 0.0,
-                // Benefits
-                epfContribution: 7.0,
-                // Taxes
-                taxOnIncome: 0.0,
-                surcharge: 0.0,
-                cess: 0.0,
-                totalIncomeTax: 0.0,
-                professionalTax: 0.0,
-                // Deductions
-                gold: 0.0,
-                business: 0.0,
-                // Gross Pay & Net Pay
-                grossPay: 76.0,
-                netPay: 69.0,
-            },
-        ],
+        organizationName: user?.organization?.organizationDetail?.name,
+        startDate: today.startOf("month"),
+        endDate: today.endOf("month"),
+        loans: [],
     });
 
+    // Fetch salary statement report when period changes (bulk fetch)
     useEffect(() => {
-        // TODO: Fetch data from API
-        // const fetchReportData = async () => {
-        //   const access_token = localStorage.getItem("accessToken");
-        //   // API call here
-        // };
-        // fetchReportData();
-    }, []);
-
-    // Pagination logic
-    const totalPages = Math.ceil(reportData.loans.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const paginatedLoans = reportData.loans.slice(startIndex, endIndex);
-
-    // Calculate totals for all columns
-    const calculateTotals = () => {
-        return paginatedLoans.reduce((totals, row) => {
-            return {
-                basic: totals.basic + row.basic,
-                houseRentAllowance: totals.houseRentAllowance + row.houseRentAllowance,
-                conveyanceAllowance: totals.conveyanceAllowance + row.conveyanceAllowance,
-                transportAllowance: totals.transportAllowance + row.transportAllowance,
-                transportAllowancePercent: totals.transportAllowancePercent + row.transportAllowancePercent,
-                onSiteAllowance: totals.onSiteAllowance + row.onSiteAllowance,
-                telephoneAllowancePercent: totals.telephoneAllowancePercent + row.telephoneAllowancePercent,
-                fixedAllowance: totals.fixedAllowance + row.fixedAllowance,
-                unclaimedVehicleMaintenanceReimbursement: totals.unclaimedVehicleMaintenanceReimbursement + row.unclaimedVehicleMaintenanceReimbursement,
-                unclaimedDress: totals.unclaimedDress + row.unclaimedDress,
-                grossPay: totals.grossPay + row.grossPay,
-                fuelReimbursement: totals.fuelReimbursement + row.fuelReimbursement,
-                vehicleMaintenanceReimbursement: totals.vehicleMaintenanceReimbursement + row.vehicleMaintenanceReimbursement,
-                laptop: totals.laptop + row.laptop,
-                dress: totals.dress + row.dress,
-                epfContribution: totals.epfContribution + row.epfContribution,
-                taxOnIncome: totals.taxOnIncome + row.taxOnIncome,
-                surcharge: totals.surcharge + row.surcharge,
-                cess: totals.cess + row.cess,
-                totalIncomeTax: totals.totalIncomeTax + row.totalIncomeTax,
-                professionalTax: totals.professionalTax + row.professionalTax,
-                gold: totals.gold + row.gold,
-                business: totals.business + row.business,
-                netPay: totals.netPay + row.netPay,
+        const fetchReportData = async () => {
+            const access_token = localStorage.getItem("accessToken");
+            if (!access_token) return;
+            
+            const periodDate = dayjs(selectedPeriod);
+            const dateRange = {
+                startDate: periodDate.startOf("month").format("YYYY-MM-DD"),
+                endDate: periodDate.endOf("month").format("YYYY-MM-DD")
             };
-        }, {
-            basic: 0,
-            houseRentAllowance: 0,
-            conveyanceAllowance: 0,
-            transportAllowance: 0,
-            transportAllowancePercent: 0,
-            onSiteAllowance: 0,
-            telephoneAllowancePercent: 0,
-            fixedAllowance: 0,
-            unclaimedVehicleMaintenanceReimbursement: 0,
-            unclaimedDress: 0,
-            grossPay: 0,
-            fuelReimbursement: 0,
-            vehicleMaintenanceReimbursement: 0,
-            laptop: 0,
-            dress: 0,
-            epfContribution: 0,
-            taxOnIncome: 0,
-            surcharge: 0,
-            cess: 0,
-            totalIncomeTax: 0,
-            professionalTax: 0,
-            gold: 0,
-            business: 0,
-            netPay: 0,
+
+            try {
+                await fetchDataReport(access_token, dateRange, "salary-statement");
+            } catch (error) {
+                // console.error("[SalaryStatement] Failed to fetch salary statement report:", error);
+            }
+        };
+        
+        fetchReportData();
+    }, [selectedPeriod]);
+
+    // Process salary statement data from bulk fetch
+    useEffect(() => {
+        if (!dataSalaryStatement || !Array.isArray(dataSalaryStatement) || dataSalaryStatement.length === 0) {
+            setReportData(prev => ({ ...prev, loans: [] }));
+            return;
+        }
+
+        const periodDate = dayjs(selectedPeriod);
+
+        // Map employees to table row format directly from bulk data
+        const mappedLoans = dataSalaryStatement.map((employee, index) => {
+            const earningsObj = employee.earnings || {};
+            
+            // Map backend earnings keys to frontend display format
+            const earningsData = {
+                "Basic": earningsObj.basic || 0,
+                "Custom Allowance": earningsObj.customAllowance || 0,
+                "Bonus": earningsObj.bonus || 0,
+                "House Rent Allowance": earningsObj.hraMonthly || 0,
+                "Dearness Allowance": earningsObj.dearnessAllowanceMonthly || 0,
+                "Conveyance Allowance": earningsObj.conveyanceAllowanceMonthly || 0,
+                "Commission": earningsObj.commission || 0,
+                "Children Education Allowance": earningsObj.childrenEducationAllowanceMonthly || 0,
+                "Hostel Expenditure Allowance": earningsObj.hostelExpenditureAllowanceMonthly || 0,
+                "Transport Allowance": earningsObj.transportAllowanceMonthly || 0,
+                "Helper Allowance": earningsObj.helperAllowanceMonthly || 0,
+                "Travelling Allowance": earningsObj.travellingAllowanceMonthly || 0,
+                "Uniform Allowance": earningsObj.uniformAllowanceMonthly || 0,
+                "Daily Allowance": earningsObj.dailyAllowanceMonthly || 0,
+                "City Compensatory Allowance": earningsObj.cityCompensatoryAllowanceMonthly || 0,
+                "Overtime Allowance": earningsObj.overtimeAllowanceMonthly || 0,
+                "Telephone Allowance": earningsObj.telephoneAllowanceMonthly || 0,
+                "Fixed Medical Allowance": earningsObj.fixedMedicalAllowanceMonthly || 0,
+                "Project Allowance": earningsObj.projectAllowanceMonthly || 0,
+                "Food Allowance": earningsObj.foodAllowanceMonthly || 0,
+                "Holiday Allowance": earningsObj.holidayAllowanceMonthly || 0,
+                "Entertainment Allowance": earningsObj.entertainmentAllowanceMonthly || 0,
+                "Food Coupon": earningsObj.foodCouponMonthly || 0,
+                "Gift Coupon": earningsObj.giftCouponMonthly || 0,
+                "Research Allowance": earningsObj.researchAllowanceMonthly || 0,
+                "Books And Periodicals Allowance": earningsObj.booksAndPeriodicalsAllowanceMonthly || 0,
+                "Shift Allowance": earningsObj.shiftAllowanceMonthly || 0,
+                "Fuel Allowance": earningsObj.fuelAllowanceMonthly || 0,
+                "Driver Allowance": earningsObj.driverAllowanceMonthly || 0,
+                "Leave Travel Allowance": earningsObj.leaveTravelAllowanceMonthly || 0,
+                "Vehicle Maintenance Allowance": earningsObj.vehicleMaintenanceAllowanceMonthly || 0,
+                "Telephone And Internet Allowance": earningsObj.telephoneAndInternetAllowanceMonthly || 0,
+            };
+
+            return {
+                id: index + 1,
+                employeeUuid: employee.employeeUuid,
+                employeeId: employee.employeeId || '-',
+                employeeName: employee.employeeName || '-',
+                earnings: earningsData,
+                reimbursements: employee.reimbursements || 0,
+                reimbursementsList: employee.reimbursementsList || [],
+                benefitsList: employee.benefitsList || [],
+                deductionsList: employee.deductionsList || [],
+                taxes: employee.taxes || 0,
+                totalDeductions: employee.deductions || 0,
+                grossPay: employee.grossPay || 0,
+                netPay: employee.netPay || 0,
+            };
         });
+        
+        setReportData({
+            organizationName: user?.organization?.organizationDetail?.name,
+            startDate: periodDate.startOf("month"),
+            endDate: periodDate.endOf("month"),
+            loans: mappedLoans,
+        });
+    }, [dataSalaryStatement, selectedPeriod, user]);
+
+    // Period picker handlers
+    const handlePeriodSelect = (period) => {
+        setSelectedPeriod(period);
+    };
+
+    const formatPeriodDisplay = (period) => {
+        if (!period) return "Select Month";
+        const periodDate = dayjs(period);
+        const currentMonth = dayjs();
+        const prevMonth = currentMonth.subtract(1, "month");
+
+        if (periodDate.isSame(prevMonth, "month")) {
+            return "Previous Month";
+        }
+        if (periodDate.isSame(currentMonth, "month")) {
+            return "Current Month";
+        }
+        return periodDate.format("MMMM YYYY");
+    };
+
+    const handlePreviousPeriod = () => {
+        const newPeriod = dayjs(selectedPeriod).subtract(1, "month").format("YYYY-MM");
+        handlePeriodSelect(newPeriod);
+    };
+
+    const handleNextPeriod = () => {
+        const newPeriod = dayjs(selectedPeriod).add(1, "month").format("YYYY-MM");
+        handlePeriodSelect(newPeriod);
+    };
+
+    const formatDateRange = (startDate, endDate) => {
+        if (!startDate || !endDate) return '';
+        return `${startDate.format("DD-MMM-YYYY")} - ${endDate.format("DD-MMM-YYYY")}`;
+    };
+
+    // Earnings types from salaryComponentEarningType
+    const earningTypes = [
+        "Basic", 
+        "Custom Allowance", 
+        "Bonus", 
+        "House Rent Allowance", 
+        "Dearness Allowance", 
+        "Conveyance Allowance", 
+        "Commission", 
+        "Children Education Allowance",
+        "Hostel Expenditure Allowance",
+        "Transport Allowance",
+        "Helper Allowance",
+        "Travelling Allowance",
+        "Uniform Allowance",
+        "Daily Allowance",
+        "City Compensatory Allowance",
+        "Overtime Allowance",
+        "Telephone Allowance",
+        "Fixed Medical Allowance",
+        "Project Allowance",
+        "Food Allowance",
+        "Holiday Allowance",
+        "Entertainment Allowance",
+        "Food Coupon",
+        "Gift Coupon",
+        "Research Allowance",
+        "Books And Periodicals Allowance",
+        "Shift Allowance",
+        "Fuel Allowance",
+        "Driver Allowance",
+        "Leave Travel Allowance",
+        "Vehicle Maintenance Allowance",
+        "Telephone And Internet Allowance"
+    ];
+
+    // Show all employees (no pagination)
+    const allLoans = reportData.loans;
+
+    const buildUniqueLabels = (rows, listKey) => {
+        const seen = new Set();
+        const labels = [];
+        (rows || []).forEach((row) => {
+            const list = row?.[listKey] || [];
+            list.forEach((item) => {
+                const label = item?.label;
+                if (!label) return;
+                if (seen.has(label)) return;
+                seen.add(label);
+                labels.push(label);
+            });
+        });
+        return labels;
+    };
+
+    const reimbursementsHeaderLabels = buildUniqueLabels(allLoans, 'reimbursementsList');
+    const deductionsHeaderLabels = buildUniqueLabels(allLoans, 'deductionsList');
+
+    const getAmountByLabel = (list, label) => {
+        const found = (list || []).find((item) => item?.label === label);
+        return parseFloat(found?.amount) || 0;
+    };
+
+    // Calculate totals for all columns dynamically
+    const calculateTotals = () => {
+        const initialTotals = {
+            earnings: {},
+            reimbursements: 0,
+            epfContribution: 0,
+            taxes: 0,
+            totalDeductions: 0,
+            grossPay: 0,
+            netPay: 0,
+        };
+        earningTypes.forEach(type => {
+            initialTotals.earnings[type] = 0;
+        });
+
+        return allLoans.reduce((totals, row) => {
+            // Sum earnings
+            earningTypes.forEach(type => {
+                totals.earnings[type] += (row.earnings?.[type] || 0);
+            });
+            totals.reimbursements += (row.reimbursements || 0);
+            totals.epfContribution += (row.epfContribution || 0);
+            totals.taxes += (row.taxes || 0);
+            totals.totalDeductions += (row.totalDeductions || 0);
+            totals.grossPay += (row.grossPay || 0);
+            totals.netPay += (row.netPay || 0);
+            return totals;
+        }, initialTotals);
     };
 
     const totals = calculateTotals();
-
-    const handlePreviousPage = () => {
-        if (currentPage > 1) {
-            setCurrentPage(currentPage - 1);
-        }
-    };
-
-    const handleNextPage = () => {
-        if (currentPage < totalPages) {
-            setCurrentPage(currentPage + 1);
-        }
-    };
 
     const formatCurrency = (value) => {
         if (!value && value !== 0) return "$0.00";
@@ -251,74 +259,40 @@ function SalaryStatement() {
     const leftHeaders = ["ID", "NAME"];
 
     // Right table headers with structure for multi-row
-    const rightHeaders = [
-        { 
-            label: "EARNINGS", 
-            colspan: 10, 
-            subHeaders: [
-                "BASIC",
-                "HOUSE RENT ALLOWANCE",
-                "CONVEYANCE ALLOWANCE",
-                "TRANSPORT ALLOWANCE",
-                "TRANSPORT ALLOWANCE %",
-                "ON SITE ALLOWANCE",
-                "TELEPHONE ALLOWANCE %",
-                "FIXED ALLOWANCE",
-                "UNCLAIMED VEHICLE MAINTENANCE REIMBURSEMENT",
-                "UNCLAIMED DRESS"
-            ]
+    const headersForRender = [
+        {
+            label: "EARNINGS",
+            colspan: earningTypes.length,
+            subHeaders: earningTypes.map(e => e.toUpperCase())
         },
-        { 
-            label: "GROSS PAY", 
+        {
+            label: "GROSS PAY",
             colspan: 1,
-            rowSpan: 2, 
-            // subHeaders: [
-            //     ""
-            // ]
-        },
-        { 
-            label: "REIMBURSEMENTS", 
-            colspan: 4, 
-            subHeaders: [
-                "FUEL REIMBURSEMENT",
-                "VEHICLE MAINTENANCE REIMBURSEMENT",
-                "LAPTOP",
-                "DRESS"
-            ]
-        },
-        { 
-            label: "BENEFITS", 
-            colspan: 1, 
-            subHeaders: [
-                "EPF CONTRIBUTION"
-            ]
-        },
-        { 
-            label: "TAXES", 
-            colspan: 5, 
-            subHeaders: [
-                "TAX ON INCOME",
-                "SURCHARGE",
-                "CESS",
-                "TOTAL INCOME TAX",
-                "PROFESSIONAL TAX"
-            ]
-        },
-        { 
-            label: "DEDUCTIONS", 
-            colspan: 2, 
-            subHeaders: [
-                "GOLD",
-                "BUSINESS"
-            ]
-        },
-        { 
-            label: "NET PAY", 
-            colspan: 1, 
             rowSpan: 2,
-            // subHeaders: [
-            //     ""
-            // ]
+        },
+        {
+            label: "REIMBURSEMENTS",
+            colspan: reimbursementsHeaderLabels.length,
+            subHeaders: reimbursementsHeaderLabels,
+        },
+        {
+            label: "BENEFITS",
+            colspan: 3,
+            subHeaders: [
+                "EMPLOYEE CONTRIBUTION",
+                "EMPLOYER CONTRIBUTION",
+                "ADMIN FEES"
+            ]
+        },
+        {
+            label: "DEDUCTIONS",
+            colspan: deductionsHeaderLabels.length,
+            subHeaders: deductionsHeaderLabels,
+        },
+        {
+            label: "NET PAY",
+            colspan: 1,
+            rowSpan: 2,
         }
     ];
 
@@ -360,6 +334,16 @@ function SalaryStatement() {
             <div className="flex-shrink-0 sticky top-0 z-10 bg-[#F9FAFB]">
                 <div className="w-full flex items-center justify-between h-16 px-6 border-b border-[#E5E7EB] bg-white">
                     <h1 className="text-xl font-medium text-[#111827]">Reports</h1>
+                    <div className="flex items-center gap-2 relative z-30">
+                        <div className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md bg-white">
+                            <Calendar size={16} className="text-[#6B7280]" />
+                            <PeriodPickerWithQuickOptions
+                                selectedPeriod={selectedPeriod}
+                                onPeriodSelect={handlePeriodSelect}
+                                formatPeriodDisplay={formatPeriodDisplay}
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -373,9 +357,31 @@ function SalaryStatement() {
                                 <h2 className="text-lg font-regular text-[#374151] mb-2">
                                     {reportData.organizationName}
                                 </h2>
-                                <h3 className="text-xl font-regular text-[#1F2937]">
+                                <h3 className="text-xl font-regular text-[#1F2937] mb-4">
                                     Salary Statement
                                 </h3>
+                                {/* Date Range with Navigation */}
+                                <div className="flex items-center justify-center gap-3">
+                                    <button
+                                        onClick={handlePreviousPeriod}
+                                        className="p-1 hover:bg-[#F3F4F6] rounded transition-colors"
+                                    >
+                                        <CaretLeft size={16} className="text-[#6B7280]" />
+                                    </button>
+                                    <button
+                                        onClick={handleNextPeriod}
+                                        className="p-1 hover:bg-[#F3F4F6] rounded transition-colors"
+                                    >
+                                        <CaretRight size={16} className="text-[#6B7280]" />
+                                    </button>
+                                    <p className="text-sm font-regular text-[#4B5563]">
+                                        {formatDateRange(reportData.startDate, reportData.endDate)}
+                                    </p>
+                                </div>
+                                {/* Loading indicator */}
+                                {(reportLoading || loadingDetails) && (
+                                    <p className="text-sm text-[#6B7280] mt-2">Loading data...</p>
+                                )}
                             </div>
                         </div>
                         
@@ -409,7 +415,7 @@ function SalaryStatement() {
                                         </thead>
 
                                         <tbody className="bg-white">
-                                            {paginatedLoans.map((row, index) => (
+                                            {allLoans.map((row, index) => (
                                                 <tr 
                                                     key={index} 
                                                     className="border-b border-gray-200 border-dashed hover:bg-gray-50 transition-colors" 
@@ -484,7 +490,7 @@ function SalaryStatement() {
                                         >
                                             {/* First Row - Main Category */}
                                             <tr>
-                                                {rightHeaders.map((header, index) => (
+                                                {headersForRender.map((header, index) => (
                                                     <th
                                                         key={index}
                                                         colSpan={header.colspan}
@@ -498,7 +504,7 @@ function SalaryStatement() {
                                             </tr>
                                             {/* Second Row - Sub Headers */}
                                             <tr className="border-b border-gray-700">
-                                                {rightHeaders.map((category) => 
+                                                {headersForRender.map((category) => 
                                                     category?.subHeaders?.map((subHeader, index) => (
                                                         <th
                                                             key={`${category.label}-${index}`}
@@ -512,44 +518,19 @@ function SalaryStatement() {
                                         </thead>
 
                                         <tbody className="bg-white">
-                                            {paginatedLoans.map((row, index) => (
+                                            {allLoans.map((row, index) => (
                                                 <tr 
                                                     key={index} 
                                                     className="border-b border-gray-200 border-dashed hover:bg-gray-50 transition-colors" 
                                                     style={{ height: '60px' }}
                                                     onMouseEnter={handleRowMouseEnter}
                                                 >
-                                                    {/* Earnings */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.basic)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.houseRentAllowance)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.conveyanceAllowance)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.transportAllowance)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.transportAllowancePercent)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.onSiteAllowance)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.telephoneAllowancePercent)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.fixedAllowance)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.unclaimedVehicleMaintenanceReimbursement)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.unclaimedDress)}
-                                                    </td>
+                                                    {/* Dynamic Earnings */}
+                                                    {earningTypes.map((type, idx) => (
+                                                        <td key={idx} className="px-6 text-sm text-gray-900 text-right align-middle">
+                                                            {formatCurrency(row.earnings?.[type] || 0)}
+                                                        </td>
+                                                    ))}
 
                                                     {/* Gross Pay */}
                                                     <td className="px-6 text-sm text-gray-900 text-right align-middle">
@@ -557,49 +538,30 @@ function SalaryStatement() {
                                                     </td>
                                                     
                                                     {/* Reimbursements */}
+                                                    {reimbursementsHeaderLabels.map((label, idx) => (
+                                                        <td key={`reimb-${idx}`} className="px-6 text-sm text-gray-900 text-right align-middle">
+                                                            {formatCurrency(getAmountByLabel(row.reimbursementsList, label))}
+                                                        </td>
+                                                    ))}
+
+                                                    {/* Benefits - 3 columns: Employee Contribution, Employer Contribution, Admin Fees */}
                                                     <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.fuelReimbursement)}
+                                                        {formatCurrency(row.benefitsList?.find(b => b.label === "Employee Contribution")?.amount || 0)}
                                                     </td>
                                                     <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.vehicleMaintenanceReimbursement)}
+                                                        {formatCurrency(row.benefitsList?.find(b => b.label === "Employer Contribution")?.amount || 0)}
                                                     </td>
                                                     <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.laptop)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.dress)}
-                                                    </td>
-                                                    
-                                                    {/* Benefits */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.epfContribution)}
-                                                    </td>
-                                                    
-                                                    {/* Taxes */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.taxOnIncome)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.surcharge)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.cess)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.totalIncomeTax)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.professionalTax)}
+                                                        {formatCurrency(row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0)}
                                                     </td>
                                                     
                                                     {/* Deductions */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.gold)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.business)}
-                                                    </td>
-                                                    
+                                                    {deductionsHeaderLabels.map((label, idx) => (
+                                                        <td key={`ded-${idx}`} className="px-6 text-sm text-gray-900 text-right align-middle">
+                                                            {formatCurrency(getAmountByLabel(row.deductionsList, label))}
+                                                        </td>
+                                                    ))}
+
                                                     {/* Net Pay */}
                                                     <td className="px-6 text-sm text-gray-900 text-right align-middle">
                                                         {formatCurrency(row.netPay)}
@@ -612,37 +574,12 @@ function SalaryStatement() {
                                                 className="border-t-2 border-b border-gray-200 border-dashed" 
                                                 style={{ height: '60px' }}
                                             >
-                                                {/* Earnings Totals */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.basic)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.houseRentAllowance)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.conveyanceAllowance)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.transportAllowance)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.transportAllowancePercent)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.onSiteAllowance)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.telephoneAllowancePercent)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.fixedAllowance)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.unclaimedVehicleMaintenanceReimbursement)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.unclaimedDress)}
-                                                </td>
+                                                {/* Dynamic Earnings Totals */}
+                                                {earningTypes.map((type, idx) => (
+                                                    <td key={idx} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
+                                                        {formatCurrency(totals.earnings?.[type] || 0)}
+                                                    </td>
+                                                ))}
 
                                                 {/* Gross Pay Total */}
                                                 <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
@@ -650,48 +587,29 @@ function SalaryStatement() {
                                                 </td>
 
                                                 {/* Reimbursements Totals */}
+                                                {reimbursementsHeaderLabels.map((label, idx) => (
+                                                    <td key={`reimb-total-${idx}`} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
+                                                        {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.reimbursementsList, label), 0))}
+                                                    </td>
+                                                ))}
+
+                                                {/* Benefits Totals - 3 columns */}
                                                 <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.fuelReimbursement)}
+                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Employee Contribution")?.amount || 0), 0))}
                                                 </td>
                                                 <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.vehicleMaintenanceReimbursement)}
+                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Employer Contribution")?.amount || 0), 0))}
                                                 </td>
                                                 <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.laptop)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.dress)}
+                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0), 0))}
                                                 </td>
 
-                                                {/* Benefits Total */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.epfContribution)}
-                                                </td>
-
-                                                {/* Taxes Totals */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.taxOnIncome)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.surcharge)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.cess)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.totalIncomeTax)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.professionalTax)}
-                                                </td>
-
-                                                {/* Deductions Totals */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.gold)}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.business)}
-                                                </td>
+                                                {/* Deductions Totals - 3 columns */}
+                                                {deductionsHeaderLabels.map((label, idx) => (
+                                                    <td key={`ded-total-${idx}`} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
+                                                        {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.deductionsList, label), 0))}
+                                                    </td>
+                                                ))}
 
                                                 {/* Net Pay Total */}
                                                 <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
