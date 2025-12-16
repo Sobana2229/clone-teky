@@ -8,10 +8,8 @@ import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWi
 function SalaryStatement() {
     const { user } = authStoreManagements();
     const { fetchDataReport, dataSalaryStatement, loading: reportLoading } = reportStoreManagements();
-    
     const today = dayjs();
     const [selectedPeriod, setSelectedPeriod] = useState(today.format("YYYY-MM"));
-    const [loadingDetails, setLoadingDetails] = useState(false);
 
     const [reportData, setReportData] = useState({
         organizationName: user?.organization?.organizationDetail?.name,
@@ -259,6 +257,8 @@ function SalaryStatement() {
     const leftHeaders = ["ID", "NAME"];
 
     // Right table headers with structure for multi-row
+    // If reimbursements/deductions have no data for the selected period, do NOT render the section
+    // to avoid invalid colSpan=0 which can break the table layout.
     const headersForRender = [
         {
             label: "EARNINGS",
@@ -270,11 +270,15 @@ function SalaryStatement() {
             colspan: 1,
             rowSpan: 2,
         },
-        {
-            label: "REIMBURSEMENTS",
-            colspan: reimbursementsHeaderLabels.length,
-            subHeaders: reimbursementsHeaderLabels,
-        },
+        ...(reimbursementsHeaderLabels.length > 0
+            ? [
+                {
+                    label: "REIMBURSEMENTS",
+                    colspan: reimbursementsHeaderLabels.length,
+                    subHeaders: reimbursementsHeaderLabels,
+                }
+            ]
+            : []),
         {
             label: "BENEFITS",
             colspan: 3,
@@ -284,11 +288,15 @@ function SalaryStatement() {
                 "ADMIN FEES"
             ]
         },
-        {
-            label: "DEDUCTIONS",
-            colspan: deductionsHeaderLabels.length,
-            subHeaders: deductionsHeaderLabels,
-        },
+        ...(deductionsHeaderLabels.length > 0
+            ? [
+                {
+                    label: "DEDUCTIONS",
+                    colspan: deductionsHeaderLabels.length,
+                    subHeaders: deductionsHeaderLabels,
+                }
+            ]
+            : []),
         {
             label: "NET PAY",
             colspan: 1,
@@ -353,7 +361,7 @@ function SalaryStatement() {
                     <div className="w-full flex-1 flex flex-col items-start justify-start bg-white rounded-xl overflow-hidden min-h-[calc(100vh-10rem)]">
                         {/* Title Section */}
                         <div className="w-full p-6 pb-6 flex-shrink-0">
-                            <div className="text-center mb-6">
+                            <div className="text-center">
                                 <h2 className="text-lg font-regular text-[#374151] mb-2">
                                     {reportData.organizationName}
                                 </h2>
@@ -378,10 +386,6 @@ function SalaryStatement() {
                                         {formatDateRange(reportData.startDate, reportData.endDate)}
                                     </p>
                                 </div>
-                                {/* Loading indicator */}
-                                {(reportLoading || loadingDetails) && (
-                                    <p className="text-sm text-[#6B7280] mt-2">Loading data...</p>
-                                )}
                             </div>
                         </div>
                         
