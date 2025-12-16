@@ -34,6 +34,7 @@ function ReportPages() {
         "/reports/advance-salary-outstanding-summary",
       "Advance Salary Overall Summary":
         "/reports/advance-salary-overall-summary",
+      "Salary Statement": "/reports/payroll-overview/salary-statement"
       // Add more routes as needed
     };
     return reportRoutes[item] || "#";

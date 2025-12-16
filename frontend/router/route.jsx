@@ -55,6 +55,7 @@ import AdvanceSalaryEmployeePortal from "../src/view/pages/employee-portal/advan
 import TypeBasedSummaryReport from "../src/view/pages/adminPortal/typeBasedSummaryReport";
 import LeaveSummaryReport from "../src/view/pages/adminPortal/leaveSummaryReport";
 import AdvanceSalaryOutstandingSummary from "../src/view/pages/adminPortal/advanceSalaryOutstandingSummary";
+import SalaryStatement from "../src/view/pages/adminPortal/salaryStatement";
 
 const isAuthenticated = () => {
   // return localStorage.getItem("accessToken") && localStorage.getItem("refreshToken");
@@ -175,6 +176,7 @@ const adminRoutes = [
   { path: "reports/leave-reports/type-based-summary", element: <TypeBasedSummaryReport /> },
   { path: "reports/leave-reports/leave-summary-report", element: <LeaveSummaryReport /> },
   { path: "reports/advance-salary-outstanding-summary", element: <AdvanceSalaryOutstandingSummary /> },
+  { path: "reports/payroll-overview/salary-statement", element: <SalaryStatement /> },
   { path: "reports", element: <ReportPages /> },
   { path: "setting", element: <SettingPages /> },
   { path: "add-employees", element: <FormEmployees /> },
