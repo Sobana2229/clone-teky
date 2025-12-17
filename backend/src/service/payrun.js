@@ -2340,7 +2340,8 @@ class ServicePayrun {
         checkPayrun: {
           uuid: payrun.uuid,
           status: payrun.status,
-          paymentDate: payrun.paymentDate
+          paymentDate: payrun.paymentDate,
+          PayrunRecordPayment: payrun.PayrunRecordPayment || null
         },
         listEmployees,
         payroll,

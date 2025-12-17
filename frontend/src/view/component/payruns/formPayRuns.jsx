@@ -410,6 +410,7 @@ function FormPayRuns({ handleBack }) {
               setEarnings={setEarnings} 
               earnings={earnings} 
               status={currentPayrunData?.checkPayrun?.status ?? "draft"}
+              checkPayrun={currentPayrunData?.checkPayrun}
             />
           </div>
         </>
