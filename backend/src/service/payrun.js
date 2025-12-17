@@ -2172,6 +2172,153 @@ class ServicePayrun {
     }
   }
 
+  static async getPayrunHistoryDetail(organizationUuid, payrunUuid, auth) {
+    const transaction = await sequelize.transaction();
+    try {
+      const payrun = await Payrun.findOne({
+        where: { uuid: payrunUuid, organizationUuid },
+        include: [{ model: PayrunRecordPayment }],
+        transaction
+      });
+
+      if (!payrun) {
+        throw new Throw().customCode(404).customMessage('Payrun not found').build();
+      }
+
+      const dataPaySchedule = await PaySchedule.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      const payrunEmployeeSummaries = await PayrunEmployeeSummary.findAll({
+        where: { payrunUuid: payrun.uuid, organizationUuid },
+        include: [{ model: Employee, attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'employeeId'] }],
+        transaction
+      });
+
+      const employeeUuids = payrunEmployeeSummaries.map(s => s.employeeUuid);
+
+      const salaryDetails = await SalaryDetail.findAll({
+        where: { organizationUuid, employeeUuid: { [Op.in]: employeeUuids } },
+        transaction
+      });
+
+      const paymentDate = dayjs(payrun.paymentDate);
+      const startOfMonth = paymentDate.startOf('month').toDate();
+      const endOfMonth = paymentDate.endOf('month').toDate();
+
+      const reimbursementsData = await ReimbursementEmployeePortal.findAll({
+        where: {
+          employeeUuid: { [Op.in]: employeeUuids },
+          organizationUuid,
+          status: 'approve',
+          claimDate: { [Op.between]: [startOfMonth, endOfMonth] }
+        },
+        transaction
+      });
+
+      const reimbursementMap = {};
+      reimbursementsData.forEach(r => {
+        if (!reimbursementMap[r.employeeUuid]) {
+          reimbursementMap[r.employeeUuid] = 0;
+        }
+        reimbursementMap[r.employeeUuid] += parseFloat(r.approvedAmount) || 0;
+      });
+
+      const listEmployees = payrunEmployeeSummaries.map(summary => {
+        const employee = summary.Employee;
+        const employeeName = employee 
+          ? `${employee.firstName || ''} ${employee.middleName || ''} ${employee.lastName || ''}`.trim()
+          : 'Unknown';
+        
+        const totalEmployerMonthly = parseFloat(summary.totalEmployerMonthly || 0);
+        const adminFees = parseFloat(summary.admin || 0);
+        const benefits = totalEmployerMonthly + adminFees;
+        
+        const grossPay = parseFloat(summary.grossPay || 0);
+        const storedDeductions = parseFloat(summary.deductions || 0);
+        const employeeReimbursements = reimbursementMap[summary.employeeUuid] || 0;
+        
+        const earnings = grossPay - employeeReimbursements;
+        
+        // Only employees with benefits (SPK employer + admin) have deductions and paidDays
+        // benefits > 0 means employee has SPK configured
+        const hasSPK = benefits > 0;
+        const deductions = hasSPK ? storedDeductions : 0;
+        const netPay = grossPay - deductions;
+        const paidDays = hasSPK ? parseFloat(summary.paidDay || 0) : 0;
+        
+        const salaryDetail = salaryDetails.find(sd => sd.employeeUuid === summary.employeeUuid);
+        const monthlyCtc = salaryDetail ? (Number(salaryDetail.totalAnnual) || 0) / 12 : grossPay;
+        
+        return {
+          employeeUuid: summary.employeeUuid,
+          employeeName,
+          employeeId: employee?.employeeId,
+          paidDays,
+          monthlyCtc,
+          earnings,
+          reimbursements: employeeReimbursements,
+          grossPay,
+          deductions,
+          benefits,
+          taxes: 0,
+          netPay,
+          lopDays: parseInt(summary.lopDays || 0),
+          status: summary.status || null
+        };
+      });
+
+      const totalGrossMonthly = listEmployees.reduce((sum, emp) => sum + emp.grossPay, 0);
+      const totalNetMonthly = listEmployees.reduce((sum, emp) => sum + emp.netPay, 0);
+      const totalDeductionsMonthly = listEmployees.reduce((sum, emp) => sum + emp.deductions, 0);
+      const totalBenefitsMonthly = listEmployees.reduce((sum, emp) => sum + emp.benefits, 0);
+      const totalReimbursementsMonthly = listEmployees.reduce((sum, emp) => sum + emp.reimbursements, 0);
+
+      const payroll = listEmployees.map(emp => ({
+        employeeUuid: emp.employeeUuid,
+        grossMonthly: emp.grossPay,
+        netMonthly: emp.netPay,
+        taxesMonthly: 0,
+        deductionsMonthly: emp.deductions
+      }));
+
+      const startMonth = paymentDate.format('MMMM-YYYY');
+      const enhancedPaySchedule = {
+        ...dataPaySchedule?.dataValues,
+        startMonth,
+        payDate: payrun.paymentDate,
+        payDay: dataPaySchedule?.payDay || paymentDate.date()
+      };
+
+      await transaction.commit();
+
+      return {
+        dataPaySchedule: enhancedPaySchedule,
+        checkPayrun: {
+          uuid: payrun.uuid,
+          status: payrun.status,
+          paymentDate: payrun.paymentDate
+        },
+        listEmployees,
+        payroll,
+        totalGrossMonthly,
+        totalNetMonthly,
+        totalTaxesMonthly: 0,
+        totalDeductionsMonthly,
+        totalBenefitsMonthly,
+        totalReimbursementsMonthly,
+        countEmployees: listEmployees.length,
+        totalData: listEmployees.length,
+        totalPage: 1,
+        currentMonthStatus: payrun.status
+      };
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async getPayrunList(organizationUuid, pagination, isFirstPayroll, type, period, all) {
     const transaction = await sequelize.transaction();
     try {

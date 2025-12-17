@@ -16,7 +16,7 @@ import { checkPermission } from "../../../../helper/globalHelper";
 import payScheduleStoreManagements from "../../../store/tdPayroll/setting/paySchedule";
 
 function PayRuns() {
-  const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun, deletePayrunHistory } = payrunStoreManagements();
+  const { getPayrunData, payrunDataHistory, payrunThisMonth, createPayrun, deletePayrunHistory, getPayrunHistoryDetail, selectedHistoryPayrun, clearSelectedHistoryPayrun } = payrunStoreManagements();
   const { fetchPaySchedule, payScheduleData } = payScheduleStoreManagements();
   const [activeTab, setActiveTab] = useState(tabsPayRuns[0]);
   const { user } = authStoreManagements();
@@ -24,6 +24,7 @@ function PayRuns() {
   const [showForm, setShowForm] = useState(false);
   const [showPrior, setShowPrior] = useState(false);
   const [isCreatingPayrun, setIsCreatingPayrun] = useState(false);
+  const [showHistoryDetail, setShowHistoryDetail] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
@@ -55,6 +56,10 @@ function PayRuns() {
 
   const handleBack = () => {
     setShowForm(false);
+    if (showHistoryDetail) {
+      setShowHistoryDetail(false);
+      clearSelectedHistoryPayrun();
+    }
   }
 
   const handleCreate = async () => {
@@ -99,6 +104,15 @@ function PayRuns() {
       }
     }
   };
+  const handleViewHistory = async (uuid) => {
+    const access_token = localStorage.getItem("accessToken");
+    const response = await getPayrunHistoryDetail(access_token, uuid);
+    if (response) {
+      setShowHistoryDetail(true);
+      setShowForm(true);
+    }
+  };
+
   const handleDelete = async (uuid) => {
       const access_token = localStorage.getItem("accessToken");
       const response = await deletePayrunHistory(access_token, uuid);
@@ -135,7 +149,7 @@ function PayRuns() {
                 )}
                 {activeTab === "Payroll History" && (
                   <>
-                    <TableReusable dataHeaders={payRunHeaders} dataTable={payrunDataHistory?.list} tableFor={"payrollHistory"} handleDelete={handleDelete} />
+                    <TableReusable dataHeaders={payRunHeaders} dataTable={payrunDataHistory?.list} tableFor={"payrollHistory"} handleDelete={handleDelete} handleView={handleViewHistory} />
                     <div className="w-full absolute bottom-5 flex items-center justify-end">
                       <PaginationPages totalPages={payrunDataHistory?.totalPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
                     </div>

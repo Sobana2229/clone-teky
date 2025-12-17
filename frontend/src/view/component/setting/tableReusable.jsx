@@ -2020,14 +2020,16 @@ function TableReusable({
           <tbody>
             {dataTable?.map((el, idx) => (
               <tr
-                // onClick={() => handleView(el?.uuid, "Loans", "loan")}
+                onClick={() => handleView && handleView(el?.uuid)}
                 key={idx}
                 className="hover:bg-gray-50 cursor-pointer"
               >
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <p className="text-black text-sm font-normal">
-                      {el?.paymentDate}
+                      {el?.paymentDate
+                        ? dayjs(el?.paymentDate).format("DD/MM/YYYY")
+                        : "-"}
                     </p>
                   </div>
                 </td>

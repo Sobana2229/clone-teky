@@ -19,7 +19,7 @@ import FormDetailDownload from "./form/formDetailDownload";
 
 function FormPayRuns({ handleBack }) {
   const navigate = useNavigate();
-  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun, changeActiveTab, changeStatusEmployee, getPoiExitPayrun, payrunDataExitEmployeePoi } = payrunStoreManagements();
+  const { payrunThisMonth, getPayrunData, getDetailEmployeePayrun, payrunEmployee, createPayrun, deleteDetailEmployeePayrun, changeActiveTab, changeStatusEmployee, getPoiExitPayrun, payrunDataExitEmployeePoi, selectedHistoryPayrun } = payrunStoreManagements();
   const [activeTab, setActiveTab] = useState("Employee Summary");
   const [currentPageEmployeeSummary, setCurrentPageEmployeeSummary] = useState(1);
   const [showDetail, setShowDetail] = useState(false);
@@ -35,7 +35,9 @@ function FormPayRuns({ handleBack }) {
   const [showDetailDownload, setShowDetailDownload] = useState(false);
 
   useEffect(() => {
-    if(!payrunThisMonth){
+    if (selectedHistoryPayrun) {
+      setLocalPayrunData(selectedHistoryPayrun);
+    } else if(!payrunThisMonth){
       const params = {
         limit: 10, 
         page: currentPageEmployeeSummary,
@@ -45,9 +47,10 @@ function FormPayRuns({ handleBack }) {
     } else {
       setLocalPayrunData(payrunThisMonth);
     }
-  }, [currentPageEmployeeSummary, payrunThisMonth]);
+  }, [currentPageEmployeeSummary, payrunThisMonth, selectedHistoryPayrun]);
 
-  const currentPayrunData = localPayrunData || payrunThisMonth;
+  const isHistoryView = !!selectedHistoryPayrun;
+  const currentPayrunData = localPayrunData || selectedHistoryPayrun || payrunThisMonth;
   const handleView = async (uuid, name) => {
     const access_token = localStorage.getItem("accessToken");
     if(!showDetail){
