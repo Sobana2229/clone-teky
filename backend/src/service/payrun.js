@@ -1347,7 +1347,11 @@ class ServicePayrun {
             include: [
               {
                 model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"]
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', 'stepComplated', "isStatutoryComponents"],
+                where: {
+                  stepComplated: 3
+                },
+                required: true
               },
               {
                 model: SalaryDetailComponent,
@@ -1362,12 +1366,14 @@ class ServicePayrun {
             include: [
               {
                 model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"],
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', 'stepComplated', "isStatutoryComponents"],
                 where: {
                   joinDate: {
                     [Op.lte]: payrunMonthEnd
-                  }
-                }
+                  },
+                  stepComplated: 3
+                },
+                required: true
               },
               {
                 model: SalaryDetailComponent,
