@@ -18,6 +18,13 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
     const [absentDays, setAbsentDays] = useState(0);
     const [effectSpk, setEffectSpk] = useState(true);
 
+    const getComputedAbsentDays = () => {
+        const totalDaysInMonth = Number(data?.attendanceDetails?.totalDaysInMonth) || 0;
+        const presentDays = Number(data?.attendanceDetails?.attendanceMetrics?.presentDays) || 0;
+        const halfDays = Number(data?.attendanceDetails?.attendanceMetrics?.halfDays) || 0;
+        return Math.max(0, totalDaysInMonth - (presentDays + halfDays));
+    };
+
     // Helper: Get max LOP days based on salaryCalculation mode
     const getMaxLopDays = () => {
         const salaryCalc = data?.attendanceDetails?.attendanceMetrics?.salaryCalculationMode;
@@ -56,7 +63,13 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
             const lopDaysValue = data?.lopDays || 0;
             setLopDays(lopDaysValue);
             setLopDaysInput(lopDaysValue.toString());
-            setAbsentDays(data?.payrollCalculation?.absentDays || data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
+
+            const savedAbsentDays =
+                data?.absent ??
+                data?.payrollCalculation?.absent ??
+                null;
+
+            setAbsentDays(savedAbsentDays !== null ? Number(savedAbsentDays) || 0 : getComputedAbsentDays());
             
             // ✅ Default to true if effectSpk is undefined/null
             setEffectSpk(data?.effectSpk ?? true);
@@ -79,11 +92,11 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         }
 
         // Set Absent Days
-        if(data?.payrollCalculation?.absentDays > 0){
-            setAbsentDays(data?.payrollCalculation?.absentDays || 0);
-        } else if(data?.attendanceDetails?.attendanceMetrics?.absentDays > 0) {
-            setAbsentDays(data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
-        }
+        const savedAbsentDays =
+            data?.absent ??
+            data?.payrollCalculation?.absent ??
+            null;
+        setAbsentDays(savedAbsentDays !== null ? Number(savedAbsentDays) || 0 : getComputedAbsentDays());
 
         // **STEP 1: Start with base net pay**
         // Note: Backend already includes bonus from SalaryDetailComponents in netPay
