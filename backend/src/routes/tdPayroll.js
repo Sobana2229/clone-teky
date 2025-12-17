@@ -22,6 +22,7 @@ const RouteRegulation = require('./tdPayroll/regulation');
 const RouteLeave = require('./tdPayroll/leave');
 const RouteDocumnent = require('./tdPayroll/document');
 const RouteUserAndRole = require('./tdPayroll/setting/userAndRole.js');
+const RouteAttendanceSummary = require('./tdPayroll/attendanceSummary');
 
 const MiddlewareAuth = require("../middlewares/auth");
 const ControllerEmployee = require("../controllers/employee");
@@ -55,5 +56,6 @@ route.use('/document', MiddlewareAuth.authentication, RouteDocumnent)
 route.use('/leave-employee', MiddlewareAuth.authentication, RouteLeave)
 route.use('/setting-templates', RouteTdPayrollTamplates)
 route.use('/user-and-role', MiddlewareAuth.authentication, RouteUserAndRole)
+route.use('/attendance-summary', MiddlewareAuth.authentication, RouteAttendanceSummary)
 
 module.exports = route;

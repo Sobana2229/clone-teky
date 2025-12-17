@@ -10,11 +10,13 @@ import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
 import WeekPickerWithQuickOptions from "../../component/reports/WeekPickerWithQuickOptions";
 import authStoreManagements from "../../../store/tdPayroll/auth";
+import attendanceSummaryStore from "../../../store/tdPayroll/attendanceSummary";
 
 dayjs.extend(isoWeek);
 
 function AttendanceSummaryReport() {
   const { user } = authStoreManagements();
+  const { loading, dataAttendanceSummary, fetchAttendanceSummary } = attendanceSummaryStore();
   const today = dayjs();
   const [selectedPeriod, setSelectedPeriod] = useState(
     today.startOf("isoWeek").format("YYYY-MM-DD")
@@ -176,6 +178,35 @@ function AttendanceSummaryReport() {
     //   // API call here
     // };
     // fetchReportData();
+    const accessToken = localStorage.getItem("accessToken");
+    if (!accessToken) return;
+
+    const periodDate = dayjs(selectedPeriod);
+    const startDate = periodDate.startOf("isoWeek");
+    const endDate = periodDate.endOf("isoWeek");
+
+    const apiDate = {
+      startDate: startDate.format("DD-MMM-YYYY"),
+      endDate: endDate.format("DD-MMM-YYYY"),
+    };
+
+    const fetchData = async () => {
+      const payload = await fetchAttendanceSummary(accessToken, apiDate, "");
+      if (!payload) return;
+
+      setReportData((prev) => ({
+        ...prev,
+        startDate: dayjs(payload?.startDate, "DD-MMM-YYYY", true).isValid()
+          ? dayjs(payload.startDate, "DD-MMM-YYYY")
+          : startDate,
+        endDate: dayjs(payload?.endDate, "DD-MMM-YYYY", true).isValid()
+          ? dayjs(payload.endDate, "DD-MMM-YYYY")
+          : endDate,
+        employees: Array.isArray(payload?.employees) ? payload.employees : prev.employees,
+      }));
+    };
+
+    fetchData();
   }, [selectedPeriod]);
 
   const handlePeriodSelect = (period) => {
