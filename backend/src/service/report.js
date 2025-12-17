@@ -1173,7 +1173,7 @@ class ServiceReport {
               "createdAt"
           FROM "AttendanceEmployees"
           WHERE "employeeUuid" = ?
-          AND DATE("checkIn" AT TIME ZONE 'Asia/Brunei') 
+          AND DATE("checkIn" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Brunei') 
               BETWEEN ? AND ?
           ORDER BY "createdAt" ASC
       `, {

@@ -243,6 +243,13 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         }
     };
 
+    const computedSummaryAbsentDays = Math.max(
+        0,
+        (Number(data?.attendanceDetails?.totalDaysInMonth) || 0) -
+            ((Number(data?.attendanceDetails?.attendanceMetrics?.presentDays) || 0) +
+                (Number(data?.attendanceDetails?.attendanceMetrics?.halfDays) || 0))
+    );
+
     return (
         <div className="h-full flex flex-col overflow-hidden">
             {/* Header with Close Button */}
@@ -328,7 +335,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-red-600">Absent:</span>
-                                            <span className="font-medium">{data.attendanceDetails.attendanceMetrics.absentDays} days</span>
+                                            <span className="font-medium">{computedSummaryAbsentDays} days</span>
                                         </div>
                                     </div>
                                 )}
@@ -352,7 +359,7 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                                 )}
                             </div>
                         )}
-
+                        
                         {/* Absent Days Input Row - Always Visible */}
                         <div className="w-full flex justify-between items-center gap-2">
                             <label className="text-sm font-medium text-gray-700">Absent Days</label>

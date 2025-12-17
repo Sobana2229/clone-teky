@@ -40,11 +40,7 @@ function LeaveAttendanceEmployeePortal({employeeUuid, type}) {
 
           {/* Tab Content */}
           <div 
-            className="
-            flex flex-grow flex-col
-            h-full p-6
-            bg-gray-100 
-            "
+            className="flex flex-grow flex-col h-full p-6"
           >
             {activeTab === "Attendance Summary" && (
               <div

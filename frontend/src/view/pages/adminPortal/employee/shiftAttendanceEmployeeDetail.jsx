@@ -18,7 +18,7 @@ function ShiftAttendanceEmployeeDetail({}) {
   }, [id]);
   return (
     <div className="w-full h-full flex flex-col items-start justify-start p-5">
-      <div className="w-full bg-white p-5 px-10 rounded-xl space-y-10">
+      <div className="w-full h-full bg-white p-5 overflow-y-auto px-10 rounded-xl space-y-10">
         {dataEmployeePersonalDetail && (
           <HeaderEmployeeDetail dataEmployeePersonalDetail={dataEmployeePersonalDetail} />
         )}

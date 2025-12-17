@@ -49,6 +49,10 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
     const targetUuid = id ? id : employeeUuid;
     // console.log("QCRegularization>>>", {filter, formData})
 
+    const shouldShowAddRegularizationHeader =
+        !pathname.includes("/regularization-attendance") &&
+        (pathname.includes("/employee-portal") || Boolean(id) || Boolean(employeeUuid));
+
     useEffect(() => {
         if (!dataEmployeesOptions) {
             const access_token = localStorage.getItem("accessToken");
@@ -542,7 +546,7 @@ const RegulationEmployee = ({employeeUuid, fetchType}) => {
                 </div> */}
 
                 {/* ✅ Add Button for Employee Portal (when not using SubSideBar) */}
-                {pathname.includes("/employee-portal") && !pathname.includes("/regularization-attendance") && (
+                {shouldShowAddRegularizationHeader && (
                     <div
                         className="
                             w-full 
