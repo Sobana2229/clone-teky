@@ -16,6 +16,12 @@ import { CustomToast } from "../customToast";
 import SimpleModalMessage from "../simpleModalMessage";
 import FormInitiateExit from "./formInitiateExit";
 import FormDetailDownload from "./form/formDetailDownload";
+import axios from "axios";
+import html2pdf from "html2pdf.js";
+import ElegantTemplate from "../pdfTamplates/regularPayslips/elegantTemplate";
+import { createRoot } from "react-dom/client";
+
+const baseUrl = import.meta.env.VITE_BASEURL;
 
 function FormPayRuns({ handleBack }) {
   const navigate = useNavigate();
@@ -33,6 +39,7 @@ function FormPayRuns({ handleBack }) {
   const [tempConfirm, setTempConfirm] = useState("");
   const [showFormExit, setShowFormExit] = useState(false);
   const [showDetailDownload, setShowDetailDownload] = useState(false);
+  const [downloadingPayslipEmployeeUuid, setDownloadingPayslipEmployeeUuid] = useState(null);
 
   useEffect(() => {
     if (selectedHistoryPayrun) {
@@ -51,6 +58,176 @@ function FormPayRuns({ handleBack }) {
 
   const isHistoryView = !!selectedHistoryPayrun;
   const currentPayrunData = localPayrunData || selectedHistoryPayrun || payrunThisMonth;
+
+  const exportPayslipPdfWithHtml2Pdf = async (element, fileName) => {
+    const options = {
+      margin: [0, 0, 0, 0],
+      filename: fileName,
+      image: { type: "jpeg", quality: 0.9 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        logging: false,
+      },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
+      pagebreak: {
+        mode: ["css", "legacy"],
+        avoid: ["tr", "table", "img", "svg"],
+      },
+    };
+
+    await html2pdf().set(options).from(element).save();
+  };
+
+  const getPayrunRecordPayment = () => {
+    const checkPayrun = currentPayrunData?.checkPayrun;
+    return (
+      checkPayrun?.PayrunRecordPayment ||
+      (Array.isArray(checkPayrun?.PayrunRecordPayments)
+        ? checkPayrun?.PayrunRecordPayments?.[0]
+        : checkPayrun?.PayrunRecordPayments) ||
+      null
+    );
+  };
+
+  const buildPayslipTemplateData = (detailEmployee) => {
+    const payrollCalc = detailEmployee?.payrollCalculation || {};
+    const payrunRecordPayment = getPayrunRecordPayment();
+    const paidOn = payrunRecordPayment?.paymentDate || currentPayrunData?.checkPayrun?.paymentDate || null;
+    const monthLabel = paidOn ? dayjs(paidOn).format("MMMM YYYY") : dayjs().format("MMMM YYYY");
+
+    const mapMoneyEntries = (obj) => {
+      if (!obj || typeof obj !== "object") return [];
+      return Object.entries(obj)
+        .map(([label, amount]) => ({ label, amount: parseFloat(amount) || 0 }))
+        .filter((x) => x.amount > 0);
+    };
+
+    return {
+      companyName: detailEmployee?.Organization?.name || "Company",
+      month: monthLabel,
+      grossPay: payrollCalc.grossPay || 0,
+      reimbursements: payrollCalc.reimbursements || 0,
+      deductions: payrollCalc.deductions || 0,
+      netPay: payrollCalc.netPay || 0,
+      earnings: mapMoneyEntries(payrollCalc.earnings),
+      deductionsList: mapMoneyEntries(payrollCalc.deductions_detail),
+      taxes: payrollCalc.taxes || 0,
+      hasPayslip: true,
+      paidDays: payrollCalc.paidDays || 0,
+      lopDays: payrollCalc.lopDays || 0,
+      absentDays: payrollCalc.absent || null,
+      benefits: [],
+      totalEmployeeBenefits: 0,
+      totalEmployerBenefits: 0,
+      payrunRecordPayments: payrunRecordPayment || {},
+    };
+  };
+
+  const handleDirectDownloadPayslip = async (uuid, name) => {
+    const access_token = localStorage.getItem("accessToken");
+    const payrunMonth = currentPayrunData?.dataPaySchedule?.startMonth || null;
+
+    if (!currentPayrunData?.checkPayrun) {
+      toast(
+        <CustomToast message={`Payrun data not ready. Please try again.`} status="error" />,
+        {
+          autoClose: 3000,
+          position: "top-center",
+          hideProgressBar: true,
+          closeButton: false,
+        }
+      );
+      return;
+    }
+
+    setDownloadingPayslipEmployeeUuid(uuid);
+
+    try {
+      const { data: response } = await axios.get(
+        baseUrl + `/td-payroll/payrun/detail-employee/${uuid}`,
+        {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+          },
+          params: payrunMonth ? { payrunMonth } : {},
+        }
+      );
+
+      const detailEmployee = response?.data ?? null;
+      if (!detailEmployee) {
+        throw new Error("Failed to load employee payrun detail");
+      }
+
+      const container = document.createElement("div");
+      container.style.position = "absolute";
+      container.style.left = "-9999px";
+      container.style.top = "0";
+      document.body.appendChild(container);
+
+      const root = createRoot(container);
+      root.render(
+        <div data-payslip="download-current">
+          <ElegantTemplate
+            isEmployeePortal={true}
+            data={buildPayslipTemplateData(detailEmployee)}
+            employee={{
+              Employee: detailEmployee?.Employee,
+              Organization: detailEmployee?.Organization,
+            }}
+          />
+        </div>
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const payslipElement = container.querySelector('[data-payslip="download-current"]');
+      if (!payslipElement) {
+        root.unmount();
+        container.remove();
+        throw new Error("Failed to generate payslip content");
+      }
+
+      const employeeNameForPdf = (name || "Employee").toString().replace(/\s+/g, "_");
+      const monthNameForPdf = (buildPayslipTemplateData(detailEmployee)?.month || "Payslip")
+        .toString()
+        .replace(/\s+/g, "_");
+      const fileNameForPdf = `Payslip_${monthNameForPdf}_${employeeNameForPdf}.pdf`;
+
+      await exportPayslipPdfWithHtml2Pdf(payslipElement, fileNameForPdf);
+
+      root.unmount();
+      container.remove();
+
+      toast(
+        <CustomToast message={`Payslip downloaded: ${fileNameForPdf}`} status="success" />,
+        {
+          autoClose: 3000,
+          position: "top-center",
+          hideProgressBar: true,
+          closeButton: false,
+        }
+      );
+    } catch (error) {
+      toast(
+        <CustomToast
+          message={`Failed to download payslip: ${error?.message || "Unknown error"}`}
+          status="error"
+        />,
+        {
+          autoClose: 3000,
+          position: "top-center",
+          hideProgressBar: true,
+          closeButton: false,
+        }
+      );
+    } finally {
+      setDownloadingPayslipEmployeeUuid(null);
+    }
+  };
+
   const handleView = async (uuid, name) => {
     const access_token = localStorage.getItem("accessToken");
     if(!showDetail){
@@ -177,6 +354,41 @@ function FormPayRuns({ handleBack }) {
       navigate(`/employees/${uuid}`)
     } else if(type === "employeeDetail"){
       navigate(`/employees/${uuid}`)
+    } else if(type === "downloadPayslip"){
+      await handleDirectDownloadPayslip(uuid, name);
+      if (false) {
+        // Open employee detail panel to trigger download from there
+        const payrunMonth = currentPayrunData?.dataPaySchedule?.startMonth || null;
+        const response = await getDetailEmployeePayrun(access_token, uuid, payrunMonth);
+        if(response){
+          setShowDetail(true);
+          // Toast to inform user to click Download Payslip button in detail panel
+          toast(<CustomToast message={`Opening payslip for ${name}. Click "Download Payslip" button to download.`} status={"info"} />, {
+            autoClose: 3000,
+            closeButton: false,
+            hideProgressBar: true,
+            position: "top-center",
+            style: {
+              background: 'transparent',
+              boxShadow: 'none',
+              padding: 0
+            }
+          });
+        }
+      }
+    } else if(type === "sendPayslip"){
+      // FE placeholder - show coming soon toast
+      toast(<CustomToast message={`Send Payslip feature coming soon for ${name}`} status={"info"} />, {
+        autoClose: 3000,
+        closeButton: false,
+        hideProgressBar: true,
+        position: "top-center",
+        style: {
+          background: 'transparent',
+          boxShadow: 'none',
+          padding: 0
+        }
+      });
     } else if (type == "delete"){
       const response = await changeStatusEmployee(access_token, uuid, {}, "delete");
       if(response){
