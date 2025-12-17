@@ -20,7 +20,7 @@ function AttendanceSummaryReport() {
   const { loading, dataAttendanceSummary, fetchAttendanceSummary } = attendanceSummaryStore();
   const today = dayjs();
   const [selectedPeriod, setSelectedPeriod] = useState(
-    today.startOf("month").format("YYYY-MM-DD")
+    today.format("YYYY-MM")
   );
 
   // Mock data - replace with actual API call
@@ -28,7 +28,7 @@ function AttendanceSummaryReport() {
     organizationName: user?.organization?.organizationDetail?.name || "Emaar 4",
     startDate: today.startOf("month"),
     endDate: today.endOf("month"),
-    employees: [
+    employees: false ? [
       {
         id: 1,
         name: "Mubeen - TEK232",
@@ -169,7 +169,7 @@ function AttendanceSummaryReport() {
           total: 0,
         },
       },
-    ],
+    ] : [],
   });
 
   useEffect(() => {
@@ -241,7 +241,7 @@ function AttendanceSummaryReport() {
     const newPeriod = dayjs(selectedPeriod)
       .subtract(1, "month")
       .startOf("month")
-      .format("YYYY-MM-DD");
+      .format("YYYY-MM");
     handlePeriodSelect(newPeriod);
   };
 
@@ -249,7 +249,7 @@ function AttendanceSummaryReport() {
     const newPeriod = dayjs(selectedPeriod)
       .add(1, "month")
       .startOf("month")
-      .format("YYYY-MM-DD");
+      .format("YYYY-MM");
     handlePeriodSelect(newPeriod);
   };
 
@@ -291,7 +291,9 @@ function AttendanceSummaryReport() {
     "px-6 text-sm text-gray-900 text-center align-middle border-r border-gray-200 border-dashed";
 
   /* for movable table */
+  const [scrollLeft, setScrollLeft] = useState(0);
   const rightTableRef = useRef(null);
+  const [buttonPosition, setButtonPosition] = useState({ top: '50%' });
 
   const scrollTable = (direction) => {
     if (rightTableRef.current) {
@@ -301,6 +303,28 @@ function AttendanceSummaryReport() {
         behavior: "smooth",
       });
     }
+  };
+
+  const scrollLeftAction = () => {
+    scrollTable('left');
+  };
+
+  const scrollRightAction = () => {
+    scrollTable('right');
+  };
+
+  const handleScroll = () => {
+    if (rightTableRef.current) {
+      setScrollLeft(rightTableRef.current.scrollLeft);
+    }
+  };
+
+  const handleRowMouseEnter = (event) => {
+    if (!rightTableRef.current) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const containerRect = rightTableRef.current.getBoundingClientRect();
+    const relativeTop = rect.top - containerRect.top + rect.height / 2;
+    setButtonPosition({ top: `${relativeTop}px` });
   };
 
   return (
@@ -380,6 +404,7 @@ function AttendanceSummaryReport() {
                           key={employee.id || index}
                           className="border-b border-gray-200 border-dashed hover:bg-gray-50 transition-colors"
                           style={{ height: "60px" }}
+                          onMouseEnter={handleRowMouseEnter}
                         >
                           <td className="px-6 text-sm text-gray-700 align-middle border-r border-gray-200 border-dashed">
                             <div className="flex items-center gap-3">
@@ -409,7 +434,43 @@ function AttendanceSummaryReport() {
                 </div>
 
                 {/* Right Table - Scrollable Horizontally */}
-                <div ref={rightTableRef} className="flex-1 overflow-x-auto">
+                <div
+                  ref={rightTableRef}
+                  onScroll={handleScroll}
+                  className="flex-1 overflow-x-auto relative"
+                >
+                  {/* Left Scroll Button */}
+                  <button
+                    onClick={scrollLeftAction}
+                    className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tl-none rounded-bl-none rounded-lg p-2 px-1 transition-all hover:scale-110"
+                    aria-label="Scroll left"
+                    style={{
+                      left: `${scrollLeft}px`,
+                      top: buttonPosition.top,
+                      transform: 'translateY(-50%)',
+                      pointerEvents: 'auto',
+                      transition: 'top 0.2s ease-out'
+                    }}
+                  >
+                    <CaretLeftIcon size={20} weight="bold" className="text-black" />
+                  </button>
+
+                  {/* Right Scroll Button */}
+                  <button
+                    onClick={scrollRightAction}
+                    className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tr-none rounded-br-none rounded-lg p-2 px-1 transition-all hover:scale-110"
+                    aria-label="Scroll right"
+                    style={{
+                      right: `${-scrollLeft}px`,
+                      top: buttonPosition.top,
+                      transform: 'translateY(-50%)',
+                      pointerEvents: 'auto',
+                      transition: 'top 0.2s ease-out'
+                    }}
+                  >
+                    <CaretRightIcon size={20} weight="bold" className="text-black" />
+                  </button>
+
                   <table className="border-collapse min-w-full">
                     <thead className="bg-[#1C1C1C]">
                       {/* First Header Row - Main Categories */}
@@ -500,6 +561,7 @@ function AttendanceSummaryReport() {
                           key={employee.id || index}
                           className="border-b border-gray-200 border-dashed hover:bg-gray-50 transition-colors"
                           style={{ height: "60px" }}
+                          onMouseEnter={handleRowMouseEnter}
                         >
                           {[
                             employee.expectedPayableDays,
@@ -539,31 +601,35 @@ function AttendanceSummaryReport() {
                 </div>
               </div>
 
-              {/* Left Scroll Button - Sticky di tepi kiri */}
-              <button
-                onClick={() => scrollTable("left")}
-                className="absolute left-[308px] top-1/2 -translate-y-1/2 z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
-                aria-label="Scroll left"
-              >
-                <CaretLeftIcon
-                  size={20}
-                  weight="bold"
-                  className="text-[#6B7280]"
-                />
-              </button>
+              {false ? (
+                <>
+                  {/* Left Scroll Button - Sticky di tepi kiri */}
+                  <button
+                    onClick={() => scrollTable("left")}
+                    className="absolute left-[308px] top-1/2 -translate-y-1/2 z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
+                    aria-label="Scroll left"
+                  >
+                    <CaretLeftIcon
+                      size={20}
+                      weight="bold"
+                      className="text-[#6B7280]"
+                    />
+                  </button>
 
-              {/* Right Scroll Button - Sticky di tepi kanan */}
-              <button
-                onClick={() => scrollTable("right")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
-                aria-label="Scroll right"
-              >
-                <CaretRightIcon
-                  size={20}
-                  weight="bold"
-                  className="text-[#6B7280]"
-                />
-              </button>
+                  {/* Right Scroll Button - Sticky di tepi kanan */}
+                  <button
+                    onClick={() => scrollTable("right")}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
+                    aria-label="Scroll right"
+                  >
+                    <CaretRightIcon
+                      size={20}
+                      weight="bold"
+                      className="text-[#6B7280]"
+                    />
+                  </button>
+                </>
+              ) : null}
             </div>
           </div>
         </div>
