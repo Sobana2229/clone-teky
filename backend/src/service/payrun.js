@@ -87,7 +87,7 @@ class ServicePayrun {
         }
 
         if (checkPayruns.length > 0) {
-          for (const payrun of checkPayruns) {
+          for (const payrun of checkPayruns) {            
             const payrunEmployee = await PayrunEmployeeSummary.findOne({
               where: {
                 payrunUuid: payrun.uuid,
@@ -99,11 +99,13 @@ class ServicePayrun {
 
             if (payrunEmployee) {
               // Check if employee is skipped in PayRunRestriction for this payrun
+              // Check both: specific payrunUuid OR null payrunUuid (general skip)
               const payrunRestriction = await PayRunRestriction.findOne({
                 where: {
-                  payrunUuid: payrun.uuid,
-                  employeeUuid: employeeUuid,
-                  status: 'skipped'
+                  [Op.or]: [
+                    { payrunUuid: payrun.uuid, employeeUuid: employeeUuid, status: 'skipped' },
+                    { payrunUuid: null, employeeUuid: employeeUuid, status: 'skipped' }
+                  ]
                 },
                 transaction
               });
@@ -2225,6 +2227,26 @@ class ServicePayrun {
         reimbursementMap[r.employeeUuid] += parseFloat(r.approvedAmount) || 0;
       });
 
+      // Fetch PayRunRestriction for all employees in this payrun
+      // Check both: specific payrunUuid OR null payrunUuid (general skip)
+      const payrunRestrictions = await PayRunRestriction.findAll({
+        where: {
+          organizationUuid,
+          employeeUuid: { [Op.in]: employeeUuids },
+          [Op.or]: [
+            { payrunUuid: payrun.uuid },
+            { payrunUuid: null }
+          ]
+        },
+        transaction
+      });
+
+      // Create map of employeeUuid -> restriction
+      const restrictionMap = {};
+      payrunRestrictions.forEach(r => {
+        restrictionMap[r.employeeUuid] = r;
+      });
+
       const listEmployees = payrunEmployeeSummaries.map(summary => {
         const employee = summary.Employee;
         const employeeName = employee 
@@ -2251,6 +2273,20 @@ class ServicePayrun {
         const salaryDetail = salaryDetails.find(sd => sd.employeeUuid === summary.employeeUuid);
         const monthlyCtc = salaryDetail ? (Number(salaryDetail.totalAnnual) || 0) / 12 : grossPay;
         
+        // Get PayRunRestriction status for this employee
+        const restriction = restrictionMap[summary.employeeUuid];
+        const employeeStatus = restriction ? {
+          uuid: restriction.uuid,
+          organizationUuid: restriction.organizationUuid,
+          payrunUuid: restriction.payrunUuid,
+          employeeUuid: restriction.employeeUuid,
+          reason: restriction.reason,
+          status: restriction.status,
+          createdAt: restriction.createdAt,
+          updatedAt: restriction.updatedAt
+        } : null;
+
+        
         return {
           employeeUuid: summary.employeeUuid,
           employeeName,
@@ -2265,7 +2301,7 @@ class ServicePayrun {
           taxes: 0,
           netPay,
           lopDays: parseInt(summary.lopDays || 0),
-          status: summary.status || null
+          status: employeeStatus
         };
       });
 
@@ -4369,7 +4405,7 @@ class ServicePayrun {
           await transaction.commit();
           return `Payrun restriction ${input?.status} updated successfully`;
         } else {
-          await PayRunRestriction.create(
+          const newRestriction = await PayRunRestriction.create(
             {
               ...input,
               organizationUuid,
@@ -5258,11 +5294,11 @@ class ServicePayrun {
         });
 
         // 4. Delete associated PayRunRestriction records
-        await PayRunRestriction.destroy({
+        const deletedRestrictions = await PayRunRestriction.destroy({
             where: { payrunUuid: uuid },
             transaction: transaction
         });
-
+      
         // 5. Delete the main Payrun record
         await Payrun.destroy({
             where: {

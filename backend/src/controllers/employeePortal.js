@@ -31,7 +31,10 @@ class ControllerEmployeePortal {
         response = await ServiceEmployee.getSalaryDetail(organizationsUuid, targetEmployeeUuid, year)
       } else if (type === "payslip-employee"){
         const yearParam = year ? (typeof year === 'string' ? parseInt(year, 10) : parseInt(year)) : null;
-        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, targetEmployeeUuid, yearParam, uuid, req.auth, period);
+        // If uuid from path is provided (admin viewing employee payslips), use it as the target employee
+        // Pass null for uuid parameter so getNextMonth enters the payslips branch
+        const payslipEmployeeUuid = uuid || targetEmployeeUuid;
+        response = await ServicePayrun.getNextMonth(organizationsUuid, pagination, payslipEmployeeUuid, yearParam, null, req.auth, period);
       } else if (type?.toLowerCase().includes("list")) {
         response = await ServiceEmployeePortal.list(organizationsUuid, targetEmployeeUuid, pagination, type, period)
       }

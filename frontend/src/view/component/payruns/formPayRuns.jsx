@@ -200,7 +200,15 @@ function FormPayRuns({ handleBack }) {
         handleBack();
       }
     } else {
-      setTempData({uuid, type, name, date: currentPayrunData?.dataPaySchedule?.startMonth ? currentPayrunData.dataPaySchedule.startMonth.replace('-', ' ') : dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY")});
+      // Include payrunUuid from current payrun for Skip Payroll functionality
+      const payrunUuid = currentPayrunData?.checkPayrun?.uuid || null;
+      setTempData({
+        uuid, 
+        type, 
+        name, 
+        date: currentPayrunData?.dataPaySchedule?.startMonth ? currentPayrunData.dataPaySchedule.startMonth.replace('-', ' ') : dayjs(currentPayrunData?.dataPaySchedule?.payDate).format("MMMM YYYY"),
+        payrunUuid
+      });
       setShowDetailChangeStatus(true);
     }
   }
