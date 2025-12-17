@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import dayjs from "dayjs";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import html2pdf from "html2pdf.js";
 import { DownloadSimple, CaretDown } from "@phosphor-icons/react";
 import ElegantTemplate from "../../pdfTamplates/regularPayslips/elegantTemplate";
 import employeePortalStoreManagements from "../../../../store/tdPayroll/employeePortal";
@@ -114,6 +115,28 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
 
   const payslipData = generatePayslipData();
 
+  const exportPayslipPdfWithHtml2Pdf = async (element, fileName) => {
+    const options = {
+      margin: [0, 0, 0, 0],
+      filename: fileName,
+      image: { type: "jpeg", quality: 0.9 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        logging: false
+      },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
+      pagebreak: {
+        mode: ["css", "legacy"],
+        avoid: ["tr", "table", "img", "svg"]
+      }
+    };
+
+    await html2pdf().set(options).from(element).save();
+  };
+
   const handleDownload = async (monthData) => {
     if (!monthData || !monthData.hasPayslip) {
       alert("Payslip not available for this month");
@@ -121,6 +144,8 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
     }
 
     setDownloading(monthData.month);
+
+    let payslipElement = null;
 
     try {
       // ✅ Force show the element temporarily by removing 'hidden' class
@@ -135,7 +160,7 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
 
       const selector = `[data-payslip="${monthData.month.replace(/\s+/g, "-")}"]`;
-      const payslipElement = document.querySelector(selector);
+      payslipElement = document.querySelector(selector);
 
       if (!payslipElement) {
         alert("Failed to generate payslip. Please try again.");
@@ -145,6 +170,8 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
         setDownloading(null);
         return;
       }
+
+      payslipElement.classList.add("payslip-exporting");
 
       // Wait for all images (including logo) to load
       const waitForImages = (element) => {
@@ -180,6 +207,33 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
       
       // Additional delay to ensure rendering is complete
       await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // ✅ Prefer html2pdf export to keep page breaks clean (avoid cutting table rows)
+      // Fallback to canvas slicing if html2pdf fails.
+      try {
+        const employeeNameForPdf = (mappedEmployee?.fullName || "Employee")
+          .toString()
+          .replace(/\s+/g, "_");
+        const monthNameForPdf = (monthData?.month || "Payslip")
+          .toString()
+          .replace(/\s+/g, "_");
+        const fileNameForPdf = `Payslip_${monthNameForPdf}_${employeeNameForPdf}.pdf`;
+
+        await exportPayslipPdfWithHtml2Pdf(payslipElement, fileNameForPdf);
+
+        // Hide again
+        if (hiddenContainer) {
+          hiddenContainer.classList.add("hidden");
+          hiddenContainer.style.position = "";
+          hiddenContainer.style.left = "";
+          hiddenContainer.style.top = "";
+        }
+
+        alert(`✅ Payslip downloaded: ${fileNameForPdf}`);
+        return;
+      } catch (error) {
+        // continue to fallback
+      }
 
       // ✅ Optimize canvas settings for smaller file size
       const canvas = await html2canvas(payslipElement, {
@@ -256,6 +310,9 @@ const DocumentPayslipEmployeePortal = ({ isAdminPortal, uuid }) => {
     } catch (error) {
       alert(`❌ Failed to download payslip: ${error.message}`);
     } finally {
+      if (payslipElement) {
+        payslipElement.classList.remove("payslip-exporting");
+      }
       setDownloading(null);
     }
   };

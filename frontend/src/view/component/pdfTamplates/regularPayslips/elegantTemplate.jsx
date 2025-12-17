@@ -240,10 +240,12 @@ function ElegantTemplate({
   };
 
   const toTitleCase = (str) => {
-    if (!str || str === "-") return str;
+    if (!str) return "";
     return str
+      .toString()
       .toLowerCase()
       .split(" ")
+      .filter(Boolean)
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
   };
@@ -251,11 +253,29 @@ function ElegantTemplate({
   return (
     <div
       ref={contentRef}
-      className="w-full max-w-4xl mx-auto bg-white p-8 font-sans border border-gray-300 rounded-lg"
+      className="payslip-template-root w-full max-w-4xl mx-auto bg-white p-8 font-sans border border-gray-300 rounded-lg flex flex-col"
+      style={{ width: "210mm", minHeight: "297mm" }}
     >
-      {/* Header */}
-      <div className="flex justify-between items-center mb-8 border-b pb-3">
-        <div className="flex items-center gap-4">
+      <style>{`
+        @media print {
+          @page { size: A4; margin: 0; }
+          thead { display: table-header-group; }
+          tfoot { display: table-footer-group; }
+          tr, td, th { break-inside: avoid; page-break-inside: avoid; }
+          .pdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+        }
+
+        .payslip-exporting .payslip-template-root {
+          border: none !important;
+          border-radius: 0 !important;
+        }
+      `}</style>
+
+      {/* Content Wrapper - flex: 1 to push signature to bottom */}
+      <div style={{ flex: 1 }}>
+      {/* Header Section */}
+      <div className="flex items-start justify-between mb-8">
+        <div className="flex items-start justify-start space-x-4 w-[60%]">
           {imgUrl && (
             <div
               className={`${
@@ -268,18 +288,16 @@ function ElegantTemplate({
                 className="w-full h-full object-cover"
                 crossOrigin="anonymous"
                 onError={(e) => {
-                  // Fallback jika gambar gagal load
                   e.target.style.display = "none";
                 }}
               />
             </div>
           )}
-          <div className="w-[60%] flex flex-col space-y-2">
+          <div className="w-full flex flex-col space-y-2">
             <h1 className="text-2xl font-bold text-gray-800">
               {data.companyName || "Company Name"}
             </h1>
-            {(availableDetailTamplate?.show_organisation_address ||
-              isEmployeePortal) && (
+            {(availableDetailTamplate?.show_organisation_address || isEmployeePortal) && (
               <p className="text-xs text-gray-600">
                 {employeeData.workAddress || "N/A"}
               </p>
@@ -608,7 +626,7 @@ function ElegantTemplate({
       </div>
 
       {/* Total Net Payable */}
-      <div className="bg-white border-2 rounded-lg mb-6 text-sm overflow-hidden">
+      <div className="bg-white border-2 rounded-lg mb-6 text-sm overflow-hidden pdf-avoid-break">
         <div className="flex">
           <div className="space-y-1 w-[85%] p-3">
             <h3 className="font-semibold text-gray-800">TOTAL NET PAYABLE</h3>
@@ -728,10 +746,18 @@ function ElegantTemplate({
             </div>
           </div>
         )}
+      </div>
+      {/* End Content Wrapper */}
 
-      {/* Signature Section */}
-      <div className="mt-8 pt-20 border-gray-300">
-        <div className="flex justify-between items-end">
+      {/* Signature Section - margin-top: auto pushes to bottom of page */}
+      <div 
+        className="pdf-avoid-break"
+        style={{ 
+          marginTop: "auto",
+          paddingTop: "24px"
+        }}
+      >
+        <div className="flex justify-between items-end pt-8">
           {/* Authorized Signatory */}
           <div className="flex flex-col items-start space-y-2 w-[45%]">
             <div className="border-b border-gray-400 w-full h-12 mb-2"></div>
