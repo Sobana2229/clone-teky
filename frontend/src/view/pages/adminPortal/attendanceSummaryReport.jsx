@@ -284,7 +284,7 @@ function AttendanceSummaryReport() {
   };
 
   const headerBaseClass =
-    "px-6 text-center text-sm font-medium text-[#4A9EFF] border-b border-r border-[#E5E7EB] border-dashed whitespace-nowrap";
+    "px-6 text-center text-sm font-medium text-[#C1C1C1] border-b border-r border-[#E5E7EB] border-dashed whitespace-nowrap";
   const headerRowSpan2Class = `${headerBaseClass} min-w-[150px]`;
   const headerRowClass = `${headerBaseClass} min-w-[120px]`;
   const tdBaseClass =
@@ -362,11 +362,11 @@ function AttendanceSummaryReport() {
                 {/* Left Table - Fixed */}
                 <div className="border-r border-gray-300 flex-shrink-0 w-[300px]">
                   <table className="border-collapse w-full">
-                    <thead className="bg-[#F5FAFF]">
+                    <thead className="bg-[#1C1C1C]">
                       <tr>
                         <th
                           rowSpan={2}
-                          className="px-6 text-center text-sm font-medium text-[#4A9EFF] min-w-[300px] border-r border-b border-[#E5E7EB] border-dashed whitespace-nowrap"
+                          className="px-6 text-center text-sm font-medium text-[#C1C1C1] min-w-[300px] border-r border-b border-[#E5E7EB] border-dashed whitespace-nowrap"
                           style={headerRowSpan2Style}
                         >
                           EMPLOYEE
@@ -411,7 +411,7 @@ function AttendanceSummaryReport() {
                 {/* Right Table - Scrollable Horizontally */}
                 <div ref={rightTableRef} className="flex-1 overflow-x-auto">
                   <table className="border-collapse min-w-full">
-                    <thead className="bg-[#F5FAFF]">
+                    <thead className="bg-[#1C1C1C]">
                       {/* First Header Row - Main Categories */}
                       <tr>
                         <th
@@ -548,7 +548,7 @@ function AttendanceSummaryReport() {
                 <CaretLeftIcon
                   size={20}
                   weight="bold"
-                  className="text-[#4A9EFF]"
+                  className="text-[#6B7280]"
                 />
               </button>
 
@@ -561,7 +561,7 @@ function AttendanceSummaryReport() {
                 <CaretRightIcon
                   size={20}
                   weight="bold"
-                  className="text-[#4A9EFF]"
+                  className="text-[#6B7280]"
                 />
               </button>
             </div>
