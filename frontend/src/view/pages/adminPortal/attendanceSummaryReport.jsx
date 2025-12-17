@@ -11,6 +11,7 @@ import isoWeek from "dayjs/plugin/isoWeek";
 import WeekPickerWithQuickOptions from "../../component/reports/WeekPickerWithQuickOptions";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import attendanceSummaryStore from "../../../store/tdPayroll/attendanceSummary";
+import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWithQuickOptions";
 
 dayjs.extend(isoWeek);
 
@@ -19,14 +20,14 @@ function AttendanceSummaryReport() {
   const { loading, dataAttendanceSummary, fetchAttendanceSummary } = attendanceSummaryStore();
   const today = dayjs();
   const [selectedPeriod, setSelectedPeriod] = useState(
-    today.startOf("isoWeek").format("YYYY-MM-DD")
+    today.startOf("month").format("YYYY-MM-DD")
   );
 
   // Mock data - replace with actual API call
   const [reportData, setReportData] = useState({
     organizationName: user?.organization?.organizationDetail?.name || "Emaar 4",
-    startDate: today.startOf("isoWeek"),
-    endDate: today.endOf("isoWeek"),
+    startDate: today.startOf("month"),
+    endDate: today.endOf("month"),
     employees: [
       {
         id: 1,
@@ -182,8 +183,8 @@ function AttendanceSummaryReport() {
     if (!accessToken) return;
 
     const periodDate = dayjs(selectedPeriod);
-    const startDate = periodDate.startOf("isoWeek");
-    const endDate = periodDate.endOf("isoWeek");
+    const startDate = periodDate.startOf("month");
+    const endDate = periodDate.endOf("month");
 
     const apiDate = {
       startDate: startDate.format("DD-MMM-YYYY"),
@@ -212,8 +213,8 @@ function AttendanceSummaryReport() {
   const handlePeriodSelect = (period) => {
     setSelectedPeriod(period);
     const periodDate = dayjs(period);
-    const startDate = periodDate.startOf("isoWeek");
-    const endDate = periodDate.endOf("isoWeek");
+    const startDate = periodDate.startOf("month");
+    const endDate = periodDate.endOf("month");
     setReportData((prev) => ({
       ...prev,
       startDate,
@@ -222,34 +223,32 @@ function AttendanceSummaryReport() {
   };
 
   const formatPeriodDisplay = (period) => {
-    if (!period) return "Select Week";
+    if (!period) return "Select Month";
     const periodDate = dayjs(period);
-    const currentWeek = dayjs().startOf("isoWeek");
-    const prevWeek = currentWeek.subtract(1, "week");
+    const currentMonth = dayjs().startOf("month");
+    const prevMonth = currentMonth.subtract(1, "month");
 
-    if (periodDate.isSame(prevWeek, "day")) {
-      return "Previous Week";
+    if (periodDate.startOf('month').isSame(prevMonth, 'day')) {
+      return "Previous Month";
     }
-    if (periodDate.isSame(currentWeek, "day")) {
-      return "Current Week";
+    if (periodDate.startOf('month').isSame(currentMonth, 'day')) {
+      return "Current Month";
     }
-    const weekStart = periodDate.startOf("isoWeek");
-    const weekEnd = periodDate.endOf("isoWeek");
-    return `${weekStart.format("DD MMM")} - ${weekEnd.format("DD MMM YYYY")}`;
+    return periodDate.startOf('month').format('MMMM YYYY');
   };
 
   const handlePreviousPeriod = () => {
     const newPeriod = dayjs(selectedPeriod)
-      .subtract(1, "week")
-      .startOf("isoWeek")
+      .subtract(1, "month")
+      .startOf("month")
       .format("YYYY-MM-DD");
     handlePeriodSelect(newPeriod);
   };
 
   const handleNextPeriod = () => {
     const newPeriod = dayjs(selectedPeriod)
-      .add(1, "week")
-      .startOf("isoWeek")
+      .add(1, "month")
+      .startOf("month")
       .format("YYYY-MM-DD");
     handlePeriodSelect(newPeriod);
   };
@@ -313,7 +312,7 @@ function AttendanceSummaryReport() {
           <div className="flex items-center gap-2 relative z-30">
             <div className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md bg-white">
               <Calendar size={16} className="text-[#6B7280]" />
-              <WeekPickerWithQuickOptions
+              <PeriodPickerWithQuickOptions
                 selectedPeriod={selectedPeriod}
                 onPeriodSelect={handlePeriodSelect}
                 formatPeriodDisplay={formatPeriodDisplay}
