@@ -1,4 +1,4 @@
-import { Briefcase, CalendarBlank, CaretDown, CaretLeft, CurrencyCircleDollar, DotsThree, ListChecks, PresentationChart, User, Wallet, X, Warning } from "@phosphor-icons/react";
+import { Briefcase, CalendarBlank, CaretDown, CaretLeft, CurrencyCircleDollar, DotsThree, ListChecks, PresentationChart, User, Wallet, X, Warning, Trash } from "@phosphor-icons/react";
 import { tabOverviewEmployees } from "../../../../../data/dummy";
 import { useEffect, useState } from "react";
 import InvestmentEmployeeDetail from "./investmentEmployeeDetail";
@@ -23,9 +23,13 @@ function DetailEmployeePages() {
   const { id } = useParams(); // Route parameter is 'id', not 'uuid'
   const uuid = id; // Use id as uuid for consistency
   const { activeTab: activeTabPayrun, changeActiveTab, loading } = payrunStoreManagements();
-  const { fetchEmployeePersonalDetail, dataEmployeePaymentInformation } = employeeStoreManagements();
+  const { fetchEmployeePersonalDetail, dataEmployeePaymentInformation, deleteEmployee } = employeeStoreManagements();
   const navigate = useNavigate();
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showDotsMenu, setShowDotsMenu] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const [activeTab, setActiveTab] = useState(tabOverviewEmployees[0]);
   const [employeeData, setEmployeeData] = useState(null);
   
@@ -164,6 +168,22 @@ function DetailEmployeePages() {
   };
 
   const incompleteSteps = getIncompleteSteps();
+
+  // Handle delete employee
+  const handleDeleteEmployee = async () => {
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      const access_token = localStorage.getItem("accessToken");
+      await deleteEmployee(access_token, uuid);
+      setShowDeleteConfirm(false);
+      navigate('/employees');
+    } catch (error) {
+      setDeleteError(error?.response?.data?.message || "Failed to delete employee");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
   
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start pt-12 bg-[#EAEAEA]`}>
@@ -195,11 +215,30 @@ function DetailEmployeePages() {
           </div>
 
           {/* Dots Menu Button */}
-          <button 
-            className="p-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors border"
-          >
-            <DotsThree size={20} weight="bold" />
-          </button>
+          <div className="relative">
+            <button 
+              onClick={() => setShowDotsMenu(!showDotsMenu)}
+              className="p-2.5 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors border"
+            >
+              <DotsThree size={20} weight="bold" />
+            </button>
+            
+            {/* Dots Menu Dropdown */}
+            {showDotsMenu && (
+              <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-10">
+                <button 
+                  onClick={() => {
+                    setShowDotsMenu(false);
+                    setShowDeleteConfirm(true);
+                  }}
+                  className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center space-x-2 rounded-lg"
+                >
+                  <Trash size={16} />
+                  <span>Delete Employee</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Close Button */}
           <button 
@@ -284,6 +323,57 @@ function DetailEmployeePages() {
             {activeTab === "Leave" && <LeaveEmployeeDetail />}
             {activeTab === "Loans" && <LoanEmployeeDetail />}
             {activeTab === "Shift & Attendance" && <ShiftAttendanceEmployeeDetail />}
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-red-100 rounded-full">
+                <Trash size={24} className="text-red-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900">Delete Employee</h3>
+            </div>
+            
+            <p className="text-gray-600 mb-4">
+              Are you sure you want to delete this employee? This action cannot be undone.
+            </p>
+            
+            {deleteError && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-sm text-red-600">{deleteError}</p>
+              </div>
+            )}
+            
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setDeleteError(null);
+                }}
+                disabled={deleteLoading}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteEmployee}
+                disabled={deleteLoading}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center space-x-2"
+              >
+                {deleteLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>Deleting...</span>
+                  </>
+                ) : (
+                  <span>Delete</span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}
