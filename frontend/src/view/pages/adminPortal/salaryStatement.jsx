@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { CaretLeftIcon, CaretRightIcon, Calendar, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, Calendar, CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import dayjs from "dayjs";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import reportStoreManagements from "../../../store/tdPayroll/report";
 import PeriodPickerWithQuickOptions from "../../component/reports/PeriodPickerWithQuickOptions";
+import { useNavigate } from "react-router-dom";
 
 function SalaryStatement() {
     const { user } = authStoreManagements();
     const { fetchDataReport, dataSalaryStatement, loading: reportLoading } = reportStoreManagements();
+    const navigate = useNavigate();
     const today = dayjs();
     const [selectedPeriod, setSelectedPeriod] = useState(today.format("YYYY-MM"));
 
@@ -342,8 +344,10 @@ function SalaryStatement() {
             <div className="flex-shrink-0 sticky top-0 z-10 bg-[#F9FAFB]">
                 <div className="w-full flex items-center justify-between h-16 px-6 border-b border-[#E5E7EB] bg-white">
                     <h1 className="text-xl font-medium text-[#111827]">Reports</h1>
-                    <div className="flex items-center gap-2 relative z-30">
-                        <div className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md bg-white">
+                    <div
+                        className="flex items-center gap-4"
+                    >
+                        <div className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md bg-white hover:bg-gray-100">
                             <Calendar size={16} className="text-[#6B7280]" />
                             <PeriodPickerWithQuickOptions
                                 selectedPeriod={selectedPeriod}
@@ -351,6 +355,14 @@ function SalaryStatement() {
                                 formatPeriodDisplay={formatPeriodDisplay}
                             />
                         </div>
+
+                        <button
+                            onClick={() => navigate(-1)}
+                            className="flex items-center gap-2 px-3 py-2 border border-[#E5E7EB] rounded-md bg-white hover:bg-gray-100"
+                        >
+                            <X size={20} />
+
+                        </button>
                     </div>
                 </div>
             </div>
@@ -402,13 +414,13 @@ function SalaryStatement() {
                                             <tr>
                                                 <th 
                                                     rowSpan={2}
-                                                    className="px-6 text-left text-sm font-semibold text-white min-w-[100px] align-middle" 
+                                                    className="px-6 text-left text-sm font-semibold text-gray-400 min-w-[100px] align-middle rounded-tl-lg" 
                                                 >
                                                     {leftHeaders[0]}
                                                 </th>
                                                 <th 
                                                     rowSpan={2}
-                                                    className="px-6 text-left text-sm font-semibold text-white min-w-[150px] align-middle border-r border-gray-400" 
+                                                    className="px-6 text-left text-sm font-semibold text-gray-400 min-w-[150px] align-middle border-r border-gray-400" 
                                                 >
                                                     {leftHeaders[1]}
                                                 </th>
@@ -459,33 +471,33 @@ function SalaryStatement() {
                                     {/* Left Scroll Button */}
                                     <button
                                         onClick={scrollLeftAction}
-                                        className="absolute z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
+                                        className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tl-none rounded-bl-none rounded-lg p-2 px-1 transition-all hover:scale-110"
                                         aria-label="Scroll left"
                                         style={{
-                                            left: `${scrollLeft + 8}px`,
+                                            left: `${scrollLeft}px`,
                                             top: buttonPosition.top,
                                             transform: 'translateY(-50%)',
                                             pointerEvents: 'auto',
                                             transition: 'top 0.2s ease-out'
                                         }}
                                     >
-                                        <CaretLeftIcon size={20} weight="bold" className="text-[#4A9EFF]" />
+                                        <CaretLeftIcon size={20} weight="bold" className="text-black" />
                                     </button>
 
                                     {/* Right Scroll Button */}
                                     <button
                                         onClick={scrollRightAction}
-                                        className="absolute z-20 bg-white hover:bg-[#f7faff] shadow-lg rounded-lg p-2 transition-all hover:scale-110"
+                                        className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tr-none rounded-br-none rounded-lg p-2 px-1 transition-all hover:scale-110"
                                         aria-label="Scroll right"
                                         style={{
-                                            right: `${-scrollLeft + 8}px`,
+                                            right: `${-scrollLeft}px`,
                                             top: buttonPosition.top,
                                             transform: 'translateY(-50%)',
                                             pointerEvents: 'auto',
                                             transition: 'top 0.2s ease-out'
                                         }}
                                     >
-                                        <CaretRightIcon size={20} weight="bold" className="text-[#4A9EFF]" />
+                                        <CaretRightIcon size={20} weight="bold" className="text-black" />
                                     </button>
 
                                     <table className="border-collapse min-w-full">
@@ -499,7 +511,7 @@ function SalaryStatement() {
                                                         key={index}
                                                         colSpan={header.colspan}
                                                         rowSpan={header.rowSpan || 1}
-                                                        className="px-6 h-12 min-w-36 text-center text-sm font-semibold text-white border-b border-r border-gray-200 border-dashed last:border-r-0"
+                                                        className="px-6 h-12 min-w-36 text-center text-sm font-semibold text-gray-400 border-b border-r border-gray-200 border-dashed last:border-r-0 last:rounded-tr-lg"
                                                        
                                                     >
                                                         {header.label}
@@ -512,7 +524,7 @@ function SalaryStatement() {
                                                     category?.subHeaders?.map((subHeader, index) => (
                                                         <th
                                                             key={`${category.label}-${index}`}
-                                                            className="px-6 h-20 text-center text-sm font-semibold text-white min-w-[200px] border-r border-gray-200 border-dashed"
+                                                            className="px-6 h-20 text-right text-sm font-semibold text-gray-400 min-w-[200px] border-r border-gray-200 border-dashed"
                                                         >
                                                             {subHeader}
                                                         </th>
@@ -608,7 +620,7 @@ function SalaryStatement() {
                                                     {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0), 0))}
                                                 </td>
 
-                                                {/* Deductions Totals - 3 columns */}
+                                                {/* Deductions Totals */}
                                                 {deductionsHeaderLabels.map((label, idx) => (
                                                     <td key={`ded-total-${idx}`} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
                                                         {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.deductionsList, label), 0))}

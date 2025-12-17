@@ -190,13 +190,13 @@ function HeaderReusable({title, isAddData=false, addDataTitle, isDonwload=false,
                             )}
 
                             {isShowX && (
-                                <div 
+                                <button 
                                     onClick={handleX} 
                                     className="text-gray-500 hover:bg-gray-100 p-1.5 py-2 rounded-md border"
                                 >
                                     <X size={20} />
                                     
-                                </div>
+                                </button>
                             )}
 
                             {(isDonwload && handleShowUploadForm) && (
