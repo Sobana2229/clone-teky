@@ -14,6 +14,8 @@ class ControllerReport {
         response = await ServiceReport.getPayrollLopReport(req.body,organizationsUuid);
       } else if(type === "pay-summary"){
         response = await ServiceReport.getPaySummaryReport(req.body,organizationsUuid);
+      } else if(type === "salary-statement"){
+        response = await ServiceReport.getSalaryStatementReport(req.body,organizationsUuid);
       } else if(type === "dashboard"){
         response = await ServiceReport.getDashboardData(req.body,organizationsUuid);
       }

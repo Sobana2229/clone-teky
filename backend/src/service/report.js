@@ -36,7 +36,8 @@ const {
   ReimbursementEmployeePortal,
   ReimbursementEmployeePortalBill,
   Loan,
-  LoanName
+  LoanName,
+  LoanPayment
 } = require('../database/models')
 const { Op } = require("sequelize");
 const dayjs = require('dayjs');
@@ -741,6 +742,193 @@ class ServiceReport {
     }
   }
 
+  /**
+   * Bulk fetch Salary Statement data for all employees in a period
+   * Returns detailed earnings breakdown for each employee
+   */
+  static async getSalaryStatementReport(input, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const { startDate, endDate, search } = input;
+
+      // Build where clause for filtering
+      let whereClause = {
+        organizationUuid
+      };
+
+      // Add date range filter if provided
+      if (startDate || endDate) {
+        whereClause.paymentDate = {};
+        if (startDate) {
+          whereClause.paymentDate[Op.gte] = dayjs(startDate).startOf('day').toDate();
+        }
+        if (endDate) {
+          whereClause.paymentDate[Op.lte] = dayjs(endDate).endOf('day').toDate();
+        }
+      }
+
+      // Fetch PayrunEmployeeSummaries with ALL earnings columns (no attributes filter = get all)
+      const payrunEmployeeSummaries = await PayrunEmployeeSummary.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            attributes: ['uuid', 'employeeId', 'firstName', 'middleName', 'lastName'],
+            where: search ? {
+              [Op.or]: [
+                { firstName: { [Op.iLike]: `%${search}%` } },
+                { middleName: { [Op.iLike]: `%${search}%` } },
+                { lastName: { [Op.iLike]: `%${search}%` } },
+                { employeeId: { [Op.iLike]: `%${search}%` } }
+              ]
+            } : {}
+          }
+        ],
+        order: [['paymentDate', 'DESC']],
+        transaction
+      });
+
+      // Format data with all earnings breakdown - use Promise.all for async loan queries
+      const formattedData = await Promise.all(payrunEmployeeSummaries.map(async (summary) => {
+        const employee = summary.Employee;
+        const fullName = [employee.firstName, employee.middleName, employee.lastName]
+          .filter(name => name)
+          .join(' ');
+
+        // Build earnings object with all allowance types
+        const earnings = {
+          basic: parseFloat(summary.basic) || 0,
+          customAllowance: parseFloat(summary.customAllowance) || 0,
+          bonus: parseFloat(summary.bonus) || 0,
+          hraMonthly: parseFloat(summary.hraMonthly) || 0,
+          dearnessAllowanceMonthly: parseFloat(summary.dearnessAllowanceMonthly) || 0,
+          conveyanceAllowanceMonthly: parseFloat(summary.conveyanceAllowanceMonthly) || 0,
+          commission: parseFloat(summary.commission) || 0,
+          childrenEducationAllowanceMonthly: parseFloat(summary.childrenEducationAllowanceMonthly) || 0,
+          hostelExpenditureAllowanceMonthly: parseFloat(summary.hostelExpenditureAllowanceMonthly) || 0,
+          transportAllowanceMonthly: parseFloat(summary.transportAllowanceMonthly) || 0,
+          helperAllowanceMonthly: parseFloat(summary.helperAllowanceMonthly) || 0,
+          travellingAllowanceMonthly: parseFloat(summary.travellingAllowanceMonthly) || 0,
+          uniformAllowanceMonthly: parseFloat(summary.uniformAllowanceMonthly) || 0,
+          dailyAllowanceMonthly: parseFloat(summary.dailyAllowanceMonthly) || 0,
+          cityCompensatoryAllowanceMonthly: parseFloat(summary.cityCompensatoryAllowanceMonthly) || 0,
+          overtimeAllowanceMonthly: parseFloat(summary.overtimeAllowanceMonthly) || 0,
+          telephoneAllowanceMonthly: parseFloat(summary.telephoneAllowanceMonthly) || 0,
+          fixedMedicalAllowanceMonthly: parseFloat(summary.fixedMedicalAllowanceMonthly) || 0,
+          projectAllowanceMonthly: parseFloat(summary.projectAllowanceMonthly) || 0,
+          foodAllowanceMonthly: parseFloat(summary.foodAllowanceMonthly) || 0,
+          holidayAllowanceMonthly: parseFloat(summary.holidayAllowanceMonthly) || 0,
+          entertainmentAllowanceMonthly: parseFloat(summary.entertainmentAllowanceMonthly) || 0,
+          foodCouponMonthly: parseFloat(summary.foodCouponMonthly) || 0,
+          giftCouponMonthly: parseFloat(summary.giftCouponMonthly) || 0,
+          researchAllowanceMonthly: parseFloat(summary.researchAllowanceMonthly) || 0,
+          booksAndPeriodicalsAllowanceMonthly: parseFloat(summary.booksAndPeriodicalsAllowanceMonthly) || 0,
+          shiftAllowanceMonthly: parseFloat(summary.shiftAllowanceMonthly) || 0,
+          fuelAllowanceMonthly: parseFloat(summary.fuelAllowanceMonthly) || 0,
+          driverAllowanceMonthly: parseFloat(summary.driverAllowanceMonthly) || 0,
+          leaveTravelAllowanceMonthly: parseFloat(summary.leaveTravelAllowanceMonthly) || 0,
+          vehicleMaintenanceAllowanceMonthly: parseFloat(summary.vehicleMaintenanceAllowanceMonthly) || 0,
+          telephoneAndInternetAllowanceMonthly: parseFloat(summary.telephoneAndInternetAllowanceMonthly) || 0,
+        };
+
+        // Build benefitsList array (SPK contributions) - always include all 3
+        const totalEmployeeMonthly = parseFloat(summary.totalEmployeeMonthly) || 0;
+        const totalEmployerMonthly = parseFloat(summary.totalEmployerMonthly) || 0;
+        const adminFees = parseFloat(summary.admin) || 0;
+
+        const benefitsList = [
+          { label: "Employee Contribution", amount: totalEmployeeMonthly },
+          { label: "Employer Contribution", amount: totalEmployerMonthly },
+          { label: "Admin Fees", amount: adminFees }
+        ];
+
+        // Fetch loan deductions for this employee in this payrun
+        const loanPayments = await LoanPayment.findAll({
+          where: {
+            payrunUuid: summary.payrunUuid,
+            employeeUuid: employee.uuid,
+          },
+          include: [
+            {
+              model: Loan,
+              include: [{ model: LoanName }],
+            }
+          ],
+          transaction,
+        });
+
+        // Build deductionsList array (loans only, excluding SPK)
+        const deductionsList = loanPayments.map(item => ({
+          label: item.Loan?.LoanName?.name || 'Unknown Loan',
+          amount: parseFloat(item.amount) || 0,
+        }));
+
+        // Fetch reimbursements for this employee in this payrun month
+        const paymentDateForReimb = dayjs(summary.paymentDate);
+        const startOfPayrunMonth = paymentDateForReimb.startOf("month").toDate();
+        const endOfPayrunMonth = paymentDateForReimb.endOf("month").toDate();
+
+        const dataReimbursement = await ReimbursementEmployeePortal.findAll({
+          where: {
+            employeeUuid: employee.uuid,
+            organizationUuid,
+            status: 'approve',
+            claimDate: {
+              [Op.between]: [startOfPayrunMonth, endOfPayrunMonth]
+            }
+          },
+          transaction
+        });
+
+        // Build reimbursementsList array
+        const reimbursementsList = dataReimbursement.map(reimbursement => ({
+          label: `Reimbursements (${reimbursement.claimNumber})`,
+          amount: parseFloat(reimbursement.approvedAmount) || 0,
+        }));
+
+        // Calculate total reimbursements
+        const totalReimbursements = reimbursementsList.reduce((sum, item) => sum + item.amount, 0);
+
+        // Get month string for display (e.g. "October 2025")
+        const paymentDate = dayjs(summary.paymentDate);
+        const monthStr = paymentDate.format('MMMM YYYY');
+
+        return {
+          uuid: summary.uuid,
+          employeeUuid: employee.uuid,
+          employeeId: employee.employeeId,
+          employeeName: fullName,
+          month: monthStr,
+          paymentDate: summary.paymentDate,
+          payrunUuid: summary.payrunUuid,
+          paidDay: parseFloat(summary.paidDay) || 0,
+          lopDays: parseInt(summary.lopDays) || 0,
+          earnings: earnings,
+          benefitsList: benefitsList,
+          deductionsList: deductionsList,
+          reimbursementsList: reimbursementsList,
+          reimbursements: totalReimbursements,
+          taxes: parseFloat(summary.taxes) || 0,
+          deductions: parseFloat(summary.deductions) || 0,
+          grossPay: parseFloat(summary.grossPay) || 0,
+          netPay: parseFloat(summary.netPayMonthly) || 0,
+        };
+      }));
+
+      await transaction.commit();
+
+      return {
+        success: true,
+        data: formattedData,
+        totalCount: formattedData.length
+      };
+
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async getEmployeeAttendanceCalendar(input, organizationUuid, uuid) {
     const transaction = await sequelize.transaction();
     try {
@@ -758,11 +946,11 @@ class ServiceReport {
 
       const debugLog = (tag, payload) => {
         if (!attendanceCalendarDebugEnabled || !shouldDebugEmployee) return;
-        try {
-          console.log('[attendance-calendar]', tag, JSON.stringify(payload));
-        } catch (e) {
-          console.log('[attendance-calendar]', tag, payload);
-        }
+        // try {
+        //   console.log('[attendance-calendar]', tag, JSON.stringify(payload));
+        // } catch (e) {
+        //   console.log('[attendance-calendar]', tag, payload);
+        // }
       };
 
       const normalizeModeForLog = (mode) => {
@@ -985,7 +1173,7 @@ class ServiceReport {
               "createdAt"
           FROM "AttendanceEmployees"
           WHERE "employeeUuid" = ?
-          AND DATE("checkIn" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Brunei') 
+          AND DATE("checkIn" AT TIME ZONE 'Asia/Brunei') 
               BETWEEN ? AND ?
           ORDER BY "createdAt" ASC
       `, {
@@ -1588,7 +1776,6 @@ class ServiceReport {
 
       const attendanceByDate = groupAttendanceByDate(attendanceRecords);
       const breaksByDate = groupBreaksByDate(breakEmployeeRecords);
-      
       const start = dayjs(startDate, 'DD-MMM-YYYY');
       const end = dayjs(endDate, 'DD-MMM-YYYY');
       const attendanceData = {};

@@ -10,6 +10,7 @@ const reportStoreManagements = create((set, get) => ({
     dataPayrollLopReport: null,
     dataPaySummaryReport: null,
     dataDashboard: null,
+    dataSalaryStatement: null,
 
     fetchDataReport: async (access_token, date, type, search, uuid) => {
         set({ loading: true, error: null });
@@ -60,6 +61,15 @@ const reportStoreManagements = create((set, get) => ({
                         ?? attendance?.data
                         ?? null;
                     set({ dataDashboard: dashboardPayload });
+                    break;
+                }
+                case "salary-statement": {
+                    const list = Array.isArray(attendance?.data?.data)
+                        ? attendance.data.data
+                        : Array.isArray(attendance?.data)
+                            ? attendance.data
+                            : [];
+                    set({ dataSalaryStatement: list });
                     break;
                 }
                 default:
