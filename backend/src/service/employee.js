@@ -19,6 +19,7 @@ const {
   SalaryDetailComponent,
   EmploymentType,
   AttendanceEmployee,
+  AttendanceAndUser,
   WorkLocation,
   EligibilityCriteriaShift,
   Sequelize,
@@ -35,10 +36,22 @@ const {
   ReimbursementEmployeePortalBill,
   PersonalDetailPaymentInformation,
   PayrunEmployeeSummary,
+  PayrunRecordPayment,
   EffectiveDayBreakPlan,
   Payrun,
+  EmployeeExitPayrun,
+  ExitEmployeePoi,
+  LeaveEmployee,
+  DownloadHistoryPayrun,
+  EmployeeRegilastion,
+  AdditionalUserInvitation,
   EmployeeCompletionStatus,
-  AdditionalUser
+  AdditionalUser,
+  Loan,
+  LoanPayment,
+  LoanPause,
+  PayRunRestriction,
+  ReimbursementEmployeePortal
 } = require('../database/models')
 const { generateOtp } = require('../../helper/otp')
 const { Throw, List } = require('../../helper/response')
@@ -295,7 +308,7 @@ class ServiceEmployee {
         isEnablePortalAccess: input?.isEnablePortalAccess || false,
         roleUuid: defaultRole?.uuid,
         organizationUuid: organizationsUuid,
-        stepComplated: input?.stepComplated || 1, // ✅ Set to 1 when BasicDetails is created
+        stepComplated: input?.stepComplated || 1, // Set to 1 when BasicDetails is created
       };
       
       const newEmployee = await Employee.create(formData, { transaction });
@@ -336,7 +349,7 @@ class ServiceEmployee {
   static async update(input, organizationsUuid, uuid, auth, isPaymentInformation, isAddEmployee) {
     const transaction = await sequelize.transaction();
     try {
-      // ✅ Case 1: Update dari halaman detail employee biasa
+      // Case 1: Update dari halaman detail employee biasa
       // isAddEmployee = false, isPaymentInformation = false
       // Hanya update tabel Employee (basic info) tanpa sentuh EmployeePersonalDetail
       if (!isAddEmployee && !isPaymentInformation) {
@@ -409,7 +422,7 @@ class ServiceEmployee {
 
         await checkingEmployee.update(employeeUpdateData, { transaction });
 
-        // ✅ Sinkronkan Nick Name ke EmployeePersonalDetail.nickname
+        // Sinkronkan Nick Name ke EmployeePersonalDetail.nickname
         // Kalau record belum ada, buat baru dengan minimal data
         if (input.nickName !== undefined) {
           let personalDetail = await EmployeePersonalDetail.findOne({
@@ -466,7 +479,7 @@ class ServiceEmployee {
         return "Success Update Employee Information";
       }
 
-      // ✅ Case 2: Flow Add Employee (step personal detail)
+      // Case 2: Flow Add Employee (step personal detail)
       if(isAddEmployee){
         const checking = await EmployeePersonalDetail.findOne({
           where: {
@@ -501,7 +514,7 @@ class ServiceEmployee {
           }
           await checking.update(sanitizedInput, { transaction });
 
-          // ✅ Sinkronkan basic info ke tabel Employee
+          // Sinkronkan basic info ke tabel Employee
           const employee = await Employee.findOne({
             where: {
               uuid,
@@ -540,7 +553,7 @@ class ServiceEmployee {
             }, { transaction });
           }
           
-          // ✅ Update stepComplated to 3 when PersonalDetails is completed in Add Employee flow
+          // Update stepComplated to 3 when PersonalDetails is completed in Add Employee flow
           const employeeStepCompletion = await Employee.findByPk(
             uuid,
             { transaction }
@@ -573,7 +586,7 @@ class ServiceEmployee {
           
           await EmployeePersonalDetail.create(sanitizedInput, { transaction });
 
-          // ✅ Sinkronkan basic info ke tabel Employee (saat pertama kali buat Personal Detail)
+          // Sinkronkan basic info ke tabel Employee (saat pertama kali buat Personal Detail)
           const employee = await Employee.findOne({
             where: {
               uuid,
@@ -612,7 +625,7 @@ class ServiceEmployee {
             }, { transaction });
           }
           
-          // ✅ Update stepComplated to 3 when PersonalDetails is created in Add Employee flow
+          // Update stepComplated to 3 when PersonalDetails is created in Add Employee flow
           const employeeStepCompletion = await Employee.findByPk(
             uuid,
             { transaction }
@@ -697,7 +710,7 @@ class ServiceEmployee {
           return "Success Create Employee Payment Information";
         }
       }
-      // ✅ Khusus permintaan yang HANYA ingin update portal access (bukan form Basic & Personal)
+      // Khusus permintaan yang HANYA ingin update portal access (bukan form Basic & Personal)
       const bodyKeys = Object.keys(input || {});
       const isOnlyPortalAccessUpdate =
         bodyKeys.length === 1 && bodyKeys[0] === 'isEnablePortalAccess';
@@ -721,7 +734,7 @@ class ServiceEmployee {
         }
       }
       
-      // ⚠️ ValidationEmpoyee dinonaktifkan untuk update personal-detail dari FE
+      // ValidationEmpoyee dinonaktifkan untuk update personal-detail dari FE
       // karena FE bisa mengirim data parsial (tidak semua field wajib terisi).
       // Validasi tetap dilakukan saat create Employee (ServiceEmployee.create).
       // new ValidationEmpoyee(input)
@@ -737,7 +750,7 @@ class ServiceEmployee {
       //   .withRole()
       //   .withEmploymentType()
       //   .withEmployeeStatus()
-      //   // .withAboutMe() // ✅ Commented out - validation disabled (user request)
+      //   // .withAboutMe() // Commented out - validation disabled (user request)
       //   .withIcNumber()
       //   .withDrivingLicense()
       //   .withPassportNumber()
@@ -749,7 +762,7 @@ class ServiceEmployee {
       //   .withPresentCountry()
       //   .withPresentPostCode()
       //   .withPermanentAddressLine1()
-      //   // ✅ Commented out - Permanent address validation disabled (user request)
+      //   // Commented out - Permanent address validation disabled (user request)
       //   // .withPermanentCity()
       //   // .withPermanentState()
       //   // .withPermanentCountry()
@@ -768,20 +781,20 @@ class ServiceEmployee {
         return isNaN(parsedInt) ? null : parsedInt;
       };
 
-      // ✅ Cek Employee exist
+      // Cek Employee exist
       const checkingEmployee = await Employee.findOne({
         where: {
           uuid,
-          organizationUuid: organizationsUuid
+          organizationUuid: organizationsUuid,
         },
-        transaction
+        transaction,
       });
 
       if (!checkingEmployee) {
         throw new Error('Employee not found');
       }
 
-      // ✅ Prepare data untuk Employee table (fields yang ada di Employee model)
+      // Prepare data untuk Employee table (fields yang ada di Employee model)
       const employeeUpdateData = {
         firstName: input.firstName,
         middleName: input.middleName,
@@ -804,16 +817,16 @@ class ServiceEmployee {
         icType: input.icType,
         spkAccountNumber: input.spkAccountNumber,
         isStatutoryComponents: input?.statutoryComponents?.spk || false,
-        // ✅ Update employee status (active/inactive)
+        // Update employee status (active/inactive)
         status: input.status || 'active',
-        // ✅ Update enable portal access
+        // Update enable portal access
         isEnablePortalAccess: input?.isEnablePortalAccess !== undefined ? input.isEnablePortalAccess : false,
       };
 
-      // ✅ Update Employee table
+      // Update Employee table
       await checkingEmployee.update(employeeUpdateData, { transaction });
 
-      // ✅ Cek EmployeePersonalDetail exist
+      // Cek EmployeePersonalDetail exist
       const checking = await EmployeePersonalDetail.findOne({ 
         where: { 
           employeeUuid: uuid, 
@@ -822,7 +835,7 @@ class ServiceEmployee {
         transaction 
       });
 
-      // ✅ Prepare data untuk EmployeePersonalDetail table
+      // Prepare data untuk EmployeePersonalDetail table
       const employeePersonalData = {
         nickname: input.nickname,
         probationEndDate: parseDate(input.probationEndDate),
@@ -832,7 +845,7 @@ class ServiceEmployee {
         ...(input.employmentTypeUuid
           ? { employmentTypeUuid: input.employmentTypeUuid }
           : {}),
-        // ✅ REMOVED: citizenshipCategory, idType, idNumber (moved to Employee table)
+        // REMOVED: citizenshipCategory, idType, idNumber (moved to Employee table)
         workPermitPassDetails: input.workPermitPassDetails,
         employeeStatus: input.employeeStatus,
         dateOfExit: parseDate(input.dateOfExit),
@@ -845,7 +858,7 @@ class ServiceEmployee {
         age: parseInteger(input.age),
         maritalStatus: input.maritalStatus,
         residentialStatus: input.residentialStatus,
-        // ✅ Convert null to empty string for aboutMe
+        // Convert null to empty string for aboutMe
         aboutMe: input.aboutMe === null || input.aboutMe === undefined ? "" : input.aboutMe,
         bloodGroup: input.bloodGroup,
         personalMobile: input.personalMobile,
@@ -978,7 +991,7 @@ class ServiceEmployee {
   static async updateSalaryDetail(input, organizationsUuid, uuid, isRevise=false, auth) {
     const transaction = await sequelize.transaction();
     try {
-      // ✅ DEFINE HELPER FUNCTION FIRST (untuk kedua flow)
+      // DEFINE HELPER FUNCTION FIRST (untuk kedua flow)
       const getAmountOrPercentage = (amount, percentage) => {
         // Check amount first, but if amount is 0, check percentage
         if (amount !== null && amount !== undefined && amount !== "") {
@@ -2101,12 +2114,12 @@ class ServiceEmployee {
           }
         }
 
-        // ✅ Handle Custom Allowances One Time Pay (like bonuses with payoutDate)
+        // Handle Custom Allowances One Time Pay (like bonuses with payoutDate)
         if (input?.customAllowancesOneTime && Object.keys(input.customAllowancesOneTime).length > 0) {
           for (const [componentUuid, customAllowance] of Object.entries(input.customAllowancesOneTime)) {
             if (customAllowance.amount !== null && customAllowance.amount !== undefined && customAllowance.amount !== "" && !isNaN(customAllowance.amount)) {
               const parsedAmount = parseFloat(customAllowance.amount);
-              // ✅ FIX: If amount is 0, delete existing record (if any) instead of creating with amount "0"
+              // FIX: If amount is 0, delete existing record (if any) instead of creating with amount "0"
               if (parsedAmount === 0) {
                 // Delete existing record if amount is 0
                 await SalaryDetailComponent.destroy({
@@ -2375,12 +2388,13 @@ class ServiceEmployee {
             await existingShift.update({
               toDate: firstPartEndDate
             }, { transaction });
+            
             const secondPartStartDate = new Date(newToDate);
             secondPartStartDate.setDate(secondPartStartDate.getDate() + 1);
             await ShiftEmployee.create({
               shiftUuid: existingShift.shiftUuid,
               fromDate: secondPartStartDate,
-              toDate: existingToDate,
+              toDate: existingShift.toDate,
               reason: existingShift.reason,
               organizationUuid,
               employeeUuid: uuid
@@ -2411,8 +2425,9 @@ class ServiceEmployee {
           throw new Throw()
             .customCode(404)
             .customMessage("Shift Employee not found")
-            .build()
+            .build();
         }
+
         const newFromDate = new Date(fromDate);
         const newToDate = new Date(toDate);
         const oldFromDate = new Date(existingShiftEmployee.fromDate);
@@ -2839,7 +2854,7 @@ class ServiceEmployee {
           transaction
         });
 
-        // ✅ Filter out one-time earnings that have been used in paid payruns
+        // Filter out one-time earnings that have been used in paid payruns
         // Don't show in salary detail if already used (has usedInPayrunUuid set)
         if (data && data.SalaryDetailComponents) {
           // Filter out one-time earnings that have been used in a paid payrun
@@ -2962,7 +2977,7 @@ class ServiceEmployee {
       data.employeeData = employeeData?.toJSON() || null;
       data.roleOrganization = roleOrganization.map(role => role.toJSON());
       
-      // ✅ Generate profileImagePath dari file system (sama seperti di organization service)
+      // Generate profileImagePath dari file system (sama seperti di organization service)
       if (data?.Organization) {
         const extensions = ['.png', '.jpg', '.jpeg', '.ico'];
         let foundPath = null;
@@ -3092,7 +3107,7 @@ class ServiceEmployee {
       employee.set('password', code);
       await employee.save({ transaction });
       
-      // ✅ Check if email exists in AdditionalUser table (linked to this employee) and update password there too
+      // Check if email exists in AdditionalUser table (linked to this employee) and update password there too
       const foundAdditionalUser = await AdditionalUser.findOne({ 
         where: { 
           employeeUuid: employeeUuid,
@@ -3151,6 +3166,315 @@ class ServiceEmployee {
       return "Employee invitation sent successfully";
     } catch (error) {
       await transaction.rollback();
+      throw error;
+    }
+  }
+
+  /**
+   * Delete employee with validations:
+   * 1. Employee stepComplated must be < 3 (incomplete profile)
+   * 2. No payrun data exists (PayrunEmployeeSummary, LoanPayment, etc.)
+   */
+  static async deleteEmployee(employeeUuid, organizationUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      const debugEnabled = process.env.DEBUG_DELETE_EMPLOYEE === 'true';
+      const debug = (...args) => {
+        if (debugEnabled) console.log(...args);
+      };
+
+      debug(`[deleteEmployee] Starting delete for employeeUuid: ${employeeUuid}`);
+
+      // 1. Check if employee exists
+      const employee = await Employee.findOne({
+        where: { uuid: employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (!employee) {
+        throw new Throw()
+          .customCode(404)
+          .customMessage("Employee not found")
+          .build();
+      }
+      debug(`[deleteEmployee] Employee found: ${employee.firstName} ${employee.lastName}, stepComplated: ${employee.stepComplated}`);
+
+      // 2. Validation: stepComplated must be < 3
+      if (employee.stepComplated >= 3) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with completed profile (stepComplated >= 3). Please deactivate instead.")
+          .build();
+      }
+
+      // 3. Validation: Check for payrun data
+      const payrunSummary = await PayrunEmployeeSummary.findOne({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (payrunSummary) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with existing payrun data. Please deactivate instead.")
+          .build();
+      }
+
+      // 4. Validation: Check for loan payments
+      const loanPayment = await LoanPayment.findOne({
+        where: { employeeUuid },
+        transaction
+      });
+
+      if (loanPayment) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with existing loan payment records. Please deactivate instead.")
+          .build();
+      }
+
+      // 5. Validation: Check for active loans
+      const activeLoan = await Loan.findOne({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (activeLoan) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with existing loans. Please deactivate instead.")
+          .build();
+      }
+
+      // 6. Validation: Check for reimbursements
+      const reimbursement = await ReimbursementEmployeePortal.findOne({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (reimbursement) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with existing reimbursement records. Please deactivate instead.")
+          .build();
+      }
+
+      // 7. Validation: check exit/final settlement/payrun-exit data
+      const employeeExitPayrun = await EmployeeExitPayrun.findOne({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (employeeExitPayrun) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with existing final settlement/exit payrun data. Please deactivate instead.")
+          .build();
+      }
+
+      const exitEmployeePoi = await ExitEmployeePoi.findOne({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (exitEmployeePoi) {
+        throw new Throw()
+          .customCode(400)
+          .customMessage("Cannot delete employee with existing final settlement/exit POI data. Please deactivate instead.")
+          .build();
+      }
+
+      debug(`[deleteEmployee] All validations passed. Starting deletion...`);
+
+      // ===== DELETE RELATED DATA =====
+      
+      // 1. Delete PayRunRestriction (has employeeUuid)
+      const deletedPayRunRestriction = await PayRunRestriction.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted PayRunRestriction: ${deletedPayRunRestriction}`);
+
+      // 2. Delete LoanPause (via Loan - LoanPause uses loanUuid, not employeeUuid)
+      const employeeLoans = await Loan.findAll({
+        where: { employeeUuid, organizationUuid },
+        attributes: ['uuid'],
+        transaction
+      });
+      if (employeeLoans.length > 0) {
+        const loanUuids = employeeLoans.map(l => l.uuid);
+        const deletedLoanPause = await LoanPause.destroy({
+          where: { loanUuid: loanUuids },
+          transaction
+        });
+        debug(`[deleteEmployee] Deleted LoanPause: ${deletedLoanPause}`);
+      }
+
+      // 3. Delete SalaryDetailComponent (via SalaryDetail)
+      const salaryDetail = await SalaryDetail.findOne({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+
+      if (salaryDetail) {
+        const deletedSalaryDetailComponent = await SalaryDetailComponent.destroy({
+          where: { salaryDetailUuid: salaryDetail.uuid },
+          transaction
+        });
+        debug(`[deleteEmployee] Deleted SalaryDetailComponent: ${deletedSalaryDetailComponent}`);
+        
+        await SalaryDetail.destroy({
+          where: { uuid: salaryDetail.uuid },
+          transaction
+        });
+        debug(`[deleteEmployee] Deleted SalaryDetail`);
+      }
+
+      // 4. Delete SalaryDetailRevise (has employeeUuid)
+      const deletedSalaryDetailRevise = await SalaryDetailRevise.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted SalaryDetailRevise: ${deletedSalaryDetailRevise}`);
+
+      // 5. Delete ShiftEmployee (has employeeUuid)
+      const deletedShiftEmployee = await ShiftEmployee.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted ShiftEmployee: ${deletedShiftEmployee}`);
+
+      // 6. Delete AttendanceEmployee (has employeeUuid)
+      const deletedAttendanceEmployee = await AttendanceEmployee.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted AttendanceEmployee: ${deletedAttendanceEmployee}`);
+
+      // 7. Delete BreakEmployee (has employeeUuid)
+      const deletedBreakEmployee = await BreakEmployee.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted BreakEmployee: ${deletedBreakEmployee}`);
+
+      // Extra hard-delete safety: delete any remaining employee-linked rows that can block Employee deletion
+      const deletedAttendanceAndUser = await AttendanceAndUser.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted AttendanceAndUser: ${deletedAttendanceAndUser}`);
+
+      const deletedLeaveEmployee = await LeaveEmployee.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted LeaveEmployee: ${deletedLeaveEmployee}`);
+
+      const deletedDownloadHistoryPayrun = await DownloadHistoryPayrun.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted DownloadHistoryPayrun: ${deletedDownloadHistoryPayrun}`);
+
+      const deletedEmployeeRegilastion = await EmployeeRegilastion.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted EmployeeRegilastion: ${deletedEmployeeRegilastion}`);
+
+      const deletedAdditionalUserInvitation = await AdditionalUserInvitation.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted AdditionalUserInvitation: ${deletedAdditionalUserInvitation}`);
+
+      // Exit payrun objects (delete in case they exist but were not caught due to orgUuid mismatch)
+      const deletedExitEmployeePoi = await ExitEmployeePoi.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted ExitEmployeePoi: ${deletedExitEmployeePoi}`);
+
+      const deletedEmployeeExitPayrun = await EmployeeExitPayrun.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted EmployeeExitPayrun: ${deletedEmployeeExitPayrun}`);
+      
+      // 8. Get EmployeePersonalDetail first (needed for EducationDetail & WorkExperience)
+      const personalDetail = await EmployeePersonalDetail.findOne({
+        where: { employeeUuid },
+        transaction
+      });
+
+      // 9. Delete EducationDetail & WorkExperience (uses employeePersonalDetailUuid, NOT employeeUuid)
+      if (personalDetail) {
+        const deletedEducationDetail = await EducationDetail.destroy({
+          where: { employeePersonalDetailUuid: personalDetail.uuid },
+          transaction
+        });
+        debug(`[deleteEmployee] Deleted EducationDetail: ${deletedEducationDetail}`);
+        
+        const deletedWorkExperience = await WorkExperience.destroy({
+          where: { employeePersonalDetailUuid: personalDetail.uuid },
+          transaction
+        });
+        debug(`[deleteEmployee] Deleted WorkExperience: ${deletedWorkExperience}`);
+        
+        // 10. Delete EmployeePersonalDetail
+        await EmployeePersonalDetail.destroy({
+          where: { uuid: personalDetail.uuid },
+          transaction
+        });
+        debug(`[deleteEmployee] Deleted EmployeePersonalDetail`);
+      }
+      
+      // 11. Delete PersonalDetailPaymentInformation (has employeeUuid)
+      const deletedPaymentInfo = await PersonalDetailPaymentInformation.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted PersonalDetailPaymentInformation: ${deletedPaymentInfo}`);
+      
+      // 12. Delete EmployeeCompletionStatus (has employeeUuid)
+      const deletedCompletionStatus = await EmployeeCompletionStatus.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted EmployeeCompletionStatus: ${deletedCompletionStatus}`);
+      
+      // 13. Delete EmployeeOrganizationInvitation (has employeeUuid)
+      const deletedInvitation = await EmployeeOrganizationInvitation.destroy({
+        where: { employeeUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted EmployeeOrganizationInvitation: ${deletedInvitation}`);
+      
+      // 14. Delete AdditionalUser (has employeeUuid)
+      const deletedAdditionalUser = await AdditionalUser.destroy({
+        where: { employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted AdditionalUser: ${deletedAdditionalUser}`);
+      
+      // NOTE: EmployeePortal does NOT have employeeUuid column - only organizationUuid
+      // So we don't delete from EmployeePortal
+      
+      // 15. Finally, delete the Employee
+      await Employee.destroy({
+        where: { uuid: employeeUuid, organizationUuid },
+        transaction
+      });
+      debug(`[deleteEmployee] Deleted Employee`);
+      
+      await transaction.commit();
+      debug(`[deleteEmployee] Transaction committed successfully`);
+      return "Employee deleted successfully";
+    } catch (error) {
+      await transaction.rollback();
+      const debugEnabled = process.env.DEBUG_DELETE_EMPLOYEE === 'true';
+      if (debugEnabled) console.log(`[deleteEmployee] Error:`, error.message);
       throw error;
     }
   }

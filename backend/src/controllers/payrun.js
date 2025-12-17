@@ -223,6 +223,19 @@ class ControllerPayrun {
     }
   }
 
+  static async getPayrunHistoryDetail(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth
+      const { uuid } = req.params;
+      const response = await ServicePayrun.getPayrunHistoryDetail(organizationsUuid, uuid, req.auth);
+      new Response(response)
+        .customCode(200)
+        .build(res)
+    } catch (error) {
+      next(error)
+    }
+  }
+
   static async deletePayrun(req, res, next) {
     try {
       const { organizationsUuid } = req.auth

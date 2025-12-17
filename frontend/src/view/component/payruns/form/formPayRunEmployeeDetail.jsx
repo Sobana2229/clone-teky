@@ -1,4 +1,4 @@
-import { Eye, Pencil, TrashIcon } from "@phosphor-icons/react";
+import { Eye, Pencil, TrashIcon, CheckCircle } from "@phosphor-icons/react";
 import { payrunEarningOptions, salaryComponentMonthlyMap } from "../../../../../data/dummy";
 import { useState, useEffect } from "react";
 import payrunStoreManagements from "../../../../store/tdPayroll/payrun";
@@ -6,17 +6,29 @@ import { toast } from "react-toastify";
 import dayjs from "dayjs";
 import { CustomToast } from "../../customToast";
 import ReuseableInput from "../../reuseableInput";
+import html2pdf from "html2pdf.js";
+import ElegantTemplate from "../../pdfTamplates/regularPayslips/elegantTemplate";
 
-function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status}) {
+function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, status, checkPayrun}) {
     const { createDetailEmployeePayrun, getPayrunData, getVariablePayEarnings } = payrunStoreManagements();
     const [variablePayOptions, setVariablePayOptions] = useState([]);
     const [showAttendanceDetails, setShowAttendanceDetails] = useState(false);
+
     const monthlyFields = data ? Object.keys(data).filter(key => key.endsWith('Monthly')) : [];
     const [lopDays, setLopDays] = useState(0);
     const [lopDaysInput, setLopDaysInput] = useState("0");
     const [showLopInput, setShowLopInput] = useState(false);
     const [absentDays, setAbsentDays] = useState(0);
     const [effectSpk, setEffectSpk] = useState(true);
+    const [downloadingPayslip, setDownloadingPayslip] = useState(false);
+
+    const getComputedAbsentDays = () => {
+        const totalDaysInMonth = Number(data?.attendanceDetails?.totalDaysInMonth) || 0;
+        const presentDays = Number(data?.attendanceDetails?.attendanceMetrics?.presentDays) || 0;
+        const halfDays = Number(data?.attendanceDetails?.attendanceMetrics?.halfDays) || 0;
+
+        return Math.max(0, totalDaysInMonth - (presentDays + halfDays));
+    };
 
     // Helper: Get max LOP days based on salaryCalculation mode
     const getMaxLopDays = () => {
@@ -56,7 +68,13 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
             const lopDaysValue = data?.lopDays || 0;
             setLopDays(lopDaysValue);
             setLopDaysInput(lopDaysValue.toString());
-            setAbsentDays(data?.payrollCalculation?.absentDays || data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
+
+            const savedAbsentDays =
+                data?.absent ??
+                data?.payrollCalculation?.absent ??
+                null;
+
+            setAbsentDays(savedAbsentDays !== null ? Number(savedAbsentDays) || 0 : getComputedAbsentDays());
             
             // ✅ Default to true if effectSpk is undefined/null
             setEffectSpk(data?.effectSpk ?? true);
@@ -79,11 +97,11 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
         }
 
         // Set Absent Days
-        if(data?.payrollCalculation?.absentDays > 0){
-            setAbsentDays(data?.payrollCalculation?.absentDays || 0);
-        } else if(data?.attendanceDetails?.attendanceMetrics?.absentDays > 0) {
-            setAbsentDays(data?.attendanceDetails?.attendanceMetrics?.absentDays || 0);
-        }
+        const savedAbsentDays =
+            data?.absent ??
+            data?.payrollCalculation?.absent ??
+            null;
+        setAbsentDays(savedAbsentDays !== null ? Number(savedAbsentDays) || 0 : getComputedAbsentDays());
 
         // **STEP 1: Start with base net pay**
         // Note: Backend already includes bonus from SalaryDetailComponents in netPay
@@ -250,6 +268,136 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                 (Number(data?.attendanceDetails?.attendanceMetrics?.halfDays) || 0))
     );
 
+    const payrunRecordPayment =
+        checkPayrun?.PayrunRecordPayment ||
+        (Array.isArray(checkPayrun?.PayrunRecordPayments)
+            ? checkPayrun?.PayrunRecordPayments?.[0]
+            : checkPayrun?.PayrunRecordPayments) ||
+        null;
+
+    const paidOn = payrunRecordPayment?.paymentDate || checkPayrun?.paymentDate || null;
+    const paidThroughAccount = payrunRecordPayment?.paidThroughAccount || null;
+
+    const exportPayslipPdfWithHtml2Pdf = async (element, fileName) => {
+        const options = {
+            margin: [0, 0, 0, 0],
+            filename: fileName,
+            image: { type: "jpeg", quality: 0.9 },
+            html2canvas: {
+                scale: 2,
+                useCORS: true,
+                allowTaint: false,
+                backgroundColor: "#ffffff",
+                logging: false
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait", compress: true },
+            pagebreak: {
+                mode: ["css", "legacy"],
+                avoid: ["tr", "table", "img", "svg"]
+            }
+        };
+
+        await html2pdf().set(options).from(element).save();
+    };
+
+    const getPayslipTemplateData = () => {
+        const payrollCalc = data?.payrollCalculation || {};
+        const monthLabel = paidOn ? dayjs(paidOn).format("MMMM YYYY") : dayjs().format("MMMM YYYY");
+
+        const mapMoneyEntries = (obj) => {
+            if (!obj || typeof obj !== "object") return [];
+            return Object.entries(obj)
+                .map(([label, amount]) => ({ label, amount: parseFloat(amount) || 0 }))
+                .filter((x) => x.amount > 0);
+        };
+
+        return {
+            companyName: data?.Organization?.name || "Company",
+            month: monthLabel,
+            grossPay: payrollCalc.grossPay || 0,
+            reimbursements: payrollCalc.reimbursements || 0,
+            deductions: payrollCalc.deductions || 0,
+            netPay: payrollCalc.netPay || 0,
+            earnings: mapMoneyEntries(payrollCalc.earnings),
+            deductionsList: mapMoneyEntries(payrollCalc.deductions_detail),
+            taxes: payrollCalc.taxes || 0,
+            hasPayslip: true,
+            paidDays: payrollCalc.paidDays || 0,
+            lopDays: payrollCalc.lopDays || 0,
+            absentDays: payrollCalc.absent || null,
+            benefits: [],
+            totalEmployeeBenefits: 0,
+            totalEmployerBenefits: 0,
+            payrunRecordPayments: payrunRecordPayment || {}
+        };
+    };
+
+    const handleDownloadPayslip = async () => {
+        if (status !== "paid") return;
+
+        setDownloadingPayslip(true);
+        let payslipElement = null;
+
+        try {
+            const hiddenContainer = document.getElementById("payslip-hidden-container");
+            if (hiddenContainer) {
+                hiddenContainer.classList.remove("hidden");
+                hiddenContainer.style.position = "absolute";
+                hiddenContainer.style.left = "-9999px";
+                hiddenContainer.style.top = "0";
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 500));
+
+            payslipElement = document.querySelector('[data-payslip="current"]');
+            if (!payslipElement) {
+                throw new Error("Failed to generate payslip. Please try again.");
+            }
+
+            const employeeNameForPdf = (
+                `${data?.Employee?.firstName || ""} ${data?.Employee?.middleName || ""} ${data?.Employee?.lastName || ""}`
+                    .trim() || "Employee"
+            )
+                .toString()
+                .replace(/\s+/g, "_");
+            const monthNameForPdf = (getPayslipTemplateData()?.month || "Payslip")
+                .toString()
+                .replace(/\s+/g, "_");
+            const fileNameForPdf = `Payslip_${monthNameForPdf}_${employeeNameForPdf}.pdf`;
+
+            await exportPayslipPdfWithHtml2Pdf(payslipElement, fileNameForPdf);
+
+            if (hiddenContainer) {
+                hiddenContainer.classList.add("hidden");
+                hiddenContainer.style.position = "";
+                hiddenContainer.style.left = "";
+                hiddenContainer.style.top = "";
+            }
+
+            toast(<CustomToast message={`Payslip downloaded: ${fileNameForPdf}`} status="success" />, {
+                autoClose: 3000,
+                position: "top-center",
+                hideProgressBar: true,
+                closeButton: false
+            });
+        } catch (error) {
+            toast(
+                <CustomToast
+                    message={`Failed to download payslip: ${error?.message || "Unknown error"}`}
+                    status="error"
+                />,
+                {
+                    autoClose: 3000,
+                    position: "top-center",
+                    hideProgressBar: true,
+                    closeButton: false
+                }
+            );
+        } finally {
+            setDownloadingPayslip(false);
+        }
+    };
+
     return (
         <div className="h-full flex flex-col overflow-hidden">
             {/* Header with Close Button */}
@@ -292,6 +440,14 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                     X
                 </button>
             </div>
+            {status === "paid" && paidOn && (
+                <div className="flex items-center space-x-2 text-green-700 bg-green-50 px-3 py-1.5 rounded-md">
+                    <CheckCircle size={18} weight="fill" className="text-green-600" />
+                    <span className="text-sm font-medium">
+                        Paid on {dayjs(paidOn).format("DD/MM/YYYY")} through {paidThroughAccount || "Cash"}
+                    </span>
+                </div>
+            )}
 
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto space-y-5 py-6">
@@ -718,65 +874,65 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                         
                         <div className="space-y-2">
                             {data?.reimbursementDetails && data.reimbursementDetails.length > 0 ? (
-                                data.reimbursementDetails.map((reimbursement, index) => (
-                                    <div key={reimbursement.reimbursementUuid || index} className="space-y-1">
-                                        <div className="flex justify-between">
-                                            <span className="text-xs text-gray-500 ml-4 capitalize">
-                                                {reimbursement?.bills?.[0]?.componentData?.nameIn || 'Component'} ({reimbursement?.claimNumber})
-                                            </span>
-                                            <span className="font-medium text-green-600">
-                                                +${reimbursement.approvedAmount.toLocaleString("en-US")}
-                                            </span>
-                                        </div>
+                            data.reimbursementDetails.map((reimbursement, index) => (
+                                <div key={reimbursement.reimbursementUuid || index} className="space-y-1">
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-500 ml-4 capitalize">
+                                        {reimbursement?.bills?.[0]?.componentData?.nameIn || 'Component'} ({reimbursement?.claimNumber})
+                                    </span>
+                                    <span className="font-medium text-green-600">
+                                        +${reimbursement.approvedAmount.toLocaleString("en-US")}
+                                    </span>
+                                </div>
 
-                                        {/* <div className="flex justify-between">
-                                            <span className="text-sm">
-                                                {reimbursement.claimNumber} - Approved Reimbursement
-                                            </span>
-                                            <span className="font-medium text-green-600">
-                                                +${reimbursement.approvedAmount.toLocaleString("en-US")}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-xs text-gray-500 ml-4">
-                                                Claim Date: {new Date(reimbursement.claimDate).toLocaleDateString("en-US")} 
-                                                ({reimbursement.billsCount} bill{reimbursement.billsCount !== 1 ? 's' : ''})
-                                            </span>
-                                        </div>
-                                        {reimbursement.bills && reimbursement.bills.length > 0 && (
-                                            <div className="ml-6 space-y-1 border-l-2 border-gray-200 pl-2">
-                                                {reimbursement.bills.map((bill, billIndex) => (
-                                                    <div key={bill.billUuid || billIndex} className="text-xs text-gray-400">
-                                                        <div className="flex justify-between">
-                                                            <span>
-                                                                Bill #{bill.billNo} - {bill.componentData?.nameIn || 'Component'}
-                                                            </span>
-                                                            <span>${bill.billAmount.toLocaleString("en-US")}</span>
-                                                        </div>
-                                                        {bill.remarks && (
-                                                            <div className="text-xs text-gray-400 ml-2">
-                                                                {bill.remarks}
-                                                            </div>
-                                                        )}
+                                {/* <div className="flex justify-between">
+                                    <span className="text-sm">
+                                        {reimbursement.claimNumber} - Approved Reimbursement
+                                    </span>
+                                    <span className="font-medium text-green-600">
+                                        +${reimbursement.approvedAmount.toLocaleString("en-US")}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-xs text-gray-500 ml-4">
+                                        Claim Date: {new Date(reimbursement.claimDate).toLocaleDateString("en-US")} 
+                                        ({reimbursement.billsCount} bill{reimbursement.billsCount !== 1 ? 's' : ''})
+                                    </span>
+                                </div>
+                                {reimbursement.bills && reimbursement.bills.length > 0 && (
+                                    <div className="ml-6 space-y-1 border-l-2 border-gray-200 pl-2">
+                                        {reimbursement.bills.map((bill, billIndex) => (
+                                            <div key={bill.billUuid || billIndex} className="text-xs text-gray-400">
+                                                <div className="flex justify-between">
+                                                    <span>
+                                                        Bill #{bill.billNo} - {bill.componentData?.nameIn || 'Component'}
+                                                    </span>
+                                                    <span>${bill.billAmount.toLocaleString("en-US")}</span>
+                                                </div>
+                                                {bill.remarks && (
+                                                    <div className="text-xs text-gray-400 ml-2">
+                                                        {bill.remarks}
                                                     </div>
-                                                ))}
+                                                )}
                                             </div>
-                                        )} */}
+                                        ))}
                                     </div>
-                                ))
+                                )} */}
+                            </div>
+                            ))
                             ) : (
-                                <div className="text-sm text-gray-500">No approved reimbursements this month</div>
+                            <div className="text-sm text-gray-500">No approved reimbursements this month</div>
                             )}
                             
                             {data?.reimbursementDetails && data.reimbursementDetails.length > 1 && (
-                                <div className="border-t pt-2 mt-2">
-                                    <div className="flex justify-between">
-                                        <span className="text-sm font-medium">Total Reimbursements</span>
-                                        <span className="font-bold text-green-600">
-                                            +${data.totalReimbursementAmount.toLocaleString("en-US")}
-                                        </span>
-                                    </div>
+                            <div className="border-t pt-2 mt-2">
+                                <div className="flex justify-between">
+                                    <span className="text-sm font-medium">Total Reimbursements</span>
+                                    <span className="font-bold text-green-600">
+                                        +${data.totalReimbursementAmount.toLocaleString("en-US")}
+                                    </span>
                                 </div>
+                            </div>
                             )}
                         </div>
                     </div>
@@ -919,8 +1075,21 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                 </div>
             </div>
 
+            {/* Hidden PDF Template */}
+            {status === "paid" && (
+                <div id="payslip-hidden-container" className="hidden">
+                    <div data-payslip="current">
+                        <ElegantTemplate
+                            isEmployeePortal={true}
+                            data={getPayslipTemplateData()}
+                            employee={{ Employee: data?.Employee, Organization: data?.Organization }}
+                        />
+                    </div>
+                </div>
+            )}
+
             {/* Action Buttons */}
-            <div className="w-full flex space-x-5 p-5 border-t bg-white">
+            <div className="w-full flex justify-between space-x-5 p-5 border-t bg-white">
                 {status === "draft" && (
                     <>
                         <button 
@@ -938,6 +1107,15 @@ function FormPayRunEmployeeDetail({handleView, data, setEarnings, earnings, stat
                 <button onClick={handleView} className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-md font-medium">
                     Cancel
                 </button>
+                {status === "paid" && (
+                    <button 
+                        onClick={handleDownloadPayslip}
+                        disabled={downloadingPayslip}
+                        className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-md font-medium"
+                    >
+                        {downloadingPayslip ? "Downloading..." : "Download Payslip"}
+                    </button>
+                )}
             </div>
 
             {/* Attendance Details Modal */}

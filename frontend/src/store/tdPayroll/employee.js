@@ -435,6 +435,26 @@ const employeeStoreManagements = create((set, get) => ({
     
     clearError: () => {
         set({ loading: false, error: null });
+    },
+
+    deleteEmployee: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const response = await axios.delete(
+                baseUrl + `/td-payroll/employee/${uuid}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${access_token}`
+                    },
+                }
+            );
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+            throw error;
+        } finally {
+            set({ loading: false });
+        }
     }
 }));
 

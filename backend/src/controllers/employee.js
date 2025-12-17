@@ -243,6 +243,20 @@ class ControllerEmployee {
       next(error);
     }
   }
+
+  static async deleteEmployee(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { uuid } = req.params;
+      
+      const response = await ServiceEmployee.deleteEmployee(uuid, organizationsUuid);
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ControllerEmployee

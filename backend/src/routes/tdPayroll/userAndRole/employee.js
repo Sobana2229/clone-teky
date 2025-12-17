@@ -63,5 +63,6 @@ route.get('/work-shift/:uuid', ControllerEmployee.getWorkShift);
 route.post('/reinvite/:uuid', MiddlewareAuth.authentication, ControllerEmployee.reinviteEmployee);
 route.get('/:type/:uuid', ControllerEmployee.get);
 route.post('/:type/:uuid', ControllerEmployee.create);
+route.delete('/:uuid', ControllerEmployee.deleteEmployee);
 
 module.exports = route

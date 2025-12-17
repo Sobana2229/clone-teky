@@ -87,7 +87,7 @@ class ServicePayrun {
         }
 
         if (checkPayruns.length > 0) {
-          for (const payrun of checkPayruns) {
+          for (const payrun of checkPayruns) {            
             const payrunEmployee = await PayrunEmployeeSummary.findOne({
               where: {
                 payrunUuid: payrun.uuid,
@@ -99,11 +99,13 @@ class ServicePayrun {
 
             if (payrunEmployee) {
               // Check if employee is skipped in PayRunRestriction for this payrun
+              // Check both: specific payrunUuid OR null payrunUuid (general skip)
               const payrunRestriction = await PayRunRestriction.findOne({
                 where: {
-                  payrunUuid: payrun.uuid,
-                  employeeUuid: employeeUuid,
-                  status: 'skipped'
+                  [Op.or]: [
+                    { payrunUuid: payrun.uuid, employeeUuid: employeeUuid, status: 'skipped' },
+                    { payrunUuid: null, employeeUuid: employeeUuid, status: 'skipped' }
+                  ]
                 },
                 transaction
               });
@@ -1345,7 +1347,11 @@ class ServicePayrun {
             include: [
               {
                 model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"]
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', 'stepComplated', "isStatutoryComponents"],
+                where: {
+                  stepComplated: 3
+                },
+                required: true
               },
               {
                 model: SalaryDetailComponent,
@@ -1360,12 +1366,14 @@ class ServicePayrun {
             include: [
               {
                 model: Employee,
-                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', "isStatutoryComponents"],
+                attributes: ['uuid', 'joinDate', 'firstName', 'middleName', 'lastName', 'stepComplated', "isStatutoryComponents"],
                 where: {
                   joinDate: {
                     [Op.lte]: payrunMonthEnd
-                  }
-                }
+                  },
+                  stepComplated: 3
+                },
+                required: true
               },
               {
                 model: SalaryDetailComponent,
@@ -2166,6 +2174,188 @@ class ServicePayrun {
         };
         return result;
       }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
+  static async getPayrunHistoryDetail(organizationUuid, payrunUuid, auth) {
+    const transaction = await sequelize.transaction();
+    try {
+      const payrun = await Payrun.findOne({
+        where: { uuid: payrunUuid, organizationUuid },
+        include: [{ model: PayrunRecordPayment }],
+        transaction
+      });
+
+      if (!payrun) {
+        throw new Throw().customCode(404).customMessage('Payrun not found').build();
+      }
+
+      const dataPaySchedule = await PaySchedule.findOne({
+        where: { organizationUuid },
+        transaction
+      });
+
+      const payrunEmployeeSummaries = await PayrunEmployeeSummary.findAll({
+        where: { payrunUuid: payrun.uuid, organizationUuid },
+        include: [{ model: Employee, attributes: ['uuid', 'firstName', 'middleName', 'lastName', 'employeeId'] }],
+        transaction
+      });
+
+      const employeeUuids = payrunEmployeeSummaries.map(s => s.employeeUuid);
+
+      const salaryDetails = await SalaryDetail.findAll({
+        where: { organizationUuid, employeeUuid: { [Op.in]: employeeUuids } },
+        transaction
+      });
+
+      const paymentDate = dayjs(payrun.paymentDate);
+      const startOfMonth = paymentDate.startOf('month').toDate();
+      const endOfMonth = paymentDate.endOf('month').toDate();
+
+      const reimbursementsData = await ReimbursementEmployeePortal.findAll({
+        where: {
+          employeeUuid: { [Op.in]: employeeUuids },
+          organizationUuid,
+          status: 'approve',
+          claimDate: { [Op.between]: [startOfMonth, endOfMonth] }
+        },
+        transaction
+      });
+
+      const reimbursementMap = {};
+      reimbursementsData.forEach(r => {
+        if (!reimbursementMap[r.employeeUuid]) {
+          reimbursementMap[r.employeeUuid] = 0;
+        }
+        reimbursementMap[r.employeeUuid] += parseFloat(r.approvedAmount) || 0;
+      });
+
+      // Fetch PayRunRestriction for all employees in this payrun
+      // Check both: specific payrunUuid OR null payrunUuid (general skip)
+      const payrunRestrictions = await PayRunRestriction.findAll({
+        where: {
+          organizationUuid,
+          employeeUuid: { [Op.in]: employeeUuids },
+          [Op.or]: [
+            { payrunUuid: payrun.uuid },
+            { payrunUuid: null }
+          ]
+        },
+        transaction
+      });
+
+      // Create map of employeeUuid -> restriction
+      const restrictionMap = {};
+      payrunRestrictions.forEach(r => {
+        restrictionMap[r.employeeUuid] = r;
+      });
+
+      const listEmployees = payrunEmployeeSummaries.map(summary => {
+        const employee = summary.Employee;
+        const employeeName = employee 
+          ? `${employee.firstName || ''} ${employee.middleName || ''} ${employee.lastName || ''}`.trim()
+          : 'Unknown';
+        
+        const totalEmployerMonthly = parseFloat(summary.totalEmployerMonthly || 0);
+        const adminFees = parseFloat(summary.admin || 0);
+        const benefits = totalEmployerMonthly + adminFees;
+        
+        const grossPay = parseFloat(summary.grossPay || 0);
+        const storedDeductions = parseFloat(summary.deductions || 0);
+        const employeeReimbursements = reimbursementMap[summary.employeeUuid] || 0;
+        
+        const earnings = grossPay - employeeReimbursements;
+        
+        // Only employees with benefits (SPK employer + admin) have deductions and paidDays
+        // benefits > 0 means employee has SPK configured
+        const hasSPK = benefits > 0;
+        const deductions = hasSPK ? storedDeductions : 0;
+        const netPay = grossPay - deductions;
+        const paidDays = hasSPK ? parseFloat(summary.paidDay || 0) : 0;
+        
+        const salaryDetail = salaryDetails.find(sd => sd.employeeUuid === summary.employeeUuid);
+        const monthlyCtc = salaryDetail ? (Number(salaryDetail.totalAnnual) || 0) / 12 : grossPay;
+        
+        // Get PayRunRestriction status for this employee
+        const restriction = restrictionMap[summary.employeeUuid];
+        const employeeStatus = restriction ? {
+          uuid: restriction.uuid,
+          organizationUuid: restriction.organizationUuid,
+          payrunUuid: restriction.payrunUuid,
+          employeeUuid: restriction.employeeUuid,
+          reason: restriction.reason,
+          status: restriction.status,
+          createdAt: restriction.createdAt,
+          updatedAt: restriction.updatedAt
+        } : null;
+
+        
+        return {
+          employeeUuid: summary.employeeUuid,
+          employeeName,
+          employeeId: employee?.employeeId,
+          paidDays,
+          monthlyCtc,
+          earnings,
+          reimbursements: employeeReimbursements,
+          grossPay,
+          deductions,
+          benefits,
+          taxes: 0,
+          netPay,
+          lopDays: parseInt(summary.lopDays || 0),
+          status: employeeStatus
+        };
+      });
+
+      const totalGrossMonthly = listEmployees.reduce((sum, emp) => sum + emp.grossPay, 0);
+      const totalNetMonthly = listEmployees.reduce((sum, emp) => sum + emp.netPay, 0);
+      const totalDeductionsMonthly = listEmployees.reduce((sum, emp) => sum + emp.deductions, 0);
+      const totalBenefitsMonthly = listEmployees.reduce((sum, emp) => sum + emp.benefits, 0);
+      const totalReimbursementsMonthly = listEmployees.reduce((sum, emp) => sum + emp.reimbursements, 0);
+
+      const payroll = listEmployees.map(emp => ({
+        employeeUuid: emp.employeeUuid,
+        grossMonthly: emp.grossPay,
+        netMonthly: emp.netPay,
+        taxesMonthly: 0,
+        deductionsMonthly: emp.deductions
+      }));
+
+      const startMonth = paymentDate.format('MMMM-YYYY');
+      const enhancedPaySchedule = {
+        ...dataPaySchedule?.dataValues,
+        startMonth,
+        payDate: payrun.paymentDate,
+        payDay: dataPaySchedule?.payDay || paymentDate.date()
+      };
+
+      await transaction.commit();
+
+      return {
+        dataPaySchedule: enhancedPaySchedule,
+        checkPayrun: {
+          uuid: payrun.uuid,
+          status: payrun.status,
+          paymentDate: payrun.paymentDate,
+          PayrunRecordPayment: payrun.PayrunRecordPayment || null
+        },
+        listEmployees,
+        payroll,
+        totalGrossMonthly,
+        totalNetMonthly,
+        totalTaxesMonthly: 0,
+        totalDeductionsMonthly,
+        totalBenefitsMonthly,
+        totalReimbursementsMonthly,
+        countEmployees: listEmployees.length,
+        totalData: listEmployees.length,
+        totalPage: 1,
+        currentMonthStatus: payrun.status
+      };
     } catch (error) {
       await transaction.rollback();
       throw error;
@@ -4222,7 +4412,7 @@ class ServicePayrun {
           await transaction.commit();
           return `Payrun restriction ${input?.status} updated successfully`;
         } else {
-          await PayRunRestriction.create(
+          const newRestriction = await PayRunRestriction.create(
             {
               ...input,
               organizationUuid,
@@ -5111,11 +5301,11 @@ class ServicePayrun {
         });
 
         // 4. Delete associated PayRunRestriction records
-        await PayRunRestriction.destroy({
+        const deletedRestrictions = await PayRunRestriction.destroy({
             where: { payrunUuid: uuid },
             transaction: transaction
         });
-
+      
         // 5. Delete the main Payrun record
         await Payrun.destroy({
             where: {

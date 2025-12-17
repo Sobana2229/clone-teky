@@ -14,14 +14,17 @@ function FormDisabledEmployee({ setShowModal, data, formFor, setLocalPayrunData}
   });
 
   useEffect(() => {
+    // Use payrunUuid from data (passed from formPayRuns) as primary source
+    // Fallback to payrunEmployee?.payrunUuid for backward compatibility
+    const payrunUuid = data?.payrunUuid || payrunEmployee?.payrunUuid || null;
     setFormData((prev) => ({
       ...prev,
       employee: data?.name,
       payrollPeriod: data?.date,
       status: formFor,
-      payrunUuid: payrunEmployee?.payrunUuid
+      payrunUuid: payrunUuid
     }));
-  }, [data]);  
+  }, [data, payrunEmployee]);  
 
   const handleSubmit = async () => {
     const access_token = localStorage.getItem("accessToken");

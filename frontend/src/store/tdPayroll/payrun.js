@@ -9,6 +9,7 @@ const payrunStoreManagements = create((set, get) => ({
     payrunEmployee: null,
     payrunData: null,
     payrunDataHistory: null,
+    selectedHistoryPayrun: null,
     firstPayrunData: null,
     payrunDataExitEmployee: null,
     payrunDataExitEmployeePoi: null,
@@ -54,6 +55,27 @@ const payrunStoreManagements = create((set, get) => ({
         } finally {
             set({ loading: false });
         }
+    },
+
+    getPayrunHistoryDetail: async (access_token, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const {data: response} = await axios.get(baseUrl + `/td-payroll/payrun/history/${uuid}`, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+            });
+            set({ selectedHistoryPayrun: response?.data ?? null });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+        } finally {
+            set({ loading: false });
+        }
+    },
+
+    clearSelectedHistoryPayrun: () => {
+        set({ selectedHistoryPayrun: null });
     },
 
     deletePayrunHistory: async (access_token, uuid) => {

@@ -8,6 +8,7 @@ route.put('/', MiddlewareAuth.casl("Payroll Run", "Edit"), ControllerPayrun.upda
 route.get('/poi-exit', ControllerPayrun.getPoiExit);
 route.get('/download-payrun', ControllerPayrun.downloadPayrun);
 route.get('/download-payrun-history', ControllerPayrun.getDownloadPayrunHistory);
+route.get('/history/:uuid', ControllerPayrun.getPayrunHistoryDetail);
 route.post('/prior-payrun-detail', ControllerPayrun.createPriorPayrunDetail);
 route.post('/prior-payrun', ControllerPayrun.createPriorPayrun);
 route.delete('/:uuid', ControllerPayrun.deletePayrun);

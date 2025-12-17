@@ -2020,14 +2020,16 @@ function TableReusable({
           <tbody>
             {dataTable?.map((el, idx) => (
               <tr
-                // onClick={() => handleView(el?.uuid, "Loans", "loan")}
+                onClick={() => handleView && handleView(el?.uuid)}
                 key={idx}
                 className="hover:bg-gray-50 cursor-pointer"
               >
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm text-blue-500 border-b-[1px]">
                   <div className="flex flex-col items-start justify-start space-y-2">
                     <p className="text-black text-sm font-normal">
-                      {el?.paymentDate}
+                      {el?.paymentDate
+                        ? dayjs(el?.paymentDate).format("DD/MM/YYYY")
+                        : "-"}
                     </p>
                   </div>
                 </td>
@@ -2322,6 +2324,63 @@ function TableReusable({
                             </div>
                           )}
                         </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 3-dots menu for paid status */}
+                  {dataTable?.checkPayrun?.status == "paid" && (
+                    <div
+                      className="relative"
+                      ref={openMenu === el?.employeeUuid ? menuRef : null}
+                    >
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenu(
+                            openMenu === el?.employeeUuid
+                              ? null
+                              : el?.employeeUuid
+                          );
+                        }}
+                        className="h-8 w-8 rounded-full border-[1px] flex items-center justify-center bg-gray-50 hover:bg-gray-100 transition-colors"
+                      >
+                        <DotsThree size={20} weight="bold" className="text-gray-600" />
+                      </button>
+
+                      {openMenu === el?.employeeUuid && (
+                        <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEdit(
+                                el?.employeeUuid,
+                                "downloadPayslip",
+                                el?.employeeName
+                              );
+                              setOpenMenu(null);
+                            }}
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                          >
+                            <Download size={16} />
+                            Download Payslip
+                          </button>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEdit(
+                                el?.employeeUuid,
+                                "sendPayslip",
+                                el?.employeeName
+                              );
+                              setOpenMenu(null);
+                            }}
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                          >
+                            Send Payslip
+                          </button>
+                        </div>
                       )}
                     </div>
                   )}
