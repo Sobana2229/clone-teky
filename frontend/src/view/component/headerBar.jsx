@@ -1,14 +1,60 @@
-import { Bell, CalculatorIcon, Gear, MagnifyingGlass, PintGlass, User, Wallet, List } from "@phosphor-icons/react";
+import { Bell, CalculatorIcon, Gear, MagnifyingGlass, PintGlass, User, Wallet, List, CaretLeft, CaretUpDown } from "@phosphor-icons/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import authStoreManagements from "../../store/tdPayroll/auth";
 import { useState } from "react";
 import ReuseableInput from "./reuseableInput";
+import { SideBarApprovals } from "../../../data/subSidebar.js";
 
 function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCalculator }) {
     const location = useLocation();
     const { user, logout } = authStoreManagements();
     const navigate = useNavigate();
     const [showProfilePopup, setShowProfilePopup] = useState(false);
+
+    const toTitleCaseFromSlug = (slug) => {
+        if (!slug) return "";
+        return slug
+            .split("-")
+            .filter(Boolean)
+            .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+            .join(" ");
+    };
+
+    const getAdminBreadcrumbs = (pathname) => {
+        const adminRoutes = [
+            { title: "Dashboard", to: "/dashboard" },
+            { title: "Employees", to: "/employees" },
+            { title: "Pay Runs", to: "/pay-runs" },
+            { title: "Approvals", to: "/reimbursement", subMenu: SideBarApprovals },
+            { title: "Benefits", to: "/loan" },
+            { title: "Documents", to: "/documents" },
+            { title: "Reports", to: "/reports" },
+            { title: "Settings", to: "/setting" },
+        ];
+
+        const base = [{ label: adminRoutes[0]?.title }];
+        if (!pathname || pathname === "/" || pathname === "/dashboard") return base;
+
+        const matchTop = adminRoutes.find((r) => r.to === pathname);
+        if (matchTop) {
+            return [...base, { label: matchTop.title }];
+        }
+
+        const matchChild = adminRoutes
+            .filter((r) => Array.isArray(r.subMenu))
+            .map((r) => {
+                const child = r.subMenu.find((s) => s?.to === pathname);
+                return child ? { parent: r.title, child: child.title } : null;
+            })
+            .find(Boolean);
+
+        if (matchChild) {
+            return [...base, { label: matchChild.parent }, { label: matchChild.child }];
+        }
+
+        const last = pathname.split("/").filter(Boolean).pop();
+        return [...base, { label: toTitleCaseFromSlug(last) || pathname }];
+    };
 
     const fetchNotification = async () => {
     };
@@ -32,28 +78,31 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                 ${isEmployeePortal ? "md:pl-[14.5%] pl-0" : isSidebarOpen ? "pl-[14.5%]" : "pl-14"}
             `}
         >
-            {/* {!location.pathname.includes("/setting") && (
-                <div className={`${isSidebarOpen ? "w-[17.05%]" : "w-[3.7%] 3xl:w-[3.25%]"} h-full flex flex-col items-center justify-start bg-[#21263B]`}>
-                    {!isSidebarOpen && (
-                        <div className="w-full h-full flex items-center justify-center">
-                            <Wallet className="text-white text-2xl" />
-                        </div>
-                    )}
-                    {isSidebarOpen && (
-                        <div className="w-full flex items-center justify-start">
-                            <div className="w-32 h-10 flex items-center justify-center">
-                                <img className="object-cover mt-1" src="/logoTekydoct.png" alt="logo-tekydoct" />
-                            </div>
-                            <h1 className="text-white text-2xl">Payroll</h1>
-                        </div>
-                    )}
-                </div>
-            )} */}
-
             {
                 !location.pathname.includes("/employee-portal") && (
                     <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
-                        <div className="h-full flex items-center justify-start space-x-4">
+                        <div className="flex items-center justify-start space-x-2">
+                            <button
+                                type="button"
+                                onClick={() => navigate(-1)}
+                                className="p-1 rounded-md hover:bg-gray-100"
+                                aria-label="Back"
+                            >
+                                <CaretLeft size={20} />
+                            </button>
+                            {getAdminBreadcrumbs(location.pathname).map((crumb, idx, arr) => {
+                                const isLast = idx === arr.length - 1;
+                                return (
+                                    <div key={`${crumb.label}-${idx}`} className="flex items-center space-x-2">
+                                        <span className={`text-sm ${isLast ? "font-semibold text-black" : "text-gray-500"}`}>
+                                            {crumb.label}
+                                        </span>
+                                        {!isLast && <span className="text-gray-400">/</span>}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="h-full w-1/4 flex items-center justify-start space-x-4">
                             {/* Hamburger menu button for admin (mobile) */}
                             <button
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -65,7 +114,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                             <ReuseableInput
                                 id="search"
                                 name="search"
-                                placeholder="Search..."
+                                placeholder="Search employees, documents..."
                                 required
                                 isIcon={true}
                                 iconFor={"search"}
@@ -73,21 +122,24 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                         </div>
                         <div className="w-fit flex items-center justify-center h-full space-x-2">
                             <button
-                                className="bg-blue-td-50 p-2 rounded-md"
+                                className="bg-white border p-2 rounded-md"
                                 onClick={() => setShowCalculator(!showCalculator)}
                             >
-                                <CalculatorIcon className="text-2xl text-blue-td-600" />
+                                <CalculatorIcon className="text-2xl text-[#1C1C1C80]" />
                             </button>
-                            <div className="py-2 px-3 flex items-center justify-center border rounded-md">
-                                <h1>{user?.organization?.organizationDetail?.name}</h1>
-                            </div>
                             <button
-                                className="bg-blue-td-50 p-2 rounded-md"
+                                className="bg-white border p-2 rounded-md"
                                 onClick={() => setShowCalculator(!showCalculator)}
                             >
-                                <Bell className="text-2xl text-blue-td-600" />
+                                <Bell className="text-2xl text-[#1C1C1C80]" />
                             </button>
-                            <div className="py-0.5 px-2 flex items-center justify-center border rounded-md space-x-3">
+                            <div className="px-3 py-2 flex items-center justify-between border rounded-md space-x-5">
+                                <h1>{user?.organization?.organizationDetail?.name}</h1>
+                                <button onClick={() => setShowProfilePopup(!showProfilePopup)} className="flex items-center justify-center">
+                                    <CaretUpDown size={20} />
+                                </button>
+                            </div>
+                            {/* <div className="py-0.5 px-2 flex items-center justify-center border rounded-md space-x-3">
                                 <button onClick={() => setShowProfilePopup(!showProfilePopup)} className="h-8 w-8 rounded-md bg-blue-500 flex items-center justify-center">
                                     <User className="text-white text-base" />
                                 </button>
@@ -95,7 +147,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                                     <h1 className="text-sm font-medium">{user?.name}</h1>
                                     <p className="text-xs">{user?.email}</p>
                                 </div>
-                            </div>
+                            </div> */}
                         </div>
                     </div>
                 )
@@ -136,11 +188,9 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                     </div>
                 )
             }
-
-            
-            
+   
             {showProfilePopup && (
-                <div className="absolute top-full right-10 z-50 bg-white shadow-lg rounded-lg border border-gray-200 w-72">
+                <div className="absolute top-full right-5 z-50 bg-white shadow-lg rounded-lg border border-gray-200 w-72">
                     <div className="px-4 py-3 border-b border-gray-100 space-y-2">
                         <div className="flex items-center space-x-3">
                             <div className="h-10 w-10 rounded-full bg-blue-500 flex items-center justify-center">

@@ -287,7 +287,7 @@ function ReuseableInput({
             style={getBorderLeftStyle()}
             className={`w-full ${
               flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
-            } py-2 border bg-white rounded-md text-base focus:outline-none
+            } py-2 border ${name == "search" ? "bg-gray-100" : "bg-white"} rounded-md text-base focus:outline-none
               ${type == "number" && isDollar && "ps-10"}
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
               ${isBorderLeft ? "border-l-[6px]" : ""}`}

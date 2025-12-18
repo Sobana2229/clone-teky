@@ -61,6 +61,28 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     }
   }, [location.pathname]);
 
+  const getActiveMenuTitleFromPath = (path) => {
+    if (!path) return "";
+
+    const direct = menuItems.find((m) => m?.to === path);
+    if (direct?.title) return direct.title;
+
+    const bySubMenu = menuItems.find((m) => {
+      if (!Array.isArray(m?.subMenu)) return false;
+      return m.subMenu.some((s) => s?.to === path);
+    });
+    if (bySubMenu?.title) return bySubMenu.title;
+
+    return "";
+  };
+
+  useEffect(() => {
+    const activeTitle = getActiveMenuTitleFromPath(location.pathname);
+    if (activeTitle && activeTitle !== menuActive) {
+      setMenuActive(activeTitle);
+    }
+  }, [location.pathname, menuItems, menuActive]);
+
   useEffect(() => {
     if(location.pathname === "/setting"){
       setIsSidebarOpen(false)
