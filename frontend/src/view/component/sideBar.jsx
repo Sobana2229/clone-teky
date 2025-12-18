@@ -13,6 +13,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
   const [menuActive, setMenuActive] = useState("");
+  const [showLogout, setShowLogout] = useState(false);
   const {pathname} = useLocation();
   const isEmployeePortal = location.pathname.includes("/employee-portal");
   const [isMobile, setIsMobile] = useState(() => {
@@ -33,7 +34,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Approvals", 
       to: "/reimbursement", 
       icon: <CheckCircle size={20} />, 
-      isDropdown: false, 
+      isDropdown: true, 
       subMenu: SideBarApprovals 
     },
     // { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
@@ -302,7 +303,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         </div>
       </div>
       <div className={`w-full flex flex-col items-center justify-center`}>
-        {!location.pathname.includes("/employee-portal") &&
+        {/* {!location.pathname.includes("/employee-portal") &&
           user?.isEnablePortalAccess && (
             <button
               onClick={() => navigate("/employee-portal")}
@@ -343,17 +344,18 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </h1>
             )}
           </button>
-        )}
-        <button
+        )} */}
+        {/* <button
           onClick={handleLogout}
           className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md bg-gray-900 hover:bg-gray-950"
         >
           <DoorOpen size={25} />
           {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
-        </button>
-        <div className="w-full flex items-center justify-start px-4 mb-5 relative">
-          <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[90%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
-            <div className={`flex flex-1 items-center justify-between ${isSidebarOpen && "border-r border-dashed"} pe-2`}>
+        </button> */}
+        <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative">
+          <div className="w-full my-5 h-[1px] bg-white"></div>
+          <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
+            <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2`}>
               <div className="w-full flex items-center justify-start space-x-2">
                 <div className="h-9 w-9 rounded-md bg-blue-500 flex items-center justify-center">
                   <User className="text-white text-lg" />
@@ -380,19 +382,35 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 )}
               </div>
               {isSidebarOpen && (
-                <button className="flex items-center justify-center">
+                <button onClick={() => setShowLogout(!showLogout)} className="flex items-center justify-center">
                   <CaretUpDown size={20} />
                 </button>
               )}
             </div>
-            {isSidebarOpen && (
+            {(isSidebarOpen && user?.role?.permissions?.length > 0) && (
               <div className="flex items-center justify-center ps-2">
-                <button>
+                <button onClick={() => {
+                  const employeePortal = location.pathname.includes("/employee-portal")
+                  if(employeePortal){
+                    navigate("/dashboard")
+                  }else{
+                    navigate("/employee-portal")
+                  }
+                }}>
                   <UserSwitch size={30} className="text-[#0066FE]" />
                 </button>
               </div>
             )}
           </div>
+          {showLogout && (
+            <button
+              onClick={handleLogout}
+              className="w-[98%] py-2 flex items-center mt-3 justify-center space-x-3 duration-300 ease-in-out rounded-md bg-white hover:bg-gray-100"
+            >
+              <DoorOpen size={25} />
+              {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
+            </button>
+          )}
         </div>
       </div>
       {/* Toggle button - hide on mobile for employee portal */}
