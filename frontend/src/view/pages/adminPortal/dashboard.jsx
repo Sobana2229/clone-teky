@@ -15,6 +15,7 @@ function Dashboard() {
   const [isDropdownPeriodOpen, setIsDropdownPeriodOpen] = useState(false);
   const [isDropdownFilterOpen, setIsDropdownFilterOpen] = useState(false);
   const [pieChartToggle, setPieChartToggle] = useState('loan'); // 'loan' or 'advanceSalary'
+  const [selectedPieSlice, setSelectedPieSlice] = useState(null); // { name, value, index }
   const [filter, setFilter] = useState({
     selectedPeriod: dayjs().format("YYYY-MM"),
     component: "All Components + Taxes",
@@ -224,6 +225,17 @@ function Dashboard() {
 
   const total = dataDashboard?.totalLoan || 0;
   const totalAdvanceSalary = dataDashboard?.totalAdvanceSalary || 0;
+
+  // Reset selected pie slice when toggle changes
+  useEffect(() => {
+    setSelectedPieSlice(null);
+  }, [pieChartToggle]);
+
+  // Compute center label and value based on selection
+  const defaultPieCenterLabel = pieChartToggle === 'loan' ? 'All Loans' : 'All Advance Salary';
+  const defaultPieCenterValue = pieChartToggle === 'loan' ? total : totalAdvanceSalary;
+  const pieCenterLabel = selectedPieSlice?.name || defaultPieCenterLabel;
+  const pieCenterValue = selectedPieSlice?.value ?? defaultPieCenterValue;
 
   // Calculate percentages for employee bar
   const useNormalizedEmployeeBar = true;
@@ -1158,18 +1170,32 @@ function Dashboard() {
                           startAngle={90}
                           endAngle={-270}
                           dataKey="value"
+                          onClick={(data, index) => {
+                            const clicked = data?.payload || data;
+                            if (!clicked || clicked?.name === 'No Data') return;
+                            setSelectedPieSlice((prev) => {
+                              if (prev && prev.index === index) {
+                                return null;
+                              }
+                              return {
+                                index,
+                                name: clicked?.name,
+                                value: parseFloat(clicked?.value) || 0,
+                              };
+                            });
+                          }}
                         >
                           {(pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary).map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
+                            <Cell key={`cell-${index}`} fill={entry.color} style={{ cursor: 'pointer' }} />
                           ))}
                         </Pie>
                       </PieChart>
                     </ResponsiveContainer>
                     {/* Center label */}
                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
-                      <p className="text-sm text-gray-500">All Loans</p>
+                      <p className="text-sm text-gray-500">{pieCenterLabel}</p>
                       <p className="text-2xl font-semibold text-gray-900">
-                        {formatCurrency(pieChartToggle === 'loan' ? total : totalAdvanceSalary).replace('$', '$')}
+                        {formatCurrency(pieCenterValue)}
                       </p>
                     </div>
                   </div>
