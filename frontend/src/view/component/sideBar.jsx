@@ -165,12 +165,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </button>
           </div>
         )}
-        {!location.pathname.includes("/employee-portal") && !location.pathname.includes("/setting") && (
+        {!location.pathname.includes("/setting") && (
           <div 
             className={`
               ${isSidebarOpen ? "w-full" : "w-fit"} 
-              flex flex-col items-center justify-start bg-[#21263B]
-              mb-2
+              flex flex-col items-center justify-start bg-[#1C1C1C]
+              mb-[10%]
             `}
             >
             {!isSidebarOpen && (
@@ -179,11 +179,14 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </div>
             )}
             {isSidebarOpen && (
-              <div className="w-full flex items-center justify-start">
-                <div className="w-32 h-10 flex items-center justify-center">
-                  <img className="object-cover mt-1" src="/logoTekydoct.png" alt="logo-tekydoct" />
+              <div className="w-full flex items-center justify-start px-4 space-x-2">
+                <div className="w-32flex items-center justify-center">
+                  <img className="object-cover mt-1 h-10 w-10" src="/logoTekydoctv2.png" alt="logo-tekydoct" />
                 </div>
-                <h1 className="text-white text-2xl">Payroll</h1>
+                <div className="flex flex-col items-start justify-start pt-2">
+                  <h1 className="text-white text-xs">TEKYDOCT</h1>
+                  <h1 className="text-white text-xl font-medium">PAYROLL</h1>
+                </div>
               </div>
             )}
           </div>
@@ -195,8 +198,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               className="w-full flex flex-col items-center justify-center space-y-4"
             >
               {/* Avatar with Initial */}
-              <div className="w-28 h-28 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center">
-                <span className="text-blue-400 text-5xl font-semibold">
+              <div className="w-28 h-28 rounded-3xl border-2 border-[#989898] flex items-center justify-center">
+                <span className="text-[#EAEAEA] text-5xl font-semibold">
                   {user?.firstName?.charAt(0).toUpperCase() || 'U'}
                 </span>
               </div>
