@@ -6,13 +6,13 @@ function SubButtonSideBar({ title = "", to = undefined}) {
   return (
     <Link
       to={to}
-      className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md ${
-        isActive ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+      className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md mt-2 ${
+        isActive ? "bg-white text-black" : "text-[#ADADAD]"
       }`}
     >
       <div className="flex items-start justify-center space-x-3">
         <h1
-          className={`text-sm font-medium text-white ps-8 ${
+          className={`text-sm font-medium ps-8 ${
             isActive ? "" : ""}
           `}
         >

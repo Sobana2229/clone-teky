@@ -232,11 +232,20 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         )}
         <div className="w-full flex flex-col px-3 space-y-3"
         >
-          {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
+          {menuItems.map(({ title, to, icon, isDropdown, subMenu }, index) => {
             const isActive = menuActive === title;
             const isOpen = activeDropdown === title;
             return (
               <div key={title} className="w-full">
+                {index === 0 && isSidebarOpen && (
+                  <span className="text-[#989898] text-[10px] font-normal px-2 tracking-widest">MAIN</span>
+                )}
+                {title === "Settings" && isSidebarOpen && (
+                  <>
+                    <div className="w-full h-[1px] bg-white opacity-20 my-3" />
+                    <span className="text-[#989898] text-[10px] font-normal px-2 tracking-widest">SETTINGS</span>
+                  </>
+                )}
                 {isDropdown ? (
                   <button
                     onClick={() => {
@@ -246,11 +255,11 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                         setActiveDropdown(isOpen ? null : title);
                       }
                     }}
-                    className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md text-white ${
-                      isActive || isOpen ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+                    className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md ${
+                      isActive || isOpen ? "bg-white text-black" : "text-[#ADADAD]"
                     }`}
                   >
-                    <div className="flex items-center space-x-3 text-white">
+                    <div className="flex items-center space-x-3">
                       {icon}
                       {isSidebarOpen && (
                         <h1 className="text-sm font-medium">{title}</h1>
@@ -261,13 +270,13 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                         <CaretUp
                           size={16}
                           weight="fill"
-                          className="text-white"
+                          className="text-[#ADADAD]"
                         />
                       ) : (
                         <CaretDown
                           size={16}
                           weight="fill"
-                          className="text-white"
+                          className="text-[#ADADAD]"
                         />
                       ))}
                   </button>
@@ -279,8 +288,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                       setMenuActive(title);
                       handleMenuClick();
                     }}
-                    className={`w-full flex items-center ${!isSidebarOpen && "justify-center"} text-white p-2 duration-300 ease-in-out rounded-md ${
-                      isActive ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+                    className={`w-full flex items-center ${!isSidebarOpen && "justify-center"} p-2 duration-300 ease-in-out rounded-md ${
+                      isActive ? "bg-white text-black" : "text-[#ADADAD]"
                     }`}
                   >
                     <div className="flex items-center space-x-3">

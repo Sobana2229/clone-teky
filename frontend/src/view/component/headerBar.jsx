@@ -32,9 +32,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             { title: "Settings", to: "/setting" },
         ];
 
-        const base = [{ label: adminRoutes[0]?.title }];
-        if (!pathname || pathname === "/" || pathname === "/dashboard") return base;
-
+        const base = [{ label: "Main" }];
         const matchTop = adminRoutes.find((r) => r.to === pathname);
         if (matchTop) {
             return [...base, { label: matchTop.title }];
