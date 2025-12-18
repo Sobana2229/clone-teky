@@ -222,16 +222,16 @@ function LoanPages() {
     return cards.map((card) => (
       <div
         key={card.id}
-        className={`bg-white h-[250px] w-full rounded-2xl p-4 border cursor-pointer`}
+        className={`bg-white h-[230px] w-full rounded-3xl p-4 cursor-pointer shadow-md`}
         onClick={() => handleCardClick(card)}
       >
-        <div className={`w-full h-full rounded-xl flex flex-col justify-between p-5 relative bg-gray-td-50`}>          
+        <div className={`w-full h-full rounded-2xl flex flex-col justify-between p-5 border relative shadow-sm bg-gray-td-50`}>          
           <div className="flex justify-end items-start absolute top-4 right-4">
             <ArrowUpRight size={60} className="" />
           </div>
 
           <div className="absolute bottom-5 left-5">
-            <h3 className="text-2xl font-semibold text-gray-800 mb-4">
+            <h3 className="text-3xl font-semibold text-gray-800 mb-4">
               {formatCardName(card.name, 15)}
             </h3>
 
