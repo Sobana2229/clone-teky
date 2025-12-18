@@ -179,6 +179,37 @@ function LoanPages() {
     return cleaned.length > max ? `${cleaned.slice(0, max)}...` : cleaned;
   };
 
+  const getAvatarBgColor = (idx) => {
+    const colors = [
+      "bg-red-100",
+      "bg-blue-100",
+      "bg-green-100",
+      "bg-purple-100",
+      "bg-pink-100",
+      "bg-teal-100",
+    ];
+    return colors[idx % colors.length];
+  };
+
+  const getEmployeeInitialsForCard = (card) => {
+    const loans = currentData?.groupedData?.[card?.id]?.loans;
+    if (!Array.isArray(loans) || loans.length === 0) return [];
+
+    const byEmployee = new Map();
+    for (const loan of loans) {
+      const uuid = loan?.employeeUuid || loan?.Employee?.uuid;
+      if (!uuid || byEmployee.has(uuid)) continue;
+
+      const firstName = loan?.Employee?.firstName?.toString()?.trim() || "";
+      const lastName = loan?.Employee?.lastName?.toString()?.trim() || "";
+      const source = firstName || lastName;
+      const initial = source ? source.charAt(0).toUpperCase() : "?";
+      byEmployee.set(uuid, initial);
+    }
+
+    return Array.from(byEmployee.values());
+  };
+
   const renderSummaryCards = (cards) => {
     if (!cards.length) {
       return (
@@ -205,18 +236,47 @@ function LoanPages() {
             </h3>
 
             <div className="flex items-center space-x-2">
-              <div className="flex -space-x-2">
-                <div className="w-7 h-7 bg-blue-500 rounded-full border-2 border-white flex items-center justify-center">
-                  <span className="text-xs text-white font-medium">👤</span>
-                </div>
-                <div className="w-7 h-7 bg-orange-500 rounded-full border-2 border-white flex items-center justify-center">
-                  <span className="text-xs text-white font-medium">👤</span>
-                </div>
-                <div className="w-7 h-7 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
-                  <span className="text-xs text-white font-medium">👤</span>
-                </div>
-              </div>
-              <span className="text-xl font-medium">
+              {(() => {
+                const initials = getEmployeeInitialsForCard(card);
+                const totalCount = typeof card?.employeeCount === "number" ? card.employeeCount : initials.length;
+                const shownCount = Math.min(3, Math.max(0, totalCount));
+                const shown = initials.slice(0, shownCount);
+                const remaining = Math.max(0, totalCount - shown.length);
+                if (initials.length > 0) {
+                  return (
+                    <div className="flex items-center">
+                      {shown.map((ch, idx) => (
+                        <div
+                          key={`${card.id}-initial-${idx}`}
+                          className={`h-8 w-8 rounded-full ${getAvatarBgColor(idx)} text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
+                        >
+                          {ch}
+                        </div>
+                      ))}
+                      {remaining > 0 && (
+                        <div className="h-8 w-8 rounded-full bg-white border border-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white -ml-3">
+                          +{remaining}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="flex -space-x-2">
+                    <div className="w-7 h-7 bg-blue-500 rounded-full border-2 border-white flex items-center justify-center">
+                      <span className="text-xs text-white font-medium">👤</span>
+                    </div>
+                    <div className="w-7 h-7 bg-orange-500 rounded-full border-2 border-white flex items-center justify-center">
+                      <span className="text-xs text-white font-medium">👤</span>
+                    </div>
+                    <div className="w-7 h-7 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
+                      <span className="text-xs text-white font-medium">👤</span>
+                    </div>
+                  </div>
+                );
+              })()}
+              <span className="text-xl font-medium hidden">
                 +{card.employeeCount}
               </span>
             </div>
