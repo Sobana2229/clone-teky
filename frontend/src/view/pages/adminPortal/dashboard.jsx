@@ -1,13 +1,13 @@
-import { ArrowRightIcon, ArrowSquareOut, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, SuitcaseIcon, Wallet } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowSquareOut, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, PersonArmsSpread, SuitcaseIcon, User, Wallet } from "@phosphor-icons/react";
 import HeaderReusable from "../../component/setting/headerReusable";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import DashboardAreaChart from "../../component/adminPortal/dashboardAreaChart";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import reportStoreManagements from "../../../store/tdPayroll/report";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { Plant } from "@phosphor-icons/react/dist/ssr";
-import { Link } from "react-router-dom";
 
 function Dashboard() {
   const { fetchDataReport, dataDashboard, loading } = reportStoreManagements();
@@ -15,6 +15,7 @@ function Dashboard() {
   const [isDropdownPeriodOpen, setIsDropdownPeriodOpen] = useState(false);
   const [isDropdownFilterOpen, setIsDropdownFilterOpen] = useState(false);
   const [pieChartToggle, setPieChartToggle] = useState('loan'); // 'loan' or 'advanceSalary'
+  const [selectedPieSlice, setSelectedPieSlice] = useState(null); // { name, value, index }
   const [filter, setFilter] = useState({
     selectedPeriod: dayjs().format("YYYY-MM"),
     component: "All Components + Taxes",
@@ -26,6 +27,16 @@ function Dashboard() {
   // Period Picker
   const [currentView, setCurrentView] = useState("month"); // "month" or "year"
   const [viewYear, setViewYear] = useState(dayjs().year());
+  
+  // CF Date Range Picker States
+  const [cfStartDate, setCfStartDate] = useState(null); // format: 'YYYY-MM'
+  const [cfEndDate, setCfEndDate] = useState(null); // format: 'YYYY-MM'
+  const [startViewYear, setStartViewYear] = useState(dayjs().year());
+  const [endViewYear, setEndViewYear] = useState(dayjs().year());
+  const [startCurrentView, setStartCurrentView] = useState("month"); // "month" or "year"
+  const [endCurrentView, setEndCurrentView] = useState("month"); // "month" or "year"
+  const [activePicker, setActivePicker] = useState('start'); // 'start' or 'end'
+  
   const [months] = useState([
     "Jan",
     "Feb",
@@ -41,6 +52,48 @@ function Dashboard() {
     "Dec"
   ]);
   const yearsPeriodPicker = Array.from({ length: 11 }, (_, i) => viewYear - 5 + i);
+  const startYearsPeriodPicker = Array.from({ length: 11 }, (_, i) => startViewYear - 5 + i);
+  const endYearsPeriodPicker = Array.from({ length: 11 }, (_, i) => endViewYear - 5 + i);
+
+  // CF Date Range handlers
+  const handleCfStartSelect = (year, monthIndex) => {
+    const newStartDate = `${year}-${monthIndex.toString().padStart(2, '0')}`;
+    setCfStartDate(newStartDate);
+    // If end date is before start date, reset end date
+    if (cfEndDate && dayjs(newStartDate).isAfter(dayjs(cfEndDate))) {
+      setCfEndDate(null);
+    }
+  };
+
+  const handleCfEndSelect = (year, monthIndex) => {
+    const newEndDate = `${year}-${monthIndex.toString().padStart(2, '0')}`;
+    // Only allow end date >= start date
+    if (cfStartDate && dayjs(newEndDate).isBefore(dayjs(cfStartDate))) {
+      return;
+    }
+    setCfEndDate(newEndDate);
+  };
+
+  const handleCfDone = () => {
+    if (cfStartDate && cfEndDate) {
+      setFilter((prev) => ({
+        ...prev,
+        selectedPeriod: cfStartDate,
+        cfStartDate: cfStartDate,
+        cfEndDate: cfEndDate,
+      }));
+      setIsDropdownPeriodOpen(false);
+    }
+  };
+
+  const handleCfCancel = () => {
+    setIsDropdownPeriodOpen(false);
+    // Reset to previous values if needed
+    if (filter.cfStartDate && filter.cfEndDate) {
+      setCfStartDate(filter.cfStartDate);
+      setCfEndDate(filter.cfEndDate);
+    }
+  };
 
   const handlePeriodSelect = (viewYear, monthIndex) => {
     setFilter((prev) => ({
@@ -56,24 +109,57 @@ function Dashboard() {
       setIsDropdownPeriodOpen(true);
     } else {
       setIsDropdownPeriodOpen(false);
-      const now = dayjs();
-      let startDate;
-      switch (type) {
-        case '3M':
-          startDate = now.subtract(3, 'month');
-          break;
-        case '6M':
-          startDate = now.subtract(6, 'month');
-          break;
-        case '1Y':
-        default:
-          startDate = now.subtract(1, 'year');
-          break;
-      }
+      // Clear CF dates when switching to preset periods
       setFilter((prev) => ({
         ...prev,
-        selectedPeriod: startDate.format('YYYY-MM'),
+        cfStartDate: null,
+        cfEndDate: null,
       }));
+      setCfStartDate(null);
+      setCfEndDate(null);
+    }
+  };
+
+  // Calculate date range based on periodType
+  const getDateRangeForPeriod = () => {
+    const now = dayjs();
+    switch (periodType) {
+      case '3M':
+        // Last 3 months from current month
+        return {
+          startDate: now.subtract(2, 'month').startOf('month').format('YYYY-MM-DD'),
+          endDate: now.endOf('month').format('YYYY-MM-DD')
+        };
+      case '6M':
+        // Last 6 months from current month
+        return {
+          startDate: now.subtract(5, 'month').startOf('month').format('YYYY-MM-DD'),
+          endDate: now.endOf('month').format('YYYY-MM-DD')
+        };
+      case '1Y':
+        // Current year Jan-Dec
+        return {
+          startDate: now.startOf('year').format('YYYY-MM-DD'),
+          endDate: now.endOf('year').format('YYYY-MM-DD')
+        };
+      case 'CF':
+        // Custom filter - use cfStartDate and cfEndDate
+        if (filter.cfStartDate && filter.cfEndDate) {
+          return {
+            startDate: dayjs(filter.cfStartDate).startOf('month').format('YYYY-MM-DD'),
+            endDate: dayjs(filter.cfEndDate).endOf('month').format('YYYY-MM-DD')
+          };
+        }
+        // Fallback to current year if CF dates not set
+        return {
+          startDate: now.startOf('year').format('YYYY-MM-DD'),
+          endDate: now.endOf('year').format('YYYY-MM-DD')
+        };
+      default:
+        return {
+          startDate: now.startOf('year').format('YYYY-MM-DD'),
+          endDate: now.endOf('year').format('YYYY-MM-DD')
+        };
     }
   };
 
@@ -114,17 +200,17 @@ function Dashboard() {
       const access_token = localStorage.getItem("accessToken");
       if (!access_token) return;
       
-      const periodDate = dayjs(filter.selectedPeriod);
-      const dateRange = {
-        startDate: periodDate.startOf("month").format("YYYY-MM-DD"),
-        endDate: periodDate.endOf("month").format("YYYY-MM-DD")
-      };
+      // Skip fetch if CF mode but dates not set yet
+      if (periodType === 'CF' && (!filter.cfStartDate || !filter.cfEndDate)) {
+        return;
+      }
       
+      const dateRange = getDateRangeForPeriod();
       await fetchDataReport(access_token, dateRange, "dashboard");
     };
     
     fetchDashboardData();
-  }, [filter.selectedPeriod]);
+  }, [filter.cfStartDate, filter.cfEndDate, periodType]);
 
   // Get data from API or use defaults
   const employeeData = dataDashboard?.employees || { total: 0, citizen: 0, permanent: 0, foreign: 0, active: 0, inactive: 0, spkEnabled: 0, spkDisabled: 0 };
@@ -140,10 +226,39 @@ function Dashboard() {
   const total = dataDashboard?.totalLoan || 0;
   const totalAdvanceSalary = dataDashboard?.totalAdvanceSalary || 0;
 
+  // Reset selected pie slice when toggle changes
+  useEffect(() => {
+    setSelectedPieSlice(null);
+  }, [pieChartToggle]);
+
+  // Compute center label and value based on selection
+  const defaultPieCenterLabel = pieChartToggle === 'loan' ? 'All Loans' : 'All Advance Salary';
+  const defaultPieCenterValue = pieChartToggle === 'loan' ? total : totalAdvanceSalary;
+  const pieCenterLabel = selectedPieSlice?.name || defaultPieCenterLabel;
+  const pieCenterValue = selectedPieSlice?.value ?? defaultPieCenterValue;
+
   // Calculate percentages for employee bar
-  const citizenPercentage = employeeData.total > 0 ? (employeeData.citizen / employeeData.total) * 100 : 0;
-  const permanentPercentage = employeeData.total > 0 ? (employeeData.permanent / employeeData.total) * 100 : 0;
-  const foreignPercentage = employeeData.total > 0 ? (employeeData.foreign / employeeData.total) * 100 : 0;
+  const useNormalizedEmployeeBar = true;
+  const employeeBarTotal = (employeeData.citizen || 0) + (employeeData.permanent || 0) + (employeeData.foreign || 0);
+  const employeePercentageTotal = employeeBarTotal > 0 ? employeeBarTotal : employeeData.total;
+  const citizenPercentage = employeePercentageTotal > 0 ? (employeeData.citizen / employeePercentageTotal) * 100 : 0;
+  const permanentPercentage = employeePercentageTotal > 0 ? (employeeData.permanent / employeePercentageTotal) * 100 : 0;
+  const foreignPercentage = employeePercentageTotal > 0 ? (employeeData.foreign / employeePercentageTotal) * 100 : 0;
+  let citizenBarPercentage = citizenPercentage;
+  let permanentBarPercentage = permanentPercentage;
+  let foreignBarPercentage = foreignPercentage;
+  if (employeePercentageTotal > 0) {
+    const remainder = 100 - (citizenBarPercentage + permanentBarPercentage + foreignBarPercentage);
+    if (Math.abs(remainder) > 0.0001) {
+      if ((employeeData.foreign || 0) > 0) {
+        foreignBarPercentage = Math.max(0, foreignBarPercentage + remainder);
+      } else if ((employeeData.permanent || 0) > 0) {
+        permanentBarPercentage = Math.max(0, permanentBarPercentage + remainder);
+      } else {
+        citizenBarPercentage = Math.max(0, citizenBarPercentage + remainder);
+      }
+    }
+  }
 
   // Get notification data from API
   const dataNotif = dataDashboard?.dataNotif || { reimbursements: [], leave: [], regulation: [] };
@@ -302,23 +417,75 @@ function Dashboard() {
                   </div>
 
                   {/* Progress Bar */}
-                  <div
-                    className="w-full h-2 rounded-full gap-[2px] mb-4 flex overflow-hidden"
-                  >
-                    <div
-                      className="h-full bg-[#fbbf24]"
-                      style={{ width: `${citizenPercentage}%` }}
-                    ></div>
-                    <div
-                      className="h-full bg-[#5fe6c2]"
-                      style={{ width: `${permanentPercentage}%` }}
-                    ></div>
-                    <div
-                      className="h-full bg-[#75b6ff] rounded-r-full"
-                      style={{ width: `${foreignPercentage}%` }}
-                    ></div>
-                  </div>
+                  {useNormalizedEmployeeBar ? (
+                    <div className="w-full h-2 rounded-full mb-4 flex overflow-visible">
+                      <div
+                        className="h-full bg-[#FFD41F] relative group cursor-pointer rounded-l-full"
+                        style={{ width: `${citizenBarPercentage}%` }}
+                      >
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-50">
+                          <div className="bg-black text-white p-2 rounded-md flex items-center justify-center gap-2 min-w-[100px]">
+                            <div className="flex items-center gap-2">
+                              <PersonArmsSpread size={18} weight="fill" className="text-[#FFD41F]" />
+                              <span className="text-base font-normal">Citizen</span>
+                            </div>
+                            <span className="text-base font-semibold">{employeeData.citizen}</span>
+                          </div>
+                          <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[7px] border-l-transparent border-r-transparent border-t-black mx-auto"></div>
+                        </div>
+                      </div>
 
+                      <div
+                        className="h-full bg-[#884DFF] relative group cursor-pointer"
+                        style={{ width: `${permanentBarPercentage}%` }}
+                      >
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-50">
+                          <div className="bg-black text-white p-2 rounded-md flex items-center justify-center gap-2 min-w-[100px]">
+                            <div className="flex items-center gap-2">
+                              <PersonArmsSpread size={18} weight="fill" className="text-[#884DFF]" />
+                              <span className="text-base font-normal">Permanent</span>
+                            </div>
+                            <span className="text-base font-semibold">{employeeData.permanent}</span>
+                          </div>
+                          <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[7px] border-l-transparent border-r-transparent border-t-black mx-auto"></div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="h-full bg-[#00E096] relative group cursor-pointer rounded-r-full"
+                        style={{ width: `${foreignBarPercentage}%` }}
+                      >
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-50">
+                          <div className="bg-black text-white p-2 rounded-md flex items-center justify-center gap-2 min-w-[100px]">
+                            <div className="flex items-center gap-2">
+                              <PersonArmsSpread size={18} weight="fill" className="text-[#00E096]" />
+                              <span className="text-base font-normal">Foreigner</span>
+                            </div>
+                            <span className="text-base font-semibold">{employeeData.foreign}</span>
+                          </div>
+                          <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[7px] border-l-transparent border-r-transparent border-t-black mx-auto"></div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="w-full h-2 rounded-full mb-4 flex overflow-hidden"
+                    >
+                      <div
+                        className="h-full bg-[#FFD41F] relative"
+                        style={{ width: `${citizenPercentage}%` }}
+                      >
+                      </div>
+                      <div
+                        className="h-full bg-[#884DFF]"
+                        style={{ width: `${permanentPercentage}%` }}
+                      ></div>
+                      <div
+                        className="h-full bg-[#00E096] rounded-r-full"
+                        style={{ width: `${foreignPercentage}%` }}
+                      ></div>
+                    </div>
+                  )}
                   {/* Legend */}
                   <div
                     className="
@@ -327,15 +494,15 @@ function Dashboard() {
                   "
                   >
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#fbbf24]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#FFD41F]"></div>
                       <span>{Math.round(citizenPercentage)}% Citizen</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#5fe6c2]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#884DFF]"></div>
                       <span>{Math.round(permanentPercentage)}% Permanent</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#75b6ff]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#00E096]"></div>
                       <span>{Math.round(foreignPercentage)}% Foreigner</span>
                     </div>
                   </div>
@@ -422,29 +589,36 @@ function Dashboard() {
             {/* Header Filterbar Section */}
             <div
               className="
-              flex flex-row items-start justify-start
-              w-full h-fit
               gap-6 mt-6
             "
             >
-
-              <h1
-                className="flex-1 text-xl font-semibold text-gray-900"
-              >
-                For the financial year: {filter.selectedPeriod}
-              </h1>
-
               <div
                 className="flex flex-row items-center justify-between gap-4 relative"
               >
+                <h1
+                  className="flex-1 text-xl font-semibold text-gray-900"
+                >
+                  For the financial year: {(() => {
+                    const dateRange = getDateRangeForPeriod();
+                    if (periodType === '1Y') {
+                      return dayjs(dateRange.startDate).format('YYYY');
+                    } else if (periodType === 'CF' && filter.cfStartDate && filter.cfEndDate) {
+                      return `${dayjs(filter.cfStartDate).format('MMM YYYY')} - ${dayjs(filter.cfEndDate).format('MMM YYYY')}`;
+                    } else {
+                      return `${dayjs(dateRange.startDate).format('MMM YYYY')} - ${dayjs(dateRange.endDate).format('MMM YYYY')}`;
+                    }
+                  })()}
+                </h1>
                 {/* Filter Dropdown */}
                 <button
                   onClick={() => setIsDropdownFilterOpen(!isDropdownFilterOpen)}
                   className="flex items-center flex-shrink-0 px-2 gap-2 rounded-lg border border-gray-300"
                 >
-                  <div className={`w-2 h-2 ${filter.component === "All Components + Taxes" ? "bg-[#5de4c2]" :
-                      filter.component === "All Components" ? "bg-blue-500" :
-                        "bg-orange-500"
+                  <div className={`w-2 h-2 ${
+                      filter.component === "All Components" ? "bg-gray-500" :
+                      filter.component === "Salary" ? "bg-[#14C9A3]" :
+                      filter.component === "Loan And Advance Salary" ? "bg-[#1F87FF]" :
+                        "bg-[#FF8800]"
                     } rounded-full`}></div>
 
                   <span className="text-sm text-gray-600 whitespace-nowrap">
@@ -469,43 +643,54 @@ function Dashboard() {
                       >
                         <button
                           onClick={() => {
-                            handleFilterChange("All Components + Taxes");
-                          }}
-                          className={`
-                            w-full px-4 py-3 flex items-center gap-3 hover:bg-blue-50 
-                            ${filter.component === "All Components + Taxes" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
-                          `}
-                        >
-                          <div className="w-2 h-2 bg-[#5de4c2] rounded-full"></div>
-                          <span className="text-sm font-medium text-gray-900">
-                            Net Salary + SPK Con...
-                          </span>
-                        </button>
-
-                        <button
-                          onClick={() => {
                             handleFilterChange("All Components");
                           }}
                           className={`
-                          w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50
-                          ${filter.component === "All Components" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
+                            w-full px-4 py-3 flex items-center gap-3 hover:bg-blue-50 
+                            ${filter.component === "All Components" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
                           `}
                         >
-                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                          <span className="text-sm text-gray-700">All Components</span>
+                          <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                          <span className="text-sm font-medium text-gray-900">All Components</span>
                         </button>
 
                         <button
                           onClick={() => {
-                            handleFilterChange("Taxes");
+                            handleFilterChange("Salary");
                           }}
                           className={`
-                          w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50
-                          ${filter.component === "Taxes" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
+                            w-full px-4 py-3 flex items-center gap-3 hover:bg-blue-50 
+                            ${filter.component === "Salary" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
                           `}
                         >
-                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-                          <span className="text-sm text-gray-700">Taxes</span>
+                          <div className="w-2 h-2 bg-[#14C9A3] rounded-full"></div>
+                          <span className="text-sm font-medium text-gray-900">Salary</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            handleFilterChange("Loan And Advance Salary");
+                          }}
+                          className={`
+                            w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50
+                            ${filter.component === "Loan And Advance Salary" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
+                          `}
+                        >
+                          <div className="w-2 h-2 bg-[#1F87FF] rounded-full"></div>
+                          <span className="text-sm text-gray-700">Loan And Advance Salary</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            handleFilterChange("SPK");
+                          }}
+                          className={`
+                            w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50
+                            ${filter.component === "SPK" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
+                          `}
+                        >
+                          <div className="w-2 h-2 bg-[#FF8800] rounded-full"></div>
+                          <span className="text-sm text-gray-700">SPK</span>
                         </button>
                       </div>
                     )}
@@ -530,137 +715,306 @@ function Dashboard() {
                   ))}
                 </div>
 
-                {/* CF Month Picker Dropdown */}
+                {/* CF Date Range Picker Dropdown */}
                 {isDropdownPeriodOpen && periodType === 'CF' && (
                   <div
-                    className="absolute top-full right-0 mt-1 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-20 w-80"
+                    className="absolute top-full right-0 mt-1 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-20"
                     ref={periodPickerRef}
                   >
-                    {/* Header */}
-                    <div className="flex items-center justify-between p-4 border-b border-[#E5E7EB]">
-                      {currentView === "month" ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewYear(viewYear - 1);
-                            }}
-                            className="p-1 hover:bg-[#F3F4F6] rounded"
-                          >
-                            <CaretLeft size={16} className="text-[#6B7280]" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCurrentView("year");
-                            }}
-                            className="text-sm font-medium text-[#111827] hover:text-[#1F87FF] px-3 py-1"
-                          >
-                            {viewYear}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewYear(viewYear + 1);
-                            }}
-                            className="p-1 hover:bg-[#F3F4F6] rounded"
-                          >
-                            <CaretRight size={16} className="text-[#6B7280]" />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewYear(viewYear - 10);
-                            }}
-                            className="p-1 hover:bg-[#F3F4F6] rounded"
-                          >
-                            <CaretLeft size={16} className="text-[#6B7280]" />
-                          </button>
-                          <span className="text-sm font-medium text-[#111827]">
-                            {viewYear - 5} - {viewYear + 5}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewYear(viewYear + 10);
-                            }}
-                            className="p-1 hover:bg-[#F3F4F6] rounded"
-                          >
-                            <CaretRight size={16} className="text-[#6B7280]" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Content */}
-                    <div className="p-4">
-                      {currentView === "month" ? (
-                        <div className="grid grid-cols-3 gap-2">
-                          {months.map((month, index) => {
-                            const monthIndex = index + 1;
-                            const isSelected =
-                              filter.selectedPeriod &&
-                              dayjs(filter.selectedPeriod).year() === viewYear &&
-                              dayjs(filter.selectedPeriod).month() === index;
-                            const isCurrentMonth =
-                              dayjs().year() === viewYear && dayjs().month() === index;
-
-                            return (
+                    <div className="flex">
+                      {/* Start Date Picker */}
+                      <div className="border-r border-[#E5E7EB]">
+                        {/* Start Header */}
+                        <div className="flex items-center justify-between p-3 border-b border-[#E5E7EB]">
+                          {startCurrentView === "month" ? (
+                            <>
                               <button
-                                key={month}
-                                type="button"
-                                onClick={(e) => {
-                                  handlePeriodSelect(viewYear, monthIndex);
-                                }}
-                                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
-                                  ? "bg-[#1F87FF] text-white"
-                                  : isCurrentMonth
-                                    ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                    : "text-[#111827] hover:bg-[#F3F4F6]"
-                                  }`}
-                              >
-                                {month}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
-                          {yearsPeriodPicker.map((year) => {
-                            const isSelected =
-                              filter.selectedPeriod && dayjs(filter.selectedPeriod).year() === year;
-                            const isCurrentYear = dayjs().year() === year;
-
-                            return (
-                              <button
-                                key={year}
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setViewYear(year);
-                                  setCurrentView("month");
+                                  setStartViewYear(startViewYear - 1);
                                 }}
-                                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
-                                  ? "bg-[#1F87FF] text-white"
-                                  : isCurrentYear
-                                    ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                    : "text-[#111827] hover:bg-[#F3F4F6]"
-                                  }`}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
                               >
-                                {year}
+                                <CaretLeft size={16} className="text-[#6B7280]" />
                               </button>
-                            );
-                          })}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStartCurrentView("year");
+                                }}
+                                className="text-sm font-medium text-[#111827] hover:text-[#1F87FF] px-3 py-1"
+                              >
+                                {startViewYear}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStartViewYear(startViewYear + 1);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretRight size={16} className="text-[#6B7280]" />
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStartViewYear(startViewYear - 10);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretLeft size={16} className="text-[#6B7280]" />
+                              </button>
+                              <span className="text-sm font-medium text-[#111827]">
+                                {startViewYear - 5} - {startViewYear + 5}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setStartViewYear(startViewYear + 10);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretRight size={16} className="text-[#6B7280]" />
+                              </button>
+                            </>
+                          )}
                         </div>
-                      )}
+
+                        {/* Start Content */}
+                        <div className="p-3">
+                          {startCurrentView === "month" ? (
+                            <div className="grid grid-cols-4 gap-1">
+                              {months.map((month, index) => {
+                                const monthIndex = index + 1;
+                                const isSelected =
+                                  cfStartDate &&
+                                  dayjs(cfStartDate).year() === startViewYear &&
+                                  dayjs(cfStartDate).month() === index;
+                                const isCurrentMonth =
+                                  dayjs().year() === startViewYear && dayjs().month() === index;
+
+                                return (
+                                  <button
+                                    key={month}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleCfStartSelect(startViewYear, monthIndex);
+                                    }}
+                                    className={`px-2 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
+                                      ? "bg-[#1F87FF] text-white"
+                                      : isCurrentMonth
+                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                        : "text-[#111827] hover:bg-[#F3F4F6]"
+                                      }`}
+                                  >
+                                    {month}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-3 gap-1 max-h-48 overflow-y-auto">
+                              {startYearsPeriodPicker.map((year) => {
+                                const isSelected =
+                                  cfStartDate && dayjs(cfStartDate).year() === year;
+                                const isCurrentYear = dayjs().year() === year;
+
+                                return (
+                                  <button
+                                    key={year}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setStartViewYear(year);
+                                      setStartCurrentView("month");
+                                    }}
+                                    className={`px-2 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
+                                      ? "bg-[#1F87FF] text-white"
+                                      : isCurrentYear
+                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                        : "text-[#111827] hover:bg-[#F3F4F6]"
+                                      }`}
+                                  >
+                                    {year}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* End Date Picker */}
+                      <div>
+                        {/* End Header */}
+                        <div className="flex items-center justify-between p-3 border-b border-[#E5E7EB]">
+                          {endCurrentView === "month" ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEndViewYear(endViewYear - 1);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretLeft size={16} className="text-[#6B7280]" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEndCurrentView("year");
+                                }}
+                                className="text-sm font-medium text-[#111827] hover:text-[#1F87FF] px-3 py-1"
+                              >
+                                {endViewYear}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEndViewYear(endViewYear + 1);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretRight size={16} className="text-[#6B7280]" />
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEndViewYear(endViewYear - 10);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretLeft size={16} className="text-[#6B7280]" />
+                              </button>
+                              <span className="text-sm font-medium text-[#111827]">
+                                {endViewYear - 5} - {endViewYear + 5}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEndViewYear(endViewYear + 10);
+                                }}
+                                className="p-1 hover:bg-[#F3F4F6] rounded"
+                              >
+                                <CaretRight size={16} className="text-[#6B7280]" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+
+                        {/* End Content */}
+                        <div className="p-3">
+                          {endCurrentView === "month" ? (
+                            <div className="grid grid-cols-4 gap-1">
+                              {months.map((month, index) => {
+                                const monthIndex = index + 1;
+                                const isSelected =
+                                  cfEndDate &&
+                                  dayjs(cfEndDate).year() === endViewYear &&
+                                  dayjs(cfEndDate).month() === index;
+                                const isCurrentMonth =
+                                  dayjs().year() === endViewYear && dayjs().month() === index;
+                                // Disable months before start date
+                                const isDisabled =
+                                  cfStartDate &&
+                                  dayjs(`${endViewYear}-${monthIndex.toString().padStart(2, '0')}`).isBefore(dayjs(cfStartDate));
+
+                                return (
+                                  <button
+                                    key={month}
+                                    type="button"
+                                    disabled={isDisabled}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (!isDisabled) {
+                                        handleCfEndSelect(endViewYear, monthIndex);
+                                      }
+                                    }}
+                                    className={`px-2 py-2 text-sm font-medium rounded-lg transition-colors ${isDisabled
+                                      ? "text-[#D1D5DB] cursor-not-allowed"
+                                      : isSelected
+                                        ? "bg-[#1F87FF] text-white"
+                                        : isCurrentMonth
+                                          ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                          : "text-[#111827] hover:bg-[#F3F4F6]"
+                                      }`}
+                                  >
+                                    {month}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-3 gap-1 max-h-48 overflow-y-auto">
+                              {endYearsPeriodPicker.map((year) => {
+                                const isSelected =
+                                  cfEndDate && dayjs(cfEndDate).year() === year;
+                                const isCurrentYear = dayjs().year() === year;
+
+                                return (
+                                  <button
+                                    key={year}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEndViewYear(year);
+                                      setEndCurrentView("month");
+                                    }}
+                                    className={`px-2 py-2 text-sm font-medium rounded-lg transition-colors ${isSelected
+                                      ? "bg-[#1F87FF] text-white"
+                                      : isCurrentYear
+                                        ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                        : "text-[#111827] hover:bg-[#F3F4F6]"
+                                      }`}
+                                  >
+                                    {year}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer with Cancel and Done buttons */}
+                    <div className="flex items-center justify-end gap-2 p-3 border-t border-[#E5E7EB]">
+                      <button
+                        type="button"
+                        onClick={handleCfCancel}
+                        className="px-4 py-2 text-sm font-medium text-[#6B7280] bg-white border border-[#E5E7EB] rounded-lg hover:bg-[#F3F4F6] transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCfDone}
+                        disabled={!cfStartDate || !cfEndDate}
+                        className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                          cfStartDate && cfEndDate
+                            ? "bg-[#1F87FF] text-white hover:bg-[#1a75e0]"
+                            : "bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed"
+                        }`}
+                      >
+                        Done
+                      </button>
                     </div>
                   </div>
                 )}
@@ -674,7 +1028,7 @@ function Dashboard() {
               py-4
             "
             >
-              <DashboardAreaChart />
+              <DashboardAreaChart chartData={dataDashboard?.chartData || []} selectedComponent={filter.component} />
             </div>
 
             <div
@@ -724,7 +1078,7 @@ function Dashboard() {
                 >
                   <div className="w-full flex items-center justify-start space-x-3">
                     <div className="rounded-full flex items-center justify-center text-2xl">
-                      <Plant className="text-orange-500" weight="regular" />
+                      <Plant className="text-[#FF8800]" weight="regular" />
                     </div>
                     <p className="text-lg text-gray-600">SPK</p>
                   </div>
@@ -751,7 +1105,7 @@ function Dashboard() {
                 >
                   <div className="w-full flex items-center justify-start space-x-3">
                     <div className="rounded-full flex items-center justify-center text-2xl">
-                      <SuitcaseIcon className="text-blue-500" weight="regular" />
+                      <SuitcaseIcon className="text-[#1F87FF]" weight="regular" />
                     </div>
                     <p className="text-lg text-gray-600">Loan</p>
                   </div>
@@ -816,27 +1170,47 @@ function Dashboard() {
                           startAngle={90}
                           endAngle={-270}
                           dataKey="value"
+                          onClick={(data, index) => {
+                            const clicked = data?.payload || data;
+                            if (!clicked || clicked?.name === 'No Data') return;
+                            setSelectedPieSlice((prev) => {
+                              if (prev && prev.index === index) {
+                                return null;
+                              }
+                              return {
+                                index,
+                                name: clicked?.name,
+                                value: parseFloat(clicked?.value) || 0,
+                              };
+                            });
+                          }}
                         >
                           {(pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary).map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={entry.color}
+                              tabIndex={-1}
+                              onMouseDown={(e) => e.preventDefault()}
+                              style={{ cursor: 'pointer', outline: 'none' }}
+                            />
                           ))}
                         </Pie>
                       </PieChart>
                     </ResponsiveContainer>
                     {/* Center label */}
                     <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center">
-                      <p className="text-sm text-gray-500">All Loans</p>
+                      <p className="text-sm text-gray-500">{pieCenterLabel}</p>
                       <p className="text-2xl font-semibold text-gray-900">
-                        {formatCurrency(pieChartToggle === 'loan' ? total : totalAdvanceSalary).replace('$', '$')}
+                        {formatCurrency(pieCenterValue)}
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="w-1/3 flex flex-col space-y-10">
+              <div className="w-[33%] flex flex-col space-y-10">
                 {/* Toggle Buttons */}
-                <div className="flex bg-[#1C1C1C0D] rounded-full items-center justify-between p-2">
+                <div className="flex bg-[#1C1C1C0D] rounded-full items-center justify-between p-1">
                   <button
                     onClick={() => setPieChartToggle('loan')}
                     className={`
@@ -864,7 +1238,7 @@ function Dashboard() {
                     Advance Salary
                   </button>
                 </div>
-                <div className="w-1/2 flex flex-col gap-6 flex-1">
+                <div className="w-[70%] flex flex-col gap-6 flex-1">
                   {/* Stats */}
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between px-2 border-s-2 border-black">
@@ -988,7 +1362,8 @@ function Dashboard() {
                 }
                 return (
                   <div
-                    className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
+                    className={`w-full flex flex-col items-start justify-start flex-shrink-0 p-2 border-s-8 
+                      ${claim.type == "Attendance" ? "border-[#1C1C1C]": "border-[#0066FE]"} rounded-xl`}
                   >
                     <div
                       key={claim.id}
@@ -997,7 +1372,16 @@ function Dashboard() {
                     >
                       <h1 className="font-semibold text-lg">{claim.type}</h1>
                       <span className="text-gray-700 text-base flex-1">
-                        {claim.label}
+                        {claim.label} 
+                        {claim.initials?.length > 0 && (
+                          <span className="text-gray-700 text-base flex-1"> Requests from {
+                              claim.initials
+                                ?.slice(0, 3)
+                                .map(ch => ch)
+                                .join(', ')
+                            } and another are pending your approval.
+                          </span>
+                        )}
                       </span>
                       <div className="w-full flex items-center justify-between">
                         {/* Avatar initials from API */}
@@ -1007,7 +1391,7 @@ function Dashboard() {
                               key={idx}
                               className={`h-8 w-8 rounded-full ${getRandomColor(idx)} text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
                             >
-                              {ch}
+                              {ch?.charAt(0)?.toUpperCase()}
                             </div>
                           ))}
                           {claim.initials.length > 3 && (

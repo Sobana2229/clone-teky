@@ -627,21 +627,21 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
 
   return (
     <div className="w-full flex flex-col items-center justify-center gap-3">
-      <div className="text-teal-400 text-sm font-medium">
+      {/* <div className="text-teal-400 text-sm font-medium">
         {status}
-      </div>
+      </div> */}
 
       {/* Timer */}
       <div className="flex items-center space-x-1">
-        <span className="text-teal-400 text-3xl tabular-nums">
+        <span className={`${!isCheckedIn ? 'text-teal-400' : 'text-red-400'} text-3xl tabular-nums`}>
           {formatTime(elapsedTime.hours)}
         </span>
-        <span className="text-teal-400 text-xl">:</span>
-        <span className="text-teal-400 text-3xl tabular-nums">
+        <span className={`${!isCheckedIn ? 'text-teal-400' : 'text-red-400'} text-xl`}>:</span>
+        <span className={`${!isCheckedIn ? 'text-teal-400' : 'text-red-400'} text-3xl tabular-nums`}>
           {formatTime(elapsedTime.minutes)}
         </span>
-        <span className="text-teal-400 text-xl">:</span>
-        <span className="text-teal-400 text-3xl tabular-nums">
+        <span className={`${!isCheckedIn ? 'text-teal-400' : 'text-red-400'} text-xl`}>:</span>
+        <span className={`${!isCheckedIn ? 'text-teal-400' : 'text-red-400'} text-3xl tabular-nums`}>
           {formatTime(elapsedTime.seconds)}
         </span>
       </div>
@@ -667,10 +667,10 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               py-3 w-full 
               duration-300 
               ease-in-out  
-              bg-gray-900 hover:bg-gray-950 text-teal-400 hover:text-teal-300"
+              bg-teal-400 hover:bg-teal-300 text-gray-900 hover:text-gray-950"
             >
-              <SignInIcon size={20} weight='bold' />
-              <span className="text-md font-medium">Check-in</span>
+              <SignInIcon size={25} weight='bold' />
+              <span className="text-2xl font-medium">Check-in</span>
             </button>
 
             {isBreakActive && (
@@ -805,10 +805,10 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               py-3 w-full 
               duration-300 
               ease-in-out  
-              bg-gray-900 hover:bg-gray-950 text-red-500 hover:text-red-400"
+              bg-red-500  hover:bg-red-400 text-gray-900 hover:text-gray-950"
             >
-              <SignOutIcon size={20} weight='bold' />
-              <span className="text-md font-medium">Check-out</span>
+              <SignOutIcon size={25} weight='bold' />
+              <span className="text-2xl font-medium">Check-out</span>
             </button>
 
             <button
@@ -816,14 +816,14 @@ function CheckInCheckOut({ isEmployeePortal = false, employeeUuid = null }) {
               className="
               flex items-center justify-center space-x-2
               h-12
-              py-3 px-10 w-fit 
+              py-3 px-4 w-fit 
               duration-300 
               ease-in-out  
-              bg-gray-900 hover:bg-gray-950 text-orange-400 hover:text-orange-300
+             bg-red-500  hover:bg-red-400 text-white
               border-l-2 border-[#21263B]
               "
             >
-              <Clock size={20} />
+              <Clock size={25} />
             </button>
 
             {isBreakDropdownOpen && (

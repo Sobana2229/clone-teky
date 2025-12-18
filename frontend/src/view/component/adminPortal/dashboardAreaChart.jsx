@@ -8,22 +8,26 @@ import {
     Tooltip
 } from 'recharts';
 
-const DashboardAreaChart = () => {
-    // Dummy data matching the chart in the image
-    const chartData = [
-        { month: 'Apr 2025', series1: 75000, series2: 150000, series3: 310000 },
-        { month: 'May 2025', series1: 125000, series2: 200000, series3: 290000 },
-        { month: 'Jun 2025', series1: 145000, series2: 230000, series3: 280000 },
-        { month: 'Jul 2025', series1: 105000, series2: 205000, series3: 285000 },
-        { month: 'Aug 2025', series1: 115000, series2: 215000, series3: 300000 },
-        { month: 'Sep 2025', series1: 45000, series2: 220000, series3: 270000 },
-        { month: 'Oct 2025', series1: 40000, series2: 150000, series3: 290000 },
-        { month: 'Nov 2025', series1: 80000, series2: 185000, series3: 255000 },
-        { month: 'Dec 2025', series1: 15000, series2: 175000, series3: 215000 },
-        { month: 'Jan 2026', series1: 75000, series2: 135000, series3: 285000 },
-        { month: 'Feb 2026', series1: 30000, series2: 180000, series3: 250000 },
-        { month: 'Mar 2026', series1: 35000, series2: 200000, series3: 270000 }
-    ];
+const DashboardAreaChart = ({ chartData = [], selectedComponent = 'All Components' }) => {
+    // Transform API data to chart format
+    // API returns: { month: 'MMM YYYY', salary: number, spk: number, loanAndAdvance: number }
+    // Chart expects: { month: string, series1: loanAndAdvance (blue), series2: spk (orange), series3: salary (green) }
+    const transformedData = chartData.length > 0 
+        ? chartData.map(item => ({
+            month: item.month,
+            series1: item.loanAndAdvance || 0,  // Blue line - Loan + Advance Salary
+            series2: item.spk || 0,              // Orange line - SPK
+            series3: item.salary || 0            // Green line - Salary
+        }))
+        : [
+            // Fallback empty data if no API data
+            { month: 'No Data', series1: 0, series2: 0, series3: 0 }
+        ];
+
+    const showAll = selectedComponent === 'All Components';
+    const showSalary = showAll || selectedComponent === 'Salary';
+    const showLoanAndAdvance = showAll || selectedComponent === 'Loan And Advance Salary';
+    const showSpk = showAll || selectedComponent === 'SPK';
 
     /* biar bisa break ke bawah labalnya */
     const CustomXAxisTick = ({ x, y, payload }) => {
@@ -72,7 +76,7 @@ const DashboardAreaChart = () => {
             <div className="w-full h-80">
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
-                        data={chartData}
+                        data={transformedData}
                         margin={{ top: 0, right: 5, left: -5, bottom: 0 }}
                     >
                         {/* Subtle grid lines */}
@@ -97,8 +101,7 @@ const DashboardAreaChart = () => {
                             axisLine={false}
                             tickLine={false}
                             tick={{ fontSize: 14, fill: '#9ca3af' }}
-                            domain={[0, 350000]}
-                            ticks={[0, 50000, 100000, 150000, 200000, 250000, 300000]}
+                            domain={[0, 'auto']}
                             tickFormatter={formatYAxis}
                             dx={-10}
                         />
@@ -143,6 +146,7 @@ const DashboardAreaChart = () => {
                             fillOpacity={1}
                             dot={{ fill: '#14b8a6', strokeWidth: 0, r: 3 }}
                             activeDot={{ r: 5, fill: '#0d9488', strokeWidth: 2, stroke: '#fff' }}
+                            hide={!showSalary}
                         />
 
                         {/* Area 2 - Orange (Draw second, appears in middle) */}
@@ -156,6 +160,7 @@ const DashboardAreaChart = () => {
                             dot={{ fill: '#f97316', strokeWidth: 0, r: 3 }}
                             activeDot={{ r: 5, fill: '#ea580c', strokeWidth: 2, stroke: '#fff' }}
                             baseLine={0}
+                            hide={!showSpk}
                         />
 
                         {/* Area 1 - Blue (Draw last, appears at front) */}
@@ -169,6 +174,7 @@ const DashboardAreaChart = () => {
                             dot={{ fill: '#3b82f6', strokeWidth: 0, r: 3 }}
                             activeDot={{ r: 5, fill: '#2563eb', strokeWidth: 2, stroke: '#fff' }}
                             baseLine={0}
+                            hide={!showLoanAndAdvance}
                         />
                     </AreaChart>
                 </ResponsiveContainer>

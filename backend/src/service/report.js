@@ -946,11 +946,6 @@ class ServiceReport {
 
       const debugLog = (tag, payload) => {
         if (!attendanceCalendarDebugEnabled || !shouldDebugEmployee) return;
-        // try {
-        //   console.log('[attendance-calendar]', tag, JSON.stringify(payload));
-        // } catch (e) {
-        //   console.log('[attendance-calendar]', tag, payload);
-        // }
       };
 
       const normalizeModeForLog = (mode) => {
@@ -2319,8 +2314,11 @@ class ServiceReport {
         }],
         transaction
       });
+      // const reimbursementInitials = reimbursements
+      //   .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+      //   .filter(Boolean);
       const reimbursementInitials = reimbursements
-        .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .map(r => r.Employee?.firstName)
         .filter(Boolean);
 
       // Leave with status 'pending'
@@ -2335,8 +2333,11 @@ class ServiceReport {
         }],
         transaction
       });
+      // const leaveInitials = leaves
+      //   .map(l => l.Employee?.firstName?.charAt(0)?.toUpperCase())
+      //   .filter(Boolean);
       const leaveInitials = leaves
-        .map(l => l.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .map(l => l.Employee?.firstName)
         .filter(Boolean);
 
       // Regularization with status 'pending'
@@ -2351,9 +2352,71 @@ class ServiceReport {
         }],
         transaction
       });
+      // const regularizationInitials = regularizations
+      //   .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+      //   .filter(Boolean);
       const regularizationInitials = regularizations
-        .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .map(r => r.Employee?.firstName)
         .filter(Boolean);
+
+      const chartData = [];
+      if (startDate && endDate) {
+        const start = dayjs(startDate);
+        const end = dayjs(endDate);
+        let current = start.startOf('month');
+
+        const payrunSummariesWithDate = await PayrunEmployeeSummary.findAll({
+          where: payrunWhereClause,
+          attributes: ['basic', 'admin', 'totalEmployeeMonthly', 'totalEmployerMonthly', 'paymentDate'],
+          transaction
+        });
+
+        const loanPayments = await LoanPayment.findAll({
+          where: {
+            organizationUuid,
+            createdAt: {
+              [Op.gte]: dayjs(startDate).startOf('day').toDate(),
+              [Op.lte]: dayjs(endDate).endOf('day').toDate()
+            }
+          },
+          attributes: ['amount', 'createdAt'],
+          transaction
+        });
+
+        while (current.isSameOrBefore(end, 'month')) {
+          const monthStart = current.startOf('month');
+          const monthEnd = current.endOf('month');
+          const monthLabel = current.format('MMM YYYY');
+
+          const monthPayruns = payrunSummariesWithDate.filter((p) => {
+            const payDate = dayjs(p.paymentDate);
+            return payDate.isSameOrAfter(monthStart, 'day') && payDate.isSameOrBefore(monthEnd, 'day');
+          });
+
+          const monthlySalary = monthPayruns.reduce((sum, s) => sum + (parseFloat(s.basic) || 0), 0);
+          const monthlySpk = monthPayruns.reduce((sum, s) => {
+            return sum + (parseFloat(s.admin) || 0) +
+              (parseFloat(s.totalEmployeeMonthly) || 0) +
+              (parseFloat(s.totalEmployerMonthly) || 0);
+          }, 0);
+
+          const monthLoanPayments = loanPayments.filter((lp) => {
+            const lpDate = dayjs(lp.createdAt);
+            return lpDate.isSameOrAfter(monthStart, 'day') && lpDate.isSameOrBefore(monthEnd, 'day');
+          });
+
+          const monthlyLoanAndAdvance = monthLoanPayments.reduce((sum, lp) => sum + (parseFloat(lp.amount) || 0), 0);
+
+          chartData.push({
+            month: monthLabel,
+            salary: monthlySalary,
+            spk: monthlySpk,
+            loanAndAdvance: monthlyLoanAndAdvance,
+          });
+
+          current = current.add(1, 'month');
+        }
+      }
 
       await transaction.commit();
       
@@ -2382,6 +2445,7 @@ class ServiceReport {
           advanceSalaryPieData,
           totalLoan: deductionLoan,
           totalAdvanceSalary: deductionAdvanceSalary,
+          chartData,
           dataNotif: {
             reimbursements: reimbursementInitials,
             leave: leaveInitials,

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, Fragment } from "react";
-import { AddressBook, ArrowLeft, Article, CaretDown, CaretUp, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, Users, Wallet, X } from "@phosphor-icons/react";
+import { AddressBook, ArrowLeft, Article, CaretDown, CaretLeft, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
@@ -13,6 +13,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
   const [menuActive, setMenuActive] = useState("");
+  const [showLogout, setShowLogout] = useState(false);
   const {pathname} = useLocation();
   const isEmployeePortal = location.pathname.includes("/employee-portal");
   const [isMobile, setIsMobile] = useState(() => {
@@ -33,7 +34,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Approvals", 
       to: "/reimbursement", 
       icon: <CheckCircle size={20} />, 
-      isDropdown: false, 
+      isDropdown: true, 
       subMenu: SideBarApprovals 
     },
     // { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
@@ -60,6 +61,28 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       setMenuItems(sidebarAdminPortal);
     }
   }, [location.pathname]);
+
+  const getActiveMenuTitleFromPath = (path) => {
+    if (!path) return "";
+
+    const direct = menuItems.find((m) => m?.to === path);
+    if (direct?.title) return direct.title;
+
+    const bySubMenu = menuItems.find((m) => {
+      if (!Array.isArray(m?.subMenu)) return false;
+      return m.subMenu.some((s) => s?.to === path);
+    });
+    if (bySubMenu?.title) return bySubMenu.title;
+
+    return "";
+  };
+
+  useEffect(() => {
+    const activeTitle = getActiveMenuTitleFromPath(location.pathname);
+    if (activeTitle && activeTitle !== menuActive) {
+      setMenuActive(activeTitle);
+    }
+  }, [location.pathname, menuItems, menuActive]);
 
   useEffect(() => {
     if(location.pathname === "/setting"){
@@ -116,14 +139,14 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       {/* Overlay for mobile */}
       {isMobile && isSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          className="fixed inset-0 bg-[#1C1C1C] bg-opacity-50 z-40 md:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
       
       {/* Sidebar */}
       <div
-        className={`h-screen bg-[#21263B] flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out overflow-hidden ${
+        className={`h-screen relative bg-[#1C1C1C] flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
           isMobile
             ? `${isSidebarOpen ? "fixed inset-y-0 left-0 w-72 translate-x-0" : "fixed inset-y-0 left-0 w-72 -translate-x-full"}`
             : isEmployeePortal
@@ -142,12 +165,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </button>
           </div>
         )}
-        {!location.pathname.includes("/employee-portal") && !location.pathname.includes("/setting") && (
+        {!location.pathname.includes("/setting") && (
           <div 
             className={`
               ${isSidebarOpen ? "w-full" : "w-fit"} 
-              flex flex-col items-center justify-start bg-[#21263B]
-              mb-2
+              flex flex-col items-center justify-start bg-[#1C1C1C]
+              mb-[10%]
             `}
             >
             {!isSidebarOpen && (
@@ -156,11 +179,14 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </div>
             )}
             {isSidebarOpen && (
-              <div className="w-full flex items-center justify-start">
-                <div className="w-32 h-10 flex items-center justify-center">
-                  <img className="object-cover mt-1" src="/logoTekydoct.png" alt="logo-tekydoct" />
+              <div className="w-full flex items-center justify-start px-4 space-x-2">
+                <div className="w-32flex items-center justify-center">
+                  <img className="object-cover mt-1 h-10 w-10" src="/logoTekydoctv2.png" alt="logo-tekydoct" />
                 </div>
-                <h1 className="text-white text-2xl">Payroll</h1>
+                <div className="flex flex-col items-start justify-start pt-2">
+                  <h1 className="text-white text-xs">TEKYDOCT</h1>
+                  <h1 className="text-white text-xl font-medium">PAYROLL</h1>
+                </div>
               </div>
             )}
           </div>
@@ -172,8 +198,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               className="w-full flex flex-col items-center justify-center space-y-4"
             >
               {/* Avatar with Initial */}
-              <div className="w-28 h-28 rounded-2xl bg-gray-800 border border-gray-700 flex items-center justify-center">
-                <span className="text-blue-400 text-5xl font-semibold">
+              <div className="w-28 h-28 rounded-3xl border-2 border-[#989898] flex items-center justify-center">
+                <span className="text-[#EAEAEA] text-5xl font-semibold">
                   {user?.firstName?.charAt(0).toUpperCase() || 'U'}
                 </span>
               </div>
@@ -209,11 +235,20 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         )}
         <div className="w-full flex flex-col px-3 space-y-3"
         >
-          {menuItems.map(({ title, to, icon, isDropdown, subMenu }) => {
+          {menuItems.map(({ title, to, icon, isDropdown, subMenu }, index) => {
             const isActive = menuActive === title;
             const isOpen = activeDropdown === title;
             return (
               <div key={title} className="w-full">
+                {index === 0 && isSidebarOpen && (
+                  <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
+                )}
+                {title === "Settings" && isSidebarOpen && (
+                  <>
+                    <div className="w-full h-[1px] bg-white opacity-20 my-3" />
+                    <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">SETTINGS</p>
+                  </>
+                )}
                 {isDropdown ? (
                   <button
                     onClick={() => {
@@ -223,11 +258,11 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                         setActiveDropdown(isOpen ? null : title);
                       }
                     }}
-                    className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md text-white ${
-                      isActive || isOpen ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+                    className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md ${
+                      isActive || isOpen ? "bg-white text-black" : "text-[#ADADAD]"
                     }`}
                   >
-                    <div className="flex items-center space-x-3 text-white">
+                    <div className="flex items-center space-x-3">
                       {icon}
                       {isSidebarOpen && (
                         <h1 className="text-sm font-medium">{title}</h1>
@@ -238,13 +273,13 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                         <CaretUp
                           size={16}
                           weight="fill"
-                          className="text-white"
+                          className="text-[#ADADAD]"
                         />
                       ) : (
                         <CaretDown
                           size={16}
                           weight="fill"
-                          className="text-white"
+                          className="text-[#ADADAD]"
                         />
                       ))}
                   </button>
@@ -256,8 +291,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                       setMenuActive(title);
                       handleMenuClick();
                     }}
-                    className={`w-full flex items-center text-white p-2 duration-300 ease-in-out rounded-md ${
-                      isActive ? "bg-[#3F8DFB]" : "hover:bg-[#3F8DFB]"
+                    className={`w-full flex items-center ${!isSidebarOpen && "justify-center"} p-2 duration-300 ease-in-out rounded-md ${
+                      isActive ? "bg-white text-black" : "text-[#ADADAD]"
                     }`}
                   >
                     <div className="flex items-center space-x-3">
@@ -280,7 +315,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         </div>
       </div>
       <div className={`w-full flex flex-col items-center justify-center`}>
-        {!location.pathname.includes("/employee-portal") &&
+        {/* {!location.pathname.includes("/employee-portal") &&
           user?.isEnablePortalAccess && (
             <button
               onClick={() => navigate("/employee-portal")}
@@ -321,24 +356,81 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </h1>
             )}
           </button>
-        )}
-        <button
+        )} */}
+        {/* <button
           onClick={handleLogout}
           className="flex items-center justify-center space-x-3 text-white py-4 w-full duration-300 ease-in-out rounded-md bg-gray-900 hover:bg-gray-950"
         >
           <DoorOpen size={25} />
           {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
-        </button>
-        {/* Toggle button - hide on mobile for employee portal */}
-        {(!isEmployeePortal || !isMobile) && (
-          <div
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="w-full h-14 flex items-center justify-center bg-[#181C2E] cursor-pointer"
-          >
-            <ArrowLeft className={`text-white text-xl transition-transform duration-300 ${isSidebarOpen ? '' : 'rotate-180'}`} />
+        </button> */}
+        <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative">
+          <div className="w-full my-5 h-[1px] bg-white"></div>
+          <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
+            <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2`}>
+              <div className="w-full flex items-center justify-start space-x-2">
+                <div className="h-9 w-9 rounded-md bg-blue-500 flex items-center justify-center">
+                  <User className="text-white text-lg" />
+                </div>
+                {isSidebarOpen && (
+                  <div className="flex flex-col items-start justify-start">
+                    <p className="text-sm">
+                      {user?.name && user.name.length > 10
+                        ? `${user.name.slice(0, 10)}...`
+                        : user?.name}
+                    </p>
+
+                    <p className="text-sm">
+                      {(() => {
+                        const roleName = user?.role?.name || '';
+
+                        const display =
+                          roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;
+
+                        return display.length > 10 ? `${display.slice(0, 10)}...` : display;
+                      })()}
+                    </p>
+                  </div>
+                )}
+              </div>
+              {isSidebarOpen && (
+                <button onClick={() => setShowLogout(!showLogout)} className="flex items-center justify-center">
+                  <CaretUpDown size={20} />
+                </button>
+              )}
+            </div>
+            {(isSidebarOpen && user?.role?.permissions?.length > 0) && (
+              <div className="flex items-center justify-center ps-2">
+                <button onClick={() => {
+                  const employeePortal = location.pathname.includes("/employee-portal")
+                  if(employeePortal){
+                    navigate("/dashboard")
+                  }else{
+                    navigate("/employee-portal")
+                  }
+                }}>
+                  <UserSwitch size={30} className="text-[#0066FE]" />
+                </button>
+              </div>
+            )}
           </div>
-        )}
+          {showLogout && (
+            <button
+              onClick={handleLogout}
+              className="w-[98%] py-2 flex items-center mt-3 justify-center space-x-3 duration-300 ease-in-out rounded-md bg-white hover:bg-gray-100"
+            >
+              <DoorOpen size={25} />
+              {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
+            </button>
+          )}
+        </div>
       </div>
+      {/* Toggle button - hide on mobile for employee portal */}
+      <button 
+        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        className={`absolute border-2 flex items-center justify-center p-1 -right-4 ${isSidebarOpen ? "bottom-7" : "bottom-[23px]"} bg-white rounded-lg`}>
+          <CaretLeft size={18} className={`transition-transform duration-300 ${isSidebarOpen ? '' : 'rotate-180'}`} />
+        </button>
       </div>
     </Fragment>
   );
