@@ -44,37 +44,55 @@ function PaginationPages({ totalPages = 0, currentPage = 1, setCurrentPage }) {
   };
 
   return (
-    <div 
-        className="h-7 w-fit flex rounded-lg overflow-hidden space-x-2"
-    >
-        {/* Previous button */}
-        <button
-            className={`w-7 h-full shadow-sm flex items-center justify-center rounded-md`}
-            onClick={() => handlePageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-        >
-            <CaretLeft size={15} weight="fill" className={`${currentPage === 1 ? "text-white" : "text-gray-300"}`} />
-        </button>
+    <div className="h-8 w-fit flex items-center gap-2">
+      {/* Previous button */}
+      <button
+        className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-gray-100 disabled:hover:bg-transparent disabled:cursor-not-allowed disabled:opacity-40"
+        onClick={() => handlePageChange(currentPage - 1)}
+        disabled={totalPages <= 1 || currentPage === 1}
+      >
+        <CaretLeft size={18} weight="bold" className="text-gray-600" />
+      </button>
 
-        {/* Page numbers */}
-        {renderPageNumbers().map((page, index) => (
-            <button
+      {/* Page numbers */}
+      <div className="h-8 flex items-center gap-2">
+        {renderPageNumbers().map((page, index) => {
+          if (page === "...") {
+            return (
+              <span
                 key={index}
-                className={`w-7 h-full shadow-sm flex items-center justify-center rounded-md ${currentPage == page ? "bg-blue-500 text-white" : "bg-gray-200"}`}
-                onClick={() => typeof page === "number" && handlePageChange(page)}
-            >
+                className="px-2 text-gray-400 select-none"
+              >
                 {page}
-            </button>
-        ))}
+              </span>
+            );
+          }
 
-        {/* Next button */}
-        <button
-            className="w-7 h-full shadow-sm flex items-center justify-center rounded-md"
-            onClick={() => handlePageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-        >
-            <CaretRight size={15} weight="fill" className={`${currentPage !== totalPages ? "text-white" : "text-gray-300"}`} />
-        </button>
+          const isActive = currentPage == page;
+          return (
+            <button
+              key={index}
+              className={`h-8 min-w-8 px-3 flex items-center justify-center rounded-lg transition-colors ${
+                isActive
+                  ? "bg-gray-100 text-gray-900 font-medium"
+                  : "text-gray-500 hover:text-gray-800 hover:bg-gray-50"
+              }`}
+              onClick={() => typeof page === "number" && handlePageChange(page)}
+            >
+              {page}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Next button */}
+      <button
+        className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-gray-100 disabled:hover:bg-transparent disabled:cursor-not-allowed disabled:opacity-40"
+        onClick={() => handlePageChange(currentPage + 1)}
+        disabled={totalPages <= 1 || currentPage === totalPages}
+      >
+        <CaretRight size={18} weight="bold" className="text-gray-600" />
+      </button>
     </div>
   );
 }

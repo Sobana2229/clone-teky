@@ -11,6 +11,7 @@ import HeaderReusable from '../../component/setting/headerReusable';
 import LoanForm from '../../component/loan/loanForm';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import { checkPermission } from '../../../../helper/globalHelper';
+import PaginationPages from '../../component/paginations';
 
 function LoanPages() {
   const location = useLocation();
@@ -39,6 +40,8 @@ function LoanPages() {
   const [selectedLoanData, setSelectedLoanData] = useState(null);
   const [showFormLoans, setShowFormLoans] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
   const { user } = authStoreManagements();
 
   useEffect(() => {
@@ -170,6 +173,12 @@ function LoanPages() {
     };
   };
 
+  const formatCardName = (name, max = 20) => {
+    if (!name) return '';
+    const cleaned = name.replace(/ Loan$/, ''); // hapus suffix " Loan"
+    return cleaned.length > max ? `${cleaned.slice(0, max)}...` : cleaned;
+  };
+
   const renderSummaryCards = (cards) => {
     if (!cards.length) {
       return (
@@ -182,33 +191,28 @@ function LoanPages() {
     return cards.map((card) => (
       <div
         key={card.id}
-        className={`bg-white h-[400px] w-full rounded-2xl p-4 border cursor-pointer`}
+        className={`bg-white h-[250px] w-full rounded-2xl p-4 border cursor-pointer`}
         onClick={() => handleCardClick(card)}
       >
-        <div className={`w-full h-full rounded-xl flex flex-col justify-between p-5 relative bg-gray-td-50`}>
-          <div className="w-3 h-3 border-2 rounded-full absolute top-2 left-2 bg-white"></div>
-          <div className="w-3 h-3 border-2 rounded-full absolute top-2 right-2 bg-white"></div>
-          <div className="w-3 h-3 border-2 rounded-full absolute bottom-2 left-2 bg-white"></div>
-          <div className="w-3 h-3 border-2 rounded-full absolute bottom-2 right-2 bg-white"></div>
-          
-          <div className="flex justify-end items-start mb-4">
-            <ArrowUpRight size={70} className="" />
+        <div className={`w-full h-full rounded-xl flex flex-col justify-between p-5 relative bg-gray-td-50`}>          
+          <div className="flex justify-end items-start absolute top-4 right-4">
+            <ArrowUpRight size={60} className="" />
           </div>
 
-          <div className="">
-            <h3 className="text-4xl font-semibold text-gray-800 mb-4">
-              {card.name.replace(/ Loan$/, '')}
+          <div className="absolute bottom-5 left-5">
+            <h3 className="text-2xl font-semibold text-gray-800 mb-4">
+              {formatCardName(card.name, 15)}
             </h3>
 
             <div className="flex items-center space-x-2">
               <div className="flex -space-x-2">
-                <div className="w-10 h-10 bg-blue-500 rounded-full border-2 border-white flex items-center justify-center">
+                <div className="w-7 h-7 bg-blue-500 rounded-full border-2 border-white flex items-center justify-center">
                   <span className="text-xs text-white font-medium">👤</span>
                 </div>
-                <div className="w-10 h-10 bg-orange-500 rounded-full border-2 border-white flex items-center justify-center">
+                <div className="w-7 h-7 bg-orange-500 rounded-full border-2 border-white flex items-center justify-center">
                   <span className="text-xs text-white font-medium">👤</span>
                 </div>
-                <div className="w-10 h-10 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
+                <div className="w-7 h-7 bg-green-500 rounded-full border-2 border-white flex items-center justify-center">
                   <span className="text-xs text-white font-medium">👤</span>
                 </div>
               </div>
@@ -224,6 +228,24 @@ function LoanPages() {
 
   const currentData = getCurrentData();
   const headerProps = getHeaderProps();
+
+  const allCards = getFilteredSummaryCards();
+  const totalRecords = allCards.length;
+  const totalPages = Math.max(1, Math.ceil(totalRecords / rowsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * rowsPerPage;
+  const endIndexExclusive = Math.min(startIndex + rowsPerPage, totalRecords);
+  const paginatedCards = allCards.slice(startIndex, endIndexExclusive);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeSection]);
+
+  useEffect(() => {
+    if (currentPage !== safeCurrentPage) {
+      setCurrentPage(safeCurrentPage);
+    }
+  }, [safeCurrentPage]);
 
   return (
     <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-16">
@@ -253,7 +275,7 @@ function LoanPages() {
         />
       ) : (
         <div className="flex w-full flex-1 items-start justify-start bg-gray-td-100">
-          <div className="w-64 flex flex-col p-5 h-full">
+          {/* <div className="w-64 flex flex-col p-5 h-full">
             <div className="">
               <h2 className="text-xl font-semibold text-gray-800 mb-6">Benefits</h2>
               <nav className="space-y-2">
@@ -282,22 +304,48 @@ function LoanPages() {
                 ))}
               </nav>
             </div>
-          </div>
+          </div> */}
 
-          <div className="flex-1 h-full p-8 bg-gray-td-50 overflow-auto">
+          <div className="flex-1 h-full p-8 bg-white overflow-auto relative">
             {checkPermission(user, "Payslips", "View") ? (
               !currentData ? (
                 <div className="text-center text-gray-500">Loading...</div>
               ) : (
                 <>
-                  <div className="grid grid-cols-3 gap-6">
-                    {renderSummaryCards(getFilteredSummaryCards())}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-10 h-[96%] overflow-y-auto pb-20">
+                    {renderSummaryCards(paginatedCards)}
                   </div>
                 </>
               )
             ) : (
               <p>No data available</p>
             )}
+            {/* Pagination */}
+            <div className="w-full absolute bottom-0 z-10 left-0 flex items-center justify-between px-10 py-4 bg-white">
+              <div className="flex items-center gap-3 text-sm text-gray-500">
+                <span>Showing</span>
+                <select
+                  value={rowsPerPage}
+                  onChange={(e) => {
+                    setRowsPerPage(parseInt(e.target.value, 10));
+                    setCurrentPage(1);
+                  }}
+                  className="border rounded-md px-2 py-1 bg-white text-gray-800"
+                >
+                  {[10, 25, 50, 100].map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </div>
+              <span>
+                Showing {totalRecords === 0 ? 0 : startIndex + 1} to {endIndexExclusive} out of {totalRecords} records
+              </span>
+              <PaginationPages
+                totalPages={totalPages}
+                currentPage={safeCurrentPage}
+                setCurrentPage={setCurrentPage}
+              />
+            </div>
           </div>
         </div>
       )}
