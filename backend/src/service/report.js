@@ -2319,8 +2319,11 @@ class ServiceReport {
         }],
         transaction
       });
+      // const reimbursementInitials = reimbursements
+      //   .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+      //   .filter(Boolean);
       const reimbursementInitials = reimbursements
-        .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .map(r => r.Employee?.firstName)
         .filter(Boolean);
 
       // Leave with status 'pending'
@@ -2335,8 +2338,11 @@ class ServiceReport {
         }],
         transaction
       });
+      // const leaveInitials = leaves
+      //   .map(l => l.Employee?.firstName?.charAt(0)?.toUpperCase())
+      //   .filter(Boolean);
       const leaveInitials = leaves
-        .map(l => l.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .map(l => l.Employee?.firstName)
         .filter(Boolean);
 
       // Regularization with status 'pending'
@@ -2351,8 +2357,11 @@ class ServiceReport {
         }],
         transaction
       });
+      // const regularizationInitials = regularizations
+      //   .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+      //   .filter(Boolean);
       const regularizationInitials = regularizations
-        .map(r => r.Employee?.firstName?.charAt(0)?.toUpperCase())
+        .map(r => r.Employee?.firstName)
         .filter(Boolean);
 
       await transaction.commit();

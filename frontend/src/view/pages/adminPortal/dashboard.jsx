@@ -1,13 +1,13 @@
-import { ArrowRightIcon, ArrowSquareOut, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, SuitcaseIcon, Wallet } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowSquareOut, Calendar, CaretDownIcon, CaretLeft, CaretRight, ChartBar, CurrencyDollarIcon, FileText, Funnel, PersonArmsSpread, SuitcaseIcon, User, Wallet } from "@phosphor-icons/react";
 import HeaderReusable from "../../component/setting/headerReusable";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import DashboardAreaChart from "../../component/adminPortal/dashboardAreaChart";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import reportStoreManagements from "../../../store/tdPayroll/report";
 import authStoreManagements from "../../../store/tdPayroll/auth";
 import { Plant } from "@phosphor-icons/react/dist/ssr";
-import { Link } from "react-router-dom";
 
 function Dashboard() {
   const { fetchDataReport, dataDashboard, loading } = reportStoreManagements();
@@ -141,9 +141,27 @@ function Dashboard() {
   const totalAdvanceSalary = dataDashboard?.totalAdvanceSalary || 0;
 
   // Calculate percentages for employee bar
-  const citizenPercentage = employeeData.total > 0 ? (employeeData.citizen / employeeData.total) * 100 : 0;
-  const permanentPercentage = employeeData.total > 0 ? (employeeData.permanent / employeeData.total) * 100 : 0;
-  const foreignPercentage = employeeData.total > 0 ? (employeeData.foreign / employeeData.total) * 100 : 0;
+  const useNormalizedEmployeeBar = true;
+  const employeeBarTotal = (employeeData.citizen || 0) + (employeeData.permanent || 0) + (employeeData.foreign || 0);
+  const employeePercentageTotal = employeeBarTotal > 0 ? employeeBarTotal : employeeData.total;
+  const citizenPercentage = employeePercentageTotal > 0 ? (employeeData.citizen / employeePercentageTotal) * 100 : 0;
+  const permanentPercentage = employeePercentageTotal > 0 ? (employeeData.permanent / employeePercentageTotal) * 100 : 0;
+  const foreignPercentage = employeePercentageTotal > 0 ? (employeeData.foreign / employeePercentageTotal) * 100 : 0;
+  let citizenBarPercentage = citizenPercentage;
+  let permanentBarPercentage = permanentPercentage;
+  let foreignBarPercentage = foreignPercentage;
+  if (employeePercentageTotal > 0) {
+    const remainder = 100 - (citizenBarPercentage + permanentBarPercentage + foreignBarPercentage);
+    if (Math.abs(remainder) > 0.0001) {
+      if ((employeeData.foreign || 0) > 0) {
+        foreignBarPercentage = Math.max(0, foreignBarPercentage + remainder);
+      } else if ((employeeData.permanent || 0) > 0) {
+        permanentBarPercentage = Math.max(0, permanentBarPercentage + remainder);
+      } else {
+        citizenBarPercentage = Math.max(0, citizenBarPercentage + remainder);
+      }
+    }
+  }
 
   // Get notification data from API
   const dataNotif = dataDashboard?.dataNotif || { reimbursements: [], leave: [], regulation: [] };
@@ -302,23 +320,75 @@ function Dashboard() {
                   </div>
 
                   {/* Progress Bar */}
-                  <div
-                    className="w-full h-2 rounded-full gap-[2px] mb-4 flex overflow-hidden"
-                  >
-                    <div
-                      className="h-full bg-[#fbbf24]"
-                      style={{ width: `${citizenPercentage}%` }}
-                    ></div>
-                    <div
-                      className="h-full bg-[#5fe6c2]"
-                      style={{ width: `${permanentPercentage}%` }}
-                    ></div>
-                    <div
-                      className="h-full bg-[#75b6ff] rounded-r-full"
-                      style={{ width: `${foreignPercentage}%` }}
-                    ></div>
-                  </div>
+                  {useNormalizedEmployeeBar ? (
+                    <div className="w-full h-2 rounded-full mb-4 flex overflow-visible">
+                      <div
+                        className="h-full bg-[#FFD41F] relative group cursor-pointer rounded-l-full"
+                        style={{ width: `${citizenBarPercentage}%` }}
+                      >
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-50">
+                          <div className="bg-black text-white p-2 rounded-md flex items-center justify-center gap-2 min-w-[100px]">
+                            <div className="flex items-center gap-2">
+                              <PersonArmsSpread size={18} weight="fill" className="text-[#FFD41F]" />
+                              <span className="text-base font-normal">Citizen</span>
+                            </div>
+                            <span className="text-base font-semibold">{employeeData.citizen}</span>
+                          </div>
+                          <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[7px] border-l-transparent border-r-transparent border-t-black mx-auto"></div>
+                        </div>
+                      </div>
 
+                      <div
+                        className="h-full bg-[#884DFF] relative group cursor-pointer"
+                        style={{ width: `${permanentBarPercentage}%` }}
+                      >
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-50">
+                          <div className="bg-black text-white p-2 rounded-md flex items-center justify-center gap-2 min-w-[100px]">
+                            <div className="flex items-center gap-2">
+                              <PersonArmsSpread size={18} weight="fill" className="text-[#884DFF]" />
+                              <span className="text-base font-normal">Permanent</span>
+                            </div>
+                            <span className="text-base font-semibold">{employeeData.permanent}</span>
+                          </div>
+                          <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[7px] border-l-transparent border-r-transparent border-t-black mx-auto"></div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="h-full bg-[#00E096] relative group cursor-pointer rounded-r-full"
+                        style={{ width: `${foreignBarPercentage}%` }}
+                      >
+                        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-50">
+                          <div className="bg-black text-white p-2 rounded-md flex items-center justify-center gap-2 min-w-[100px]">
+                            <div className="flex items-center gap-2">
+                              <PersonArmsSpread size={18} weight="fill" className="text-[#00E096]" />
+                              <span className="text-base font-normal">Foreigner</span>
+                            </div>
+                            <span className="text-base font-semibold">{employeeData.foreign}</span>
+                          </div>
+                          <div className="w-0 h-0 border-l-[7px] border-r-[7px] border-t-[7px] border-l-transparent border-r-transparent border-t-black mx-auto"></div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="w-full h-2 rounded-full mb-4 flex overflow-hidden"
+                    >
+                      <div
+                        className="h-full bg-[#FFD41F] relative"
+                        style={{ width: `${citizenPercentage}%` }}
+                      >
+                      </div>
+                      <div
+                        className="h-full bg-[#884DFF]"
+                        style={{ width: `${permanentPercentage}%` }}
+                      ></div>
+                      <div
+                        className="h-full bg-[#00E096] rounded-r-full"
+                        style={{ width: `${foreignPercentage}%` }}
+                      ></div>
+                    </div>
+                  )}
                   {/* Legend */}
                   <div
                     className="
@@ -327,15 +397,15 @@ function Dashboard() {
                   "
                   >
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#fbbf24]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#FFD41F]"></div>
                       <span>{Math.round(citizenPercentage)}% Citizen</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#5fe6c2]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#884DFF]"></div>
                       <span>{Math.round(permanentPercentage)}% Permanent</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-[#75b6ff]"></div>
+                      <div className="w-2 h-2 rounded-full bg-[#00E096]"></div>
                       <span>{Math.round(foreignPercentage)}% Foreigner</span>
                     </div>
                   </div>
@@ -442,9 +512,9 @@ function Dashboard() {
                   onClick={() => setIsDropdownFilterOpen(!isDropdownFilterOpen)}
                   className="flex items-center flex-shrink-0 px-2 gap-2 rounded-lg border border-gray-300"
                 >
-                  <div className={`w-2 h-2 ${filter.component === "All Components + Taxes" ? "bg-[#5de4c2]" :
-                      filter.component === "All Components" ? "bg-blue-500" :
-                        "bg-orange-500"
+                  <div className={`w-2 h-2 ${filter.component === "All Components + Taxes" ? "bg-[#14C9A3]" :
+                      filter.component === "All Components" ? "bg-[#1F87FF]" :
+                        "bg-[#FF8800]"
                     } rounded-full`}></div>
 
                   <span className="text-sm text-gray-600 whitespace-nowrap">
@@ -476,7 +546,7 @@ function Dashboard() {
                             ${filter.component === "All Components + Taxes" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
                           `}
                         >
-                          <div className="w-2 h-2 bg-[#5de4c2] rounded-full"></div>
+                          <div className="w-2 h-2 bg-[#14C9A3] rounded-full"></div>
                           <span className="text-sm font-medium text-gray-900">
                             Net Salary + SPK Con...
                           </span>
@@ -491,7 +561,7 @@ function Dashboard() {
                           ${filter.component === "All Components" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
                           `}
                         >
-                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                          <div className="w-2 h-2 bg-[#1F87FF] rounded-full"></div>
                           <span className="text-sm text-gray-700">All Components</span>
                         </button>
 
@@ -504,7 +574,7 @@ function Dashboard() {
                           ${filter.component === "Taxes" ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"}
                           `}
                         >
-                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                          <div className="w-2 h-2 bg-[#FF8800] rounded-full"></div>
                           <span className="text-sm text-gray-700">Taxes</span>
                         </button>
                       </div>
@@ -724,7 +794,7 @@ function Dashboard() {
                 >
                   <div className="w-full flex items-center justify-start space-x-3">
                     <div className="rounded-full flex items-center justify-center text-2xl">
-                      <Plant className="text-orange-500" weight="regular" />
+                      <Plant className="text-[#FF8800]" weight="regular" />
                     </div>
                     <p className="text-lg text-gray-600">SPK</p>
                   </div>
@@ -751,7 +821,7 @@ function Dashboard() {
                 >
                   <div className="w-full flex items-center justify-start space-x-3">
                     <div className="rounded-full flex items-center justify-center text-2xl">
-                      <SuitcaseIcon className="text-blue-500" weight="regular" />
+                      <SuitcaseIcon className="text-[#1F87FF]" weight="regular" />
                     </div>
                     <p className="text-lg text-gray-600">Loan</p>
                   </div>
@@ -834,9 +904,9 @@ function Dashboard() {
                 </div>
               </div>
 
-              <div className="w-1/3 flex flex-col space-y-10">
+              <div className="w-[33%] flex flex-col space-y-10">
                 {/* Toggle Buttons */}
-                <div className="flex bg-[#1C1C1C0D] rounded-full items-center justify-between p-2">
+                <div className="flex bg-[#1C1C1C0D] rounded-full items-center justify-between p-1">
                   <button
                     onClick={() => setPieChartToggle('loan')}
                     className={`
@@ -864,7 +934,7 @@ function Dashboard() {
                     Advance Salary
                   </button>
                 </div>
-                <div className="w-1/2 flex flex-col gap-6 flex-1">
+                <div className="w-[70%] flex flex-col gap-6 flex-1">
                   {/* Stats */}
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between px-2 border-s-2 border-black">
@@ -988,7 +1058,8 @@ function Dashboard() {
                 }
                 return (
                   <div
-                    className="w-full flex flex-col items-start justify-start flex-shrink-0  p-2 border-s-4 border-blue-400  rounded-lg"
+                    className={`w-full flex flex-col items-start justify-start flex-shrink-0 p-2 border-s-8 
+                      ${claim.type == "Attendance" ? "border-[#1C1C1C]": "border-[#0066FE]"} rounded-xl`}
                   >
                     <div
                       key={claim.id}
@@ -997,7 +1068,16 @@ function Dashboard() {
                     >
                       <h1 className="font-semibold text-lg">{claim.type}</h1>
                       <span className="text-gray-700 text-base flex-1">
-                        {claim.label}
+                        {claim.label} 
+                        {claim.initials?.length > 0 && (
+                          <span className="text-gray-700 text-base flex-1"> Requests from {
+                              claim.initials
+                                ?.slice(0, 3)
+                                .map(ch => ch)
+                                .join(', ')
+                            } and another are pending your approval.
+                          </span>
+                        )}
                       </span>
                       <div className="w-full flex items-center justify-between">
                         {/* Avatar initials from API */}
@@ -1007,7 +1087,7 @@ function Dashboard() {
                               key={idx}
                               className={`h-8 w-8 rounded-full ${getRandomColor(idx)} text-gray-700 text-sm font-medium flex items-center justify-center ring-2 ring-white ${idx !== 0 ? '-ml-3' : ''}`}
                             >
-                              {ch}
+                              {ch?.charAt(0)?.toUpperCase()}
                             </div>
                           ))}
                           {claim.initials.length > 3 && (
