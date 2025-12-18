@@ -308,10 +308,10 @@ function LoanPages() {
   }, [safeCurrentPage]);
 
   return (
-    <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-16">
-      {!showDetail && (
+    <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
+      {/* {!showDetail && (
         <HeaderReusable {...headerProps} />
-      )}
+      )} */}
       
       {showFormLoans ? (
         <div className="w-full flex-1 bg-gray-td-100">
@@ -366,7 +366,7 @@ function LoanPages() {
             </div>
           </div> */}
 
-          <div className="flex-1 h-full p-8 bg-white overflow-auto relative">
+          <div className="flex-1 h-full p-5 bg-white overflow-auto relative">
             {checkPermission(user, "Payslips", "View") ? (
               !currentData ? (
                 <div className="text-center text-gray-500">Loading...</div>
