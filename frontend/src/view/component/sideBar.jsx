@@ -238,12 +238,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             return (
               <div key={title} className="w-full">
                 {index === 0 && isSidebarOpen && (
-                  <span className="text-[#989898] text-[10px] font-normal px-2 tracking-widest">MAIN</span>
+                  <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
                 )}
                 {title === "Settings" && isSidebarOpen && (
                   <>
                     <div className="w-full h-[1px] bg-white opacity-20 my-3" />
-                    <span className="text-[#989898] text-[10px] font-normal px-2 tracking-widest">SETTINGS</span>
+                    <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">SETTINGS</p>
                   </>
                 )}
                 {isDropdown ? (

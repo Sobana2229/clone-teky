@@ -20,6 +20,65 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             .join(" ");
     };
 
+    const getBreadcrumbsFromRoutes = (pathname, routes = [], options = {}) => {
+        const { baseLabel = "Main", baseOnlyPaths = [] } = options;
+        const base = [{ label: baseLabel }];
+
+        // if (!pathname || pathname === "/" || baseOnlyPaths.includes(pathname)) return base;
+
+        const matchTop = routes.find((r) => r?.to === pathname);
+        if (matchTop) {
+            return [...base, { label: matchTop.title }];
+        }
+
+        const matchChild = routes
+            .filter((r) => Array.isArray(r?.subMenu))
+            .map((r) => {
+                const child = r.subMenu.find((s) => s?.to === pathname);
+                return child ? { parent: r.title, child: child.title } : null;
+            })
+            .find(Boolean);
+
+        if (matchChild) {
+            return [...base, { label: matchChild.parent }, { label: matchChild.child }];
+        }
+
+        const last = pathname.split("/").filter(Boolean).pop();
+        return [...base, { label: toTitleCaseFromSlug(last) || pathname }];
+    };
+
+    const getBreadcrumbs = (pathname, isEmployeePortal) => {
+        const adminRoutes = [
+            { title: "Dashboard", to: "/dashboard" },
+            { title: "Employees", to: "/employees" },
+            { title: "Pay Runs", to: "/pay-runs" },
+            { title: "Approvals", to: "/reimbursement", subMenu: SideBarApprovals },
+            { title: "Benefits", to: "/loan" },
+            { title: "Documents", to: "/documents" },
+            { title: "Reports", to: "/reports" },
+            { title: "Settings", to: "/setting" },
+        ];
+
+        const employeeRoutes = [
+            { title: "Home", to: "/employee-portal" },
+            { title: "Salary Details", to: "/employee-portal/salary-detail" },
+            { title: "Leave & Attendance", to: "/employee-portal/leave-attendance" },
+            { title: "Reimbursement", to: "/employee-portal/reimbursement" },
+            { title: "Documents", to: "/employee-portal/document" },
+            { title: "Benefits", to: "/employee-portal/loan" },
+        ];
+
+        if (isEmployeePortal) {
+            return getBreadcrumbsFromRoutes(pathname, employeeRoutes, {
+                baseOnlyPaths: ["/employee-portal"],
+            });
+        }
+
+        return getBreadcrumbsFromRoutes(pathname, adminRoutes, {
+            baseOnlyPaths: ["/dashboard"],
+        });
+    };
+
     const getAdminBreadcrumbs = (pathname) => {
         const adminRoutes = [
             { title: "Dashboard", to: "/dashboard" },
@@ -68,6 +127,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
         }
     };
     const isEmployeePortal = location.pathname.includes("/employee-portal");
+    const breadcrumbs = getBreadcrumbs(location.pathname, isEmployeePortal);
     
     return (
         <div className={`
@@ -88,7 +148,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                             >
                                 <CaretLeft size={20} />
                             </button>
-                            {getAdminBreadcrumbs(location.pathname).map((crumb, idx, arr) => {
+                            {breadcrumbs.map((crumb, idx, arr) => {
                                 const isLast = idx === arr.length - 1;
                                 return (
                                     <div key={`${crumb.label}-${idx}`} className="flex items-center space-x-2">
@@ -154,6 +214,28 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             {
                 location.pathname.includes("/employee-portal") && (
                     <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
+                        <div className="flex items-center justify-start space-x-2">
+                            <button
+                                type="button"
+                                onClick={() => navigate(-1)}
+                                className="p-1 rounded-md hover:bg-gray-100"
+                                aria-label="Back"
+                            >
+                                <CaretLeft size={20} />
+                            </button>
+                            {breadcrumbs.map((crumb, idx, arr) => {
+                                const isLast = idx === arr.length - 1;
+                                return (
+                                    <div key={`${crumb.label}-${idx}`} className="flex items-center space-x-2">
+                                        <span className={`text-sm ${isLast ? "font-semibold text-black" : "text-gray-500"}`}>
+                                            {crumb.label}
+                                        </span>
+                                        {!isLast && <span className="text-gray-400">/</span>}
+                                    </div>
+                                );
+                            })}
+                        </div>
+
                         <div className="h-full flex items-center justify-start space-x-4">
                             {/* Hamburger menu button for mobile */}
                             <button
