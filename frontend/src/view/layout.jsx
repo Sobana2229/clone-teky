@@ -393,6 +393,9 @@ function Layout() {
     "/leave-approval",
     // "/form-six-teen",
     "/loan",
+    "/benefits",
+    "/loans",
+    "/advance-salary",
     "/giving",
     "/documents",
     "/reports",
@@ -415,6 +418,8 @@ function Layout() {
     matchPath("/add-employees/:id", location.pathname) ||
     matchPath("/employees/:id", location.pathname) ||
     matchPath("/loan/:id", location.pathname) ||
+    matchPath("/benefits/:id", location.pathname) ||
+    matchPath("/loans/:id", location.pathname) ||
     matchPath("/advance-salary/:id", location.pathname) ||
     matchPath("/templates/:id", location.pathname) ||
     matchPath("/invite-employee/:token", location.pathname) ||

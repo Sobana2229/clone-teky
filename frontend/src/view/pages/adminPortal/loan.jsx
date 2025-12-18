@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   CreditCard, 
   ArrowUpRight,
@@ -12,12 +13,42 @@ import authStoreManagements from '../../../store/tdPayroll/auth';
 import { checkPermission } from '../../../../helper/globalHelper';
 
 function LoanPages() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { getLoan, loanCard, loanAdvanceSalary } = loanStoreManagements();
-  const [activeSection, setActiveSection] = useState(loanCard ? 'loans' : 'advance-salary');
+  const getSectionFromPathname = (pathname) => {
+    if (pathname === '/advance-salary') return 'advance-salary';
+    if (pathname === '/advance-salary/') return 'advance-salary';
+    if (pathname === '/loans') return 'loans';
+    if (pathname === '/loans/') return 'loans';
+    if (pathname === '/loan') return 'loans';
+    if (pathname === '/loan/') return 'loans';
+    return null;
+  };
+
+  const getPathForSection = (section) => {
+    if (section === 'advance-salary') return '/advance-salary';
+    return '/loans';
+  };
+
+  const [activeSection, setActiveSection] = useState(() => {
+    const byPath = getSectionFromPathname(location.pathname);
+    if (byPath) return byPath;
+    return loanCard ? 'loans' : 'advance-salary';
+  });
   const [selectedLoanData, setSelectedLoanData] = useState(null);
   const [showFormLoans, setShowFormLoans] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
   const { user } = authStoreManagements();
+
+  useEffect(() => {
+    const byPath = getSectionFromPathname(location.pathname);
+    if (byPath && byPath !== activeSection) {
+      setActiveSection(byPath);
+      setSelectedLoanData(null);
+      setShowFormLoans(false);
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if(!loanCard){
@@ -238,6 +269,11 @@ function LoanPages() {
                       setActiveSection(item.id);
                       setSelectedLoanData(null);
                       setShowFormLoans(false);
+
+                      const nextPath = getPathForSection(item.id);
+                      if (location.pathname !== nextPath) {
+                        navigate(nextPath);
+                      }
                     }}
                   >
                     {item.icon}

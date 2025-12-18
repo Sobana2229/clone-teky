@@ -1302,7 +1302,7 @@ function TableReusable({
                 <th
                   key={idx}
                   scope="col"
-                  className="px-6 py-5 bg-blue-td-50 text-left text-base font-medium text-blue-td-600 uppercase tracking-wider border-b-[1px]"
+                  className="px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
                 >
                   {el}
                 </th>

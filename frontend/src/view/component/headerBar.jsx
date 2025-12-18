@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import authStoreManagements from "../../store/tdPayroll/auth";
 import { useState } from "react";
 import ReuseableInput from "./reuseableInput";
-import { SideBarApprovals } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits } from "../../../data/subSidebar.js";
 
 function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCalculator }) {
     const location = useLocation();
@@ -25,9 +25,16 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
         const base = [{ label: baseLabel }];
 
         // if (!pathname || pathname === "/" || baseOnlyPaths.includes(pathname)) return base;
+        if (!pathname || pathname === "/" || baseOnlyPaths.includes(pathname)) return base;
 
         const matchTop = routes.find((r) => r?.to === pathname);
         if (matchTop) {
+            if (Array.isArray(matchTop?.subMenu) && matchTop.subMenu.length > 0) {
+                const child = matchTop.subMenu.find((s) => s?.to === pathname);
+                if (child) {
+                    return [...base, { label: matchTop.title }, { label: child.title }];
+                }
+            }
             return [...base, { label: matchTop.title }];
         }
 
@@ -53,7 +60,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             { title: "Employees", to: "/employees" },
             { title: "Pay Runs", to: "/pay-runs" },
             { title: "Approvals", to: "/reimbursement", subMenu: SideBarApprovals },
-            { title: "Benefits", to: "/loan" },
+            { title: "Benefits", to: "/loans", subMenu: SideBarBenefits },
             { title: "Documents", to: "/documents" },
             { title: "Reports", to: "/reports" },
             { title: "Settings", to: "/setting" },
