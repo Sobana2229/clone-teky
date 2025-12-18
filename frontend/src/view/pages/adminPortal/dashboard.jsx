@@ -1186,7 +1186,13 @@ function Dashboard() {
                           }}
                         >
                           {(pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary).map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} style={{ cursor: 'pointer' }} />
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={entry.color}
+                              tabIndex={-1}
+                              onMouseDown={(e) => e.preventDefault()}
+                              style={{ cursor: 'pointer', outline: 'none' }}
+                            />
                           ))}
                         </Pie>
                       </PieChart>
