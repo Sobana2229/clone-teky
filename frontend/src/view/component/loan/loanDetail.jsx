@@ -212,8 +212,8 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     const filteredDataList = getFilteredDataList();
 
     return (
-        <div className="w-full flex-col h-screen bg-gray-50 flex">
-            {!isLoanEmployeePortal ?(<div className="w-full flex items-center justify-between border-b border-gray-200 bg-white"
+            <div className="w-full flex-col h-screen bg-gray-50 flex">
+                {!isLoanEmployeePortal ?(<div className="w-full flex items-center justify-between border-b border-gray-200 bg-white"
         >
                 <div className="p-4 h-16 w-[23.9%] flex items-center justify-between border-r">
                     <div className="flex items-center space-x-2">

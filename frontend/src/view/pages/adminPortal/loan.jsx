@@ -12,10 +12,12 @@ import LoanForm from '../../component/loan/loanForm';
 import authStoreManagements from '../../../store/tdPayroll/auth';
 import { checkPermission } from '../../../../helper/globalHelper';
 import PaginationPages from '../../component/paginations';
+import { useNavigation } from '../../../context/NavigationContext';
 
 function LoanPages() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { setCustomBackHandler } = useNavigation();
   const { getLoan, loanCard, loanAdvanceSalary } = loanStoreManagements();
   const getSectionFromPathname = (pathname) => {
     if (pathname === '/advance-salary') return 'advance-salary';
@@ -66,6 +68,18 @@ function LoanPages() {
       getLoan(access_token, "card-advance-salary");
     }
   }, []);
+
+  useEffect(() => {
+    if (selectedLoanData || showDetail) {
+      setCustomBackHandler(() => handleCustomBack);
+    } else {
+      setCustomBackHandler(null);
+    }
+
+    return () => {
+      setCustomBackHandler(null);
+    };
+  }, [selectedLoanData, showDetail]);
 
   const getSidebarItems = () => {
     const items = [
@@ -127,6 +141,15 @@ function LoanPages() {
   const handleBackToSummary = () => {
     setSelectedLoanData(null);
     setShowFormLoans(false);
+    setShowDetail(false);
+  };
+
+  const handleCustomBack = () => {
+    if (showDetail) {
+      setShowDetail(false);
+    } else if (selectedLoanData) {
+      handleBackToSummary();
+    }
   };
 
   const addLoans = () => {

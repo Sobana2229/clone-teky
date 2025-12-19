@@ -107,6 +107,10 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
     setShowDetail(false);
   }
 
+  const handleBackToList = () => {
+    setShowDetail(false);
+  };
+
   const handleEditLoan = async (loanUuid) => {
     setTempUuid(loanUuid);
     const access_token = localStorage.getItem("accessToken");

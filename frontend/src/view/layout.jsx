@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import SideBar from "./component/sideBar";
 import ScrollToTop from "./component/scrollToTop";
+import { NavigationProvider } from "../context/NavigationContext";
 import authStoreManagements from "../store/tdPayroll/auth";
 import configurationStoreManagements from "../store/tdPayroll/configuration";
 import organizationStoreManagements from "../store/tdPayroll/setting/organization";
@@ -449,34 +450,36 @@ function Layout() {
   }
 
   return (
-    <div className="w-full h-screen flex relative overflow-hidden">
-      <ScrollToTop />
-      {!location.pathname.includes("/templates") &&
-        location.pathname !== "/register-organization" &&
-        !location.pathname.includes("/invite-employee") &&
-        !location.pathname.includes("/invite-user") &&
-        !location.pathname.includes("/invite-sender-email") && (
-          <>
-            {/* !location.pathname.includes("/employee-portal") &&  */!location.pathname.includes("/setting") && (
-            <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
-          )}
-            {!location.pathname.includes("/setting") && (
-              <SideBar
-                setIsSidebarOpen={setIsSidebarOpen}
-                isSidebarOpen={isSidebarOpen}
-              />
+    <NavigationProvider>
+      <div className="w-full h-screen flex relative overflow-hidden">
+        <ScrollToTop />
+        {!location.pathname.includes("/templates") &&
+          location.pathname !== "/register-organization" &&
+          !location.pathname.includes("/invite-employee") &&
+          !location.pathname.includes("/invite-user") &&
+          !location.pathname.includes("/invite-sender-email") && (
+            <>
+              {/* !location.pathname.includes("/employee-portal") &&  */!location.pathname.includes("/setting") && (
+              <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
             )}
-          </>
-        )}
-      <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">
-        {showCalculator && (
-          <div className="absolute bottom-0 left-3 z-50">
-            <SimpleCalculator />
-          </div>
-        )}
-        <Outlet />
+              {!location.pathname.includes("/setting") && (
+                <SideBar
+                  setIsSidebarOpen={setIsSidebarOpen}
+                  isSidebarOpen={isSidebarOpen}
+                />
+              )}
+            </>
+          )}
+        <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">
+          {showCalculator && (
+            <div className="absolute bottom-0 left-3 z-50">
+              <SimpleCalculator />
+            </div>
+          )}
+          <Outlet />
+        </div>
       </div>
-    </div>
+    </NavigationProvider>
   );
 }
 

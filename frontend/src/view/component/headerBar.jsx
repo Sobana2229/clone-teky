@@ -4,12 +4,14 @@ import authStoreManagements from "../../store/tdPayroll/auth";
 import { useState } from "react";
 import ReuseableInput from "./reuseableInput";
 import { SideBarApprovals, SideBarBenefits } from "../../../data/subSidebar.js";
+import { useNavigation } from "../../context/NavigationContext";
 
 function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCalculator }) {
     const location = useLocation();
     const { user, logout } = authStoreManagements();
     const navigate = useNavigate();
     const [showProfilePopup, setShowProfilePopup] = useState(false);
+    const { customBackHandler } = useNavigation();
 
     const toTitleCaseFromSlug = (slug) => {
         if (!slug) return "";
@@ -149,7 +151,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
                         <div className="flex items-center justify-start space-x-2">
                             <button
                                 type="button"
-                                onClick={() => navigate(-1)}
+                                onClick={customBackHandler || (() => navigate(-1))}
                                 className="p-1 rounded-md hover:bg-gray-100"
                                 aria-label="Back"
                             >
