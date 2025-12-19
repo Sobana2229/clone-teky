@@ -7,6 +7,8 @@ import TableReusable from "../setting/tableReusable";
 import { loanHeaders, advanceSalaryHeaders } from "../../../../data/dummy";
 import PaginationPages from "../paginations";
 import LoanDetail from "./loanDetail";
+import Modal from "react-modal";
+import FormModal from "../formModal";
 
 function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setShowDetail, setSelectedLoanData, activeSection, handleAddLoan}) {
   const { getLoan, loanData, loanDataByUuid, getLoanByUuid } = loanStoreManagements();
@@ -14,7 +16,10 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
   const [currentPage, setCurrentPage] = useState(1);
   const [tempUuid, setTempUuid] = useState("");
   const [isUpdate, setIsUpdate] = useState(false);
-  
+  const [showModalRecordPayment, setShowModalRecordPayment] = useState(false);
+  const [modalPauseLoans, setModalPauseLoans] = useState(false);
+  const [selectedLoanForAction, setSelectedLoanForAction] = useState(null);
+
   // Dynamic initial filter berdasarkan props
   const [filter, setFilter] = useState({
     employeeUuid: "",
@@ -102,6 +107,30 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
     setShowDetail(false);
   }
 
+  const handleEditLoan = async (loanUuid) => {
+    setTempUuid(loanUuid);
+    const access_token = localStorage.getItem("accessToken");
+    await getLoanByUuid(access_token, loanUuid);
+    setIsUpdate(true);
+    setShowFormLoans(true);
+  };
+
+  const handleRecordPayment = async (loanUuid) => {
+    setTempUuid(loanUuid);
+    const access_token = localStorage.getItem("accessToken");
+    await getLoanByUuid(access_token, loanUuid);
+    setSelectedLoanForAction(loanDataByUuid);
+    setShowModalRecordPayment(true);
+  };
+
+  const handlePauseLoan = async (loanUuid) => {
+    setTempUuid(loanUuid);
+    const access_token = localStorage.getItem("accessToken");
+    await getLoanByUuid(access_token, loanUuid);
+    setSelectedLoanForAction(loanDataByUuid);
+    setModalPauseLoans(true);
+  };
+
   return (
     <div className={`w-full h-screen flex flex-col items-start justify-start relative bg-white`}>
       {showDetail ? (
@@ -137,7 +166,10 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
                   dataHeaders={isAdvance ? advanceSalaryHeaders : loanHeaders} 
                   dataTable={loanData?.list} 
                   tableFor="loans" 
-                  handleView={handleView} 
+                  handleView={handleView}
+                  handleEditLoan={handleEditLoan}
+                  handleRecordPayment={handleRecordPayment}
+                  handlePauseLoan={handlePauseLoan}
                 />
                 <div className="w-full absolute bottom-5 flex items-center justify-end">
                   <PaginationPages 
@@ -161,6 +193,63 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
           </div>
         )
       )}
+      <Modal
+        isOpen={showModalRecordPayment}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <FormModal
+          setShowModal={setShowModalRecordPayment} 
+          formFor="recordPaymentLoan"
+          titleForm="Record Repayment"
+          data={loanDataByUuid}
+        />
+      </Modal>
+
+      <Modal
+        isOpen={modalPauseLoans}
+        contentLabel="Full Screen Modal"
+        ariaHideApp={false}
+        style={{
+          overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+          },
+          content: {
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            border: "none",
+            backgroundColor: "transparent",
+            padding: 0,
+            margin: 0,
+            overflow: "hidden",
+          },
+        }}>
+        <FormModal
+          setShowModal={setModalPauseLoans} 
+          formFor="pauseLoans"
+          titleForm="pauseLoans"
+          data={tempUuid}
+        />
+      </Modal>
     </div>
   );
 }

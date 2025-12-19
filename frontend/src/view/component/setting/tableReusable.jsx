@@ -47,6 +47,9 @@ function TableReusable({
   formatReimbursementName,
   formatFunction = () => {},
   handleRevertPayment,
+  handleEditLoan,
+  handleRecordPayment,
+  handlePauseLoan,
 }) {
   const [openMenu, setOpenMenu] = useState(null);
   const menuRef = useRef(null);
@@ -1373,6 +1376,10 @@ function TableReusable({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
+                            setOpenMenu(null);
+                            if (handleEditLoan) {
+                              handleEditLoan(el?.uuid);
+                            }
                           }}
                           className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
                         >
@@ -1381,6 +1388,10 @@ function TableReusable({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
+                            setOpenMenu(null);
+                            if (handleRecordPayment) {
+                              handleRecordPayment(el?.uuid);
+                            }
                           }}
                           className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
                         >
@@ -1389,6 +1400,10 @@ function TableReusable({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
+                            setOpenMenu(null);
+                            if (handlePauseLoan) {
+                              handlePauseLoan(el?.uuid);
+                            }
                           }}
                           className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
                         >
