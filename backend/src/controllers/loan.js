@@ -8,7 +8,7 @@ class ControllerLoan {
     try {
       const { organizationsUuid, uuid: userLogin } = req.auth
       const { type, uuid } = req.params;
-      const {limit, page, employeeUuid, isSalaryAdvance, loanNameUuid, loanType} = req.query;
+      const {limit, page, employeeUuid, isSalaryAdvance, loanNameUuid, loanType, status, loanNumber} = req.query;
       const pagination = new Request(req.query)
         .generateLimitPageOffset({
           limit,
@@ -19,7 +19,7 @@ class ControllerLoan {
       if(uuid){
         response = await Serviceloan.getOne(organizationsUuid, uuid)
       }else if(type == "loan"){
-        response = await Serviceloan.get(organizationsUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid)
+        response = await Serviceloan.get(organizationsUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid, status, loanNumber)
       }else if(type == "card-loan"){
         const hasPermission = await MiddlewareAuth.checkPermission(
           req.auth.roleUuid,

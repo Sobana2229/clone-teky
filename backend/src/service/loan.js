@@ -7,15 +7,21 @@ const { Op } = require('sequelize');
 const MiddlewareAuth = require('../middlewares/auth');
 
 class Serviceloan {
-  static async get(organizationUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid) {
+  static async get(organizationUuid, pagination, employeeUuid, isSalaryAdvance, loanNameUuid, status, loanNumber) {
     const transaction = await sequelize.transaction();
     try {
       const { page, limit, offset } = pagination;
       const whereClause = {
         organizationUuid,
         ...(employeeUuid && { employeeUuid }),
-        ...(loanNameUuid && { loanNameUuid })
+        ...(loanNameUuid && { loanNameUuid }),
+        ...(status && { status })
       };
+      
+      // Filter by loanNumber (partial match)
+      if (loanNumber && loanNumber.trim() !== '') {
+        whereClause.loanNumber = { [Op.iLike]: `%${loanNumber.trim()}%` };
+      }
       
       // Handle isSalaryAdvance filtering (including false)
       if (isSalaryAdvance !== null && isSalaryAdvance !== undefined && isSalaryAdvance !== "") {
@@ -1012,6 +1018,10 @@ class Serviceloan {
 
         // Update loan
         dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + parseFloat(input.repaymentAmount);
+        // Auto-close loan if fully paid
+        if (parseFloat(dataLoan.loanAmount) - parseFloat(dataLoan.amountRepaid) <= 0) {
+          dataLoan.status = 'closed';
+        }
         await dataLoan.save({ transaction });
       }else{
         const hasPermission = await MiddlewareAuth.checkPermission(
@@ -1038,6 +1048,10 @@ class Serviceloan {
 
         // Update loan
         dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + parseFloat(input.repaymentAmount);
+        // Auto-close loan if fully paid
+        if (parseFloat(dataLoan.loanAmount) - parseFloat(dataLoan.amountRepaid) <= 0) {
+          dataLoan.status = 'closed';
+        }
         await dataLoan.save({ transaction });
       }
       
@@ -1166,6 +1180,14 @@ class Serviceloan {
       loan.amountRepaid = currentIsReverted
         ? (parseFloat(loan.amountRepaid) || 0) + paymentAmount
         : Math.max(0, (parseFloat(loan.amountRepaid) || 0) - paymentAmount);
+
+      // Update loan status based on remaining amount
+      const remainingAfterUpdate = parseFloat(loan.loanAmount) - parseFloat(loan.amountRepaid);
+      if (remainingAfterUpdate <= 0) {
+        loan.status = 'closed';
+      } else {
+        loan.status = 'open';
+      }
 
       payment.isReverted = !currentIsReverted;
       payment.revertedAt = currentIsReverted ? null : new Date();

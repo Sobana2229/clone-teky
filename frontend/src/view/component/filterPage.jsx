@@ -1,4 +1,4 @@
-import { ArrowDown, CalendarBlankIcon, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, User, UserCircle, Users, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowDown, CalendarBlankIcon, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, User, UserCircle, Users, WarningCircle, X, CreditCard, Hash, ListChecks, DotsThreeOutlineVertical } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import organizationStoreManagements from "../../store/tdPayroll/setting/organization";
 import Select from "react-select";
@@ -6,6 +6,7 @@ import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
 import { EmployeeHeadersoptionFilter, employeeLoanEarningOptions, employeePageOptions } from "../../../data/dummy";
 import employeeStoreManagements from "../../store/tdPayroll/employee";
+import loanStoreManagements from "../../store/tdPayroll/loan";
 import dayjs from "dayjs";
 import PeriodPicker from "./employeePortal/PeriodPicker";
 
@@ -27,11 +28,14 @@ function FilterPage({
     isAll = false,
     isHeader = true,
     showIncompleteOnly = false,
-    setShowIncompleteOnly = undefined
+    setShowIncompleteOnly = undefined,
+    activeSection = 'loans',
+    handleAddData = null
 }) {
     const { designationOptions, departementOptions, fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    const { getLoan, loanNameOptions } = loanStoreManagements();
     const [isOpen, setIsOpen] = useState(false);
     const options =
         filterFor === "employee" ? 
@@ -87,6 +91,13 @@ function FilterPage({
         }
     }, []);  
 
+    useEffect(() => {
+        if (filterFor === "Loans" && (!loanNameOptions || loanNameOptions.length === 0)) {
+            const access_token = localStorage.getItem("accessToken");
+            getLoan(access_token, "option", { loanType: "loans" });
+        }
+    }, [filterFor]);  
+
     const getSelectedValue = (options, valueKey) => {
         if (!filter[valueKey] || !Array.isArray(options)) return null;
         return options.find(option => option.value === filter[valueKey]) || null;
@@ -120,6 +131,30 @@ function FilterPage({
         setFilter(prev => ({
             ...prev,
             isSalaryAdvance: selectedOption.value
+        }))
+    };
+
+    // Handle loan name selection
+    const handleLoanNameSelect = async (selectedOption) => {
+        setFilter(prev => ({
+            ...prev,
+            loanNameUuid: selectedOption?.value || ""
+        }))
+    };
+
+    // Handle loan status selection
+    const handleLoanStatusSelect = async (selectedOption) => {
+        setFilter(prev => ({
+            ...prev,
+            status: selectedOption?.value || ""
+        }))
+    };
+
+    // Handle loan number input
+    const handleLoanNumberChange = (e) => {
+        setFilter(prev => ({
+            ...prev,
+            loanNumber: e.target.value
         }))
     };
 
@@ -203,353 +238,387 @@ function FilterPage({
                                 </div>
                             )}
 
-                            <div className="flex items-center text-lg justify-center bg-blue-600 text-white relative rounded-md">
-                                <button onClick={
-                                    ()=> {
-                                        addData()
-                                    }}
-                                className="px-4 py-2"
-                                >
-                                    <p className="capitalize">
-                                        {
-                                            filterFor == "Loans" ? "Create" : 
-                                            "Add"
-                                        } {filterFor}
-                                    </p>
-                                </button>
-                            </div>
-                            
-                            <div className="relative" ref={dropdownRef}>
-                                <button 
-                                    onClick={toggleDropdown}
-                                    className="text-gray-500 rounded-md border-2 hover:bg-gray-50"
-                                >
-                                    <DotsThree className="text-[40px]" />
-                                </button>
+                            {filterFor == "Loans" && (
+                                <>
+                                    <div className="flex items-center text-sm justify-center bg-gray-200 text-gray-600 relative rounded-md">
+                                        <button 
+                                            onClick={() => {}}
+                                            className="px-4 py-2"
+                                        >
+                                            <p>View Adv Salary Repayment</p>
+                                        </button>
+                                    </div>
 
-                                {isOpenOptions && (
-                                    <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
-                                        {employeePageOptions?.map(el => {
-                                            return(
+                                    <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
+                                        <button 
+                                            onClick={() => {}}
+                                            className="px-4 py-2 flex items-center space-x-2"
+                                        >
+                                            <p>Create Adv Salary</p>
+                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
+                                                <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    <div className="relative" ref={dropdownRef}>
+                                        <button 
+                                            onClick={toggleDropdown}
+                                            className="text-gray-500 rounded-md border-2 hover:bg-gray-50 p-1"
+                                        >
+                                            <DotsThree className="text-[32px]" />
+                                        </button>
+
+                                        {isOpenOptions && (
+                                            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
                                                 <button
-                                                    key={el}
-                                                    onClick={() => handleMenuClick(el)}
+                                                    onClick={() => {}}
                                                     className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
                                                 >
-                                                    <span>{el}</span>
+                                                    <span>Menu Option 1</span>
                                                 </button>
-                                            )
-                                        })}
+                                                <button
+                                                    onClick={() => {}}
+                                                    className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                >
+                                                    <span>Menu Option 2</span>
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
-                            </div>
+                                </>
+                            )}
+
+                            {filterFor != "Loans" && (
+                                <>
+                                    <div className="flex items-center text-lg justify-center bg-blue-600 text-white relative rounded-md">
+                                        <button onClick={
+                                            ()=> {
+                                                addData()
+                                            }}
+                                        className="px-4 py-2"
+                                        >
+                                            <p className="capitalize">
+                                                {
+                                                    filterFor == "Loans" ? "Create" : 
+                                                    "Add"
+                                                } {filterFor}
+                                            </p>
+                                        </button>
+                                    </div>
+                                    
+                                    <div className="relative" ref={dropdownRef}>
+                                        <button 
+                                            onClick={toggleDropdown}
+                                            className="text-gray-500 rounded-md border-2 hover:bg-gray-50"
+                                        >
+                                            <DotsThree className="text-[40px]" />
+                                        </button>
+
+                                        {isOpenOptions && (
+                                            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                                {employeePageOptions?.map(el => {
+                                                    return(
+                                                        <button
+                                                            key={el}
+                                                            onClick={() => handleMenuClick(el)}
+                                                            className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                        >
+                                                            <span>{el}</span>
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>
             )}
-            {/* filter old */}
-            <div className="w-full my-5 px-10"
-            >
-                <div 
-                className="flex items-center w-full px-5 py-2 border-t border-gray-200 bg-white rounded-md"
+            
+            {filterFor == "Loans" && (
+                <div className="w-full my-5 px-10"
                 >
-                    <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
-                    
-                    <div className="flex w-[60%] space-x-4">
-                        {/* FILTER EMPLOYEE */}
-                        {filterFor == "employee" && (
-                            <>
-                                <div className="relative text-gray-500 w-[30%] flex items-center">
-                                    <MapPin size={20} />
-                                    <Select
-                                        options={workLocationOptions}
-                                        onChange={handleWorkLocationSelect}
-                                        value={getSelectedValue(workLocationOptions, 'workLocationUuid')}
-                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select Work Location"
-                                        classNames={{
-                                            control: () =>
-                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                            valueContainer: () => "!px-2 !py-1",
-                                            indicatorsContainer: () => "!px-1",
-                                        }}
-                                        styles={{
-                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        components={{ 
-                                            Option: (props) => (
-                                                <CustomOption 
-                                                props={props} 
-                                                onCreateNew={() => setModalWorkLocations(true)}
-                                                createNewLabel="New Work Location"
-                                                />
-                                            )
-                                        }}
-                                        menuPortalTarget={document.body}
-                                        filterOption={(option, rawInput) => {
-                                            if (option.value === "create-new-data") {
-                                                return true;
-                                            }
-                                            if (!option.label || typeof option.label !== 'string') {
-                                                return false;
-                                            }
-                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                        }}
-                                    />
-                                </div>
-                                
-                                <div className="relative text-gray-500 w-[30%] flex items-center">
-                                    <GitBranch size={20} />
-                                    <Select
-                                        options={designationOptions}
-                                        onChange={handleDesignationSelect}
-                                        value={getSelectedValue(designationOptions, 'designationUuid')}
-                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select Designation"
-                                        classNames={{
-                                            control: () =>
-                                            "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                            valueContainer: () => "!px-2 !py-1",
-                                            indicatorsContainer: () => "!px-1",
-                                        }}
-                                        styles={{
-                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        components={{ 
-                                            Option: (props) => (
-                                            <CustomOption 
-                                                props={props} 
-                                                onCreateNew={() => setModalDesignation(true)}
-                                                createNewLabel="New Designation"
-                                            />
-                                            )
-                                        }}
-                                        menuPortalTarget={document.body}
-                                        filterOption={(option, rawInput) => {
-                                            if (option.value === "create-new-data") {
-                                            return true;
-                                            }
-                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                        }}
-                                        />
-                                </div>
-                                
-                                <div className="relative text-gray-500 w-[30%] flex items-center">
-                                    <UserCircle size={20} />
-                                    <Select
-                                        options={departementOptions}
-                                        onChange={handleDepartementSelect}
-                                        value={getSelectedValue(departementOptions, 'departementUuid')}
-                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select Department"
-                                        classNames={{
-                                            control: () =>
-                                            "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                            valueContainer: () => "!px-2 !py-1",
-                                            indicatorsContainer: () => "!px-1",
-                                        }}
-                                        styles={{
-                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        components={{ 
-                                            Option: (props) => (
-                                            <CustomOption 
-                                                props={props} 
-                                                onCreateNew={() => setModalDepartement(true)}
-                                                createNewLabel="New Department"
-                                            />
-                                            )
-                                        }}
-                                        menuPortalTarget={document.body}
-                                        filterOption={(option, rawInput) => {
-                                            if (option.value === "create-new-data") {
-                                            return true;
-                                            }
-                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                        }}
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        {/* FILTER REIMBURSEMENT/CLAIMS */}
-                        {filterFor == "claims" && (
-                            <>  
-                                {/* period calendar date */}
-                                <div 
-                                    className="relative text-gray-500 w-[20%] flex items-center"
-                                >
-                                    <CalendarBlankIcon size={20} />
-                                    <input
-                                        placeholder="Select Period"
-                                        type="date"
-                                        value={filter.period}
-                                        name="dateFrom"
-                                        onChange={(e) => {
-                                            setFilter(prev => ({
-                                                ...prev,
-                                                period: e.target.value
-                                            }))
-                                        }}
-                                        onClick={(e) => e.target.showPicker?.()}
-                                        className="
-                                            w-full
-                                            px-2 
-                                            py-2
-                                            [&::-webkit-calendar-picker-indicator]:hidden"
-                                    />
-                                </div>
-                                
-                                {/* pipe or separator */}
-                                <div className="flex items-center">
-                                    <div className="h-8 border-l border-gray-300"></div>
-                                </div>
-                                
-                                {/* employee */}
-                                <div 
-                                    className="relative text-gray-500 w-[30%] flex items-center"
-                                >
-                                    <User size={20} />
-                                    <Select
-                                        options={dataEmployeesOptions}
-                                        onChange={handleEmployeeSelect}
-                                        value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
-                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select an Employee"
-                                        classNames={{
-                                            control: () =>
-                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                            valueContainer: () => "!px-2 !py-1",
-                                            indicatorsContainer: () => "!px-1",
-                                        }}
-                                        styles={{
-                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        components={{
-                                            Option: (props) => (
-                                                <CustomOption
-                                                    props={props}
-                                                    onCreateNew={() => setModalDesignation(true)}
-                                                    createNewLabel="New Designation"
-                                                />
-                                            )
-                                        }}
-                                        menuPortalTarget={document.body}
-                                        filterOption={(option, rawInput) => {
-                                            if (option.value === "create-new-data") {
-                                                return true;
-                                            }
-                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                        }}
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        {/* FILTER LEAVE APPROVAL ADMIN */}
-                        {filterFor == "leave-approval" && (
-                            <>
-                                {/* period calendar date */}
-                                <div
-                                    className="relative text-gray-500 w-[22%] flex items-center"
-                                >
-                                    <CalendarBlankIcon size={20} />
-                                    {/* ngambil dari reimbursement employee portal */}
-                                    <PeriodPicker
-                                        selectedPeriod={filter.period}
-                                        onPeriodSelect={(period) => setFilter(prev => ({ ...prev, period }))}
-                                        formatPeriodDisplay={formatPeriodDisplay}
-                                    />
-                                </div>
-
-                                {/* pipe or separator */}
-                                <div className="flex items-center">
-                                    <div className="h-8 border-l border-gray-300"></div>
-                                </div>
-
-                                {/* employee */}
-                                <div
-                                    className="relative text-gray-500 w-[30%] flex items-center"
-                                >
-                                    <User size={20} />
-                                    <Select
-                                        options={dataEmployeesOptions}
-                                        onChange={handleEmployeeSelect}
-                                        value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
-                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select an Employee"
-                                        classNames={{
-                                            control: () =>
-                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                            valueContainer: () => "!px-2 !py-1",
-                                            indicatorsContainer: () => "!px-1",
-                                        }}
-                                        styles={{
-                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        components={{
-                                            Option: (props) => (
-                                                <CustomOption
-                                                    props={props}
-                                                    onCreateNew={() => setModalDesignation(true)}
-                                                    createNewLabel="New Designation"
-                                                />
-                                            )
-                                        }}
-                                        menuPortalTarget={document.body}
-                                        filterOption={(option, rawInput) => {
-                                            if (option.value === "create-new-data") {
-                                                return true;
-                                            }
-                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                        }}
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        {/* FILTER LOANS */}
-                        {filterFor == "Loans" && (
-                            <>
-                                <div className="relative w-[30%] flex items-center">
-                                    <Users size={20} />
-                                    <Select
-                                        options={dataEmployeesOptions}
-                                        onChange={handleEmployeeSelect} // FIXED: Correct handler
-                                        value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
-                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select an Employee"
-                                        classNames={{
-                                            control: () =>
-                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                            valueContainer: () => "!px-2 !py-1",
-                                            indicatorsContainer: () => "!px-1",
-                                        }}
-                                        styles={{
-                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        }}
-                                        menuPortalTarget={document.body}
-                                        filterOption={(option, rawInput) => {
-                                            if (option.value === "create-new-data") {
-                                                return true;
-                                            }
-                                            if (!option.label || typeof option.label !== 'string') {
-                                                return false;
-                                            }
-                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                        }}
-                                    />
-                                </div>
-
-                                {isAll && (
-                                    <div className="relative w-[30%] flex items-center">
-                                        <CurrencyDollarIcon size={20} />
+                    <div 
+                    className="flex items-center w-full px-5 py-2 border border-gray-200 bg-white rounded-md"
+                    >
+                        <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
+                        
+                        <div className="flex w-[60%] space-x-4">
+                            {/* FILTER EMPLOYEE */}
+                            {filterFor == "employee" && (
+                                <>
+                                    <div className="relative text-gray-500 w-[30%] flex items-center">
+                                        <MapPin size={20} />
                                         <Select
-                                            options={employeeLoanEarningOptions}
-                                            onChange={handleIsSalaryAdvanceSelect} // FIXED: Correct handler
-                                            value={getSelectedValue(employeeLoanEarningOptions, 'isSalaryAdvance')}
+                                            options={workLocationOptions}
+                                            onChange={handleWorkLocationSelect}
+                                            value={getSelectedValue(workLocationOptions, 'workLocationUuid')}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Select loan type"
+                                            placeholder="Select Work Location"
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            components={{ 
+                                                Option: (props) => (
+                                                    <CustomOption 
+                                                    props={props} 
+                                                    onCreateNew={() => setModalWorkLocations(true)}
+                                                    createNewLabel="New Work Location"
+                                                    />
+                                                )
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                    return true;
+                                                }
+                                                if (!option.label || typeof option.label !== 'string') {
+                                                    return false;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+                                    
+                                    <div className="relative text-gray-500 w-[30%] flex items-center">
+                                        <GitBranch size={20} />
+                                        <Select
+                                            options={designationOptions}
+                                            onChange={handleDesignationSelect}
+                                            value={getSelectedValue(designationOptions, 'designationUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select Designation"
+                                            classNames={{
+                                                control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            components={{ 
+                                                Option: (props) => (
+                                                <CustomOption 
+                                                    props={props} 
+                                                    onCreateNew={() => setModalDesignation(true)}
+                                                    createNewLabel="New Designation"
+                                                />
+                                                )
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                return true;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                            />
+                                    </div>
+                                    
+                                    <div className="relative text-gray-500 w-[30%] flex items-center">
+                                        <UserCircle size={20} />
+                                        <Select
+                                            options={departementOptions}
+                                            onChange={handleDepartementSelect}
+                                            value={getSelectedValue(departementOptions, 'departementUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select Department"
+                                            classNames={{
+                                                control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            components={{ 
+                                                Option: (props) => (
+                                                <CustomOption 
+                                                    props={props} 
+                                                    onCreateNew={() => setModalDepartement(true)}
+                                                    createNewLabel="New Department"
+                                                />
+                                                )
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                return true;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            {/* FILTER REIMBURSEMENT/CLAIMS */}
+                            {filterFor == "claims" && (
+                                <>  
+                                    {/* period calendar date */}
+                                    <div 
+                                        className="relative text-gray-500 w-[20%] flex items-center"
+                                    >
+                                        <CalendarBlankIcon size={20} />
+                                        <input
+                                            placeholder="Select Period"
+                                            type="date"
+                                            value={filter.period}
+                                            name="dateFrom"
+                                            onChange={(e) => {
+                                                setFilter(prev => ({
+                                                    ...prev,
+                                                    period: e.target.value
+                                                }))
+                                            }}
+                                            onClick={(e) => e.target.showPicker?.()}
+                                            className="
+                                                w-full
+                                                px-2 
+                                                py-2
+                                                [&::-webkit-calendar-picker-indicator]:hidden"
+                                        />
+                                    </div>
+                                    
+                                    {/* pipe or separator */}
+                                    <div className="flex items-center">
+                                        <div className="h-8 border-l border-gray-300"></div>
+                                    </div>
+                                    
+                                    {/* employee */}
+                                    <div 
+                                        className="relative text-gray-500 w-[30%] flex items-center"
+                                    >
+                                        <User size={20} />
+                                        <Select
+                                            options={dataEmployeesOptions}
+                                            onChange={handleEmployeeSelect}
+                                            value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select an Employee"
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            components={{
+                                                Option: (props) => (
+                                                    <CustomOption
+                                                        props={props}
+                                                        onCreateNew={() => setModalDesignation(true)}
+                                                        createNewLabel="New Designation"
+                                                    />
+                                                )
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                    return true;
+                                                }
+                                                if (!option.label || typeof option.label !== 'string') {
+                                                    return false;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            {/* FILTER LEAVE APPROVAL ADMIN */}
+                            {filterFor == "leave-approval" && (
+                                <>
+                                    {/* period calendar date */}
+                                    <div
+                                        className="relative text-gray-500 w-[22%] flex items-center"
+                                    >
+                                        <CalendarBlankIcon size={20} />
+                                        {/* ngambil dari reimbursement employee portal */}
+                                        <PeriodPicker
+                                            selectedPeriod={filter.period}
+                                            onPeriodSelect={(period) => setFilter(prev => ({ ...prev, period }))}
+                                            formatPeriodDisplay={formatPeriodDisplay}
+                                        />
+                                    </div>
+
+                                    {/* pipe or separator */}
+                                    <div className="flex items-center">
+                                        <div className="h-8 border-l border-gray-300"></div>
+                                    </div>
+
+                                    {/* employee */}
+                                    <div
+                                        className="relative text-gray-500 w-[30%] flex items-center"
+                                    >
+                                        <User size={20} />
+                                        <Select
+                                            options={dataEmployeesOptions}
+                                            onChange={handleEmployeeSelect}
+                                            value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select an Employee"
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            components={{
+                                                Option: (props) => (
+                                                    <CustomOption
+                                                        props={props}
+                                                        onCreateNew={() => setModalDesignation(true)}
+                                                        createNewLabel="New Designation"
+                                                    />
+                                                )
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (option.value === "create-new-data") {
+                                                    return true;
+                                                }
+                                                if (!option.label || typeof option.label !== 'string') {
+                                                    return false;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            {/* FILTER LOANS */}
+                            {filterFor == "Loans" && (
+                                <>
+                                    {/* Employee Filter */}
+                                    <div className="relative w-[20%] flex items-center">
+                                        <Users size={20} />
+                                        <Select
+                                            options={dataEmployeesOptions}
+                                            onChange={handleEmployeeSelect}
+                                            value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Employee"
+                                            isClearable
                                             classNames={{
                                                 control: () =>
                                                     "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
@@ -571,12 +640,117 @@ function FilterPage({
                                             }}
                                         />
                                     </div>
+
+                                    {/* Loan Name Filter */}
+                                    <div className="relative w-[20%] flex items-center">
+                                        <CreditCard size={20} />
+                                        <Select
+                                            options={loanNameOptions?.filter(opt => opt.value !== 'create-new-data')}
+                                            onChange={handleLoanNameSelect}
+                                            value={getSelectedValue(loanNameOptions, 'loanNameUuid')}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Loan Name"
+                                            isClearable
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            menuPortalTarget={document.body}
+                                            filterOption={(option, rawInput) => {
+                                                if (!option.label || typeof option.label !== 'string') {
+                                                    return false;
+                                                }
+                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                            }}
+                                        />
+                                    </div>
+
+                                    {/* Loan Status Filter */}
+                                    <div className="relative w-[20%] flex items-center">
+                                        <ListChecks size={20} />
+                                        <Select
+                                            options={[
+                                                { value: 'open', label: 'Open' },
+                                                { value: 'closed', label: 'Closed' },
+                                            ]}
+                                            onChange={handleLoanStatusSelect}
+                                            value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Loan Status"
+                                            isClearable
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            menuPortalTarget={document.body}
+                                        />
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        <div className="flex flex-1 items-center justify-end space-x-5">
+                            <div className="flex items-center text-sm justify-center bg-gray-200 text-gray-600 relative rounded-md">
+                                <button 
+                                    onClick={() => {}}
+                                    className="px-4 py-2"
+                                >
+                                    <p>View {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'} Repayment</p>
+                                </button>
+                            </div>
+
+                            <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
+                                <button 
+                                    onClick={handleAddData || (() => {})}
+                                    className="px-4 py-2 flex items-center space-x-2"
+                                >
+                                    <p>Create {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'}</p>
+                                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
+                                        <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div className="relative" ref={dropdownRef}>
+                                <button 
+                                    onClick={toggleDropdown}
+                                    className="text-gray-500 rounded-lg border-2 hover:bg-gray-50 p-1.5"
+                                >
+                                    <DotsThreeOutlineVertical size={20} weight="fill" />
+                                </button>
+
+                                {isOpenOptions && (
+                                    <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                        <button
+                                            onClick={() => {}}
+                                            className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                        >
+                                            <span>Menu Option 1</span>
+                                        </button>
+                                        <button
+                                            onClick={() => {}}
+                                            className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                        >
+                                            <span>Menu Option 2</span>
+                                        </button>
+                                    </div>
                                 )}
-                            </>
-                        )}
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 }

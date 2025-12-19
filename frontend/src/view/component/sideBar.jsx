@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, Fragment } from "react";
 import { AddressBook, ArrowLeft, Article, CaretDown, CaretLeft, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
-import { SideBarApprovals } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
 
@@ -38,7 +38,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       subMenu: SideBarApprovals 
     },
     // { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
-    { title: "Benefits", to: "/loan", icon: <CurrencyDollar size={20} />},
+    { title: "Benefits", 
+      to: "/loans", 
+      icon: <CurrencyDollar size={20} />,
+      isDropdown: true, 
+      subMenu: SideBarBenefits 
+    },
     // { title: "Giving", to: "/giving", icon: <Heart size={20} />},
     { title: "Documents", to: "/documents", icon: <Folder size={20} />},
     { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},

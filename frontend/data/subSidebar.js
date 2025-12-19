@@ -6,6 +6,11 @@ export const SideBarApprovals = [
     { title: "Attendance", to: "/regularization-attendance" },
 ];
 
+export const SideBarBenefits = [
+    { title: "Loans", to: "/loans" },
+    { title: "Advance Salary", to: "/advance-salary" },
+];
+
 export const SideBarSettings = [
     { title: "Organisation"},
     { title: "Setup & Configuration"},

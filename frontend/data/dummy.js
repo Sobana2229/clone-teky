@@ -430,9 +430,9 @@ export const salaryComponentEarningHeaders = ["Name", "Earning Type", "Calculati
 
 export const salaryComponentReimbursementHeaders = ["Name", "Reimbursement Type", "Maximum Reimbursable Amount", "Status", ""]
 
-export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount"]
+export const loanHeaders = ["Employee Name", "Loan Number", "Loan Name", "Status", "Loan Amount", "Amount Repaid", "Remaining Amount", ""]
 
-export const advanceSalaryHeaders = ["Employee Name", "Advance Salary Number", "Advance Salary Name", "Status", "Advance Salary Amount", "Amount Repaid", "Remaining Amount"]
+export const advanceSalaryHeaders = ["Employee Name", "Advance Salary Number", "Advance Salary Name", "Status", "Advance Salary Amount", "Amount Repaid", "Remaining Amount", ""]
 
 export const loanDetailHeaders = ["INSTALMENT STATUS", "INSTALMENT DATE", "AMOUNT REPAID", "TOTAL AMOUNT REPAID", "REMAINING AMOUNT", "ACTION"]
 

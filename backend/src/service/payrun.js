@@ -3904,6 +3904,10 @@ class ServicePayrun {
         // ✅ FIX: Only update paidOffInstalment if we actually created a new LoanPayment
         dataLoan.amountRepaid = (Number(dataLoan.amountRepaid) || 0) + Number(paymentAmount);
         dataLoan.paidOffInstalment = dataLoan?.paidOffInstalment - 1;
+        // Auto-close loan if fully paid
+        if (parseFloat(dataLoan.loanAmount) - parseFloat(dataLoan.amountRepaid) <= 0) {
+          dataLoan.status = 'closed';
+        }
         await dataLoan.save({ transaction });
       }
       
