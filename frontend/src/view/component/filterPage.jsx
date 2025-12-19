@@ -92,11 +92,12 @@ function FilterPage({
     }, []);  
 
     useEffect(() => {
-        if (filterFor === "Loans" && (!loanNameOptions || loanNameOptions.length === 0)) {
+        if (filterFor === "Loans") {
             const access_token = localStorage.getItem("accessToken");
-            getLoan(access_token, "option", { loanType: "loans" });
+            const loanType = activeSection === 'advance-salary' ? 'advance-salary' : 'loans';
+            getLoan(access_token, "option", { loanType });
         }
-    }, [filterFor]);  
+    }, [filterFor, activeSection]);  
 
     const getSelectedValue = (options, valueKey) => {
         if (!filter[valueKey] || !Array.isArray(options)) return null;
@@ -114,7 +115,7 @@ function FilterPage({
     const handleWorkLocationSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            workLocationUuid: selectedOption.value
+            workLocationUuid: selectedOption?.value || ""
         }))
     };
 
@@ -122,7 +123,7 @@ function FilterPage({
     const handleEmployeeSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            employeeUuid: selectedOption.value
+            employeeUuid: selectedOption?.value || ""
         }))
     };
 
@@ -130,7 +131,7 @@ function FilterPage({
     const handleIsSalaryAdvanceSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            isSalaryAdvance: selectedOption.value
+            isSalaryAdvance: selectedOption?.value || ""
         }))
     };
 
@@ -161,14 +162,14 @@ function FilterPage({
     const handleDesignationSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            designationUuid: selectedOption.value
+            designationUuid: selectedOption?.value || ""
         }))
     };
 
     const handleDepartementSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            departementUuid: selectedOption.value
+            departementUuid: selectedOption?.value || ""
         }))
     };
 
@@ -610,7 +611,7 @@ function FilterPage({
                             {filterFor == "Loans" && (
                                 <>
                                     {/* Employee Filter */}
-                                    <div className="relative w-[20%] flex items-center">
+                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
                                         <Users size={20} />
                                         <Select
                                             options={dataEmployeesOptions}
@@ -642,14 +643,14 @@ function FilterPage({
                                     </div>
 
                                     {/* Loan Name Filter */}
-                                    <div className="relative w-[20%] flex items-center">
+                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
                                         <CreditCard size={20} />
                                         <Select
                                             options={loanNameOptions?.filter(opt => opt.value !== 'create-new-data')}
                                             onChange={handleLoanNameSelect}
                                             value={getSelectedValue(loanNameOptions, 'loanNameUuid')}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Loan Name"
+                                            placeholder={activeSection === 'advance-salary' ? 'Adv Salary Name' : 'Loan Name'}
                                             isClearable
                                             classNames={{
                                                 control: () =>
@@ -671,7 +672,7 @@ function FilterPage({
                                     </div>
 
                                     {/* Loan Status Filter */}
-                                    <div className="relative w-[20%] flex items-center">
+                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
                                         <ListChecks size={20} />
                                         <Select
                                             options={[
@@ -681,7 +682,7 @@ function FilterPage({
                                             onChange={handleLoanStatusSelect}
                                             value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Loan Status"
+                                            placeholder={activeSection === 'advance-salary' ? 'Adv Salary Status' : 'Loan Status'}
                                             isClearable
                                             classNames={{
                                                 control: () =>
@@ -695,15 +696,31 @@ function FilterPage({
                                             menuPortalTarget={document.body}
                                         />
                                     </div>
+
+                                    {/* Loan Number Filter */}
+                                    <div className="relative w-[20%] flex items-center bg-white">
+                                        <Hash size={20} className=" text-gray-500" />
+                                        <input
+                                            type="text"
+                                            value={filter?.loanNumber || ""}
+                                            onChange={handleLoanNumberChange}
+                                            placeholder={activeSection === 'advance-salary' ? 'Adv Salary Number' : 'Loan Number'}
+                                            className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-lg border-none"
+                                        />
+                                        {/* pipe or separator */}
+                                        <div className="flex items-center">
+                                            <div className="h-6 border-l border-gray-300"></div>
+                                        </div>
+                                    </div>
                                 </>
                             )}
                         </div>
 
                         <div className="flex flex-1 items-center justify-end space-x-5">
-                            <div className="flex items-center text-sm justify-center bg-gray-200 text-gray-600 relative rounded-md">
+                            <div className="flex items-center text-sm justify-center border-2 text-gray-600 relative rounded-md">
                                 <button 
                                     onClick={() => {}}
-                                    className="px-4 py-2"
+                                    className="px-3 py-2"
                                 >
                                     <p>View {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'} Repayment</p>
                                 </button>
