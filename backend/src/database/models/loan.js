@@ -60,6 +60,11 @@ module.exports = (sequelize, DataTypes) => {
     reason: DataTypes.STRING,
     exemptFromPerquisite: DataTypes.BOOLEAN,
     perquisiteRate: DataTypes.DECIMAL,
+    status: {
+      type: DataTypes.ENUM('open', 'closed'),
+      defaultValue: 'open',
+      allowNull: false
+    },
   }, {
     sequelize,
     modelName: 'Loan',

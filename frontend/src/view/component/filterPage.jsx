@@ -1,4 +1,4 @@
-import { ArrowDown, CalendarBlankIcon, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, User, UserCircle, Users, WarningCircle, X } from "@phosphor-icons/react";
+import { ArrowDown, CalendarBlankIcon, CaretDown, CurrencyDollarIcon, DotsThree, Funnel, GitBranch, MapPin, Notification, User, UserCircle, Users, WarningCircle, X, CreditCard, Hash, ListChecks } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import organizationStoreManagements from "../../store/tdPayroll/setting/organization";
 import Select from "react-select";
@@ -6,6 +6,7 @@ import CustomOption from "./customOption";
 import leaveAndAttendanceStoreManagements from "../../store/tdPayroll/setting/leaveAndAttendance";
 import { EmployeeHeadersoptionFilter, employeeLoanEarningOptions, employeePageOptions } from "../../../data/dummy";
 import employeeStoreManagements from "../../store/tdPayroll/employee";
+import loanStoreManagements from "../../store/tdPayroll/loan";
 import dayjs from "dayjs";
 import PeriodPicker from "./employeePortal/PeriodPicker";
 
@@ -32,6 +33,7 @@ function FilterPage({
     const { designationOptions, departementOptions, fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
+    const { getLoan, loanNameOptions } = loanStoreManagements();
     const [isOpen, setIsOpen] = useState(false);
     const options =
         filterFor === "employee" ? 
@@ -87,6 +89,13 @@ function FilterPage({
         }
     }, []);  
 
+    useEffect(() => {
+        if (filterFor === "Loans" && (!loanNameOptions || loanNameOptions.length === 0)) {
+            const access_token = localStorage.getItem("accessToken");
+            getLoan(access_token, "option", { loanType: "loans" });
+        }
+    }, [filterFor]);  
+
     const getSelectedValue = (options, valueKey) => {
         if (!filter[valueKey] || !Array.isArray(options)) return null;
         return options.find(option => option.value === filter[valueKey]) || null;
@@ -120,6 +129,30 @@ function FilterPage({
         setFilter(prev => ({
             ...prev,
             isSalaryAdvance: selectedOption.value
+        }))
+    };
+
+    // Handle loan name selection
+    const handleLoanNameSelect = async (selectedOption) => {
+        setFilter(prev => ({
+            ...prev,
+            loanNameUuid: selectedOption?.value || ""
+        }))
+    };
+
+    // Handle loan status selection
+    const handleLoanStatusSelect = async (selectedOption) => {
+        setFilter(prev => ({
+            ...prev,
+            status: selectedOption?.value || ""
+        }))
+    };
+
+    // Handle loan number input
+    const handleLoanNumberChange = (e) => {
+        setFilter(prev => ({
+            ...prev,
+            loanNumber: e.target.value
         }))
     };
 
@@ -251,7 +284,7 @@ function FilterPage({
             <div className="w-full my-5 px-10"
             >
                 <div 
-                className="flex items-center w-full px-5 py-2 border-t border-gray-200 bg-white rounded-md"
+                className="flex items-center w-full px-5 py-2 border border-gray-200 bg-white rounded-md"
                 >
                     <span className="text-sm text-gray-500 mr-4">FILTER BY :</span>
                     
@@ -511,14 +544,16 @@ function FilterPage({
                         {/* FILTER LOANS */}
                         {filterFor == "Loans" && (
                             <>
-                                <div className="relative w-[30%] flex items-center">
+                                {/* Employee Filter */}
+                                <div className="relative w-[20%] flex items-center">
                                     <Users size={20} />
                                     <Select
                                         options={dataEmployeesOptions}
-                                        onChange={handleEmployeeSelect} // FIXED: Correct handler
+                                        onChange={handleEmployeeSelect}
                                         value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
                                         className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                        placeholder="Select an Employee"
+                                        placeholder="Employee"
+                                        isClearable
                                         classNames={{
                                             control: () =>
                                                 "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
@@ -541,37 +576,72 @@ function FilterPage({
                                     />
                                 </div>
 
-                                {isAll && (
-                                    <div className="relative w-[30%] flex items-center">
-                                        <CurrencyDollarIcon size={20} />
-                                        <Select
-                                            options={employeeLoanEarningOptions}
-                                            onChange={handleIsSalaryAdvanceSelect} // FIXED: Correct handler
-                                            value={getSelectedValue(employeeLoanEarningOptions, 'isSalaryAdvance')}
-                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Select loan type"
-                                            classNames={{
-                                                control: () =>
-                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                                valueContainer: () => "!px-2 !py-1",
-                                                indicatorsContainer: () => "!px-1",
-                                            }}
-                                            styles={{
-                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                            }}
-                                            menuPortalTarget={document.body}
-                                            filterOption={(option, rawInput) => {
-                                                if (option.value === "create-new-data") {
-                                                    return true;
-                                                }
-                                                if (!option.label || typeof option.label !== 'string') {
-                                                    return false;
-                                                }
-                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                            }}
-                                        />
-                                    </div>
-                                )}
+                                {/* Loan Name Filter */}
+                                <div className="relative w-[20%] flex items-center">
+                                    <CreditCard size={20} />
+                                    <Select
+                                        options={loanNameOptions?.filter(opt => opt.value !== 'create-new-data')}
+                                        onChange={handleLoanNameSelect}
+                                        value={getSelectedValue(loanNameOptions, 'loanNameUuid')}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Loan Name"
+                                        isClearable
+                                        classNames={{
+                                            control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        menuPortalTarget={document.body}
+                                        filterOption={(option, rawInput) => {
+                                            if (!option.label || typeof option.label !== 'string') {
+                                                return false;
+                                            }
+                                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                        }}
+                                    />
+                                </div>
+
+                                {/* Loan Status Filter */}
+                                <div className="relative w-[20%] flex items-center">
+                                    <ListChecks size={20} />
+                                    <Select
+                                        options={[
+                                            { value: 'open', label: 'Open' },
+                                            { value: 'closed', label: 'Closed' },
+                                        ]}
+                                        onChange={handleLoanStatusSelect}
+                                        value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
+                                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                        placeholder="Loan Status"
+                                        isClearable
+                                        classNames={{
+                                            control: () =>
+                                                "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                            valueContainer: () => "!px-2 !py-1",
+                                            indicatorsContainer: () => "!px-1",
+                                        }}
+                                        styles={{
+                                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                        }}
+                                        menuPortalTarget={document.body}
+                                    />
+                                </div>
+
+                                {/* Loan Number Filter */}
+                                <div className="relative w-[20%] flex items-center">
+                                    <Hash size={20} />
+                                    <input
+                                        type="text"
+                                        value={filter?.loanNumber || ''}
+                                        onChange={handleLoanNumberChange}
+                                        placeholder="Loan Number"
+                                        className="w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg px-2 py-2"
+                                    />
+                                </div>
                             </>
                         )}
                     </div>

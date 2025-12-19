@@ -20,6 +20,8 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
     employeeUuid: "",
     isSalaryAdvance: isAdvance !== null && isAdvance !== undefined ? isAdvance : "",
     loanNameUuid: loanNameUuid || "",
+    status: "",
+    loanNumber: "",
   });
   
   // Update filter when props change
@@ -75,6 +77,16 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
       params.loanNameUuid = filter.loanNameUuid;
     }
 
+    // Handle status filtering
+    if (filter.status) {
+      params.status = filter.status;
+    }
+
+    // Handle loanNumber filtering
+    if (filter.loanNumber) {
+      params.loanNumber = filter.loanNumber;
+    }
+
     return params;
   };
 
@@ -91,7 +103,7 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
   }
 
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start relative bg-gray-td-100`}>
+    <div className={`w-full h-screen flex flex-col items-start justify-start relative bg-white`}>
       {showDetail ? (
         <LoanDetail 
           setShowDetail={setShowDetail} 

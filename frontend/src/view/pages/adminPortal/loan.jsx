@@ -309,9 +309,9 @@ function LoanPages() {
 
   return (
     <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
-      {/* {!showDetail && (
+      {!showDetail && (
         <HeaderReusable {...headerProps} />
-      )} */}
+      )}
       
       {showFormLoans ? (
         <div className="w-full flex-1 bg-gray-td-100">

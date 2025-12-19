@@ -1337,9 +1337,7 @@ function TableReusable({
                                             : "bg-gray-200 text-gray-500"
                                         }`}
                     >
-                      {el?.loanAmount - el?.amountRepaid === 0
-                        ? "Close"
-                        : "Open"}
+                      {el?.status}
                     </div>
                   </div>
                 </td>
