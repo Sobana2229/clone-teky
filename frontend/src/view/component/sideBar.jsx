@@ -151,7 +151,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       
       {/* Sidebar */}
       <div
-        className={`h-screen relative bg-[#1C1C1C] flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
+        className={`h-screen relative ${isEmployeePortal ? "bg-[#1C1C1C]" : "bg-white"} flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
           isMobile
             ? `${isSidebarOpen ? "fixed inset-y-0 left-0 w-72 translate-x-0" : "fixed inset-y-0 left-0 w-72 -translate-x-full"}`
             : isEmployeePortal
@@ -174,9 +174,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <div 
             className={`
               ${isSidebarOpen ? "w-full" : "w-fit"} 
-              flex flex-col items-center justify-start bg-[#1C1C1C]
-              mb-[10%]
-            `}
+              flex flex-col items-center justify-start ${isEmployeePortal ? "bg-[#1C1C1C]" : "bg-white"} mb-[10%]
+              `}
             >
             {!isSidebarOpen && (
               <div className="w-full h-full flex items-center justify-center">
@@ -189,8 +188,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                   <img className="object-cover mt-1 h-10 w-10" src="/logoTekydoctv2.png" alt="logo-tekydoct" />
                 </div>
                 <div className="flex flex-col items-start justify-start pt-2">
-                  <h1 className="text-white text-xs">TEKYDOCT</h1>
-                  <h1 className="text-white text-xl font-medium">PAYROLL</h1>
+                  <h1 className={`${isEmployeePortal ? "text-white" : "text-[#1C1C1C]"} text-xs`}>TEKYDOCT</h1>
+                  <h1 className={`${isEmployeePortal ? "text-white" : "text-[#1C1C1C]"} text-xl font-medium`}>PAYROLL</h1>
                 </div>
               </div>
             )}
@@ -312,6 +311,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                   <SideBarSubList
                     subNavbarTitle={subMenu}
                     isSidebarOpen={isSidebarOpen}
+                    isEmployeePortal={isEmployeePortal}
                   />
                 )}
               </div>

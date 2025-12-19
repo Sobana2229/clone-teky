@@ -340,7 +340,7 @@ function FilterPage({
                 </div>
             )}
             
-            {filterFor == "Loans" && (
+            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "claims" || filterFor == "leave-approval" || filterFor == "employee") && (
                 <div className="w-full my-5 px-10"
                 >
                     <div 
@@ -608,7 +608,7 @@ function FilterPage({
                             )}
 
                             {/* FILTER LOANS */}
-                            {filterFor == "Loans" && (
+                            {(filterFor == "Loans" || filterFor == "loan-detail") && (
                                 <>
                                     {/* Employee Filter */}
                                     <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
