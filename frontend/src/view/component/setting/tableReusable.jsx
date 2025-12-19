@@ -1347,8 +1347,56 @@ function TableReusable({
                 <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%] text-base text-black border-b-[1px]">
                   ${el?.amountRepaid}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right pe-[5%] text-base text-black border-b-[1px]">
+                <td className="px-6 py-4 whitespace-nowrap text-right pe-[5%] text-base text-[#0066FE] border-b-[1px]">
                   ${Math.abs(el?.loanAmount - el?.amountRepaid)}
+                </td>
+                <td className="text-black border-b-[1px]">
+                  <div
+                    className="relative"
+                    ref={openMenu === el?.uuid ? menuRef : null}
+                  >
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenu(openMenu === el?.uuid ? null : el?.uuid);
+                      }}
+                      className="h-6 w-6 rounded-full border-[2px] flex items-center justify-center border-gray-td-500"
+                    >
+                      <DotsThreeOutlineVertical
+                        size={16}
+                        className="text-gray-td-500"
+                      />
+                    </button>
+
+                    {openMenu === el?.uuid && (
+                      <div className="absolute right-5 top-full mt-1 w-[240px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                        >
+                          Record Payment
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                          }}
+                          className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                        >
+                          Pause Instalment Deduction
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
