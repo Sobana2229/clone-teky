@@ -163,7 +163,7 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
                                 min="0"
                                 max={initialRemainingAmount}
                                 step="0.01"
-                               borderColor={"#DC2626"}
+                                borderColor={"#DC2626"}
                             />
                             {/* ✅ Show validation error */}
                             {(isAmountExceeded || isAmountInvalid) && (

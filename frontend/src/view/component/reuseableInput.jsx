@@ -1,4 +1,4 @@
-import { CurrencyDollar, EnvelopeSimple, Info, MagnifyingGlass, MapPin, Percent, Suitcase } from "@phosphor-icons/react";
+import { CalendarDotsIcon, CurrencyDollar, EnvelopeSimple, Info, MagnifyingGlass, MapPin, Percent, Suitcase } from "@phosphor-icons/react";
 import { useState } from "react";
 import { flagImage } from "../../../helper/globalHelper";
 import Select from "react-select";
@@ -36,6 +36,7 @@ function ReuseableInput({
   selectOptionsReact = [],
   handleSelectChangeReact,
   selectedValueReact,
+  maxLengthInput = 1000,
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
   const iconHandler = (name) => {
@@ -119,8 +120,8 @@ function ReuseableInput({
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
             >
-              <Info className="text-xl" />
-              {showTooltip && (
+              <Info className="text-xl text-[#1C1C1C4D]" />
+              {(showTooltip && infoDescription) && (
                 <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
                   <h1 className="text-sm font-medium">{label}</h1>
                   <p className="text-xs">{infoDescription}</p>
@@ -159,7 +160,7 @@ function ReuseableInput({
               disabled={isDisabled}
               rows={rows}
               cols={cols}
-              maxLength={1000}
+              maxLength={maxLengthInput}
               style={{ resize: "none", ...getBorderLeftStyle() }}
               className={`w-full ${
                 flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
@@ -168,7 +169,7 @@ function ReuseableInput({
                 ${isBorderLeft ? "border-l-[6px]" : ""}`}
             />
             <div className="w-full items-center justify-end text-xs flex text-gray-td-400">
-              {value?.length || 0}/1000
+              {value?.length || 0}/{maxLengthInput}
             </div>
           </div>
           {isInfo && (
@@ -177,8 +178,8 @@ function ReuseableInput({
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
             >
-              <Info />
-              {showTooltip && (
+              <Info className="text-[#1C1C1C4D]" />
+              {(showTooltip && infoDescription) && (
                 <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
                   <h1 className="text-sm font-medium">{label}</h1>
                   <p className="text-xs w-full whitespace-normal">
@@ -244,7 +245,7 @@ function ReuseableInput({
                 onMouseLeave={() => setShowTooltip(false)}
               >
                 <Info className="text-xl" />
-                {showTooltip && (
+                {(showTooltip && infoDescription) && (
                   <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
                     <h1 className="text-sm font-medium">{label}</h1>
                     <p className="text-xs">{infoDescription}</p>
@@ -292,22 +293,12 @@ function ReuseableInput({
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
               ${isBorderLeft ? "border-l-[6px]" : ""}`}
           />
-          {isInfo && (
+
+          {type="date" && (
             <div
               className="absolute text-xl right-2 top-1/2 transform -translate-y-1/2 cursor-pointer"
-              onMouseEnter={() => setShowTooltip(true)}
-              onMouseLeave={() => setShowTooltip(false)}
             >
-              <Info />
-              {showTooltip && (
-                <div className="absolute w-[300px] h-fit -top-4 left-[200%] bg-black text-white font-light p-2 rounded-md space-y-2">
-                  <h1 className="text-sm font-medium">{label}</h1>
-                  <p className="text-xs w-full whitespace-normal">
-                    {infoDescription}
-                  </p>
-                  <div className="absolute w-3 h-3 rotate-45 bg-black top-5 -translate-y-1/2 left-[-5px]"></div>
-                </div>
-              )}
+              <CalendarDotsIcon className="text-[#1C1C1C4D]" />
             </div>
           )}
 
