@@ -46,7 +46,7 @@ class Serviceloan {
           },
           { 
             model: Employee,
-            attributes: ['firstName', 'middleName', 'lastName']
+            attributes: ['firstName', 'middleName', 'lastName', 'employeeId']
           },
         ],
         order: [['createdAt', 'DESC']],
@@ -106,7 +106,7 @@ class Serviceloan {
             },
             {
               model: Employee,
-              attributes: ['firstName', 'middleName', 'lastName']
+              attributes: ['firstName', 'middleName', 'lastName', 'employeeId']
             },
           ],
           order: [['createdAt', 'DESC']],
@@ -130,7 +130,7 @@ class Serviceloan {
             },
             {
               model: Employee,
-              attributes: ['firstName', 'middleName', 'lastName']
+              attributes: ['firstName', 'middleName', 'lastName', 'employeeId']
             },
           ],
           order: [['createdAt', 'DESC']],

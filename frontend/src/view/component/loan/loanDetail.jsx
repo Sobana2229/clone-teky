@@ -30,7 +30,8 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         reason: "",
         amountRepaid: null,
         remainingAmount: null,
-        instalmentsRemaining: null
+        instalmentsRemaining: null,
+        employeeFirstName: "",
     });
     const [openMenu, setOpenMenu] = useState(false);
     const [modalPauseLoans, setModalPauseLoans] = useState(false);
@@ -64,6 +65,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
             loanNumber: data?.loanNumber,
             status: data?.loanAmount - data?.amountRepaid === 0 ? "Close" : "Open",
             employeeName: `${data?.Employee?.firstName} ${data?.Employee?.middleName} ${data?.Employee?.lastName}`,
+            employeeFirstName: `${data?.Employee?.firstName}`,
             employeeCode: data?.Employee?.employeeId,
             loanType: data?.LoanName?.name,
             loanAmount: data?.loanAmount,
@@ -280,9 +282,9 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                 >
                                                     <div className="flex items-center justify-between mb-2">
                                                         <span className="text-sm font-medium text-gray-900">
-                                                            {`${el?.Employee?.firstName} ${el?.Employee?.middleName} ${el?.Employee?.lastName}`} ({el?.Employee?.employeeId})
+                                                            <span className="capitalize">{el?.Employee?.firstName}</span> {`(${el?.Employee?.employeeId})`}
                                                         </span>
-                                                        <span className="text-sm font-semibold text-gray-900">
+                                                        <span className="text-base font-semibold text-gray-900">
                                                             {formatCurrency(el?.loanAmount)}
                                                         </span>
                                                     </div>
@@ -292,9 +294,11 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                             <span>|</span>
                                                             <span>{el?.loanNumber}</span>
                                                         </div>
-                                                        <span className="text-blue-td-500 px-2 py-1 rounded text-xs font-medium">
-                                                            {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
-                                                        </span>
+                                                        <div className="flex items-center justify-center bg-[#0066FE1A] rounded-full">
+                                                            <span className="text-blue-td-500 px-2 py-1 rounded text-xs font-medium">
+                                                                {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </button>
                                             );
@@ -309,100 +313,137 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                             <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-10">
                                 <div className="w-full grid grid-cols-4 auto-rows-[170px] gap-3">
                                     {/* ini span 2 row */}
-                                    <div className="bg-[#FFE2B8] rounded-2xl row-span-2 flex items-center justify-center flex-col space-y-5">
-                                        <div className="w-40 h-40 rounded-full bg-[#FFF3E0] flex items-center justify-center text-6xl font-medium">
-                                        {loanData?.employeeName?.charAt(0).toUpperCase()}
+                                    <div className="bg-[#8FEFD0] rounded-2xl row-span-2 flex items-center justify-center flex-col space-y-10">
+                                        <div className="w-36 h-36 rounded-full bg-[#D9FBEA] text-[#14C9A3] flex items-center justify-center text-8xl font-medium">
+                                            {loanData?.employeeName?.charAt(0).toUpperCase()}
                                         </div>
-                                        <h1 className="text-2xl font-bold capitalize">{loanData?.employeeName}</h1>
-                                        <p className="text-2xl font-normal">{data?.LoanName?.name}</p>
+                                        <div className="flex flex-col items-center justify-center space-y-2">
+                                            <h1 className="text-2xl font-medium capitalize">{loanData?.employeeFirstName}</h1>
+                                            <p className="text-xl font-light text-[#374151]">{data?.LoanName?.name}</p>
+                                        </div>
                                     </div>
 
-                                    <div className="bg-gray-td-50 flex p-12 flex-col rounded-tl-2xl">
-                                        <h2 className="text-gray-td-400 font-medium text-lg text-left">{loanLabel} Amount</h2>
-                                        <h2 className="font-normal text-4xl text-left">
-                                            {new Intl.NumberFormat("en-US", {
-                                                style: "currency",
-                                                currency: "USD",
-                                            }).format(data?.loanAmount ?? 0)}
-                                        </h2>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col rounded-tl-2xl">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <h2 className="text-[#1C1C1C80] font-medium text-base text-left">{loanLabel} Amount</h2>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left w-full">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format(data?.loanAmount ?? 0)}
+                                                </h2>
+                                            </li>
+                                        </ul>
                                     </div>
-                                    <div className="bg-gray-td-50 flex p-12 flex-col rounded-tr-2xl">
-                                        <h2 className="text-gray-td-400 font-medium text-lg text-left">Remaining Amount</h2>
-                                        <h2 className="font-normal text-4xl text-left text-red-td-500">
-                                            {new Intl.NumberFormat("en-US", {
-                                                style: "currency",
-                                                currency: "USD",
-                                            }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
-                                        </h2>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Remaining Amount</h2>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left text-red-td-500">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
+                                                </h2>
+                                            </li>
+                                        </ul>
                                     </div>
-                                    <div className="bg-gray-td-50 flex p-12 flex-col">
-                                        <div className="w-full flex items-center justify-start space-x-2">
-                                            <h2 className="text-gray-td-400 font-medium text-base text-left">Instalment(s) Remaining</h2>
-                                            <Info className="mt-1" size={20} />
-                                        </div>
-                                        <h2 className="font-normal text-4xl text-left">
-                                            {loanPaymentHistory?.paymentSchedule 
-                                                ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
-                                                : 0
-                                            } / {data?.paidOffInstalment + (
-                                                loanPaymentHistory?.paymentSchedule 
-                                                ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
-                                                : 0
-                                            )}
-                                        </h2>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col rounded-tr-2xl">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <div className="w-full flex items-center justify-start space-x-2">
+                                                    <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Instalment(s) Remaining</h2>
+                                                    {/* <Info className="mt-1" size={20} /> */}
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left w-full">
+                                                    {loanPaymentHistory?.paymentSchedule 
+                                                        ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
+                                                        : 0
+                                                    } 
+                                                    <span className="text-lg ps-2">
+                                                        / {data?.paidOffInstalment + (
+                                                            loanPaymentHistory?.paymentSchedule 
+                                                            ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
+                                                            : 0
+                                                        )}
+                                                    </span> 
+                                                </h2>
+                                            </li>
+                                        </ul>
                                     </div>
-                                    <div className="bg-gray-td-50 flex p-12 flex-col rounded-bl-2xl">
-                                        <h2 className="text-gray-td-400 font-medium text-lg text-left">Instalment Amount</h2>
-                                        <h2 className="font-normal text-4xl text-left">
-                                            {new Intl.NumberFormat("en-US", {
-                                                style: "currency",
-                                                currency: "USD",
-                                            }).format(data?.instalmentAmount ?? 0)}
-                                        </h2>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col rounded-bl-2xl">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Instalment Amount</h2>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left w-full">
+                                                    {new Intl.NumberFormat("en-US", {
+                                                        style: "currency",
+                                                        currency: "USD",
+                                                    }).format(data?.instalmentAmount ?? 0)}
+                                                </h2>
+                                            </li>
+                                        </ul>
                                     </div>
 
                                     {/* ini span 2 kolom */}
-                                    <div className="bg-gray-td-50 col-span-2 flex p-12 flex-col rounded-br-2xl relative">
-                                        <div className="flex-1">
-                                            <h2 className="text-gray-td-400 font-medium text-lg text-left">Amount Prepaid</h2>
-                                            <h2 className="font-normal text-4xl text-left text-green-td-400">
-                                                {new Intl.NumberFormat("en-US", {
-                                                    style: "currency",
-                                                    currency: "USD",
-                                                }).format(data?.amountRepaid ?? 0)}
-                                            </h2>
-                                            <p className="text-gray-td-400">
-                                                Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
-                                            </p>
+                                    <div className="bg-white border col-span-2 flex p-5 flex-col rounded-br-2xl relative overflow-hidden">
+                                        <div className="flex-1 items-end justify-start flex px-10">
+                                            <ul className="space-y-2">
+                                                <li>
+                                                    <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Amount Prepaid</h2>
+                                                </li>
+                                                <li>
+                                                    <h2 className="font-normal text-4xl text-left text-green-td-400">
+                                                        {new Intl.NumberFormat("en-US", {
+                                                            style: "currency",
+                                                            currency: "USD",
+                                                        }).format(data?.amountRepaid ?? 0)}
+                                                    </h2>
+                                                </li>
+                                                <li>
+                                                    <p className="text-[#1C1C1C80] font-medium text-base text-left">
+                                                        Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
+                                                    </p>
+                                                </li>
+                                            </ul>
                                         </div>
                                         
-                                        <div className="flex items-center justify-center absolute right-0 top-1/5">
+                                        <div className="flex items-center justify-center absolute right-0 -bottom-7">
                                             {/* Semicircle Progress Diagram */}
                                             <div className="relative">
                                                 <svg
-                                                    width="200"
-                                                    height="120"
-                                                    viewBox="0 0 200 120"
+                                                    width="250"
+                                                    height="180"
+                                                    viewBox="0 0 250 180"
                                                     className="transform"
                                                 >
                                                     {/* Background semicircle */}
                                                     <path
-                                                        d="M 20 100 A 80 80 0 0 1 180 100"
+                                                        d="M 25 150 A 100 100 0 0 1 225 150"
                                                         fill="none"
                                                         stroke="#e5e7eb"
-                                                        strokeWidth="16"
+                                                        strokeWidth="20"
                                                         strokeLinecap="round"
                                                     />
                                                     
                                                     {/* Progress semicircle */}
                                                     <path
-                                                        d="M 20 100 A 80 80 0 0 1 180 100"
+                                                        d="M 25 150 A 100 100 0 0 1 225 150"
                                                         fill="none"
                                                         stroke="#f97316"
-                                                        strokeWidth="16"
+                                                        strokeWidth="20"
                                                         strokeLinecap="round"
-                                                        strokeDasharray={`${Math.PI * 80}`}
-                                                        strokeDashoffset={`${Math.PI * 80 * (1 - (
+                                                        strokeDasharray={`${Math.PI * 100}`}
+                                                        strokeDashoffset={`${Math.PI * 100 * (1 - (
                                                             ((data?.amountRepaid || 0) / (data?.loanAmount || 1)) || 0
                                                         ))}`}
                                                         className="transition-all duration-1000 ease-out"
@@ -410,7 +451,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                 </svg>
                                                 
                                                 {/* Percentage text in center */}
-                                                <div className="absolute inset-0 flex items-end justify-center pb-4">
+                                                <div className="absolute inset-6 flex items-end justify-center pb-4">
                                                     <span className="text-3xl font-bold text-gray-900">
                                                         {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
                                                     </span>
@@ -421,35 +462,21 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                 </div>
                                 
                                 <div className="w-full flex flex-col items-start justify-start space-y-5">
-                                    <h1 className="text-xl font-normal">{loanLabel} Repayment Summary</h1>
-                                    <div className="w-full flex flex-col items-start justify-start">
-                                        <div className="w-1/4 h-40 bg-[#D9FBEA] rounded-xl">
-                                            <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                                <p>{disbursementLabel} Date</p>
-                                                <p>{loanData?.disbursementDate}</p>
-                                            </div>
-                                            <div className="w-full h-0.5 bg-white"></div>
-                                            <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                                <p>{disbursementLabel} Date</p>
-                                                <p>
-                                                    {dayjs(data?.disbursementDate)
-                                                        .add(data?.paidOffInstalment ?? 0, "month")
-                                                        .format("DD/MM/YYYY")}
-                                                </p>
-                                            </div>
-                                        </div>
+                                    <div className="flex items-center justify-start space-x-2">
+                                        <h1 className="text-xl font-normal text-[#1C1C1C99]">{loanLabel} Repayment Summary</h1>
+                                        <Info size={18} className="text-[#1C1C1C99] mt-1" />
+                                    </div>
+                                    {/* table history */}
+                                    <div className="w-full h-[340px] rounded-t-xl overflow-hidden">
+                                        <TableReusable 
+                                            dataHeaders={loanDetailHeaders} 
+                                            tableFor="loanDetails" 
+                                            dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
+                                            handleRevertPayment={handleRevertPaymentWithConfirm}
+                                        />
                                     </div>
                                 </div>
 
-                                {/* table history */}
-                                <div className="w-full h-fit p-5">
-                                    <TableReusable 
-                                        dataHeaders={loanDetailHeaders} 
-                                        tableFor="loanDetails" 
-                                        dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
-                                        handleRevertPayment={handleRevertPaymentWithConfirm}
-                                    />
-                                </div>
                             </div>
                         </div>
                     </div>

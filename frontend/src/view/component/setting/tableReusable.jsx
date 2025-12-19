@@ -1425,7 +1425,7 @@ function TableReusable({
               <th
                 key={idx}
                 scope="col"
-                className={`px-6 py-3 text-base font-normal text-blue-td-500 uppercase tracking-wider border-b-[1px] ${
+                className={`px-6 py-4 text-sm font-normal bg-[#1C1C1C] text-[#ADADAD] uppercase tracking-wider border-b-[1px] ${
                   idx === 0 ? 'text-center' : idx === 1 ? 'text-left' : 'text-right'
                 }`}
               >
@@ -1465,41 +1465,65 @@ function TableReusable({
               </td>
 
               {/* Date Column - Left Aligned */}
-              <td className="px-6 py-4 whitespace-nowrap text-left text-base text-black">
+              <td className="px-6 py-4 whitespace-nowrap text-left text-lg text-[#1C1C1C80]">
                 {dayjs(el?.date).format("DD/MM/YYYY")}
               </td>
 
               {/* Amount Paid Column - Right Aligned */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black">
+              <td className="px-6 py-4 whitespace-nowrap text-right text-lg text-[#1C1C1C80]">
                 {el?.status === "paid" || el?.status === "reverted"
                   ? `$${(el?.amountRepaid ?? 0)?.toLocaleString("en-US")}`
                   : `$${(el?.expectedAmount ?? 0)?.toLocaleString("en-US")}`}
               </td>
 
               {/* Total Amount Repaid Column - Right Aligned */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black">
+              <td className="px-6 py-4 whitespace-nowrap text-right text-lg text-[#1C1C1C80]">
                 ${(el?.totalAmountRepaid ?? 0)?.toLocaleString("en-US")}
               </td>
 
               {/* Remaining Amount Column - Right Aligned */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-red-td-400">
+              <td className="px-6 py-4 whitespace-nowrap text-right text-lg text-red-td-400">
                 ${el?.remainingAmount?.toLocaleString("en-US")}
               </td>
 
               {/* Action Column - Only show for manual payments (no payrunUuid) */}
               {handleRevertPayment && (
-                <td className="px-6 py-4 whitespace-nowrap text-center text-base">
+                <td className="ps-6 py-4 whitespace-nowrap text-end text-base">
                   {(el?.status === "paid" || el?.status === "reverted") && !el?.payrunUuid && (
-                    <button
-                      onClick={() => handleRevertPayment(el?.uuid, el?.isReverted)}
-                      className={`px-3 py-1 rounded text-sm font-medium ${
-                        el?.isReverted 
-                          ? "bg-green-100 text-green-700 hover:bg-green-200" 
-                          : "bg-orange-100 text-orange-700 hover:bg-orange-200"
-                      }`}
+                    <div
+                      className="relative flex items-center justify-end pe-6
+                      "
+                      ref={openMenu === el?.uuid ? menuRef : null}
                     >
-                      {el?.isReverted ? "Re-activate" : "Revert"}
-                    </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenu(
+                            openMenu === el?.uuid
+                              ? null
+                              : el?.uuid
+                          );
+                        }}
+                        className="h-8 w-8 flex items-center justify-center"
+                      >
+                        <DotsThreeOutlineVertical size={18} weight="fill" />
+                      </button>
+
+                      {openMenu === el?.uuid && (
+                        <div className="absolute right-5 top-full mt-1 w-fit bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenMenu(null);
+                              handleRevertPayment(el?.uuid, el?.isReverted);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            {el?.isReverted ? "Re-activate" : "Revert"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </td>
               )}
