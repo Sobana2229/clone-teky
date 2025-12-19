@@ -718,6 +718,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                 isDelete={true}
                 modalFor={"loan"}
                 handleConfirm={handleDelete}
+                title={`Delete ${data?.LoanName?.name}`}
             />
             </Modal>
 

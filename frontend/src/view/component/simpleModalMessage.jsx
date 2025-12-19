@@ -1,13 +1,13 @@
-import { ArrowCounterClockwise, Info, PencilLine, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Info, PencilLine, TrashIcon, X } from "@phosphor-icons/react";
 import ButtonReusable from "./buttonReusable";
 import { useState } from "react";
 
 function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, isDelete=false, title, tempUuid, isInput=false, modalFor, variant = "default", description, confirmText = "Confirm", cancelText = "Cancel"}) {
     const [inputUser, setInputUser] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const onClose = () => setShowModal(false);
 
     if (variant === "actionConfirm") {
-        const onClose = () => setShowModal(false);
         const onConfirm = async () => {
             try {
                 setIsLoading(true);
@@ -56,6 +56,12 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
     return (
         <div className="w-full h-full flex items-center justify-center">
             <div className="w-1/3 bg-white py-5 rounded-md shadow-md">
+                <div className="w-full flex items-center justify-between px-5 pb-3 border-b border-dashed">
+                    <h1 className="text-xl font-normal text-[#1C1C1C]">{title}</h1>
+                    <button onClick={onClose} className="h-7 w-7 rounded-full border border-gray-300 flex items-center justify-center text-gray-500">
+                        <X size={14} />
+                    </button>
+                </div>
                 {(isDelete && modalFor != "loan") && (
                     <div className="w-full flex items-center justify-start border-b px-5 pb-2 space-x-2">
                         <PencilLine />
@@ -68,13 +74,13 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
                     </div>
                 )}
                 <div className="text-sm space-y-5 px-5 py-5">
-                    <div className="w-full flex">
+                    <div className="w-full flex flex-col items-center justify-center space-y-5">
                         {isDelete && (
-                            <div className="w-[10%] h-full flex items-center justify-center">
-                                <Info className="text-2xl text-yellow-td-400" />
+                            <div className="h-16 w-16 rounded-full bg-[#FFF5F5] flex items-center justify-center">
+                                <TrashIcon size={28} className="text-[#DC2626]" />
                             </div>
                         )}
-                        <p className="w-[90%] text-left text-base">
+                        <p className="w-[90%] text-center text-lg text-[#1C1C1C99]">
                             {message}
                         </p>
                     </div>
@@ -86,15 +92,24 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
                         />
                     )}
                 </div>
-                <div className="w-full flex items-center justify-between space-x-2 pt-5 border-t px-5">
-                    <div className="flex items-start justify-start space-x-2">
-                        <ButtonReusable title={isDelete ? "delete" : "save"} action={() => handleConfirm(tempUuid, true, inputUser)} />
-                        <ButtonReusable title={"cancel"} action={() => setShowModal(!showModal)} isBLue={false} />
+                {isInput ? (
+                    <div className="w-full flex items-center justify-between space-x-2 pt-5 border-t border-dashed px-5">
+                        <div className="flex items-start justify-start space-x-2">
+                            <ButtonReusable title={isDelete ? "delete" : "save"} action={() => handleConfirm(tempUuid, true, inputUser)} />
+                            <ButtonReusable title={"cancel"} action={() => setShowModal(!showModal)} isBLue={false} />
+                        </div>
+                        {!isDelete && (
+                            <span className="text-red-td-300 font-normal">* indicates mandatory fields</span>
+                        )}
                     </div>
-                    {!isDelete && (
-                        <span className="text-red-td-300 font-normal">* indicates mandatory fields</span>
-                    )}
-                </div>
+                ) : (
+                    <div className="w-full flex items-center justify-center mt-5">
+                        <div className="flex items-start justify-start space-x-2">
+                            <ButtonReusable title={isDelete ? "delete" : "save"} action={() => handleConfirm(tempUuid, true, inputUser)} />
+                            <ButtonReusable title={"cancel"} action={() => setShowModal(!showModal)} isBLue={false} />
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

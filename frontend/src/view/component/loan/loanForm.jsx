@@ -253,13 +253,13 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         control: (base, state) => ({
                                         ...base,
                                         borderLeftWidth: '6px',
-                                        borderLeftColor: '#DC2626',
+                                        borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         borderRadius: '6px',
                                         borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
                                         boxShadow: 'none',
                                         '&:hover': {
                                             borderColor: '#d1d5db',
-                                            borderLeftColor: '#DC2626',
+                                            borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         }
                                         }),
                                     }}
@@ -308,13 +308,13 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         control: (base, state) => ({
                                         ...base,
                                         borderLeftWidth: '6px',
-                                        borderLeftColor: '#DC2626',
+                                        borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         borderRadius: '6px',
                                         borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
                                         boxShadow: 'none',
                                         '&:hover': {
                                             borderColor: '#d1d5db',
-                                            borderLeftColor: '#DC2626',
+                                            borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         }
                                         }),
                                     }}
@@ -347,7 +347,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         isFocusRing={false}
                                         isBorderLeft={true}
                                         type="number"
-                                        borderColor={"#DC2626"}
+                                        borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                                         isInfo={true}
                                     />
                                 </div>
@@ -367,7 +367,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                 isFocusRing={false}
                                 isBorderLeft={true}
                                 type="date"
-                                borderColor={"#DC2626"}
+                                borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                             />
                         </div>
 
@@ -385,7 +385,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                 rows={2}
                                 isFocusRing={false}
                                 isBorderLeft={true}
-                                borderColor={"#DC2626"}
+                                borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                                 maxLengthInput={250}
                             />
                         </div>
@@ -408,7 +408,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         isFocusRing={false}
                                         isBorderLeft={true}
                                         type="date"
-                                        borderColor={"#DC2626"}
+                                        borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                                     />
                                 </div>
 
@@ -428,7 +428,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                             isFocusRing={false}
                                             isBorderLeft={true}
                                             type="number"
-                                            borderColor={"#DC2626"}
+                                            borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                                         />
                                     </div>
                                 </div>
