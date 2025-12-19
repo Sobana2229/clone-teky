@@ -8,7 +8,7 @@ import { loanHeaders, advanceSalaryHeaders } from "../../../../data/dummy";
 import PaginationPages from "../paginations";
 import LoanDetail from "./loanDetail";
 
-function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setShowDetail, setSelectedLoanData}) {
+function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setShowDetail, setSelectedLoanData, activeSection, handleAddLoan}) {
   const { getLoan, loanData, loanDataByUuid, getLoanByUuid } = loanStoreManagements();
   const [showFormLoans, setShowFormLoans] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -127,6 +127,8 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
               filter={filter} 
               isAll={true} 
               isHeader={false}
+              activeSection={activeSection || (isAdvance ? 'advance-salary' : 'loans')}
+              handleAddData={handleAddLoan}
             />
 
             <div className="w-full px-10 py-2">

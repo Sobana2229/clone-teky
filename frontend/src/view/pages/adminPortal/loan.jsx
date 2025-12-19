@@ -309,12 +309,12 @@ function LoanPages() {
 
   return (
     <div className="w-full h-full flex flex-col items-start justify-start overflow-hidden pt-14">
-      {!showDetail && (
+      {/* {!showDetail && (
         <HeaderReusable {...headerProps} />
       )}
-      
+       */}
       {showFormLoans ? (
-        <div className="w-full flex-1 bg-gray-td-100">
+        <div className="w-full flex-1 bg-white">
           <div className="w-full p-5">
             <LoanForm 
               setShowForm={handleShowForm} 
@@ -332,6 +332,8 @@ function LoanPages() {
           onBack={handleBackToSummary}
           showDetail={showDetail} 
           setShowDetail={setShowDetail}
+          activeSection={activeSection}
+          handleAddLoan={addLoans}
         />
       ) : (
         <div className="flex w-full flex-1 items-start justify-start bg-gray-td-100">
