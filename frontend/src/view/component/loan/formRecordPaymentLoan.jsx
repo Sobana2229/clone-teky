@@ -234,7 +234,7 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
                         <ButtonReusable title={"save"} action={handleSubmit} />
                         <ButtonReusable title={"cancel"} action={() => setShowModal(false)} isBLue={false} />
                     </div>
-                    <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-4 py-1 rounded-md">
+                    <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-2 py-1 rounded-md">
                         indicates mandatory fields
                     </div>
                 </div>

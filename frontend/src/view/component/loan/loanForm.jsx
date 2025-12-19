@@ -463,13 +463,18 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                 
                 {/* Action Buttons */}
                 <div className="flex items-center justify-between pt-6 border-t">
-                    <div className="flex space-x-4">
-                        <ButtonReusable 
-                            title={isUpdate ? "Update" : "Save"} 
-                            action={handleSubmit} 
-                            isLoading={loading} 
-                        />
-                        {!loading && <ButtonReusable title={"Cancel"} action={handleCancel} isBLue={false} />}
+                    <div className="w-1/2 items-center justify-between flex">
+                        <div className="flex space-x-4">
+                            <ButtonReusable 
+                                title={isUpdate ? "Update" : "Save"} 
+                                action={handleSubmit} 
+                                isLoading={loading} 
+                            />
+                            {!loading && <ButtonReusable title={"Cancel"} action={handleCancel} isBLue={false} />}
+                        </div>
+                        <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-2 py-1 rounded-md">
+                            indicates mandatory fields
+                        </div>
                     </div>
                 </div>
             </div>
