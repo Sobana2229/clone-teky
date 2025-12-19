@@ -30,7 +30,10 @@ function FilterPage({
     showIncompleteOnly = false,
     setShowIncompleteOnly = undefined,
     activeSection = 'loans',
-    handleAddData = null
+    handleAddData = null,
+    handleEditLoan = null,
+    handlePauseLoan = null,
+    handleDeleteLoan = null
 }) {
     const { designationOptions, departementOptions, fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
@@ -771,21 +774,46 @@ function FilterPage({
 
                                 {filterFor == "loan-detail" ? 
                                     isOpenOptions && (
-                                        <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                        <div className="absolute right-5 top-full mt-1 w-[240px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
                                             <button
-                                                onClick={() => {}}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setIsOpenOptions(false);
+                                                    if (handleEditLoan) {
+                                                        handleEditLoan();
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
                                             >
-                                                <span>Menu Option 1</span>
+                                                Edit
                                             </button>
                                             <button
-                                                onClick={() => {}}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setIsOpenOptions(false);
+                                                    if (handlePauseLoan) {
+                                                        handlePauseLoan();
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
                                             >
-                                                <span>Menu Option 2</span>
+                                                Pause Instalment Deduction
+                                            </button>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setIsOpenOptions(false);
+                                                    if (handleDeleteLoan) {
+                                                        handleDeleteLoan();
+                                                    }
+                                                }}
+                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                            >
+                                                Delete
                                             </button>
                                         </div>
-                                    ) : isOpenOptions && (
+                                    ) : 
+                                    isOpenOptions && (
                                         <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
                                             <button
                                                 onClick={() => {}}

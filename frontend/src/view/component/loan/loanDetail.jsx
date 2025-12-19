@@ -236,7 +236,10 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                         isAll={true} 
                         isHeader={false}
                         activeSection={isAdvance ? 'advance-salary' : 'loans'}
-                        handleAddData={handleAddLoan}
+                        handleAddData={handleRecordRepayment}
+                        handleEditLoan={() => handleShowForm('edit')}
+                        handlePauseLoan={() => handleShowForm('pause')}
+                        handleDeleteLoan={() => handleShowForm('delete')}
                     />
                 </div>
                 ) : (
@@ -430,7 +433,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                     <path
                                                         d="M 25 150 A 100 100 0 0 1 225 150"
                                                         fill="none"
-                                                        stroke="#e5e7eb"
+                                                        stroke="#F6FFFB"
                                                         strokeWidth="20"
                                                         strokeLinecap="round"
                                                     />
@@ -439,7 +442,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                     <path
                                                         d="M 25 150 A 100 100 0 0 1 225 150"
                                                         fill="none"
-                                                        stroke="#f97316"
+                                                        stroke="#0FA38B"
                                                         strokeWidth="20"
                                                         strokeLinecap="round"
                                                         strokeDasharray={`${Math.PI * 100}`}
@@ -452,7 +455,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                                                 
                                                 {/* Percentage text in center */}
                                                 <div className="absolute inset-6 flex items-end justify-center pb-4">
-                                                    <span className="text-3xl font-bold text-gray-900">
+                                                    <span className="text-4xl font-bold text-[#1C1C1C33]">
                                                         {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
                                                     </span>
                                                 </div>
