@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, Fragment } from "react";
 import { AddressBook, ArrowLeft, Article, CaretDown, CaretLeft, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
-import { SideBarApprovals, SideBarBenefits } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
 
@@ -49,6 +49,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
     { title: "Settings", to: "/setting", icon: <Gear size={20} />},
   ];
+  
   const sidebarEmployeePortal = [
     { title: "Home", to: "/employee-portal", icon: <HouseIcon size={20} />},
     { title: "Salary Details", to: "/employee-portal/salary-detail", icon: <MoneyIcon size={20} />},
@@ -56,7 +57,13 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
     // { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
     { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
-    { title: "Benefits", to: "/employee-portal/loan", icon: <CurrencyDollar size={20} />},
+    { 
+      title: "Benefits", 
+      to: "/employee-portal/loan", 
+      icon: <CurrencyDollar size={20} />,
+      isDropdown: true, 
+      subMenu: SideBarBenefitEmployeee 
+    },
   ];
 
   useEffect(() => {
@@ -237,7 +244,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </div>
           </>
         )}
-        <div className="w-full flex flex-col px-3 space-y-3"
+        <div className="w-full h-[500px] flex flex-col px-3 space-y-3"
         >
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }, index) => {
             const isActive = menuActive === title;

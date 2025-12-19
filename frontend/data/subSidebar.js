@@ -11,6 +11,11 @@ export const SideBarBenefits = [
     { title: "Advance Salary", to: "/advance-salary" },
 ];
 
+export const SideBarBenefitEmployeee = [
+    { title: "Loans", to: "/employee-portal/loan" },
+    { title: "Advance Salary", to: "/employee-portal/advance-salary" },
+];
+
 export const SideBarSettings = [
     { title: "Organisation"},
     { title: "Setup & Configuration"},
