@@ -1517,7 +1517,7 @@ function TableReusable({
                               setOpenMenu(null);
                               handleRevertPayment(el?.uuid, el?.isReverted);
                             }}
-                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                            className={`w-full px-5 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
                           >
                             {el?.isReverted ? "Re-activate" : "Revert"}
                           </button>
