@@ -33,7 +33,10 @@ function FilterPage({
     handleAddData = null,
     handleEditLoan = null,
     handlePauseLoan = null,
-    handleDeleteLoan = null
+    handleDeleteLoan = null,
+    employeeOptions = null,
+    handleEmployeeSelect = null,
+    selectedEmployeeUuid = ""
 }) {
     const { designationOptions, departementOptions, fetchOrganizationSetting, } = organizationStoreManagements();
     const { fetchWorkLocationOptions, workLocationOptions } = leaveAndAttendanceStoreManagements();
@@ -107,6 +110,18 @@ function FilterPage({
         return options.find(option => option.value === filter[valueKey]) || null;
     };
 
+    const employeeOptionsMapped = Array.isArray(employeeOptions)
+        ? employeeOptions.map(opt => ({
+            value: opt.uuid,
+            label: opt.employeeId ? `${opt.name} (${opt.employeeId})` : opt.name,
+            ...opt
+        }))
+        : [];
+
+    const selectedEmployeeValue = filterFor === "loan-detail"
+        ? employeeOptionsMapped.find(opt => opt.value === selectedEmployeeUuid) || null
+        : getSelectedValue(employeeOptionsMapped.length ? employeeOptionsMapped : dataEmployeesOptions, 'employeeUuid');
+
     const toggleDropdown = () => {
         setIsOpenOptions(!isOpenOptions);
     };
@@ -123,11 +138,17 @@ function FilterPage({
     };
 
     // FIXED: Handle employee selection - untuk employeeUuid
-    const handleEmployeeSelect = async (selectedOption) => {
-        setFilter(prev => ({
-            ...prev,
-            employeeUuid: selectedOption?.value || ""
-        }))
+    const handleEmployeeSelectInternal = async (selectedOption) => {
+        // If filterFor is loan-detail and custom handler is provided, use it
+        if (filterFor === "loan-detail" && handleEmployeeSelect) {
+            handleEmployeeSelect(selectedOption?.value || "");
+        } else {
+            // Otherwise use default filter behavior
+            setFilter(prev => ({
+                ...prev,
+                employeeUuid: selectedOption?.value || ""
+            }))
+        }
     };
 
     // FIXED: Handle salary advance selection - untuk isSalaryAdvance
@@ -508,7 +529,7 @@ function FilterPage({
                                         <User size={20} />
                                         <Select
                                             options={dataEmployeesOptions}
-                                            onChange={handleEmployeeSelect}
+                                            onChange={handleEmployeeSelectInternal}
                                             value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
                                             placeholder="Select an Employee"
@@ -521,7 +542,7 @@ function FilterPage({
                                             styles={{
                                                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                                             }}
-                                            components={{
+                                            components={{ 
                                                 Option: (props) => (
                                                     <CustomOption
                                                         props={props}
@@ -573,7 +594,7 @@ function FilterPage({
                                         <User size={20} />
                                         <Select
                                             options={dataEmployeesOptions}
-                                            onChange={handleEmployeeSelect}
+                                            onChange={handleEmployeeSelectInternal}
                                             value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
                                             placeholder="Select an Employee"
@@ -617,9 +638,10 @@ function FilterPage({
                                     <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
                                         <Users size={20} />
                                         <Select
-                                            options={dataEmployeesOptions}
-                                            onChange={handleEmployeeSelect}
-                                            value={getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                            options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
+                                            onChange={handleEmployeeSelectInternal}
+                                            value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
                                             placeholder="Employee"
                                             isClearable

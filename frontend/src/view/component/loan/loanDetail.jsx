@@ -225,8 +225,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
 
     return (
         <div className="w-full flex-col h-screen bg-gray-50 flex">
-            {!isLoanEmployeePortal ?
-                (
+            {!isLoanEmployeePortal ? (
                 <div className="w-full bg-white">
                     <FilterPage 
                         filterFor={"loan-detail"} 
@@ -240,11 +239,13 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                         handleEditLoan={() => handleShowForm('edit')}
                         handlePauseLoan={() => handleShowForm('pause')}
                         handleDeleteLoan={() => handleShowForm('delete')}
+                        employeeOptions={employeeOptions}
+                        handleEmployeeSelect={handleEmployeeSelect}
+                        selectedEmployeeUuid={selectedEmployeeUuid}
                     />
                 </div>
-                ) : (
+            ) : (
                 <div className="w-full flex items-center justify-between border-b border-gray-200 bg-white">
-                    {/* Header */}
                     <div className="p-4 w-full h-16 flex items-center justify-between">
                         <div className="flex items-center space-x-3">
                             <h1 className="text-lg font-medium text-gray-900">{loanData.loanNumber}</h1>
