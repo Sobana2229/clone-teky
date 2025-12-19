@@ -115,7 +115,7 @@ function FilterPage({
     const handleWorkLocationSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            workLocationUuid: selectedOption.value
+            workLocationUuid: selectedOption?.value || ""
         }))
     };
 
@@ -123,7 +123,7 @@ function FilterPage({
     const handleEmployeeSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            employeeUuid: selectedOption.value
+            employeeUuid: selectedOption?.value || ""
         }))
     };
 
@@ -131,7 +131,7 @@ function FilterPage({
     const handleIsSalaryAdvanceSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            isSalaryAdvance: selectedOption.value
+            isSalaryAdvance: selectedOption?.value || ""
         }))
     };
 
@@ -162,14 +162,14 @@ function FilterPage({
     const handleDesignationSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            designationUuid: selectedOption.value
+            designationUuid: selectedOption?.value || ""
         }))
     };
 
     const handleDepartementSelect = async (selectedOption) => {
         setFilter(prev => ({
             ...prev,
-            departementUuid: selectedOption.value
+            departementUuid: selectedOption?.value || ""
         }))
     };
 
@@ -698,8 +698,8 @@ function FilterPage({
                                     </div>
 
                                     {/* Loan Number Filter */}
-                                    <div className="relative w-[20%] flex items-center bg-white rounded-lg border">
-                                        <Hash size={20} className="ml-3 text-gray-500" />
+                                    <div className="relative w-[20%] flex items-center bg-white">
+                                        <Hash size={20} className=" text-gray-500" />
                                         <input
                                             type="text"
                                             value={filter?.loanNumber || ""}
@@ -707,6 +707,10 @@ function FilterPage({
                                             placeholder={activeSection === 'advance-salary' ? 'Adv Salary Number' : 'Loan Number'}
                                             className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-lg border-none"
                                         />
+                                        {/* pipe or separator */}
+                                        <div className="flex items-center">
+                                            <div className="h-6 border-l border-gray-300"></div>
+                                        </div>
                                     </div>
                                 </>
                             )}
