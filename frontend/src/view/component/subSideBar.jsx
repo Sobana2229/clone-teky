@@ -88,8 +88,7 @@ function SubSideBar({children}) {
                     bg-white
                 "
             >
-                
-                <HeaderReusable
+                {/* <HeaderReusable
                     title={forceHeaderLabel || activeTab.headerLabel ||activeTab.title}
                     isAddData={showAddButton}
                     isOption={showThreeDots}
@@ -101,7 +100,7 @@ function SubSideBar({children}) {
                     handleOption={null}
                     handleX={cancelButtonFunction}
                     headerDropDownProps={headerDropDownProps}
-                />
+                /> */}
 
                 {/* Action Buttons - deprecated, just use header reusable*/}
                 {/* <div
@@ -167,51 +166,6 @@ function SubSideBar({children}) {
             <div
                 className="w-full flex-1 flex overflow-hidden"
             >
-                {/* Side Bar - STICKY */}
-                <div className={`
-                        ${showSubSidebar ? "w-64" : "w-0"} 
-                        flex-shrink-0 
-                        border-r border-[#E5E7EB] 
-                        overflow-y-auto`}
-                >
-                    <div className="w-full h-full bg-[#E5E7EB] flex flex-col">
-                        {/* Header - Title inside sidebar */}
-                        <div className="px-6 py-6">
-                            <h1 className="text-xl font-semibold text-[#111827]">{headers}</h1>
-                        </div>
-
-                        {/* Menu Items */}
-                        <nav className="flex-1 px-4 py-4 space-y-2">
-                            {menuItems.map((item) => {
-                                const IconComponent = item?.icon;
-                                const isActive = activeTab?.title === item?.title;
-
-                                return (
-                                    <div key={item?.id} className="relative">
-                                        <button
-                                            onClick={() => onTabChange(item)}
-                                            className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left rounded-lg transition-all duration-200 ${isActive
-                                                ? "bg-white text-[#1F87FF] shadow-sm"
-                                                : "text-[#6B7280] hover:bg-white/50 hover:text-[#374151]"
-                                                }`}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                {/* Icon */}
-                                                {IconComponent}
-
-                                                <span
-                                                    className={`text-sm font-medium ${isActive ? "text-[#1F87FF]" : "text-[#6B7280]"}`}
-                                                >
-                                                    {item.title}
-                                                </span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </nav>
-                    </div>
-                </div>
 
                 {/* Main Content - DONT SCROLLABLE => let each page do the scroll logic */}
                 <div className="w-full flex-grow flex-1"

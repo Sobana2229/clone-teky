@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, Fragment } from "react";
 import { AddressBook, ArrowLeft, Article, CaretDown, CaretLeft, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
-import { SideBarApprovals, SideBarBenefits } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
 
@@ -49,6 +49,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
     { title: "Settings", to: "/setting", icon: <Gear size={20} />},
   ];
+  
   const sidebarEmployeePortal = [
     { title: "Home", to: "/employee-portal", icon: <HouseIcon size={20} />},
     { title: "Salary Details", to: "/employee-portal/salary-detail", icon: <MoneyIcon size={20} />},
@@ -56,7 +57,13 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
     // { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
     { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
-    { title: "Benefits", to: "/employee-portal/loan", icon: <CurrencyDollar size={20} />},
+    { 
+      title: "Benefits", 
+      to: "/employee-portal/loan", 
+      icon: <CurrencyDollar size={20} />,
+      isDropdown: true, 
+      subMenu: SideBarBenefitEmployeee 
+    },
   ];
 
   useEffect(() => {
@@ -151,7 +158,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       
       {/* Sidebar */}
       <div
-        className={`h-screen relative bg-[#1C1C1C] flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
+        className={`h-screen relative ${isEmployeePortal ? "bg-[#1C1C1C]" : "bg-white border-r"} flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
           isMobile
             ? `${isSidebarOpen ? "fixed inset-y-0 left-0 w-72 translate-x-0" : "fixed inset-y-0 left-0 w-72 -translate-x-full"}`
             : isEmployeePortal
@@ -174,9 +181,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <div 
             className={`
               ${isSidebarOpen ? "w-full" : "w-fit"} 
-              flex flex-col items-center justify-start bg-[#1C1C1C]
-              mb-[10%]
-            `}
+              flex flex-col items-center justify-start ${isEmployeePortal ? "bg-[#1C1C1C]" : "bg-white"} mb-[10%]
+              `}
             >
             {!isSidebarOpen && (
               <div className="w-full h-full flex items-center justify-center">
@@ -189,8 +195,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                   <img className="object-cover mt-1 h-10 w-10" src="/logoTekydoctv2.png" alt="logo-tekydoct" />
                 </div>
                 <div className="flex flex-col items-start justify-start pt-2">
-                  <h1 className="text-white text-xs">TEKYDOCT</h1>
-                  <h1 className="text-white text-xl font-medium">PAYROLL</h1>
+                  <h1 className={`${isEmployeePortal ? "text-white" : "text-[#1C1C1C]"} text-xs`}>TEKYDOCT</h1>
+                  <h1 className={`${isEmployeePortal ? "text-white" : "text-[#1C1C1C]"} text-xl font-medium`}>PAYROLL</h1>
                 </div>
               </div>
             )}
@@ -238,7 +244,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </div>
           </>
         )}
-        <div className="w-full flex flex-col px-3 space-y-3"
+        <div className="w-full h-[500px] flex flex-col px-3 space-y-3"
         >
           {menuItems.map(({ title, to, icon, isDropdown, subMenu }, index) => {
             const isActive = menuActive === title;
@@ -312,6 +318,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                   <SideBarSubList
                     subNavbarTitle={subMenu}
                     isSidebarOpen={isSidebarOpen}
+                    isEmployeePortal={isEmployeePortal}
                   />
                 )}
               </div>
@@ -374,20 +381,25 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
             <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2`}>
               <div className="w-full flex items-center justify-start space-x-2">
-                <div className="h-9 w-9 rounded-md bg-blue-500 flex items-center justify-center">
-                  <User className="text-white text-lg" />
+                <div className="h-9 w-9 rounded-md border flex items-center justify-center">
+                  <p className="text-2xl uppercase">
+                    {user?.firstName ? user?.firstName?.charAt(0) : user?.name?.charAt(0)}
+                  </p>
                 </div>
                 {isSidebarOpen && (
                   <div className="flex flex-col items-start justify-start">
                     <p className="text-sm">
-                      {user?.name && user.name.length > 10
-                        ? `${user.name.slice(0, 10)}...`
-                        : user?.name}
+                      {
+                        user?.firstName ? user?.firstName?.slice(0, 10) : 
+                        (user?.name && user.name.length > 10
+                          ? `${user.name.slice(0, 10)}...`
+                          : user?.name)
+                      }
                     </p>
 
                     <p className="text-sm">
                       {(() => {
-                        const roleName = user?.role?.name || '';
+                        const roleName = user?.Designation?.name?.slice(0, 10) ? user?.Designation?.name?.slice(0, 10) || "" : user?.role?.name || '';
 
                         const display =
                           roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;

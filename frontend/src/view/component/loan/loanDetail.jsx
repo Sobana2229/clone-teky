@@ -10,6 +10,7 @@ import SimpleModalMessage from "../simpleModalMessage";
 import { CustomToast } from "../customToast";
 import { toast } from "react-toastify";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import FilterPage from "../filterPage";
 
 function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, handleView, setIsUpdate, setSelectedLoanData, isAdvance, loanNameUuid, isLoanEmployeePortal = false}) {
     const { getLoanByUuid, loanPaymentHistory, getLoan, deleteLoans, revertLoanPayment } = loanStoreManagements();
@@ -29,7 +30,8 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         reason: "",
         amountRepaid: null,
         remainingAmount: null,
-        instalmentsRemaining: null
+        instalmentsRemaining: null,
+        employeeFirstName: "",
     });
     const [openMenu, setOpenMenu] = useState(false);
     const [modalPauseLoans, setModalPauseLoans] = useState(false);
@@ -37,6 +39,9 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     const [showModalRecordPayment, setShowModalRecordPayment] = useState(false);
     const [showModalConfirmRevertPayment, setShowModalConfirmRevertPayment] = useState(false);
     const [revertPaymentTarget, setRevertPaymentTarget] = useState(null);
+
+    // Filter state for FilterPage
+    const [filter, setFilter] = useState({});
 
     // NEW: Employee filter state
     const [selectedEmployeeUuid, setSelectedEmployeeUuid] = useState("");
@@ -60,6 +65,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
             loanNumber: data?.loanNumber,
             status: data?.loanAmount - data?.amountRepaid === 0 ? "Close" : "Open",
             employeeName: `${data?.Employee?.firstName} ${data?.Employee?.middleName} ${data?.Employee?.lastName}`,
+            employeeFirstName: `${data?.Employee?.firstName}`,
             employeeCode: data?.Employee?.employeeId,
             loanType: data?.LoanName?.name,
             loanAmount: data?.loanAmount,
@@ -208,510 +214,422 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
         setShowModalConfirmRevertPayment(true);
     };
 
+    // Handle add loan for FilterPage
+    const handleAddLoan = () => {
+        setShowFormLoans(true);
+        setIsUpdate(false);
+    };
+
     const employeeOptions = getEmployeeOptions();
     const filteredDataList = getFilteredDataList();
 
     return (
-            <div className="w-full flex-col h-screen bg-gray-50 flex">
-                {!isLoanEmployeePortal ?(<div className="w-full flex items-center justify-between border-b border-gray-200 bg-white"
-        >
-                <div className="p-4 h-16 w-[23.9%] flex items-center justify-between border-r">
-                    <div className="flex items-center space-x-2">
-                        <h2 className="text-sm font-medium text-gray-700">All {loanLabelPlural}</h2>
-                        <CaretDown size={16} className="text-gray-500" />
-                    </div>
-                    <button onClick={setShowFormLoans} className="w-8 h-8 rounded bg-blue-td-500 flex items-center justify-center hover:bg-blue-td-600">
-                        <Plus size={16} className="text-white" />
-                    </button>
+        <div className="w-full flex-col h-screen bg-gray-50 flex">
+            {!isLoanEmployeePortal ? (
+                <div className="w-full bg-white">
+                    <FilterPage 
+                        filterFor={"loan-detail"} 
+                        onlyAll={true} 
+                        setFilter={setFilter} 
+                        filter={filter} 
+                        isAll={true} 
+                        isHeader={false}
+                        activeSection={isAdvance ? 'advance-salary' : 'loans'}
+                        handleAddData={handleRecordRepayment}
+                        handleEditLoan={() => handleShowForm('edit')}
+                        handlePauseLoan={() => handleShowForm('pause')}
+                        handleDeleteLoan={() => handleShowForm('delete')}
+                        employeeOptions={employeeOptions}
+                        handleEmployeeSelect={handleEmployeeSelect}
+                        selectedEmployeeUuid={selectedEmployeeUuid}
+                    />
                 </div>
-
-                {/* Header */}
-                <div className="p-4 w-full h-16 flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                        <h1 className="text-lg font-medium text-gray-900">{loanData.loanNumber}</h1>
-                        <span className="bg-blue-td-500 text-white px-2 py-1 rounded text-xs font-medium">
-                            {loanData.status}
-                        </span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <button 
-                            onClick={handleRecordRepayment}
-                            className="bg-blue-td-500 text-white px-4 py-2 rounded text-sm font-medium hover:bg-blue-td-600"
-                        >
-                            Record Repayment
-                        </button>
-                        <div className="relative">
-                            <button onClick={() => setOpenMenu(!openMenu)} className="p-2 border hover:bg-gray-100 rounded">
-                                <DotsThree size={20} className="text-gray-500" />
-                            </button>
-                            {openMenu && (
-                                <div className="absolute right-0 top-full mt-1 w-56 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50">
-                                    <button
-                                        onClick={() => {
-                                            handleShowForm("edit");
-                                            setOpenMenu(false);
-                                        }}
-                                        className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center"
-                                    >
-                                        Edit {loanLabel}
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            handleShowForm("pause");
-                                            setOpenMenu(false);
-                                        }}
-                                        className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center"
-                                    >
-                                        Pause Instalment Deduction
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            handleShowForm("delete");
-                                            setOpenMenu(false);
-                                        }}
-                                        className="w-full px-4 py-2 text-left text-sm text-gray-td-700 hover:bg-blue-50 hover:border-l-4 hover:border-blue-td-500 flex items-center"
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            )}
+            ) : (
+                <div className="w-full flex items-center justify-between border-b border-gray-200 bg-white">
+                    <div className="p-4 w-full h-16 flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                            <h1 className="text-lg font-medium text-gray-900">{loanData.loanNumber}</h1>
+                            <span className="bg-blue-td-500 text-white px-2 py-1 rounded text-xs font-medium">
+                                {loanData.status}??
+                            </span>
                         </div>
                     </div>
                 </div>
-            </div>) :
-                (
-                    <div className="w-full flex items-center justify-between border-b border-gray-200 bg-white"
-                    >
-
-                        {/* Header */}
-                        <div className="p-4 w-full h-16 flex items-center justify-between">
-                            <div className="flex items-center space-x-3">
-                                <h1 className="text-lg font-medium text-gray-900">{loanData.loanNumber}</h1>
-                                <span className="bg-blue-td-500 text-white px-2 py-1 rounded text-xs font-medium">
-                                    {loanData.status}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                )}
+            )}
 
             {!isLoanEmployeePortal ? (
-            <div className="w-full flex-1 flex overflow-y-auto bg-gray-td-300 p-5 overflow-hidden">
-                <div className="w-full flex h-full bg-white rounded-xl overflow-hidden">
-                    {/* Left Sidebar */}
-                    <div className="w-[23.5%] border-r border-gray-200 flex flex-col">    
-                        {/* Employee Filter - UPDATED */}
-                        <div className="p-3 border-b border-gray-200 flex-shrink-0 relative">
-                            <button
-                                onClick={() => setIsEmployeeDropdownOpen(!isEmployeeDropdownOpen)}
-                                className="w-full flex items-center justify-between space-x-2 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 p-2 rounded-md transition-colors"
-                            >
-                                <div className="flex items-center space-x-2">
-                                    <User />
-                                    <span className="truncate">{getSelectedEmployeeInfo()}</span>
-                                </div>
-                                <CaretDown 
-                                    size={12} 
-                                    className={`text-gray-400 transition-transform ${isEmployeeDropdownOpen ? 'rotate-180' : ''}`} 
-                                />
-                            </button>
-                            
-                            {/* Employee Dropdown */}
-                            {isEmployeeDropdownOpen && (
-                                <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-60 overflow-y-auto">
-                                    {/* All Employees Option */}
-                                    <button
-                                        onClick={() => handleEmployeeSelect("all")}
-                                        className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 border-b border-gray-100 ${
-                                            selectedEmployeeUuid === "all" || !selectedEmployeeUuid ? 'bg-blue-td-50 text-blue-td-600' : 'text-gray-700'
-                                        }`}
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span>All Employees</span>
-                                            <span className="text-xs text-gray-500">({dataList?.length || 0} {loanLabelLowercase}s)</span>
-                                        </div>
-                                    </button>
-                                    
-                                    {/* Individual Employee Options */}
-                                    {employeeOptions.map((employee) => (
-                                        <button
-                                            key={employee.uuid}
-                                            onClick={() => handleEmployeeSelect(employee.uuid)}
-                                            className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${
-                                                selectedEmployeeUuid === employee.uuid ? 'bg-blue-td-50 text-blue-td-600' : 'text-gray-700'
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-between">
-                                                <div>
-                                                    <div className="font-medium">{employee.name}</div>
-                                                    <div className="text-xs text-gray-500">{employee.employeeId}</div>
-                                                </div>
-                                                <span className="text-xs text-gray-500">({employee.loanCount} {loanLabelLowercase}s)</span>
-                                            </div>
-                                        </button>
-                                    ))}
-                                    
-                                    {employeeOptions.length === 0 && (
-                                        <div className="px-3 py-2 text-sm text-gray-500 text-center">
-                                            No employees found
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                        
-                        {/* Filter Info */}
-                        {selectedEmployeeUuid && selectedEmployeeUuid !== "all" && (
-                            <div className="px-3 py-2 bg-blue-td-50 border-b border-gray-200 flex-shrink-0">
-                                <div className="flex items-center justify-between text-xs">
-                                    <span className="text-blue-td-600">Filtered by employee</span>
-                                    <button
-                                        onClick={() => handleEmployeeSelect("all")}
-                                        className="text-blue-td-600 hover:text-blue-td-800 font-medium"
-                                    >
-                                        Clear filter
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-                        
-                        {/* Loan Items - Scrollable - FILTERED */}
-                        <div className="flex-1 overflow-y-auto">
-                            {filteredDataList.length === 0 ? (
-                                <div className="p-4 text-center text-gray-500 text-sm">
-                                    {selectedEmployeeUuid && selectedEmployeeUuid !== "all" 
-                                        ? `No ${loanLabelLowercase}s found for selected employee`
-                                        : `No ${loanLabelLowercase}s available`
-                                    }
-                                </div>
-                            ) : (
-                                filteredDataList.map((el, idx) => {
-                                    return(
-                                        <button 
-                                            onClick={() => handleView(el?.uuid, loanLabelPlural, loanLabelLowercase)} 
-                                            key={el?.uuid} 
-                                            className={`w-full p-4 border-b border-gray-100 hover:bg-gray-50 text-left ${el?.uuid === tempUuid ? "bg-blue-td-50 border-l-4 border-blue-td-500" : ""}`}
-                                        >
-                                            <div className="flex items-center justify-between mb-2">
-                                                <span className="text-sm font-medium text-gray-900">
-                                                    {`${el?.Employee?.firstName} ${el?.Employee?.middleName} ${el?.Employee?.lastName}`} ({el?.Employee?.employeeId})
-                                                </span>
-                                                <span className="text-sm font-semibold text-gray-900">
-                                                    {formatCurrency(el?.loanAmount)}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs text-gray-600">
-                                                <div className="flex items-center space-x-2">
-                                                    <span>{el?.LoanName?.name}</span>
-                                                    <span>|</span>
-                                                    <span>{el?.loanNumber}</span>
-                                                </div>
-                                                <span className="text-blue-td-500 px-2 py-1 rounded text-xs font-medium">
-                                                    {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
-                                                </span>
-                                            </div>
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Main Content - Same as before */}
-                    <div className="w-full flex flex-col min-h-0 flex-1">
-                        <div className="flex-1 overflow-y-auto p-5 space-y-10">
-                            <div className="w-full grid grid-cols-4 auto-rows-[170px] gap-3">
-                                {/* ini span 2 row */}
-                                <div className="bg-[#FFE2B8] rounded-2xl row-span-2 flex items-center justify-center flex-col space-y-5">
-                                    <div className="w-40 h-40 rounded-full bg-[#FFF3E0] flex items-center justify-center text-6xl font-medium">
-                                    {loanData?.employeeName?.charAt(0).toUpperCase()}
-                                    </div>
-                                    <h1 className="text-2xl font-bold capitalize">{loanData?.employeeName}</h1>
-                                    <p className="text-2xl font-normal">{data?.LoanName?.name}</p>
-                                </div>
-
-                                <div className="bg-gray-td-50 flex p-12 flex-col rounded-tl-2xl">
-                                    <h2 className="text-gray-td-400 font-medium text-lg text-left">{loanLabel} Amount</h2>
-                                    <h2 className="font-normal text-4xl text-left">
-                                        {new Intl.NumberFormat("en-US", {
-                                            style: "currency",
-                                            currency: "USD",
-                                        }).format(data?.loanAmount ?? 0)}
-                                    </h2>
-                                </div>
-                                <div className="bg-gray-td-50 flex p-12 flex-col rounded-tr-2xl">
-                                    <h2 className="text-gray-td-400 font-medium text-lg text-left">Remaining Amount</h2>
-                                    <h2 className="font-normal text-4xl text-left text-red-td-500">
-                                        {new Intl.NumberFormat("en-US", {
-                                            style: "currency",
-                                            currency: "USD",
-                                        }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
-                                    </h2>
-                                </div>
-                                <div className="bg-gray-td-50 flex p-12 flex-col">
-                                    <div className="w-full flex items-center justify-start space-x-2">
-                                        <h2 className="text-gray-td-400 font-medium text-base text-left">Instalment(s) Remaining</h2>
-                                        <Info className="mt-1" size={20} />
-                                    </div>
-                                    <h2 className="font-normal text-4xl text-left">
-                                        {loanPaymentHistory?.paymentSchedule 
-                                            ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
-                                            : 0
-                                        } / {data?.paidOffInstalment + (
-                                            loanPaymentHistory?.paymentSchedule 
-                                            ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
-                                            : 0
-                                        )}
-                                    </h2>
-                                </div>
-                                <div className="bg-gray-td-50 flex p-12 flex-col rounded-bl-2xl">
-                                    <h2 className="text-gray-td-400 font-medium text-lg text-left">Instalment Amount</h2>
-                                    <h2 className="font-normal text-4xl text-left">
-                                        {new Intl.NumberFormat("en-US", {
-                                            style: "currency",
-                                            currency: "USD",
-                                        }).format(data?.instalmentAmount ?? 0)}
-                                    </h2>
-                                </div>
-
-                                {/* ini span 2 kolom */}
-                                <div className="bg-gray-td-50 col-span-2 flex p-12 flex-col rounded-br-2xl relative">
-                                    <div className="flex-1">
-                                        <h2 className="text-gray-td-400 font-medium text-lg text-left">Amount Prepaid</h2>
-                                        <h2 className="font-normal text-4xl text-left text-green-td-400">
-                                            {new Intl.NumberFormat("en-US", {
-                                                style: "currency",
-                                                currency: "USD",
-                                            }).format(data?.amountRepaid ?? 0)}
-                                        </h2>
-                                        <p className="text-gray-td-400">
-                                            Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
-                                        </p>
-                                    </div>
-                                    
-                                    <div className="flex items-center justify-center absolute right-0 top-1/5">
-                                        {/* Semicircle Progress Diagram */}
-                                        <div className="relative">
-                                            <svg
-                                                width="200"
-                                                height="120"
-                                                viewBox="0 0 200 120"
-                                                className="transform"
-                                            >
-                                                {/* Background semicircle */}
-                                                <path
-                                                    d="M 20 100 A 80 80 0 0 1 180 100"
-                                                    fill="none"
-                                                    stroke="#e5e7eb"
-                                                    strokeWidth="16"
-                                                    strokeLinecap="round"
-                                                />
-                                                
-                                                {/* Progress semicircle */}
-                                                <path
-                                                    d="M 20 100 A 80 80 0 0 1 180 100"
-                                                    fill="none"
-                                                    stroke="#f97316"
-                                                    strokeWidth="16"
-                                                    strokeLinecap="round"
-                                                    strokeDasharray={`${Math.PI * 80}`}
-                                                    strokeDashoffset={`${Math.PI * 80 * (1 - (
-                                                        ((data?.amountRepaid || 0) / (data?.loanAmount || 1)) || 0
-                                                    ))}`}
-                                                    className="transition-all duration-1000 ease-out"
-                                                />
-                                            </svg>
-                                            
-                                            {/* Percentage text in center */}
-                                            <div className="absolute inset-0 flex items-end justify-center pb-4">
-                                                <span className="text-3xl font-bold text-gray-900">
-                                                    {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                <div className="w-full h-[84%] flex overflow-y-auto bg-white px-10 overflow-hidden">
+                    <div className="w-full flex h-full bg-white overflow-hidden space-x-2">
+                        {/* Left Sidebar */}
+                        <div className="w-[23.5%] flex flex-col rounded-t-xl overflow-hidden">
+                            <div className="w-full h-20 bg-[#1C1C1C] flex items-center justify-start ps-5">
+                                <h1 className="text-xl font-normal text-[#ADADAD]">EMPLOYEE LIST</h1>
                             </div>
                             
-                            <div className="w-full flex flex-col items-start justify-start space-y-5">
-                                <h1 className="text-xl font-normal">{loanLabel} Repayment Summary</h1>
-                                <div className="w-full flex flex-col items-start justify-start">
-                                    <div className="w-1/4 h-40 bg-[#D9FBEA] rounded-xl">
-                                        <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                            <p>{disbursementLabel} Date</p>
-                                            <p>{loanData?.disbursementDate}</p>
-                                        </div>
-                                        <div className="w-full h-0.5 bg-white"></div>
-                                        <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                            <p>{disbursementLabel} Date</p>
-                                            <p>
-                                                {dayjs(data?.disbursementDate)
-                                                    .add(data?.paidOffInstalment ?? 0, "month")
-                                                    .format("DD/MM/YYYY")}
-                                            </p>
-                                        </div>
+                            {/* Loan Items - Scrollable - FILTERED */}
+                            <div className="overflow-y-auto h-[85%]">
+                                {filteredDataList.length === 0 ? (
+                                    <div className="p-4 text-center text-gray-500 text-sm">
+                                        {selectedEmployeeUuid && selectedEmployeeUuid !== "all" 
+                                            ? `No ${loanLabelLowercase}s found for selected employee`
+                                            : `No ${loanLabelLowercase}s available`
+                                        }
                                     </div>
-                                </div>
-                            </div>
-
-                            {/* table history */}
-                            <div className="w-full h-fit p-5">
-                                <TableReusable 
-                                    dataHeaders={loanDetailHeaders} 
-                                    tableFor="loanDetails" 
-                                    dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
-                                    handleRevertPayment={handleRevertPaymentWithConfirm}
-                                />
+                                ) : (
+                                    <>
+                                        {filteredDataList.map((el, idx) => {
+                                            return(
+                                                <button 
+                                                    onClick={() => handleView(el?.uuid, loanLabelPlural, loanLabelLowercase)} 
+                                                    key={el?.uuid} 
+                                                    className={`w-full p-4 border-b border-gray-100 hover:bg-gray-50 text-left ${el?.uuid === tempUuid ? "" : ""}`}
+                                                >
+                                                    <div className="flex items-center justify-between mb-2">
+                                                        <span className="text-sm font-medium text-gray-900">
+                                                            <span className="capitalize">{el?.Employee?.firstName}</span> {`(${el?.Employee?.employeeId})`}
+                                                        </span>
+                                                        <span className="text-base font-semibold text-gray-900">
+                                                            {formatCurrency(el?.loanAmount)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs text-gray-600">
+                                                        <div className="flex items-center space-x-2">
+                                                            <span>{el?.LoanName?.name}</span>
+                                                            <span>|</span>
+                                                            <span>{el?.loanNumber}</span>
+                                                        </div>
+                                                        <div className="flex items-center justify-center bg-[#0066FE1A] rounded-full">
+                                                            <span className="text-blue-td-500 px-2 py-1 rounded text-xs font-medium">
+                                                                {el?.loanAmount - el?.amountRepaid === 0 ? "Close" : "Open"}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </>
+                                )}
                             </div>
                         </div>
-                    </div>
-                </div>
-            </div>
-            ) : (
-                    <div className="w-full flex-1 flex overflow-y-auto bg-gray-td-100 p-5 overflow-hidden">
-                        <div className="w-full flex h-full bg-white rounded-xl overflow-hidden">
 
-                            {/* Main Content - Same as before */}
-                            <div className="w-full flex flex-col min-h-0 flex-1">
-                                <div className="flex-1 overflow-y-auto p-5 space-y-10">
-                                    
-                                    {/* Dashboard or Chart Section */}
-                                    <div className="w-full flex gap-3">
-                                        
-                                        {/* Left side - Pie Chart Container*/}
-                                        <div className="flex items-center justify-center bg-gray-td-50 rounded-lg p-8 flex-shrink-0">
-                                            <div className="relative w-48 h-48">
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <PieChart>
-                                                        <Pie
-                                                            data={pieChartData}
-                                                            cx="50%"
-                                                            cy="50%"
-                                                            innerRadius={50}
-                                                            outerRadius={90}
-                                                            paddingAngle={2}
-                                                            dataKey="value"
-                                                            startAngle={90}
-                                                            endAngle={-270}
-                                                        >
-                                                            {pieChartData.map((entry, index) => (
-                                                                <Cell key={`cell-${index}`} fill={entry.color} />
-                                                            ))}
-                                                        </Pie>
-                                                    </PieChart>
-                                                </ResponsiveContainer>
-                                                <div className="absolute inset-0 flex items-center justify-center">
-                                                    <span className="text-2xl font-semibold text-gray-900">
-                                                        {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
-                                                    </span>
-                                                </div>
-                                            </div>
+                        {/* Main Content - Same as before */}
+                        <div className="w-full flex flex-col min-h-0 flex-1">
+                            <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-10">
+                                <div className="w-full grid grid-cols-4 auto-rows-[170px] gap-3">
+                                    {/* ini span 2 row */}
+                                    <div className="bg-[#8FEFD0] rounded-2xl row-span-2 flex items-center justify-center flex-col space-y-10">
+                                        <div className="w-36 h-36 rounded-full bg-[#D9FBEA] text-[#14C9A3] flex items-center justify-center text-8xl font-medium">
+                                            {loanData?.employeeName?.charAt(0).toUpperCase()}
                                         </div>
+                                        <div className="flex flex-col items-center justify-center space-y-2">
+                                            <h1 className="text-2xl font-medium capitalize">{loanData?.employeeFirstName}</h1>
+                                            <p className="text-xl font-light text-[#374151]">{data?.LoanName?.name}</p>
+                                        </div>
+                                    </div>
 
-                                        {/* Right side - Grid of cards */}
-                                        <div className="flex-1 grid grid-cols-3 grid-rows-2 gap-3">
-                                            
-                                            {/* Row 1 - Three cards */}
-                                            
-                                            {/* Loan Amount */}
-                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-tl-2xl">
-                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">{loanLabel} Amount</h2>
-                                                <h2 className="text-gray-td-400 font-normal text-3xl">
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col rounded-tl-2xl">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <h2 className="text-[#1C1C1C80] font-medium text-base text-left">{loanLabel} Amount</h2>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left w-full">
                                                     {new Intl.NumberFormat("en-US", {
                                                         style: "currency",
                                                         currency: "USD",
                                                     }).format(data?.loanAmount ?? 0)}
                                                 </h2>
-                                            </div>
-
-                                            {/* Remaining Amount */}
-                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6">
-                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Remaining Amount</h2>
-                                                <h2 className="text-red-td-400 font-normal text-3xl">
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Remaining Amount</h2>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left text-red-td-500">
                                                     {new Intl.NumberFormat("en-US", {
                                                         style: "currency",
                                                         currency: "USD",
                                                     }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
                                                 </h2>
-                                            </div>
-
-                                            {/* Instalments Remaining */}
-                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-tr-2xl">
-                                                <div className="flex items-center space-x-2 mb-1">
-                                                    <h2 className="text-gray-td-400 font-normal text-sm mb-1">Instalment(s) Remaining</h2>
-                                                    <Info size={16} className="text-gray-td-400" />
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col rounded-tr-2xl">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <div className="w-full flex items-center justify-start space-x-2">
+                                                    <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Instalment(s) Remaining</h2>
+                                                    {/* <Info className="mt-1" size={20} /> */}
                                                 </div>
-                                                <h2 className="text-gray-td-400 font-normal text-3xl">
-                                                    {loanPaymentHistory?.paymentSchedule
-                                                        ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length
-                                                        : 0}
-                                                    <span className="text-gray-td-400 font-normal text-xl"> / {data?.paidOffInstalment}</span>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left w-full">
+                                                    {loanPaymentHistory?.paymentSchedule 
+                                                        ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
+                                                        : 0
+                                                    } 
+                                                    <span className="text-lg ps-2">
+                                                        / {data?.paidOffInstalment + (
+                                                            loanPaymentHistory?.paymentSchedule 
+                                                            ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length 
+                                                            : 0
+                                                        )}
+                                                    </span> 
                                                 </h2>
-                                            </div>
-
-                                            {/* Row 2 - Two cards */}
-                                            
-                                            {/* Instalment Amount */}
-                                            <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-bl-2xl">
-                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Instalment Amount</h2>
-                                                <h2 className="text-gray-td-400 font-normal text-3xl">
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div className="bg-white border flex p-5 items-center justify-center flex-col rounded-bl-2xl">
+                                        <ul className="space-y-2">
+                                            <li>
+                                                <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Instalment Amount</h2>
+                                            </li>
+                                            <li>
+                                                <h2 className="font-normal text-4xl text-left w-full">
                                                     {new Intl.NumberFormat("en-US", {
                                                         style: "currency",
                                                         currency: "USD",
                                                     }).format(data?.instalmentAmount ?? 0)}
                                                 </h2>
-                                            </div>
-
-                                            {/* Amount Prepaid - Spans 2 columns */}
-                                            <div className="bg-gray-td-50 col-span-2 flex flex-col justify-center p-6 rounded-br-2xl">                                               
-                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Amount Prepaid</h2>
-                                                <h2 className="text-green-td-400 font-normal text-3xl">
-                                                    {new Intl.NumberFormat("en-US", {
-                                                        style: "currency",
-                                                        currency: "USD",
-                                                    }).format(data?.amountRepaid ?? 0)}
-                                                </h2>
-                                                <h2 className="text-gray-td-400 font-normal text-sm mt-1">
-                                                    Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
-                                                </h2>
-                                            </div>
-                                        </div>
+                                            </li>
+                                        </ul>
                                     </div>
 
-                                    <div className="w-full flex flex-col items-start justify-start space-y-5">
-                                        <h1 className="text-xl font-normal">{loanLabel} Repayment Summary</h1>
-                                        <div className="w-full flex flex-col items-start justify-start">
-                                            <div className="w-1/4 h-40 bg-[#D9FBEA] rounded-xl">
-                                                <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                                    <p>{disbursementLabel} Date</p>
-                                                    <p>{loanData?.disbursementDate}</p>
-                                                </div>
-                                                <div className="w-full h-0.5 bg-white"></div>
-                                                <div className="w-full h-1/2 flex items-center justify-between p-5">
-                                                    <p>{disbursementLabel} Date</p>
-                                                    <p>
-                                                        {dayjs(data?.disbursementDate)
-                                                            .add(data?.paidOffInstalment ?? 0, "month")
-                                                            .format("DD/MM/YYYY")}
+                                    {/* ini span 2 kolom */}
+                                    <div className="bg-white border col-span-2 flex p-5 flex-col rounded-br-2xl relative overflow-hidden">
+                                        <div className="flex-1 items-end justify-start flex px-10">
+                                            <ul className="space-y-2">
+                                                <li>
+                                                    <h2 className="text-[#1C1C1C80] font-medium text-base text-left">Amount Prepaid</h2>
+                                                </li>
+                                                <li>
+                                                    <h2 className="font-normal text-4xl text-left text-green-td-400">
+                                                        {new Intl.NumberFormat("en-US", {
+                                                            style: "currency",
+                                                            currency: "USD",
+                                                        }).format(data?.amountRepaid ?? 0)}
+                                                    </h2>
+                                                </li>
+                                                <li>
+                                                    <p className="text-[#1C1C1C80] font-medium text-base text-left">
+                                                        Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
                                                     </p>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                        
+                                        <div className="flex items-center justify-center absolute right-0 -bottom-7">
+                                            {/* Semicircle Progress Diagram */}
+                                            <div className="relative">
+                                                <svg
+                                                    width="250"
+                                                    height="180"
+                                                    viewBox="0 0 250 180"
+                                                    className="transform"
+                                                >
+                                                    {/* Background semicircle */}
+                                                    <path
+                                                        d="M 25 150 A 100 100 0 0 1 225 150"
+                                                        fill="none"
+                                                        stroke="#F6FFFB"
+                                                        strokeWidth="20"
+                                                        strokeLinecap="round"
+                                                    />
+                                                    
+                                                    {/* Progress semicircle */}
+                                                    <path
+                                                        d="M 25 150 A 100 100 0 0 1 225 150"
+                                                        fill="none"
+                                                        stroke="#0FA38B"
+                                                        strokeWidth="20"
+                                                        strokeLinecap="round"
+                                                        strokeDasharray={`${Math.PI * 100}`}
+                                                        strokeDashoffset={`${Math.PI * 100 * (1 - (
+                                                            ((data?.amountRepaid || 0) / (data?.loanAmount || 1)) || 0
+                                                        ))}`}
+                                                        className="transition-all duration-1000 ease-out"
+                                                    />
+                                                </svg>
+                                                
+                                                {/* Percentage text in center */}
+                                                <div className="absolute inset-6 flex items-end justify-center pb-4">
+                                                    <span className="text-4xl font-bold text-[#1C1C1C33]">
+                                                        {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-
+                                </div>
+                                
+                                <div className="w-full flex flex-col items-start justify-start space-y-5">
+                                    <div className="flex items-center justify-start space-x-2">
+                                        <h1 className="text-xl font-normal text-[#1C1C1C99]">{loanLabel} Repayment Summary</h1>
+                                        <Info size={18} className="text-[#1C1C1C99] mt-1" />
+                                    </div>
                                     {/* table history */}
-                                    <div className="w-full h-fit p-5">
-                                        <TableReusable
-                                            dataHeaders={loanDetailHeaders}
-                                            tableFor="loanDetails"
+                                    <div className="w-full h-[340px] rounded-t-xl overflow-hidden">
+                                        <TableReusable 
+                                            dataHeaders={loanDetailHeaders} 
+                                            tableFor="loanDetails" 
                                             dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
                                             handleRevertPayment={handleRevertPaymentWithConfirm}
                                         />
                                     </div>
                                 </div>
+
                             </div>
                         </div>
                     </div>
+                </div>
+            ) : (
+                <div className="w-full flex-1 flex overflow-y-auto bg-gray-td-100 p-5 overflow-hidden">
+                    <div className="w-full flex h-full bg-white rounded-xl overflow-hidden">
+
+                        {/* Main Content - Same as before */}
+                        <div className="w-full flex flex-col min-h-0 flex-1">
+                            <div className="flex-1 overflow-y-auto p-5 space-y-10">
+                                
+                                {/* Dashboard or Chart Section */}
+                                <div className="w-full flex gap-3">
+                                    
+                                    {/* Left side - Pie Chart Container*/}
+                                    <div className="flex items-center justify-center bg-gray-td-50 rounded-lg p-8 flex-shrink-0">
+                                        <div className="relative w-48 h-48">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <PieChart>
+                                                    <Pie
+                                                        data={pieChartData}
+                                                        cx="50%"
+                                                        cy="50%"
+                                                        innerRadius={50}
+                                                        outerRadius={90}
+                                                        paddingAngle={2}
+                                                        dataKey="value"
+                                                        startAngle={90}
+                                                        endAngle={-270}
+                                                    >
+                                                        {pieChartData.map((entry, index) => (
+                                                            <Cell key={`cell-${index}`} fill={entry.color} />
+                                                        ))}
+                                                    </Pie>
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                            <div className="absolute inset-0 flex items-center justify-center">
+                                                <span className="text-2xl font-semibold text-gray-900">
+                                                    {Math.round(((data?.amountRepaid || 0) / (data?.loanAmount || 1)) * 100)}%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Right side - Grid of cards */}
+                                    <div className="flex-1 grid grid-cols-3 grid-rows-2 gap-3">
+                                        
+                                        {/* Row 1 - Three cards */}
+                                        
+                                        {/* Loan Amount */}
+                                        <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-tl-2xl">
+                                            <h2 className="text-gray-td-400 font-normal text-sm mb-1">{loanLabel} Amount</h2>
+                                            <h2 className="text-gray-td-400 font-normal text-3xl">
+                                                {new Intl.NumberFormat("en-US", {
+                                                    style: "currency",
+                                                    currency: "USD",
+                                                }).format(data?.loanAmount ?? 0)}
+                                            </h2>
+                                        </div>
+
+                                        {/* Remaining Amount */}
+                                        <div className="bg-gray-td-50 flex flex-col justify-center p-6">
+                                            <h2 className="text-gray-td-400 font-normal text-sm mb-1">Remaining Amount</h2>
+                                            <h2 className="text-red-td-400 font-normal text-3xl">
+                                                {new Intl.NumberFormat("en-US", {
+                                                    style: "currency",
+                                                    currency: "USD",
+                                                }).format((data?.loanAmount ?? 0) - (data?.amountRepaid ?? 0))}
+                                            </h2>
+                                        </div>
+
+                                        {/* Instalments Remaining */}
+                                        <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-tr-2xl">
+                                            <div className="flex items-center space-x-2 mb-1">
+                                                <h2 className="text-gray-td-400 font-normal text-sm mb-1">Instalment(s) Remaining</h2>
+                                                <Info size={16} className="text-gray-td-400" />
+                                            </div>
+                                            <h2 className="text-gray-td-400 font-normal text-3xl">
+                                                {loanPaymentHistory?.paymentSchedule
+                                                    ? loanPaymentHistory.paymentSchedule.filter(el => el?.status === "paid").length
+                                                    : 0}
+                                                <span className="text-gray-td-400 font-normal text-xl"> / {data?.paidOffInstalment}</span>
+                                            </h2>
+                                        </div>
+
+                                        {/* Row 2 - Two cards */}
+                                        
+                                        {/* Instalment Amount */}
+                                        <div className="bg-gray-td-50 flex flex-col justify-center p-6 rounded-bl-2xl">
+                                            <h2 className="text-gray-td-400 font-normal text-sm mb-1">Instalment Amount</h2>
+                                            <h2 className="text-gray-td-400 font-normal text-3xl">
+                                                {new Intl.NumberFormat("en-US", {
+                                                    style: "currency",
+                                                    currency: "USD",
+                                                }).format(data?.instalmentAmount ?? 0)}
+                                            </h2>
+                                        </div>
+
+                                        {/* Amount Prepaid - Spans 2 columns */}
+                                        <div className="bg-gray-td-50 col-span-2 flex flex-col justify-center p-6 rounded-br-2xl">                                               
+                                            <h2 className="text-gray-td-400 font-normal text-sm mb-1">Amount Prepaid</h2>
+                                            <h2 className="text-green-td-400 font-normal text-3xl">
+                                                {new Intl.NumberFormat("en-US", {
+                                                    style: "currency",
+                                                    currency: "USD",
+                                                }).format(data?.amountRepaid ?? 0)}
+                                            </h2>
+                                            <h2 className="text-gray-td-400 font-normal text-sm mt-1">
+                                                Next Instalment Date: <span className="text-black">{loanData?.nextInstalmentDate}</span>
+                                            </h2>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="w-full flex flex-col items-start justify-start space-y-5">
+                                    <h1 className="text-xl font-normal">{loanLabel} Repayment Summary</h1>
+                                    <div className="w-full flex flex-col items-start justify-start">
+                                        <div className="w-1/4 h-40 bg-[#D9FBEA] rounded-xl">
+                                            <div className="w-full h-1/2 flex items-center justify-between p-5">
+                                                <p>{disbursementLabel} Date</p>
+                                                <p>{loanData?.disbursementDate}</p>
+                                            </div>
+                                            <div className="w-full h-0.5 bg-white"></div>
+                                            <div className="w-full h-1/2 flex items-center justify-between p-5">
+                                                <p>{disbursementLabel} Date</p>
+                                                <p>
+                                                    {dayjs(data?.disbursementDate)
+                                                        .add(data?.paidOffInstalment ?? 0, "month")
+                                                        .format("DD/MM/YYYY")}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* table history */}
+                                <div className="w-full h-fit p-5">
+                                    <TableReusable
+                                        dataHeaders={loanDetailHeaders}
+                                        tableFor="loanDetails"
+                                        dataTable={loanPaymentHistory?.paymentSchedule ? loanPaymentHistory?.paymentSchedule : []}
+                                        handleRevertPayment={handleRevertPaymentWithConfirm}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             )}
 
             <Modal
@@ -800,6 +718,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                 isDelete={true}
                 modalFor={"loan"}
                 handleConfirm={handleDelete}
+                title={`Delete ${data?.LoanName?.name}`}
             />
             </Modal>
 

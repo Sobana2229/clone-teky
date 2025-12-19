@@ -7,7 +7,9 @@ function MonthPicker({
     maxDate, // New: Maximum selectable date "YYYY-MM"
     disabledMonths = [], // Array of "YYYY-MM" yang disabled
     className = "",
-    error = false
+    error = false,
+    isBorderLeft=false,
+    borderColor="#DC2626"
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const [selectedYear, setSelectedYear] = useState(() => {
@@ -96,9 +98,10 @@ function MonthPicker({
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-left flex items-center justify-between ${
-                    error ? 'border-red-500' : 'border-gray-300'
-                } ${className}`}
+                className={`w-full px-3 py-2 border ${isBorderLeft ? 'border-l-4' : ''} rounded-md text-left flex items-center justify-between ${className}`}
+                style={{
+                    ...(isBorderLeft ? { borderLeftColor: borderColor } : {})
+                }}
             >
                 <span>{displayValue || 'Select month'}</span>
                 <svg 
@@ -120,7 +123,7 @@ function MonthPicker({
                             <select
                                 value={selectedYear}
                                 onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                                className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                className="px-2 py-1 border border-gray-300 rounded text-sm"
                             >
                                 {years.map(year => (
                                     <option key={year} value={year}>{year}</option>

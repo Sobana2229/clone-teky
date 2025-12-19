@@ -10,7 +10,7 @@ import employeeStoreManagements from "../../../store/tdPayroll/employee";
 import ReuseableInput from "../reuseableInput";
 import ButtonReusable from "../buttonReusable";
 import dayjs from "dayjs";
-import { CalendarDots } from "@phosphor-icons/react";
+import { CalendarDots, WalletIcon } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
 import { CustomToast } from "../customToast";
 
@@ -223,13 +223,13 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
 
     return (
         <div className="w-full h-full overflow-y-auto flex-col flex items-start justify-start bg-white rounded-xl">
-            {/* <HeaderReusable 
+            <HeaderReusable 
                 title={isUpdate ? `Edit ${loanLabel}` : `Create ${loanLabel}`} 
                 handleCancel={handleCancel} 
-            /> */}
+            />
             
-            <div className="w-full p-6 items-start justify-start bg-white">                
-                <div className="overflow-y-auto h-[600px] space-y-10 pb-10">
+            <div className="w-full p-6 items-start justify-start">                
+                <div className="overflow-y-auto h-[680px] space-y-10 pb-10">
                     <div className="w-1/2 space-y-6">
                         <div className="grid grid-cols-1 gap-6">
                              {/* Loan Name */}
@@ -253,13 +253,13 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         control: (base, state) => ({
                                         ...base,
                                         borderLeftWidth: '6px',
-                                        borderLeftColor: '#B91C1C',
+                                        borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         borderRadius: '6px',
                                         borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
                                         boxShadow: 'none',
                                         '&:hover': {
                                             borderColor: '#d1d5db',
-                                            borderLeftColor: '#B91C1C',
+                                            borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         }
                                         }),
                                     }}
@@ -308,13 +308,13 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         control: (base, state) => ({
                                         ...base,
                                         borderLeftWidth: '6px',
-                                        borderLeftColor: '#B91C1C',
+                                        borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         borderRadius: '6px',
                                         borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
                                         boxShadow: 'none',
                                         '&:hover': {
                                             borderColor: '#d1d5db',
-                                            borderLeftColor: '#B91C1C',
+                                            borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
                                         }
                                         }),
                                     }}
@@ -335,7 +335,6 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
                                     {loanLabel} Amount<span className="text-red-500">*</span>
-                                    <span className="ml-1 text-gray-400 cursor-help" title="Enter loan amount in rupiah">ⓘ</span>
                                 </label>
                                 <div className="relative">
                                     <ReuseableInput
@@ -348,7 +347,8 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         isFocusRing={false}
                                         isBorderLeft={true}
                                         type="number"
-                                        borderColor="red-td-500"
+                                        borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
+                                        isInfo={true}
                                     />
                                 </div>
                             </div>
@@ -367,7 +367,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                 isFocusRing={false}
                                 isBorderLeft={true}
                                 type="date"
-                                borderColor="red-td-500"
+                                borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                             />
                         </div>
 
@@ -385,12 +385,13 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                 rows={2}
                                 isFocusRing={false}
                                 isBorderLeft={true}
-                                borderColor="red-td-500"
+                                borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
+                                maxLengthInput={250}
                             />
                         </div>
 
-                        <div className="space-y-4 pt-6 border-t">
-                            <h3 className="text-2xl font-normal text-gray-900 mb-8">Repayments</h3>
+                        <div className="space-y-4 pt-6 border-t border-dashed">
+                            <h3 className="text-2xl font-normal text-gray-900 mb-5">Repayments</h3>
                             <div className="grid grid-cols-1 gap-6">
                                 {/* Deduction Start Date */}
                                 <div className="space-y-2">
@@ -407,7 +408,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                         isFocusRing={false}
                                         isBorderLeft={true}
                                         type="date"
-                                        borderColor="red-td-500"
+                                        borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                                     />
                                 </div>
 
@@ -427,7 +428,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                                             isFocusRing={false}
                                             isBorderLeft={true}
                                             type="number"
-                                            borderColor="red-td-500"
+                                            borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
                                         />
                                     </div>
                                 </div>
@@ -437,12 +438,12 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                     
                     {/* Loan Information */}
                     {formData?.loanAmount && formData?.instalmentAmount && (
-                        <div className="w-[90%] bg-blue-td-50 rounded-lg p-4 mt-5">
+                        <div className="w-1/2 bg-[#1C1C1C0D] rounded-lg p-2">
                             <div className="flex items-start">
-                                <div className="flex-shrink-0 text-blue-td-600">
+                                <div className="flex-shrink-0 text-[#1C1C1C]">
                                     <CalendarDots size={20} />
                                 </div>
-                                <div className="ml-3">
+                                <div className="ml-3 font-medium text-[#1C1C1C]">
                                     <p className="text-sm">
                                         {`This ${loanLabelLowercase} will be fully paid off in ${
                                             formData.loanAmount && formData.instalmentAmount && parseFloat(formData.instalmentAmount) > 0
@@ -462,13 +463,18 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                 
                 {/* Action Buttons */}
                 <div className="flex items-center justify-between pt-6 border-t">
-                    <div className="flex space-x-4">
-                        <ButtonReusable 
-                            title={isUpdate ? "Update" : "Save"} 
-                            action={handleSubmit} 
-                            isLoading={loading} 
-                        />
-                        {!loading && <ButtonReusable title={"Cancel"} action={handleCancel} isBLue={false} />}
+                    <div className="w-1/2 items-center justify-between flex">
+                        <div className="flex space-x-4">
+                            <ButtonReusable 
+                                title={isUpdate ? "Update" : "Save"} 
+                                action={handleSubmit} 
+                                isLoading={loading} 
+                            />
+                            {!loading && <ButtonReusable title={"Cancel"} action={handleCancel} isBLue={false} />}
+                        </div>
+                        <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-2 py-1 rounded-md">
+                            indicates mandatory fields
+                        </div>
                     </div>
                 </div>
             </div>

@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { CustomToast } from "../customToast";
 import ReuseableInput from "../reuseableInput";
 import MonthPicker from "./MonthPicker";
+import { CalendarDotsIcon } from "@phosphor-icons/react";
 
 function FormPauseLoan({setShowModal, data}) {
     const { loading, pauseLoan, getLoanPause, loanPauseData } = loanStoreManagements();
@@ -142,7 +143,7 @@ function FormPauseLoan({setShowModal, data}) {
 
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative space-y-6">
-            <div className="flex items-center justify-between w-full p-4 border-b">
+            <div className="flex items-center justify-between w-full p-4 border-b border-dashed">
                 <h2 className="text-lg font-semibold">Pause Loan Instalment</h2>
                 <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">✕</button>
             </div>
@@ -177,6 +178,8 @@ function FormPauseLoan({setShowModal, data}) {
                                     minDate={minPauseDate || payrunMonth || currentYearMonth}
                                     disabledMonths={disabledMonths}
                                     error={!!errors.pauseDate}
+                                    isBorderLeft={true}
+                                    borderColor={"#DC2626"}
                                 />
                                 {errors.pauseDate && <p className="mt-1 text-sm text-red-600">{errors.pauseDate}</p>}
                             </div>
@@ -188,26 +191,34 @@ function FormPauseLoan({setShowModal, data}) {
                             Resume On
                             <span className="ml-2 inline-flex items-center justify-center w-4 h-4 bg-gray-400 text-white rounded-full text-xs">?</span>
                         </label>
-                        <input type="month" value={formData.resumeDate}
-                            onChange={(e) => handleInputChange('resumeDate', e.target.value)}
-                            min={(() => {
-                                if (formData.pauseInstalment === 'scheduled' && formData.pauseDate) {
-                                    const [year, month] = formData.pauseDate.split('-').map(Number);
-                                    const nextMonth = month === 12 ? 1 : month + 1;
-                                    const nextYear = month === 12 ? year + 1 : year;
-                                    return `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
-                                } else {
-                                    if (payrunMonth) {
-                                        const [year, month] = payrunMonth.split('-').map(Number);
+                        <div className="pe-5 border rounded-md overflow-hidden border-l-4 border-l-[#DC2626] relative">
+                            <input type="month" value={formData.resumeDate}
+                                onChange={(e) => handleInputChange('resumeDate', e.target.value)}
+                                min={(() => {
+                                    if (formData.pauseInstalment === 'scheduled' && formData.pauseDate) {
+                                        const [year, month] = formData.pauseDate.split('-').map(Number);
                                         const nextMonth = month === 12 ? 1 : month + 1;
                                         const nextYear = month === 12 ? year + 1 : year;
                                         return `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
+                                    } else {
+                                        if (payrunMonth) {
+                                            const [year, month] = payrunMonth.split('-').map(Number);
+                                            const nextMonth = month === 12 ? 1 : month + 1;
+                                            const nextYear = month === 12 ? year + 1 : year;
+                                            return `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
+                                        }
+                                        return currentYearMonth;
                                     }
-                                    return currentYearMonth;
-                                }
-                            })()}
-                            className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.resumeDate ? 'border-red-500' : 'border-gray-300'}`}
-                        />
+                                })()}
+                                className={`w-full px-3 py-2 focus:ring-0 outline-none  ${errors.resumeDate ? 'border-red-500' : 'border-gray-300'}`}
+                            />
+                          
+                            <div
+                                className="absolute text-xl right-2 top-1/2 transform -translate-y-1/2 cursor-pointer"
+                            >
+                                <CalendarDotsIcon className="text-[#1C1C1C4D]" />
+                            </div>
+                        </div>
                         {errors.resumeDate && <p className="mt-1 text-sm text-red-600">{errors.resumeDate}</p>}
                     </div>
 
@@ -219,14 +230,19 @@ function FormPauseLoan({setShowModal, data}) {
                             placeholder="Payment has been paused Now and resume later month"
                             value={formData.reason}
                             onChange={(e) => handleInputChange('reason', e.target.value)}
-                            rows={2} isFocusRing={false} isBorderLeft={true} borderColor="red-td-500"
+                            rows={2} isFocusRing={false} isBorderLeft={true} borderColor={"#DC2626"} maxLengthInput={100}
                         />
                     </div>
                 </div>
 
-                <div className="pt-5 border-t w-full flex items-center justify-start space-x-3 pb-10">
-                    <ButtonReusable title={"Save"} action={handleSubmit} isLoading={loading} />
-                    {!loading && <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />}
+                <div className="pt-5 border-t border-dashed w-full flex items-center justify-between space-x-3 pb-10">
+                    <div className="flex items-center justify-start space-x-5">
+                        <ButtonReusable title={"Save"} action={handleSubmit} isLoading={loading} />
+                        {!loading && <ButtonReusable title={"Cancel"} action={cancel} isBLue={false} />}
+                    </div>
+                    <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-2 py-1 rounded-md">
+                        indicates mandatory fields
+                    </div>
                 </div>
             </div>
         </div>

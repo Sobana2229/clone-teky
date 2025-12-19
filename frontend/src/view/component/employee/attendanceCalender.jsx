@@ -132,21 +132,15 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
 
     const getTotalHoursForModal = (attendance) => {
         if (!attendance) return '00:00';
-        
-        console.log('getTotalHoursForModal - Attendance data:', attendance);
         let totalMinutes = 0;
 
         // Prioritas: Regulation > CheckInOut (pilih salah satu, jangan sum keduanya)
         if (attendance.regulationDetails?.length > 0) {
-            console.log('getTotalHoursForModal - Using regulation details');
             attendance.regulationDetails.forEach(regulation => {
-                console.log('getTotalHoursForModal - Regulation hoursWorked:', regulation.hoursWorked);
                 const minutes = Math.round(regulation.hoursWorked * 60);
                 totalMinutes += minutes;
-                console.log('getTotalHoursForModal - Added minutes:', minutes, 'from regulation');
             });
         } else if (attendance.checkInOutRecords?.length > 0) {
-            console.log('getTotalHoursForModal - Using check-in/out records');
             attendance.checkInOutRecords.forEach(record => {
                 const [hours, minutes] = record.hoursWorked.split(':').map(Number);
                 totalMinutes += hours * 60 + minutes;
@@ -169,7 +163,6 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
         const finalMinutes = totalMinutes % 60;
         const formatted = `${finalHours.toString().padStart(2, '0')}:${finalMinutes.toString().padStart(2, '0')}`;
         
-        console.log('getTotalHoursForModal - Final result:', formatted, 'from', totalMinutes, 'total minutes');
         return formatted;
     };
 
@@ -407,63 +400,94 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                         <div className="space-y-3">
                             {selectedDate.attendance.checkInOutRecords && selectedDate.attendance.checkInOutRecords.length > 0 && (
                                 <div>
-                                    {selectedDate.attendance.checkInOutRecords.map((record, idx) => (
-                                        <div key={record.uuid || idx} className="border border-gray-200 rounded-lg p-4 mb-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className="w-full">
-                                                    <div className="w-full flex items-center justify-between">
-                                                        <p className="text-sm font-medium text-gray-700 mb-3">
-                                                            Record {idx + 1}
-                                                        </p>
-                                                        {deleteConfirmUuid === record.uuid && deleteConfirmType === "attendance" ? (
-                                                            <div className="flex items-center justify-center space-x-2">
-                                                                <button 
-                                                                    onClick={() => handleDeleteRecord(record.uuid, "attendance")}
-                                                                    disabled={isDeleting}
-                                                                    className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 disabled:opacity-50"
-                                                                >
-                                                                    {isDeleting ? "Deleting..." : "Confirm"}
-                                                                </button>
-                                                                <button 
-                                                                    onClick={handleCancelDelete}
-                                                                    disabled={isDeleting}
-                                                                    className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400 disabled:opacity-50"
-                                                                >
-                                                                    Cancel
-                                                                </button>
-                                                            </div>
-                                                        ) : (
-                                                            (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
-                                                                <button 
-                                                                    onClick={() => handleDeleteClick(record.uuid, "attendance")}
-                                                                    disabled={isDeleting}
-                                                                    className="text-red-500 hover:text-red-600 disabled:opacity-50"
-                                                                >
-                                                                    <Trash size={20} />
-                                                                </button>
-                                                            )
-                                                        )}
-                                                    </div>
-                                                    
-                                                    <div className="space-y-2">
-                                                        <div className="flex items-center justify-between">
-                                                            <span className="text-xs text-gray-500">Check-in</span>
+                                    {selectedDate.attendance.checkInOutRecords.map((record, idx) => {
+                                    // Get first record check-in date as reference
+                                    const firstRecordCheckIn = new Date(selectedDate.attendance.checkInOutRecords[0].checkIn);
+                                    const currentRecordCheckIn = new Date(record.checkIn);
+                                    const currentRecordCheckOut = record.checkOut ? new Date(record.checkOut) : null;
+                                    
+                                    // Check if current record check-in is different from first record check-in
+                                    const isCheckInDifferentDay = currentRecordCheckIn.toDateString() !== firstRecordCheckIn.toDateString();
+                                    // Check if current record check-out is different from first record check-in  
+                                    const isCheckOutDifferentDay = currentRecordCheckOut && currentRecordCheckOut.toDateString() !== firstRecordCheckIn.toDateString();
+                                    
+                                return (
+                                    <div key={record.uuid || idx} className="border border-gray-200 rounded-lg p-4 mb-3">
+                                        <div className="flex items-center justify-between">
+                                            <div className="w-full">
+                                                <div className="w-full flex items-center justify-between">
+                                                    <p className="text-sm font-medium text-gray-700 mb-3">
+                                                        Record {idx + 1}
+                                                    </p>
+                                                    {deleteConfirmUuid === record.uuid && deleteConfirmType === "attendance" ? (
+                                                        <div className="flex items-center justify-center space-x-2">
+                                                            <button 
+                                                                onClick={() => handleDeleteRecord(record.uuid, "attendance")}
+                                                                disabled={isDeleting}
+                                                                className="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 disabled:opacity-50"
+                                                            >
+                                                                {isDeleting ? "Deleting..." : "Confirm"}
+                                                            </button>
+                                                            <button 
+                                                                onClick={handleCancelDelete}
+                                                                disabled={isDeleting}
+                                                                className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded hover:bg-gray-400 disabled:opacity-50"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        (!pathname?.includes("employee-portal") && checkPermission(user, "Attendance", "Edit")) && (
+                                                            <button 
+                                                                onClick={() => handleDeleteClick(record.uuid, "attendance")}
+                                                                disabled={isDeleting}
+                                                                className="text-red-500 hover:text-red-600 disabled:opacity-50"
+                                                            >
+                                                                <Trash size={20} />
+                                                            </button>
+                                                        )
+                                                    )}
+                                                </div>
+                                                
+                                                <div className="space-y-2">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-xs text-gray-500">Check-in</span>
+                                                        <div className="flex flex-col items-end">
+                                                            {isCheckInDifferentDay && (
+                                                                <span className="text-xs font-medium text-green-600 mb-1">
+                                                                    {currentRecordCheckIn.toLocaleDateString('en-CA')}
+                                                                </span>
+                                                            )}
                                                             <span className="text-sm font-medium text-green-600">
                                                                 {formatTime(record.checkIn)}
                                                             </span>
                                                         </div>
+                                                    </div>
 
-                                                        {record.checkOut && (
-                                                            <div className="flex items-center justify-between">
-                                                                <span className="text-xs text-gray-500">Check-out</span>
+                                                    {record.checkOut && (
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs text-gray-500">Check-out</span>
+                                                            <div className="flex flex-col items-end">
+                                                                {isCheckOutDifferentDay && (
+                                                                    <span className="text-xs font-medium text-red-600 mb-1">
+                                                                        {currentRecordCheckOut.toLocaleDateString('en-CA')}
+                                                                    </span>
+                                                                )}
                                                                 <span className="text-sm font-medium text-red-600">
                                                                     {formatTime(record.checkOut)}
                                                                 </span>
                                                             </div>
-                                                        )}
+                                                        </div>
+                                                    )}
 
-                                                        <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                                            <span className="text-xs text-gray-500">Duration</span>
+                                                    <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                                                        <span className="text-xs text-gray-500">Duration</span>
+                                                        <div className="flex flex-col items-end">
+                                                            {(isCheckInDifferentDay || isCheckOutDifferentDay) && (
+                                                                <span className="text-xs font-medium text-blue-600 mb-1">
+                                                                    Multi-day
+                                                                </span>
+                                                            )}
                                                             <span className={`text-sm font-medium ${record.checkOut ? 'text-blue-600' : 'text-orange-500'}`}>
                                                                 {record.checkOut ? record.hoursWorked : 'Working'}
                                                             </span>
@@ -472,7 +496,9 @@ const AttendanceCalender = ({employeeUuid, isEmployeePortal}) => {
                                                 </div>
                                             </div>
                                         </div>
-                                    ))}
+                                    </div>
+                                );
+                            })}
                                 </div>
                             )}
 
