@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { CustomToast } from "../customToast";
 import ReuseableInput from "../reuseableInput";
 import { loanPaymentModeList } from "../../../../data/dummy";
+import { WalletIcon } from "@phosphor-icons/react";
 
 function FormRecordPaymentLoan({setShowModal, data, setData}) {
     const { createLoans, getLoanByUuid, loanPaymentHistory, loanDataByUuid} = loanStoreManagements();
@@ -135,7 +136,7 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
     return (
         <div className="w-full h-full flex-col flex items-start justify-start relative space-y-6">
             {/* Header */}
-            <div className="flex items-center justify-between w-full p-4 border-b">
+            <div className="flex items-center justify-between w-full p-4 border-b border-dashed">
                 <h2 className="text-lg text-gray-td-400 font-semibold">Record Repayment</h2>
                 <button
                     onClick={() => setShowModal(false)}
@@ -162,7 +163,7 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
                                 min="0"
                                 max={initialRemainingAmount}
                                 step="0.01"
-                                borderColor={isAmountExceeded || isAmountInvalid ? "red-500" : "red-td-500"}
+                               borderColor={"#DC2626"}
                             />
                             {/* ✅ Show validation error */}
                             {(isAmountExceeded || isAmountInvalid) && (
@@ -187,7 +188,7 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
                             onChange={(e) => handleInputChange('repaymentDate', e.target.value)}
                             isFocusRing={false}
                             isBorderLeft={true}
-                            borderColor={"red-td-500"}
+                            borderColor={"#DC2626"}
                         />
                     </div>
                 </div>
@@ -202,7 +203,7 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
                             as="select"
                             isFocusRing={false}
                             isBorderLeft={true}
-                            borderColor={"red-td-500"}
+                            borderColor={"#DC2626"}
                         >
                             <option value="">Select Payment Mode</option>
                             {loanPaymentModeList?.map((el, idx) => (
@@ -222,13 +223,19 @@ function FormRecordPaymentLoan({setShowModal, data, setData}) {
                         </h1>
                     </div>
                 </div>
-                <div className="w-full flex items-center justify-between space-x-2 pt-5 border-t px-5">
+                <div className="w-full p-5">
+                    <div className="w-fit flex items-center justify-start space-x-2 bg-[#1C1C1C0D] py-2 px-3 rounded-lg text-[#1C1C1C]">
+                        <WalletIcon size={20} />
+                        <p className="text-sm font-medium">{data?.LoanName?.isAdvanceSalary ? "Advance Salary" : "Loan"} entry is included in the employee’s payslip.</p>
+                    </div>
+                </div>
+                <div className="w-full flex items-center justify-between space-x-2 pt-5 border-t border-dashed px-5">
                     <div className="flex items-start justify-start space-x-2">
                         <ButtonReusable title={"save"} action={handleSubmit} />
                         <ButtonReusable title={"cancel"} action={() => setShowModal(false)} isBLue={false} />
                     </div>
-                    <div className="flex items-center">
-                        <span className="text-sm text-red-500">* indicates mandatory fields</span>
+                    <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-4 py-1 rounded-md">
+                        indicates mandatory fields
                     </div>
                 </div>
             </div>
