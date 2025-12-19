@@ -151,7 +151,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       
       {/* Sidebar */}
       <div
-        className={`h-screen relative ${isEmployeePortal ? "bg-[#1C1C1C]" : "bg-white"} flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
+        className={`h-screen relative ${isEmployeePortal ? "bg-[#1C1C1C]" : "bg-white border-r"} flex flex-col items-center justify-between pt-2 z-50 transition-transform duration-300 ease-in-out ${
           isMobile
             ? `${isSidebarOpen ? "fixed inset-y-0 left-0 w-72 translate-x-0" : "fixed inset-y-0 left-0 w-72 -translate-x-full"}`
             : isEmployeePortal
@@ -374,20 +374,25 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
             <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2`}>
               <div className="w-full flex items-center justify-start space-x-2">
-                <div className="h-9 w-9 rounded-md bg-blue-500 flex items-center justify-center">
-                  <User className="text-white text-lg" />
+                <div className="h-9 w-9 rounded-md border flex items-center justify-center">
+                  <p className="text-2xl uppercase">
+                    {user?.firstName ? user?.firstName?.charAt(0) : user?.name?.charAt(0)}
+                  </p>
                 </div>
                 {isSidebarOpen && (
                   <div className="flex flex-col items-start justify-start">
                     <p className="text-sm">
-                      {user?.name && user.name.length > 10
-                        ? `${user.name.slice(0, 10)}...`
-                        : user?.name}
+                      {
+                        user?.firstName ? user?.firstName?.slice(0, 10) : 
+                        (user?.name && user.name.length > 10
+                          ? `${user.name.slice(0, 10)}...`
+                          : user?.name)
+                      }
                     </p>
 
                     <p className="text-sm">
                       {(() => {
-                        const roleName = user?.role?.name || '';
+                        const roleName = user?.Designation?.name?.slice(0, 10) ? user?.Designation?.name?.slice(0, 10) || "" : user?.role?.name || '';
 
                         const display =
                           roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;
