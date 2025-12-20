@@ -9,6 +9,7 @@ import employeeStoreManagements from "../../store/tdPayroll/employee";
 import loanStoreManagements from "../../store/tdPayroll/loan";
 import dayjs from "dayjs";
 import PeriodPicker from "./employeePortal/PeriodPicker";
+import { useLocation } from "react-router-dom";
 
 // ini ngambil dari page reimbursement employee
 const formatPeriodDisplay = (period) => {
@@ -54,6 +55,7 @@ function FilterPage({
 
     const [isOpenOptions, setIsOpenOptions] = useState(false);
     const dropdownRef = useRef(null);
+    const { pathname } = useLocation();
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -757,18 +759,20 @@ function FilterPage({
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
-                                        <button 
-                                            onClick={handleAddData || (() => {})}
-                                            className="px-4 py-2 flex items-center space-x-2"
-                                        >
-                                            <p>Create {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'}</p>
-                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
-                                                <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                                            </svg>
-                                        </button>
-                                    </div>
+                                    {!pathname.includes("/employee-portal") && (
+                                        <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
+                                            <button 
+                                                onClick={handleAddData || (() => {})}
+                                                className="px-4 py-2 flex items-center space-x-2"
+                                            >
+                                                <p>Create {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'}</p>
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
+                                                    <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    )}
                                 </>
                             )}
                             {filterFor == "loan-detail" && (
@@ -786,73 +790,75 @@ function FilterPage({
                                 </div>
                             )}
 
-                            <div className="relative" ref={dropdownRef}>
-                                <button 
-                                    onClick={toggleDropdown}
-                                    className="text-gray-500 rounded-lg border-2 hover:bg-gray-50 p-1.5"
-                                >
-                                    <DotsThreeOutlineVertical size={20} weight="fill" />
-                                </button>
+                            {!pathname.includes("/employee-portal") && (
+                                <div className="relative" ref={dropdownRef}>
+                                    <button 
+                                        onClick={toggleDropdown}
+                                        className="text-gray-500 rounded-lg border-2 hover:bg-gray-50 p-1.5"
+                                    >
+                                        <DotsThreeOutlineVertical size={20} weight="fill" />
+                                    </button>
 
-                                {filterFor == "loan-detail" ? 
-                                    isOpenOptions && (
-                                        <div className="absolute right-5 top-full mt-1 w-[240px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsOpenOptions(false);
-                                                    if (handleEditLoan) {
-                                                        handleEditLoan();
-                                                    }
-                                                }}
-                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
-                                            >
-                                                Edit
-                                            </button>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsOpenOptions(false);
-                                                    if (handlePauseLoan) {
-                                                        handlePauseLoan();
-                                                    }
-                                                }}
-                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
-                                            >
-                                                Pause Instalment Deduction
-                                            </button>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsOpenOptions(false);
-                                                    if (handleDeleteLoan) {
-                                                        handleDeleteLoan();
-                                                    }
-                                                }}
-                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    ) : 
-                                    isOpenOptions && (
-                                        <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
-                                            <button
-                                                onClick={() => {}}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
-                                            >
-                                                <span>Menu Option 1</span>
-                                            </button>
-                                            <button
-                                                onClick={() => {}}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
-                                            >
-                                                <span>Menu Option 2</span>
-                                            </button>
-                                        </div>
-                                    )
-                                }
-                            </div>
+                                    {filterFor == "loan-detail" ? 
+                                        isOpenOptions && (
+                                            <div className="absolute right-5 top-full mt-1 w-[240px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsOpenOptions(false);
+                                                        if (handleEditLoan) {
+                                                            handleEditLoan();
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsOpenOptions(false);
+                                                        if (handlePauseLoan) {
+                                                            handlePauseLoan();
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                                >
+                                                    Pause Instalment Deduction
+                                                </button>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsOpenOptions(false);
+                                                        if (handleDeleteLoan) {
+                                                            handleDeleteLoan();
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        ) : 
+                                        isOpenOptions && (
+                                            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                                <button
+                                                    onClick={() => {}}
+                                                    className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                >
+                                                    <span>Menu Option 1</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => {}}
+                                                    className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                >
+                                                    <span>Menu Option 2</span>
+                                                </button>
+                                            </div>
+                                        )
+                                    }
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

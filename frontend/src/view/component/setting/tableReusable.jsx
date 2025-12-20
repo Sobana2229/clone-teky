@@ -439,18 +439,54 @@ function TableReusable({
               </td>
 
               {/* Loan Amount */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%]  text-base text-black border-b-[1px]">
                 {formatFunction(el?.totalAmount)}
               </td>
 
               {/* Amount Repaid */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%]  text-base text-black border-b-[1px]">
                 {formatFunction(el?.amountRepaid)}
               </td>
 
               {/* Remaining Amount */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-right pe-[5%]  text-base text-black border-b-[1px]">
                 {formatFunction(el?.remainingAmount)}
+              </td>
+
+              <td className="text-black border-b-[1px]">
+                <div
+                  className="relative"
+                  ref={openMenu === el?.uuid ? menuRef : null}
+                >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenu(openMenu === el?.uuid ? null : el?.uuid);
+                    }}
+                    className="h-6 w-6 rounded-full flex items-center justify-center"
+                  >
+                    <DotsThreeOutlineVertical
+                      size={16}
+                      weight="fill"
+                      className="text-[#1C1C1C99]"
+                    />
+                  </button>
+
+                  {openMenu === el?.uuid && (
+                    <div className="absolute right-5 top-full mt-1 w-[120px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenu(null);
+                          handleView(el?.uuid, el, "loan")
+                        }}
+                        className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                      >
+                        View
+                      </button>
+                    </div>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -1362,11 +1398,12 @@ function TableReusable({
                         e.stopPropagation();
                         setOpenMenu(openMenu === el?.uuid ? null : el?.uuid);
                       }}
-                      className="h-6 w-6 rounded-full border-[2px] flex items-center justify-center border-gray-td-500"
+                      className="h-6 w-6 rounded-full flex items-center justify-center"
                     >
                       <DotsThreeOutlineVertical
                         size={16}
-                        className="text-gray-td-500"
+                        weight="fill"
+                        className="text-[#1C1C1C99]"
                       />
                     </button>
 
