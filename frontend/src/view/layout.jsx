@@ -80,6 +80,7 @@ function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
+  const [shownErrors, setShownErrors] = useState(new Set());
   const isRootPath = location.pathname === "/";
 
   const errorHandlers = (error, storeName) => {
@@ -131,8 +132,27 @@ function Layout() {
     )
       return;
 
-    // Handle 403 Forbidden - redirect employee to employee portal if they don't have permission
     const errorCode = error?.code;
+    const errorKey = `${storeName}:${msg}:${errorCode || 'no-code'}`;
+    
+    if (shownErrors.has(errorKey)) {
+      return;
+    }
+
+    setShownErrors(prev => {
+      const newSet = new Set(prev);
+      newSet.add(errorKey);
+      return newSet;
+    });
+
+    setTimeout(() => {
+      setShownErrors(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(errorKey);
+        return newSet;
+      });
+    }, 5000);
+
     const isForbiddenError =
       errorCode === 403 ||
       (typeof msg === "string" &&
