@@ -145,6 +145,18 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
         return months;
     };
 
+    // Build prior payrun month options respecting fiscal year window
+    const getPriorPayrunMonthOptions = () => {
+        const fiscalMonths = getFiscalYearMonths(formData.fiscalYear);
+        if (!fiscalMonths || fiscalMonths.length === 0) {
+            return [];
+        }
+        return fiscalMonths.map((m) => {
+            const label = `${m.monthName} ${m.year}`;
+            return label;
+        });
+    };
+
     // ✅ Helper: Map work days to dayjs day index (SUN=0, MON=1, TUE=2, WED=3, THU=4, FRI=5, SAT=6)
     const getWorkDayIndices = (workDays) => {
         const weekDayMap = {
@@ -1041,6 +1053,7 @@ function FormPaySchedule({ handleCancelForm, dataPaySchedule }) {
                             isPriorPayrun={true}
                             isToggle={true}
                             handleToggle={handleTogglePriorPayrun}
+                            priorMonthOptions={getPriorPayrunMonthOptions()}
                         />
                     </div>
                 </div>

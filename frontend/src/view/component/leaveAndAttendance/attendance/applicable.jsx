@@ -24,7 +24,7 @@ const getValue = (item) => {
     return String(item || '');
 };
 
-function Applicable({formData, setFormData, setShowDropdown, showDropdown, handleDropdownSelect, setShowSelectDropdown, selectDropdownRef, showSelectDropdown, dropdownRef, isPriorPayrun = false, isToggle=false, handleToggle, entityType = null, excludeUuid = null}) {
+function Applicable({formData, setFormData, setShowDropdown, showDropdown, handleDropdownSelect, setShowSelectDropdown, selectDropdownRef, showSelectDropdown, dropdownRef, isPriorPayrun = false, isToggle=false, handleToggle, entityType = null, excludeUuid = null, priorMonthOptions = null}) {
     const { 
         departementOptions, 
         fetchOrganizationSetting, 
@@ -35,8 +35,10 @@ function Applicable({formData, setFormData, setShowDropdown, showDropdown, handl
     const { fetchAvailableShifts, availableShifts } = leaveAndAttendanceStoreManagements();
     const [filteredShiftOptions, setFilteredShiftOptions] = useState([]);
 
-    // ✅ PRIOR PAYRUN MONTHS
-    const monthOptions = generateMonthOptions();
+    // ✅ PRIOR PAYRUN MONTHS (allow override from parent)
+    const monthOptions = priorMonthOptions && priorMonthOptions.length > 0
+        ? priorMonthOptions
+        : generateMonthOptions();
 
     // ✅ ORIGINAL FLOW - FETCH DATA HANYA KALAU BUKAN PRIOR PAYRUN
     useEffect(() => {
