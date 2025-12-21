@@ -246,6 +246,11 @@ function Dashboard() {
   const pieCenterLabel = selectedPieSlice?.name || defaultPieCenterLabel;
   const pieCenterValue = selectedPieSlice?.value ?? defaultPieCenterValue;
 
+  // Compute paid and pending based on selection
+  const currentPieData = pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary;
+  const totalPaid = selectedPieSlice?.paid ?? currentPieData.reduce((sum, item) => sum + (parseFloat(item.paid) || 0), 0);
+  const totalPending = selectedPieSlice?.pending ?? currentPieData.reduce((sum, item) => sum + (parseFloat(item.pending) || 0), 0);
+
   // Calculate percentages for employee bar
   const useNormalizedEmployeeBar = true;
   const employeeBarTotal = (employeeData.citizen || 0) + (employeeData.permanent || 0) + (employeeData.foreign || 0);
@@ -1228,6 +1233,8 @@ function Dashboard() {
                                 index,
                                 name: clicked?.name,
                                 value: parseFloat(clicked?.value) || 0,
+                                paid: parseFloat(clicked?.paid) || 0,
+                                pending: parseFloat(clicked?.pending) || 0,
                               };
                             });
                           }}
@@ -1290,7 +1297,7 @@ function Dashboard() {
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between px-2 border-s-2 border-black">
                       <span className="text-gray-700 font-medium">Paid</span>
-                      <span className="text-gray-900 font-semibold">{formatCurrency(pieChartToggle === 'loan' ? total * 0.65 : totalAdvanceSalary * 0.65)}</span>
+                      <span className="text-gray-900 font-semibold">{formatCurrency(totalPaid)}</span>
                     </div>
                     {/* Pipe Dashed Separator */}
                     <div
@@ -1303,7 +1310,7 @@ function Dashboard() {
                     ></div>
                     <div className="flex items-center justify-between px-2 border-s-2 border-gray-300">
                       <span className="text-gray-700 font-medium">Pending</span>
-                      <span className="text-gray-900 font-semibold">{formatCurrency(pieChartToggle === 'loan' ? total * 0.35 : totalAdvanceSalary * 0.35)}</span>
+                      <span className="text-gray-900 font-semibold">{formatCurrency(totalPending)}</span>
                     </div>
                   </div>
                 </div>

@@ -2261,8 +2261,9 @@ class ServiceReport {
       }, 0);
       
       const deductionAdvanceSalary = advanceSalaryLoans.reduce((sum, l) => {
-        const remaining = (parseFloat(l.loanAmount) || 0) - (parseFloat(l.amountRepaid) || 0);
-        return sum + Math.max(0, remaining);
+        const repaid = Math.max(0, parseFloat(l.amountRepaid) || 0);
+        const remaining = Math.max(0, (parseFloat(l.loanAmount) || 0) - repaid);
+        return sum + remaining;
       }, 0);
       
       // 4. Get Loan breakdown by LoanName for Pie Charts
@@ -2270,35 +2271,45 @@ class ServiceReport {
       regularLoans.forEach(loan => {
         const loanName = loan.LoanName?.name || 'Other';
         if (!loansByType[loanName]) {
-          loansByType[loanName] = 0;
+          loansByType[loanName] = { value: 0, paid: 0, pending: 0 };
         }
-        const remaining = (parseFloat(loan.loanAmount) || 0) - (parseFloat(loan.amountRepaid) || 0);
-        loansByType[loanName] += Math.max(0, remaining);
+        const repaid = Math.max(0, parseFloat(loan.amountRepaid) || 0);
+        const remaining = Math.max(0, (parseFloat(loan.loanAmount) || 0) - repaid);
+        loansByType[loanName].value += remaining;
+        loansByType[loanName].pending += remaining;
+        loansByType[loanName].paid += repaid;
       });
       
       const advanceSalaryByType = {};
       advanceSalaryLoans.forEach(loan => {
         const loanName = loan.LoanName?.name || 'Other';
         if (!advanceSalaryByType[loanName]) {
-          advanceSalaryByType[loanName] = 0;
+          advanceSalaryByType[loanName] = { value: 0, paid: 0, pending: 0 };
         }
-        const remaining = (parseFloat(loan.loanAmount) || 0) - (parseFloat(loan.amountRepaid) || 0);
-        advanceSalaryByType[loanName] += Math.max(0, remaining);
+        const repaid = Math.max(0, parseFloat(loan.amountRepaid) || 0);
+        const remaining = Math.max(0, (parseFloat(loan.loanAmount) || 0) - repaid);
+        advanceSalaryByType[loanName].value += remaining;
+        advanceSalaryByType[loanName].pending += remaining;
+        advanceSalaryByType[loanName].paid += repaid;
       });
       
       // Convert to array format for pie charts
       const pieColors = ['#5fe6c2', '#ffb85c', '#75b6ff', '#fbbf24', '#a78bfa', '#f87171', '#34d399'];
       
-      const loanPieData = Object.entries(loansByType).map(([name, value], index) => ({
+      const loanPieData = Object.entries(loansByType).map(([name, data], index) => ({
         name,
-        value,
-        color: pieColors[index % pieColors.length]
+        value: data.value,
+        color: pieColors[index % pieColors.length],
+        paid: data.paid,
+        pending: data.pending
       }));
       
-      const advanceSalaryPieData = Object.entries(advanceSalaryByType).map(([name, value], index) => ({
+      const advanceSalaryPieData = Object.entries(advanceSalaryByType).map(([name, data], index) => ({
         name,
-        value,
-        color: pieColors[index % pieColors.length]
+        value: data.value,
+        color: pieColors[index % pieColors.length],
+        paid: data.paid,
+        pending: data.pending
       }));
 
       // 5. Get Notification Data
