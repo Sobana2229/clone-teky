@@ -104,6 +104,19 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     }
   }, [location.pathname, menuItems, menuActive]);
 
+  // Auto-open dropdown when current path belongs to its subMenu (e.g., Benefits -> Loans/Advance Salary)
+  useEffect(() => {
+    if (!menuActive) return;
+    const activeMenuItem = menuItems.find((m) => m.title === menuActive);
+    if (activeMenuItem?.isDropdown) {
+      const normalizedPath = normalizeEmployeePath(location.pathname);
+      const matchedSub = Array.isArray(activeMenuItem.subMenu) && activeMenuItem.subMenu.some((s) => s.to === normalizedPath);
+      if (matchedSub) {
+        setActiveDropdown(menuActive);
+      }
+    }
+  }, [menuActive, menuItems, location.pathname]);
+
   useEffect(() => {
     if(location.pathname === "/setting"){
       setIsSidebarOpen(false)
