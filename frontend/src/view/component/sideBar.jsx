@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, Fragment } from "react";
-import { AddressBook, ArrowLeft, Article, CaretDown, CaretLeft, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
+import { AddressBook, ArrowLeft, ArrowUpRight, Article, CaretDown, CaretLeft, CaretRightIcon, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Faders, File, Folder, Gear, GitBranch, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, Shield, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
@@ -400,7 +400,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
         <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative">
           <div className="w-full my-5 h-[1px] bg-white"></div>
           <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
-            <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2`}>
+            <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2 relative`}>
               <div className="w-full flex items-center justify-start space-x-2">
                 <div className="h-9 w-9 rounded-md border flex items-center justify-center">
                   <p className="text-2xl uppercase">
@@ -451,16 +451,80 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 </button>
               </div>
             )}
+            {showLogout && (
+              <div className="absolute z-20 -right-[30%] -top-[290%] w-[80%] flex items-center justify-center flex-col bg-white border shadow-md rounded-lg overflow-hidden">
+                <div className="w-full flex items-center justify-start space-x-2 p-3">
+                  <div className="h-9 w-9 rounded-md border flex items-center justify-center">
+                    <p className="text-2xl uppercase">
+                      {user?.firstName ? user?.firstName?.charAt(0) : user?.name?.charAt(0)}
+                    </p>
+                  </div>
+                  {isSidebarOpen && (
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm">
+                        {
+                          user?.firstName ? user?.firstName?.slice(0, 10) : 
+                          (user?.name && user.name.length > 10
+                            ? `${user.name.slice(0, 10)}...`
+                            : user?.name)
+                        }
+                      </p>
+
+                      <p className="text-sm">
+                        {(() => {
+                          const roleName = user?.Designation?.name?.slice(0, 10) ? user?.Designation?.name?.slice(0, 10) || "" : user?.role?.name || '';
+
+                          const display =
+                            roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;
+
+                          return display.length > 10 ? `${display.slice(0, 10)}...` : display;
+                        })()}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="w-full py-5 px-3 border-y border-dashed flex flex-col justify-start items-start space-y-5">
+                    <div className="w-full flex items-center justify-between space-x-3">
+                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
+                        <User />
+                        <h1 className="text-sm font-normal">Profiles</h1>
+                      </div>
+                      <CaretRightIcon size={18} />
+                    </div>
+                    <div className="w-full flex items-center justify-between space-x-3">
+                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
+                        <Shield />
+                        <h1 className="text-sm font-normal">Security</h1>
+                      </div>
+                      <CaretRightIcon size={18} />
+                    </div>
+                    <div className="w-full flex items-center justify-between space-x-3">
+                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
+                        <GitBranch />
+                        <h1 className="text-sm font-normal">Organizations</h1>
+                      </div>
+                      <CaretRightIcon size={18} />
+                    </div>
+                    <div className="w-full flex items-center justify-between space-x-3">
+                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
+                        <Faders />
+                        <h1 className="text-sm font-normal">Setting</h1>
+                      </div>
+                      <CaretRightIcon size={18} />
+                    </div>
+                </div>
+                <div className="w-full p-3 flex items-center justify-start">
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center justify-start space-x-2 text-red-500"
+                  >
+                    <SignOut size={20} />
+                    {isSidebarOpen && <h1 className="text-sm font-medium">Sign Out</h1>}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-          {showLogout && (
-            <button
-              onClick={handleLogout}
-              className="w-[98%] py-2 flex items-center mt-3 justify-center space-x-3 duration-300 ease-in-out rounded-md bg-white hover:bg-gray-100"
-            >
-              <DoorOpen size={25} />
-              {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
-            </button>
-          )}
         </div>
       </div>
       {/* Toggle button - hide on mobile for employee portal */}
