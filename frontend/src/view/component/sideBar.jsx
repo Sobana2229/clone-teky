@@ -290,9 +290,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             return (
               <div key={title} className="w-full">
                 {index === 0 && isSidebarOpen && (
-                  !location.pathname.includes("/setting") && (
+                  // !location.pathname.includes("/setting") && (
                     <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
-                  )
+                  // )
                 )}
                 {title === "Settings" && isSidebarOpen && (
                   <>
