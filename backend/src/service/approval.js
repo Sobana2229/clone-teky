@@ -19,11 +19,14 @@ class ServiceApproval {
       const { page = 1, limit = 10, offset = 0 } = pagination;
       const { 
         employeeUuid = "", 
-        period = "" 
+        period = "",
+        status = ""
       } = filter;
 
       const where = { organizationUuid };
       if (employeeUuid) where.employeeUuid = employeeUuid;
+      if (status) where.status = status;
+
       if (period) {
         const startDate = new Date(period); // 2025-11-01T00:00:00.000Z
         const endDate = new Date(period);

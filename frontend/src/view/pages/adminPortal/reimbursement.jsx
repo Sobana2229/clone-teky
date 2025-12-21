@@ -29,22 +29,16 @@ function Reimbursement() {
   const [filter, setFilter] = useState({
     period: "",
     employeeUuid: "",
-    status: "all",
+    status: "",
   });
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
-
-    if(!reimbursementEmployeeList){
-      getReimbursementEmployeeList(access_token, 'reimbursement');
-    }
-    else if (filter.employeeUuid || filter.period) {
-      const params = {
-        ...filter,
-        page: currentPage,
-      };
-      getReimbursementEmployeeList(access_token, 'reimbursement', params);
-    }
+    const params = {
+      ...filter,
+      page: currentPage,
+    };
+    getReimbursementEmployeeList(access_token, 'reimbursement', params);
   }, [filter, currentPage]);
   
   // define what to show on header subsidebar
@@ -128,6 +122,7 @@ function Reimbursement() {
               isHeader={false}
               filterFor="claims"
               addData={null}
+              handleAddData={addReimbursement}
               setFilter={setFilter}
               filter={filter}
             />

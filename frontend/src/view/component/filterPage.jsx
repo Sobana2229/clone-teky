@@ -748,10 +748,10 @@ function FilterPage({
                                 </>
                             )}
 
-                            {/* FILTER LOANS */}
+                            {/* FILTER claims */}
                             {(filterFor == "claims") && (
                                 <>
-                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
+                                    <div className={`relative w-[20%] flex items-center`}>
                                         <ListChecks size={20} />
                                         <Select
                                             options={[
@@ -761,7 +761,7 @@ function FilterPage({
                                             onChange={handleLoanStatusSelect}
                                             value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
                                             className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder={activeSection === 'advance-salary' ? 'Adv Salary Status' : 'Loan Status'}
+                                            placeholder="Select Status"
                                             isClearable
                                             classNames={{
                                                 control: () =>
