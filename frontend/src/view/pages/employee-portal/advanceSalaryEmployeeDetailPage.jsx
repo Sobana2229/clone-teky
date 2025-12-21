@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import loanStoreManagements from "../../../store/tdPayroll/loan";
 import LoanDetail from "../../component/loan/loanDetail";
 import { useEffect, useState } from "react";
@@ -7,6 +7,7 @@ function AdvanceSalaryEmployeePortalDetail() {
     const { getLoanByUuid, loanDataByUuid } = loanStoreManagements();
     const [tempUuid, setTempUuid] = useState("");
     const { id: uuid } = useParams();
+    const navigate = useNavigate();
 
     useEffect(() => {
         setTempUuid(uuid);
@@ -16,12 +17,18 @@ function AdvanceSalaryEmployeePortalDetail() {
         }
         fetchLoanDetail();
     }, [uuid]);
+    
+    const handleView = (loanUuid) => {
+        setTempUuid(loanUuid);
+        navigate(`/employee-portal/advance-salary/${loanUuid}`);
+    };
 
     return (
         <LoanDetail
             data={loanDataByUuid?.[0]}
+            dataList={loanDataByUuid}
             tempUuid={tempUuid}
-            handleView={null}
+            handleView={handleView}
             setIsUpdate={null}
             setSelectedLoanData={null}
             isAdvance={true}

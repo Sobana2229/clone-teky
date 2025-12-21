@@ -100,7 +100,7 @@ function FilterPage({
     }, []);  
 
     useEffect(() => {
-        if (filterFor === "Loans") {
+        if (filterFor === "Loans" || filterFor === "loan-employee-portal") {
             const access_token = localStorage.getItem("accessToken");
             const loanType = activeSection === 'advance-salary' ? 'advance-salary' : 'loans';
             getLoan(access_token, "option", { loanType });
@@ -366,7 +366,7 @@ function FilterPage({
                 </div>
             )}
             
-            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "claims" || filterFor == "leave-approval" || filterFor == "employee") && (
+            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "loan-employee-portal" || filterFor == "claims" || filterFor == "leave-approval" || filterFor == "employee") && (
                 <div className="w-full my-5 px-10"
                 >
                     <div 
@@ -634,42 +634,44 @@ function FilterPage({
                             )}
 
                             {/* FILTER LOANS */}
-                            {(filterFor == "Loans" || filterFor == "loan-detail") && (
+                            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "loan-employee-portal") && (
                                 <>
-                                    {/* Employee Filter */}
-                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
-                                        <Users size={20} />
-                                        <Select
-                                            options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
-                                            onChange={handleEmployeeSelectInternal}
-                                            value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                    {/* Employee Filter - Only for admin portal */}
+                                    {filterFor != "loan-employee-portal" && (
+                                        <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
+                                            <Users size={20} />
+                                            <Select
+                                                options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
+                                                onChange={handleEmployeeSelectInternal}
+                                                value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
 
-                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Employee"
-                                            isClearable
-                                            classNames={{
-                                                control: () =>
-                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                                valueContainer: () => "!px-2 !py-1",
-                                                indicatorsContainer: () => "!px-1",
-                                            }}
-                                            styles={{
-                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                            }}
-                                            menuPortalTarget={document.body}
-                                            filterOption={(option, rawInput) => {
-                                                if (option.value === "create-new-data") {
-                                                    return true;
-                                                }
-                                                if (!option.label || typeof option.label !== 'string') {
-                                                    return false;
-                                                }
-                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                            }}
-                                        />
-                                    </div>
+                                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                                placeholder="Employee"
+                                                isClearable
+                                                classNames={{
+                                                    control: () =>
+                                                        "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                    valueContainer: () => "!px-2 !py-1",
+                                                    indicatorsContainer: () => "!px-1",
+                                                }}
+                                                styles={{
+                                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                                }}
+                                                menuPortalTarget={document.body}
+                                                filterOption={(option, rawInput) => {
+                                                    if (option.value === "create-new-data") {
+                                                        return true;
+                                                    }
+                                                    if (!option.label || typeof option.label !== 'string') {
+                                                        return false;
+                                                    }
+                                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                                }}
+                                            />
+                                        </div>
+                                    )}
 
-                                    {filterFor != "loan-detail" && (
+                                    {(filterFor != "loan-detail" || filterFor == "loan-employee-portal") && (
                                         <>
                                             {/* Loan Name Filter */}
                                             <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
