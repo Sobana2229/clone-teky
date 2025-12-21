@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect, Fragment } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { AddressBook, ArrowLeft, ArrowUpRight, Article, CaretDown, CaretLeft, CaretRightIcon, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Faders, File, Folder, Gear, GitBranch, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, Shield, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
@@ -14,6 +14,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const [menuItems, setMenuItems] = useState([]);
   const [menuActive, setMenuActive] = useState("");
   const [showLogout, setShowLogout] = useState(false);
+  const logoutRef = useRef(null);
+  const triggerRef = useRef(null);
   const {pathname} = useLocation();
   const isEmployeePortal = location.pathname.includes("/employee-portal");
   const [isMobile, setIsMobile] = useState(() => {
@@ -118,17 +120,10 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   }, [menuActive, menuItems, location.pathname]);
 
   useEffect(() => {
-    if(location.pathname === "/setting"){
-      setIsSidebarOpen(false)
-    }else{
-      // For mobile, keep sidebar closed by default for employee portal
-      if (isEmployeePortal && typeof window !== 'undefined' && window.innerWidth < 768) {
-        setIsSidebarOpen(false);
-      } else {
-        setIsSidebarOpen(true);
-      }
+    if (location.pathname === "/setting") {
+      setIsSidebarOpen(false);
     }
-  }, [location.pathname, isEmployeePortal]);
+  }, [location.pathname]);
 
   // Handle window resize and detect mobile
   useEffect(() => {
@@ -151,6 +146,26 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [isEmployeePortal, isSidebarOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!showLogout) return;
+      const dropdownEl = logoutRef.current;
+      const triggerEl = triggerRef.current;
+      if (
+        dropdownEl &&
+        triggerEl &&
+        !dropdownEl.contains(event.target) &&
+        !triggerEl.contains(event.target)
+      ) {
+        setShowLogout(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showLogout]);
 
   const handleLogout = async () => {
     const access_token = localStorage.getItem("accessToken");
@@ -397,7 +412,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <DoorOpen size={25} />
           {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
         </button> */}
-        <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative">
+        <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative" ref={logoutRef}>
           <div className="w-full my-5 h-[1px] bg-white"></div>
           <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
             <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2 relative`}>
@@ -432,7 +447,11 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 )}
               </div>
               {isSidebarOpen && (
-                <button onClick={() => setShowLogout(!showLogout)} className="flex items-center justify-center">
+                <button
+                  ref={triggerRef}
+                  onClick={() => setShowLogout(!showLogout)}
+                  className="flex items-center justify-center"
+                >
                   <CaretUpDown size={20} />
                 </button>
               )}
@@ -484,34 +503,20 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                   )}
                 </div>
                 <div className="w-full py-5 px-3 border-y border-dashed flex flex-col justify-start items-start space-y-5">
-                    <div className="w-full flex items-center justify-between space-x-3">
+                  {[
+                    { icon: <User />, label: "Profiles" },
+                    { icon: <Shield />, label: "Security" },
+                    { icon: <GitBranch />, label: "Organizations" },
+                    { icon: <Faders />, label: "Setting" },
+                  ].map((item, idx) => (
+                    <div key={idx} className="w-full flex items-center justify-between space-x-3">
                       <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
-                        <User />
-                        <h1 className="text-sm font-normal">Profiles</h1>
+                        {item.icon}
+                        <h1 className="text-sm font-normal">{item.label}</h1>
                       </div>
                       <CaretRightIcon size={18} />
                     </div>
-                    <div className="w-full flex items-center justify-between space-x-3">
-                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
-                        <Shield />
-                        <h1 className="text-sm font-normal">Security</h1>
-                      </div>
-                      <CaretRightIcon size={18} />
-                    </div>
-                    <div className="w-full flex items-center justify-between space-x-3">
-                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
-                        <GitBranch />
-                        <h1 className="text-sm font-normal">Organizations</h1>
-                      </div>
-                      <CaretRightIcon size={18} />
-                    </div>
-                    <div className="w-full flex items-center justify-between space-x-3">
-                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
-                        <Faders />
-                        <h1 className="text-sm font-normal">Setting</h1>
-                      </div>
-                      <CaretRightIcon size={18} />
-                    </div>
+                  ))}
                 </div>
                 <div className="w-full p-3 flex items-center justify-start">
                   <button
