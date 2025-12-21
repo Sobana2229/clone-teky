@@ -61,8 +61,12 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
     useEffect(() => {
         const access_token = localStorage.getItem("accessToken");
         if (isLoanEmployeePortal) {
-            const type = isAdvance ? "employee-portal-advance-salary" : "employee-portal-loan";
-            getLoanByUuid(access_token, null, type);
+            if (data?.uuid) {
+                getLoanByUuid(access_token, data?.uuid, "loan-payment");
+            } else {
+                const type = isAdvance ? "employee-portal-advance-salary" : "employee-portal-loan";
+                getLoanByUuid(access_token, null, type);
+            }
         } else {
             getLoanByUuid(access_token, data?.uuid, "loan-payment");
         }

@@ -74,15 +74,23 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     }
   }, [location.pathname]);
 
+  const normalizeEmployeePath = (path) => {
+    if (!path) return path;
+    if (path.startsWith("/employee-portal/loan/")) return "/employee-portal/loan";
+    if (path.startsWith("/employee-portal/advance-salary/")) return "/employee-portal/advance-salary";
+    return path;
+  };
+
   const getActiveMenuTitleFromPath = (path) => {
     if (!path) return "";
+    const normalizedPath = normalizeEmployeePath(path);
 
-    const direct = menuItems.find((m) => m?.to === path);
+    const direct = menuItems.find((m) => m?.to === normalizedPath);
     if (direct?.title) return direct.title;
 
     const bySubMenu = menuItems.find((m) => {
       if (!Array.isArray(m?.subMenu)) return false;
-      return m.subMenu.some((s) => s?.to === path);
+      return m.subMenu.some((s) => s?.to === normalizedPath);
     });
     if (bySubMenu?.title) return bySubMenu.title;
 

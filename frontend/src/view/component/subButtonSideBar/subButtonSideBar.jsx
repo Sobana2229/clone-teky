@@ -2,7 +2,15 @@ import { Link, useLocation } from "react-router-dom";
 
 function SubButtonSideBar({ title = "", to = undefined, isEmployeePortal=false}) {
   const location = useLocation();
-  const isActive = location.pathname === to;
+
+  const normalizeEmployeePath = (path) => {
+    if (!path) return path;
+    if (path.startsWith("/employee-portal/loan/")) return "/employee-portal/loan";
+    if (path.startsWith("/employee-portal/advance-salary/")) return "/employee-portal/advance-salary";
+    return path;
+  };
+
+  const isActive = normalizeEmployeePath(location.pathname) === to;
   return (
     <Link
       to={to}

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import authStoreManagements from "../../store/tdPayroll/auth";
 import { useState } from "react";
 import ReuseableInput from "./reuseableInput";
-import { SideBarApprovals, SideBarBenefits } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
 import { useNavigation } from "../../context/NavigationContext";
 
 function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCalculator }) {
@@ -56,7 +56,15 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
         return [...base, { label: toTitleCaseFromSlug(last) || pathname }];
     };
 
+    const normalizeEmployeePath = (pathname) => {
+        if (!pathname) return pathname;
+        if (pathname.startsWith("/employee-portal/loan/")) return "/employee-portal/loan";
+        if (pathname.startsWith("/employee-portal/advance-salary/")) return "/employee-portal/advance-salary";
+        return pathname;
+    };
+
     const getBreadcrumbs = (pathname, isEmployeePortal) => {
+        const normalizedPathname = isEmployeePortal ? normalizeEmployeePath(pathname) : pathname;
         const adminRoutes = [
             { title: "Dashboard", to: "/dashboard" },
             { title: "Employees", to: "/employees" },
@@ -74,16 +82,16 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
             { title: "Leave & Attendance", to: "/employee-portal/leave-attendance" },
             { title: "Reimbursement", to: "/employee-portal/reimbursement" },
             { title: "Documents", to: "/employee-portal/document" },
-            { title: "Benefits", to: "/employee-portal/loan" },
+            { title: "Benefits", to: "/employee-portal/loan", subMenu: SideBarBenefitEmployeee },
         ];
 
         if (isEmployeePortal) {
-            return getBreadcrumbsFromRoutes(pathname, employeeRoutes, {
+            return getBreadcrumbsFromRoutes(normalizedPathname, employeeRoutes, {
                 baseOnlyPaths: ["/employee-portal"],
             });
         }
 
-        return getBreadcrumbsFromRoutes(pathname, adminRoutes, {
+        return getBreadcrumbsFromRoutes(normalizedPathname, adminRoutes, {
             baseOnlyPaths: ["/dashboard"],
         });
     };
