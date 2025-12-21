@@ -155,7 +155,7 @@ function HeaderBar({ setIsSidebarOpen, isSidebarOpen, setShowCalculator, showCal
         >
             {
                 !location.pathname.includes("/employee-portal") && (
-                    <div className={`${!location.pathname.includes("/setting") ? "w-full" : "w-[85%] border-b"} h-full flex items-center justify-between px-6 space-x-6`}>
+                    <div className={`w-full border-b h-full flex items-center justify-between px-6 space-x-6`}>
                         <div className="flex items-center justify-start space-x-2">
                             <button
                                 type="button"

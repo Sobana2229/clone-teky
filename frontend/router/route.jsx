@@ -22,6 +22,22 @@ import LoanOutstandingSummary from "../src/view/pages/adminPortal/loanOutstandin
 import LoanOverallSummary from "../src/view/pages/adminPortal/loanOverallSummary";
 import AdvanceSalaryOverallSummary from "../src/view/pages/adminPortal/advanceSalaryOverallSummary";
 import SettingPages from "../src/view/pages/adminPortal/settings";
+import OrganisationSetting from "../src/view/pages/adminPortal/settingPages/organisationSetting";
+import SetupConfigurationSetting from "../src/view/pages/adminPortal/settingPages/setupConfigurationSetting";
+import SalaryComponents from "../src/view/pages/adminPortal/settingPages/salaryComponents";
+import EmployeePortalComponents from "../src/view/pages/adminPortal/settingPages/employeePortal";
+import LeaveAndAttendance from "../src/view/pages/adminPortal/settingPages/leaveAndAttendance";
+import Preferences from "../src/view/pages/adminPortal/settingPages/preferences";
+import Approvals from "../src/view/pages/adminPortal/settingPages/approvals";
+import Automation from "../src/view/pages/adminPortal/settingPages/automation";
+import DeveloperSpace from "../src/view/pages/adminPortal/settingPages/developerSpace";
+import UsersAndRoles from "../src/view/pages/adminPortal/settingPages/usersAndRoles";
+import ReportingTags from "../src/view/pages/adminPortal/settingPages/reportingTags";
+import EmailTemplates from "../src/view/pages/adminPortal/settingPages/emailTemplates";
+import Templates from "../src/view/pages/adminPortal/settingPages/templates";
+import ZohoIntegrations from "../src/view/pages/adminPortal/settingPages/zohoIntegrations";
+import DirectDeposit from "../src/view/pages/adminPortal/settingPages/directDeposit";
+import BackupData from "../src/view/pages/adminPortal/settingPages/backupData";
 import FormEmployees from "../src/view/pages/adminPortal/formAddEmplyees/formEmployees";
 import TimesheetPage from "../src/view/pages/adminPortal/timesheetPage";
 import AttandancePage from "../src/view/pages/adminPortal/attandancePage";
@@ -182,7 +198,23 @@ const adminRoutes = [
   { path: "reports/payroll-overview/salary-statement", element: <SalaryStatement /> },
   { path: "reports/attendance-summary-report", element: <AttendanceSummaryReport /> },
   { path: "reports", element: <ReportPages /> },
-  { path: "setting", element: <SettingPages /> },
+  { path: "setting", element: <Navigate to="/setting/organisation" replace /> },
+  { path: "setting/organisation", element: <SettingPages /> },
+  { path: "setting/setup-configuration", element: <SettingPages /> },
+  { path: "setting/salary-components", element: <SettingPages /> },
+  { path: "setting/portal-settings", element: <SettingPages /> },
+  { path: "setting/leave-attendance", element: <SettingPages /> },
+  { path: "setting/preferences", element: <SettingPages /> },
+  { path: "setting/approvals", element: <SettingPages /> },
+  { path: "setting/automation", element: <SettingPages /> },
+  { path: "setting/developer-space", element: <SettingPages /> },
+  { path: "setting/users-roles", element: <SettingPages /> },
+  { path: "setting/reporting-tags", element: <SettingPages /> },
+  { path: "setting/email-templates", element: <SettingPages /> },
+  { path: "setting/templates", element: <SettingPages /> },
+  { path: "setting/zoho-integrations", element: <SettingPages /> },
+  { path: "setting/direct-deposit", element: <SettingPages /> },
+  { path: "setting/backup-data", element: <SettingPages /> },
   { path: "add-employees", element: <FormEmployees /> },
   { path: "los-leaves", element: <LossOfPayDetails /> },
   { path: "employees/:id", element: <DetailEmployeePages /> },

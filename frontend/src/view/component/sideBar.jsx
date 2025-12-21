@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef, Fragment } from "react";
 import { AddressBook, ArrowLeft, ArrowUpRight, Article, CaretDown, CaretLeft, CaretRightIcon, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Faders, File, Folder, Gear, GitBranch, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, Shield, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
-import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee, SideBarSettings } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
 
@@ -17,7 +17,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const logoutRef = useRef(null);
   const triggerRef = useRef(null);
   const {pathname} = useLocation();
-  const isEmployeePortal = location.pathname.includes("/employee-portal");
+  const isEmployeePortal = (location.pathname.includes("/employee-portal") || location.pathname.includes("/setting"));
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth < 768;
@@ -71,7 +71,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   useEffect(() => {
     if(location.pathname.includes("/employee-portal")) {
       setMenuItems(sidebarEmployeePortal);
-    }else{
+    }else if(location.pathname.includes("/setting")){
+      setMenuItems(SideBarSettings);
+    } else{
       setMenuItems(sidebarAdminPortal);
     }
   }, [location.pathname]);
@@ -120,8 +122,8 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   }, [menuActive, menuItems, location.pathname]);
 
   useEffect(() => {
-    if (location.pathname === "/setting") {
-      setIsSidebarOpen(false);
+    if (location.pathname === "/setting" || location.pathname.startsWith("/setting/")) {
+      setIsSidebarOpen(true);
     }
   }, [location.pathname]);
 
@@ -213,7 +215,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </button>
           </div>
         )}
-        {!location.pathname.includes("/setting") && (
+        {/* {!location.pathname.includes("/setting") && ( */}
           <div 
             className={`
               ${isSidebarOpen ? "w-full" : "w-fit"} 
@@ -237,7 +239,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </div>
             )}
           </div>
-        )}
+        {/* )} */}
         <div className="flex flex-col flex-grow w-full space-y-5 overflow-y-auto overflow-x-hidden">
         {location.pathname.includes("/employee-portal") && (
           <>
@@ -288,7 +290,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             return (
               <div key={title} className="w-full">
                 {index === 0 && isSidebarOpen && (
-                  <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
+                  !location.pathname.includes("/setting") && (
+                    <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
+                  )
                 )}
                 {title === "Settings" && isSidebarOpen && (
                   <>
@@ -435,12 +439,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
 
                     <p className="text-sm">
                       {(() => {
-                        const roleName = user?.Designation?.name?.slice(0, 10) ? user?.Designation?.name?.slice(0, 10) || "" : user?.role?.name || '';
-
-                        const display =
-                          roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;
-
-                        return display.length > 10 ? `${display.slice(0, 10)}...` : display;
+                        const roleName = user?.Designation?.name || user?.role?.name || '';
+                        const normalized = (roleName || '').toLowerCase().includes('admin') ? 'ADMIN' : roleName || '';
+                        return normalized.length > 10 ? `${normalized.slice(0, 10)}...` : normalized;
                       })()}
                     </p>
                   </div>
@@ -491,12 +492,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
 
                       <p className="text-sm">
                         {(() => {
-                          const roleName = user?.Designation?.name?.slice(0, 10) ? user?.Designation?.name?.slice(0, 10) || "" : user?.role?.name || '';
-
-                          const display =
-                            roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;
-
-                          return display.length > 10 ? `${display.slice(0, 10)}...` : display;
+                          const roleName = user?.Designation?.name || user?.role?.name || '';
+                          const normalized = (roleName || '').toLowerCase().includes('admin') ? 'ADMIN' : roleName || '';
+                          return normalized.length > 10 ? `${normalized.slice(0, 10)}...` : normalized;
                         })()}
                       </p>
                     </div>

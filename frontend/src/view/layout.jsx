@@ -447,7 +447,8 @@ function Layout() {
     matchPath("/invite-user/:token", location.pathname) ||
     matchPath("/invite-sender-email/:token", location.pathname) ||
     location.pathname.startsWith("/employee-portal") ||
-    location.pathname.startsWith("/reports/");
+    location.pathname.startsWith("/reports/") ||
+    location.pathname.startsWith("/setting/");
 
   const isLoginPage = ["/login", "/register", "/forgot-password"].includes(
     location.pathname
@@ -473,21 +474,17 @@ function Layout() {
     <NavigationProvider>
       <div className="w-full h-screen flex relative overflow-hidden">
         <ScrollToTop />
-        {!location.pathname.includes("/templates") &&
-          location.pathname !== "/register-organization" &&
+        {location.pathname !== "/register-organization" &&
           !location.pathname.includes("/invite-employee") &&
           !location.pathname.includes("/invite-user") &&
-          !location.pathname.includes("/invite-sender-email") && (
+          !location.pathname.includes("/invite-sender-email") &&
+          !matchPath("/templates/:id", location.pathname) && (
             <>
-              {/* !location.pathname.includes("/employee-portal") &&  */!location.pathname.includes("/setting") && (
               <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
-            )}
-              {!location.pathname.includes("/setting") && (
-                <SideBar
-                  setIsSidebarOpen={setIsSidebarOpen}
-                  isSidebarOpen={isSidebarOpen}
-                />
-              )}
+              <SideBar
+                setIsSidebarOpen={setIsSidebarOpen}
+                isSidebarOpen={isSidebarOpen}
+              />
             </>
           )}
         <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">
