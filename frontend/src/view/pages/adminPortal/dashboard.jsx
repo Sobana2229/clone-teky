@@ -1209,9 +1209,14 @@ function Dashboard() {
               <div className="w-1/3 flex flex-col">
                 <h1 className="text-2xl font-semibold text-[#1C1C1C80]">Benefits</h1>
                 <div className="flex-shrink-0">
-                  <div className="relative w-64 h-64">
+                  <div
+                    className="relative w-64 h-64 focus:outline-none"
+                    tabIndex={-1}
+                    style={{ outline: 'none' }}
+                    onMouseDown={(e) => e.preventDefault()}
+                  >
                     <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
+                      <PieChart className="outline-none focus:outline-none" tabIndex={-1}>
                         <Pie
                           data={pieChartToggle === 'loan' ? pieChartData : pieChartDataAdvanceSalary}
                           cx="50%"
