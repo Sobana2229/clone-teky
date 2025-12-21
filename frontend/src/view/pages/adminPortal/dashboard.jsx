@@ -67,9 +67,18 @@ function Dashboard() {
 
   const handleCfEndSelect = (year, monthIndex) => {
     const newEndDate = `${year}-${monthIndex.toString().padStart(2, '0')}`;
-    // Only allow end date >= start date
-    if (cfStartDate && dayjs(newEndDate).isBefore(dayjs(cfStartDate))) {
-      return;
+    // Only allow end date >= start date and within 12-month window
+    if (cfStartDate) {
+      const startDate = dayjs(cfStartDate);
+      const endDate = dayjs(newEndDate);
+      if (endDate.isBefore(startDate)) {
+        return;
+      }
+      // Check if within 12-month window
+      const maxEndDate = startDate.add(11, 'month');
+      if (endDate.isAfter(maxEndDate)) {
+        return;
+      }
     }
     setCfEndDate(newEndDate);
   };
@@ -288,6 +297,23 @@ function Dashboard() {
     if (onClaimClick) {
       onClaimClick(claim);
     }
+  };
+
+  // Generate 12-month window from start date
+  const getEndMonthOptions = () => {
+    if (!cfStartDate) return [];
+    const startDate = dayjs(cfStartDate);
+    const options = [];
+    for (let i = 0; i < 12; i++) {
+      const monthDate = startDate.add(i, 'month');
+      options.push({
+        year: monthDate.year(),
+        month: monthDate.month(), // 0-11
+        monthIndex: monthDate.month() + 1, // 1-12
+        label: months[monthDate.month()]
+      });
+    }
+    return options;
   };
 
   return (
@@ -925,16 +951,19 @@ function Dashboard() {
                             <div className="grid grid-cols-4 gap-1">
                               {months.map((month, index) => {
                                 const monthIndex = index + 1;
+                                const candidateDate = dayjs(`${endViewYear}-${monthIndex.toString().padStart(2, '0')}`);
                                 const isSelected =
                                   cfEndDate &&
                                   dayjs(cfEndDate).year() === endViewYear &&
                                   dayjs(cfEndDate).month() === index;
                                 const isCurrentMonth =
                                   dayjs().year() === endViewYear && dayjs().month() === index;
-                                // Disable months before start date
-                                const isDisabled =
-                                  cfStartDate &&
-                                  dayjs(`${endViewYear}-${monthIndex.toString().padStart(2, '0')}`).isBefore(dayjs(cfStartDate));
+
+                                // Disable months outside the 12-month window from start date
+                                const isDisabled = cfStartDate
+                                  ? candidateDate.isBefore(dayjs(cfStartDate)) ||
+                                    candidateDate.isAfter(dayjs(cfStartDate).add(11, "month"))
+                                  : false;
 
                                 return (
                                   <button
@@ -947,13 +976,14 @@ function Dashboard() {
                                         handleCfEndSelect(endViewYear, monthIndex);
                                       }
                                     }}
-                                    className={`px-2 py-2 text-sm font-medium rounded-lg transition-colors ${isDisabled
-                                      ? "text-[#D1D5DB] cursor-not-allowed"
-                                      : isSelected
-                                        ? "bg-[#1F87FF] text-white"
-                                        : isCurrentMonth
-                                          ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
-                                          : "text-[#111827] hover:bg-[#F3F4F6]"
+                                    className={`px-2 py-2 text-sm font-medium rounded-lg transition-colors ${
+                                      isDisabled
+                                        ? "text-[#D1D5DB] cursor-not-allowed"
+                                        : isSelected
+                                          ? "bg-[#1F87FF] text-white"
+                                          : isCurrentMonth
+                                            ? "bg-[#F5FAFF] text-[#1F87FF] hover:bg-[#E0F2FE]"
+                                            : "text-[#111827] hover:bg-[#F3F4F6]"
                                       }`}
                                   >
                                     {month}
@@ -996,25 +1026,42 @@ function Dashboard() {
 
                     {/* Footer with Cancel and Done buttons */}
                     <div className="flex items-center justify-end gap-2 p-3 border-t border-[#E5E7EB]">
-                      <button
-                        type="button"
-                        onClick={handleCfCancel}
-                        className="px-4 py-2 text-sm font-medium text-[#6B7280] bg-white border border-[#E5E7EB] rounded-lg hover:bg-[#F3F4F6] transition-colors"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCfDone}
-                        disabled={!cfStartDate || !cfEndDate}
-                        className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                          cfStartDate && cfEndDate
-                            ? "bg-[#1F87FF] text-white hover:bg-[#1a75e0]"
-                            : "bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed"
-                        }`}
-                      >
-                        Done
-                      </button>
+                      <div className="w-full flex items-center justify-between">
+                        {cfStartDate && cfEndDate ? (
+                          <span className="text-sm font-medium text-gray-700">
+                            {dayjs(cfStartDate).format('MMM, YYYY')} - {dayjs(cfEndDate).format('MMM, YYYY')}
+                          </span>
+                        ) : cfStartDate ? (
+                          <span className="text-sm font-medium text-gray-500">
+                            {dayjs(cfStartDate).format('MMM, YYYY')} - Select end date
+                          </span>
+                        ) : (
+                          <span className="text-sm font-medium text-gray-500">
+                            Select date range
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex space-x-5">
+                        <button
+                          type="button"
+                          onClick={handleCfCancel}
+                          className="px-4 py-2 text-sm font-medium text-[#6B7280] bg-white border border-[#E5E7EB] rounded-lg hover:bg-[#F3F4F6] transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCfDone}
+                          disabled={!cfStartDate || !cfEndDate}
+                          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                            cfStartDate && cfEndDate
+                              ? "bg-[#1F87FF] text-white hover:bg-[#1a75e0]"
+                              : "bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed"
+                          }`}
+                        >
+                          Done
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
