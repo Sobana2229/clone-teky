@@ -3296,7 +3296,7 @@ function TableReusable({
                       !isLastRow ? "border-b border-[#E5E7EB]" : ""
                     }`}
                   >
-                    <div className="relative inline-block w-full max-w-[175px] -ml-20"> {/* added this because relative + absolute make the position bad */}
+                    <div className="relative inline-block w-full max-w-[175px] -ml-20">
                       <div 
                         className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
                         <span className="text-sm font-medium text-[#111827]">
@@ -3305,33 +3305,11 @@ function TableReusable({
                       </div>
                       <input
                         type="number"
-                        value={bill.billAmount || ""}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          // Only allow numbers and decimal point
-                          if (value === "" || /^\d*\.?\d*$/.test(value)) {
-                            formProps?.handleBillChange(
-                              index,
-                              "billAmount",
-                              parseFloat(value) || 0
-                            );
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          // Prevent 'e', 'E', '+', '-' characters
-                          if (
-                            e.key === "e" ||
-                            e.key === "E" ||
-                            e.key === "+" ||
-                            e.key === "-"
-                          ) {
-                            e.preventDefault();
-                          }
-                        }}
-                        className="w-full pl-[35px] pr-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"
+                        value={bill.availableAmount || 0}
+                        disabled
+                        className="w-full pl-[35px] pr-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-gray-50 text-[#6B7280] text-sm cursor-not-allowed"
                         min="0"
                         step="0.01"
-                        required
                       />
                     </div>
                   </td>

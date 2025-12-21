@@ -128,6 +128,72 @@ class ServiceApproval {
     return attachments;
   }
 
+  static async getAvailableAmount(organizationUuid, employeeUuid, reimbursementTypeUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      // Get the reimbursement component configuration
+      const salaryComponent = await SalaryComponentReimbursement.findOne({
+        where: {
+          organizationUuid,
+          reimbursementTypeUuid,
+          markAsActive: true
+        },
+        transaction
+      });
+
+      if (!salaryComponent) {
+        await transaction.commit();
+        return {
+          totalAmount: 0,
+          usedAmount: 0,
+          availableAmount: 0
+        };
+      }
+
+      const totalAmount = parseFloat(salaryComponent.amount) || 0;
+
+      // Get all approved reimbursements for this employee and type
+      const approvedReimbursements = await ReimbursementEmployeePortal.findAll({
+        where: {
+          organizationUuid,
+          employeeUuid,
+          status: 'approve'
+        },
+        include: [{
+          model: ReimbursementEmployeePortalBill,
+          as: 'bills',
+          required: true,
+          include: [{
+            model: SalaryDetailComponent,
+            required: true,
+            where: {
+              salaryComponentReimbursementUuid: salaryComponent.uuid
+            }
+          }]
+        }],
+        transaction
+      });
+
+      // Sum all approved amounts for this reimbursement type
+      let usedAmount = 0;
+      approvedReimbursements.forEach(reimbursement => {
+        usedAmount += parseFloat(reimbursement.approvedAmount) || 0;
+      });
+
+      const availableAmount = Math.max(0, totalAmount - usedAmount);
+
+      await transaction.commit();
+      return {
+        totalAmount,
+        usedAmount,
+        availableAmount
+      };
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async modify(input, organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {

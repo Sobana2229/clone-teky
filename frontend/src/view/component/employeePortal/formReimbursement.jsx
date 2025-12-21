@@ -43,6 +43,7 @@ function FormReimbursementEmployeePortal({
         billNumber: "",
         claimAmount: 0,
         billAmount: 0,
+        availableAmount: 0,
         approvedAmount: 0,
         attachments: [],
         editAttachment: false,
@@ -372,6 +373,7 @@ function FormReimbursementEmployeePortal({
       billDate: "",
       billNo: "",
       billAmount: 0,
+      availableAmount: 0,
       remarks: "",
       attachments: [],
     };
@@ -408,6 +410,7 @@ function FormReimbursementEmployeePortal({
         billDate: billToDuplicate.billDate || "",
         billNo: billToDuplicate.billNo || "",
         billAmount: billToDuplicate.billAmount || 0,
+        availableAmount: billToDuplicate.availableAmount || 0,
         approvedAmount: billToDuplicate.approvedAmount || 0,
         remarks: billToDuplicate.remarks || "",
         attachments: [], // Don't copy attachments, user needs to re-upload
@@ -718,6 +721,10 @@ function FormReimbursementEmployeePortal({
 
   return (
     <div className="bg-white flex flex-col flex-1 h-full">
+      <div className="w-[95%] flex items-center justify-between px-7">
+        <h1>create claims</h1>
+        <button>X</button>
+      </div>
       <div className="flex-1 flex flex-col px-8 py-7 overflow-y-auto min-h-0">
         {/* Employee Details Section */}
         {/*
@@ -838,6 +845,7 @@ function FormReimbursementEmployeePortal({
                         removeImage,
                         // Flag to hide approved amount column for employees
                         hideApprovedAmount: isEmployee,
+                        employeeUuid: formData.employeeUuid,
                       }}
                     />
                   </div>

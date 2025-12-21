@@ -42,6 +42,32 @@ class ControllerApproval {
       next(error)
     }
   }
+
+  static async getAvailableAmount(req, res, next) {
+    try {
+      const { organizationsUuid } = req.auth;
+      const { employeeUuid, reimbursementTypeUuid } = req.query;
+
+      if (!employeeUuid || !reimbursementTypeUuid) {
+        return new Response(null)
+          .customCode(400)
+          .customMessage('employeeUuid and reimbursementTypeUuid are required')
+          .build(res);
+      }
+
+      let response = await ServiceApproval.getAvailableAmount(
+        organizationsUuid,
+        employeeUuid,
+        reimbursementTypeUuid
+      );
+      
+      new Response(response)
+        .customCode(200)
+        .build(res);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 module.exports = ControllerApproval

@@ -103,6 +103,61 @@ route.get('/:type', ControllerApproval.get);
 
 /**
  * @swagger
+ * /td-payroll/approval/available-amount:
+ *   get:
+ *     summary: Get available reimbursement amount for employee and type
+ *     description: |
+ *       Calculate available reimbursement amount based on:
+ *       - SalaryComponentReimbursement.amount (total allocated)
+ *       - Sum of approved ReimbursementEmployeePortal.approvedAmount (used)
+ *       - Returns: totalAmount - usedAmount = availableAmount
+ *     tags: [Reimbursement]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: employeeUuid
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Employee UUID
+ *       - in: query
+ *         name: reimbursementTypeUuid
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Reimbursement Type UUID
+ *     responses:
+ *       200:
+ *         description: Available amount calculated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     totalAmount:
+ *                       type: number
+ *                       example: 100
+ *                     usedAmount:
+ *                       type: number
+ *                       example: 25
+ *                     availableAmount:
+ *                       type: number
+ *                       example: 75
+ *                 message:
+ *                   type: string
+ *                   example: Success
+ */
+route.get('/available-amount', ControllerApproval.getAvailableAmount);
+
+/**
+ * @swagger
  * /td-payroll/approval/reimbursement/{uuid}:
  *   put:
  *     summary: Approve, reject, or edit reimbursement claim (Admin)
