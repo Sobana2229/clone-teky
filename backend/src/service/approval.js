@@ -55,7 +55,7 @@ class ServiceApproval {
           include: [
             {
               model: Employee,
-              attributes: ['uuid', 'firstName', 'lastName']
+              attributes: ['uuid', 'firstName', 'employeeId']
             },
             {
               model: ReimbursementEmployeePortalBill,

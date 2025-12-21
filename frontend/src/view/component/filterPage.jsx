@@ -747,6 +747,36 @@ function FilterPage({
                                     )}
                                 </>
                             )}
+
+                            {/* FILTER LOANS */}
+                            {(filterFor == "claims") && (
+                                <>
+                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
+                                        <ListChecks size={20} />
+                                        <Select
+                                            options={[
+                                                { value: 'reject', label: 'Reject' },
+                                                { value: 'approve', label: 'Approve' },
+                                            ]}
+                                            onChange={handleLoanStatusSelect}
+                                            value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder={activeSection === 'advance-salary' ? 'Adv Salary Status' : 'Loan Status'}
+                                            isClearable
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            menuPortalTarget={document.body}
+                                        />
+                                    </div>
+                                </>
+                            )}
                         </div>
 
                         <div className="flex flex-1 items-center justify-end space-x-5">
@@ -788,6 +818,21 @@ function FilterPage({
                                         <div className="flex items-center justify-center">
                                             <PlusCircle size={22} weight="bold"  />
                                         </div>
+                                    </button>
+                                </div>
+                            )}
+
+                            {filterFor == "claims" && (
+                                <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
+                                    <button 
+                                        onClick={handleAddData || (() => {})}
+                                        className="px-4 py-2 flex items-center space-x-2"
+                                    >
+                                        <p className="capitalize">Create {filterFor}</p>
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
+                                            <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                        </svg>
                                     </button>
                                 </div>
                             )}

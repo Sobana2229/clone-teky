@@ -2802,13 +2802,26 @@ function TableReusable({
           <thead>
             <tr>
               {dataHeaders?.map((el, idx) => (
-                <th
-                  key={idx}
-                  scope="col"
-                  className="px-6 py-4 text-left text-sm font-semibold text-blue-500 uppercase tracking-wide"
-                >
-                  {el}
-                </th>
+                el === "action" ? (
+                  <th
+                    key={`head-${idx}`}
+                    scope="col"
+                    className="w-10 px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                  </th>
+                ) : (
+                  <th
+                    key={idx}
+                    scope="col"
+                    className="px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
+                  >
+                    {el}
+                  </th>
+                )
               ))}
             </tr>
           </thead>
@@ -2818,24 +2831,30 @@ function TableReusable({
               <tr
                 key={idx}
                 className="hover:bg-gray-100 cursor-pointer border-b border-gray-200"
-              >  
+              > 
+                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </td> 
                 {/* claim number */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  <p className="text-gray-800 text-sm font-normal">
+                  <p className="text-[#1C1C1C] text-sm font-normal">
                     {el?.claimNumber}
                   </p>
                 </td>
 
                 {/* employee name */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  <p className="text-blue-500 text-sm font-normal">
-                    {el?.Employee.firstName} {el?.Employee.lastName}
+                  <p className="text-[#1C1C1C80] text-sm font-normal">
+                    {`${el?.Employee.firstName} (${el?.Employee.employeeId})`}
                   </p>
                 </td>
 
                 {/* submitted date */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  <p className="text-gray-800 text-sm font-normal">
+                  <p className="text-[#1C1C1C] text-sm font-normal">
                     {dayjs(el?.claimDate).format("DD/MM/YYYY")}
                   </p>
                 </td>
@@ -2861,7 +2880,7 @@ function TableReusable({
                       type="number"
                     />
                   ) : (
-                    <p className="text-gray-800 text-sm font-normal">
+                    <p className="text-[#1C1C1C] text-sm font-normal">
                       {formatFunction(Number(el?.approvedAmount || 0))}
                     </p>
                   )}

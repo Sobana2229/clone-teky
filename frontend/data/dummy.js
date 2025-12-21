@@ -686,6 +686,7 @@ export const advanceSalaryEmployeePortalHeaders = [
 ]
 
 export const reimbursementEmployeeApprovalHeaders = [
+    "action",
     "claim number",
     "employee name",
     "submitted date",

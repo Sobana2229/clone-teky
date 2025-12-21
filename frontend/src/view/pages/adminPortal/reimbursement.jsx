@@ -11,14 +11,6 @@ import FilterPage from "../../component/filterPage";
 import FormReimbursementEmployeePortal from "../../component/employeePortal/formReimbursement";
 import subSidebarStoreManagements from "../../../store/tdPayroll/setting/subSidebarStoreManagements";
 
-const styles = {
-  tableWrapper: {
-    width: "100%",
-    height: "100%",
-    padding: "0 40px 40px 40px",
-  }
-};
-
 function Reimbursement() {
   const {
     getReimbursementEmployeeList,
@@ -127,15 +119,8 @@ function Reimbursement() {
   };
 
   return (
-    <div 
-      className="
-        w-full h-full 
-        flex flex-col items-start justify-start 
-        bg-gray-td-100
-      "
-    >
+    <div className="w-full h-full flex flex-col items-start justify-start bg-white">
       {checkPermission(user, "Reimbursements", "View") ? (
-        
         !showForm ? (
           <div className="w-full flex-1 flex flex-col overflow-hidden relative">
             {/* FILTER BAR */}
@@ -148,23 +133,23 @@ function Reimbursement() {
             />
 
             {/* TABLE */}
-            <div style={styles.tableWrapper}>
-              <TableReusable
-                dataHeaders={reimbursementEmployeeApprovalHeaders}
-                dataTable={reimbursementEmployeeList?.list}
-                tableFor={"reimbursementEmployeeApproval"}
-                handleEdit={handleEdit}
-                formatFunction={formatCurrency}
-              />
-            </div>
-
-            {/* PAGINATION */}
-            <div className="absolute bottom-5 right-10 flex items-center justify-end">
-              <PaginationPages
-                totalPages={reimbursementEmployeeList?.totalPage}
-                currentPage={currentPage}
-                setCurrentPage={setCurrentPage}
-              />
+            <div className="w-full px-10 py-2">
+              <div className="w-full h-[800px] bg-white relative overflow-y-auto rounded-xl overflow-hidden">
+                <TableReusable
+                  dataHeaders={reimbursementEmployeeApprovalHeaders}
+                  dataTable={reimbursementEmployeeList?.list}
+                  tableFor={"reimbursementEmployeeApproval"}
+                  handleEdit={handleEdit}
+                  formatFunction={formatCurrency}
+                />
+              </div>
+              <div className="w-full absolute bottom-5 flex items-center justify-end">
+                <PaginationPages
+                  totalPages={reimbursementEmployeeList?.totalPage}
+                  currentPage={currentPage}
+                  setCurrentPage={setCurrentPage}
+                />
+              </div>
             </div>
           </div>
         ) : (
