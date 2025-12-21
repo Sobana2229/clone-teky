@@ -190,6 +190,19 @@ function SalaryStatement() {
     // Show all employees (no pagination)
     const allLoans = reportData.loans;
 
+    // cobain kalo byk data
+    // const allLoans = [
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    //     ...reportData.loans,
+    // ];
+
     const buildUniqueLabels = (rows, listKey) => {
         const seen = new Set();
         const labels = [];
@@ -255,9 +268,6 @@ function SalaryStatement() {
         })}`;
     };
 
-    // Left table headers
-    const leftHeaders = ["ID", "NAME"];
-
     // Right table headers with structure for multi-row
     // If reimbursements/deductions have no data for the selected period, do NOT render the section
     // to avoid invalid colSpan=0 which can break the table layout.
@@ -271,6 +281,8 @@ function SalaryStatement() {
             label: "GROSS PAY",
             colspan: 1,
             rowSpan: 2,
+            width: '44',
+            hideBorderBottom: true,
         },
         ...(reimbursementsHeaderLabels.length > 0
             ? [
@@ -303,43 +315,86 @@ function SalaryStatement() {
             label: "NET PAY",
             colspan: 1,
             rowSpan: 2,
+            width: '44',
+            hideBorderBottom: true,
         }
     ];
 
     /* for movable table */
     const [scrollLeft, setScrollLeft] = useState(0);
-    const rightTableRef = useRef(null);
-    const [buttonPosition, setButtonPosition] = useState({ top: '50%' });
+    const [scrollTop, setScrollTop] = useState(0);
+    const lastUpdate = useRef(0);
+    const [buttonPosition, setButtonPosition] = useState({ top: '20%' });
+    
+    const mainScrollRef = useRef(null);
+    const headerScrollRef = useRef(null);
+    const bodyScrollRef = useRef(null);
 
     const scrollLeftAction = () => {
-        if (rightTableRef.current) {
-            const scrollAmount = rightTableRef.current.clientWidth * 0.12;
-            rightTableRef.current.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+        if (bodyScrollRef.current) {
+            const currentScroll = bodyScrollRef.current.scrollLeft;
+            bodyScrollRef.current.scrollLeft = currentScroll - 50;
+            // const scrollAmount = bodyScrollRef.current.clientWidth * 0.12;
+            // bodyScrollRef.current.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
         }
     };
 
     const scrollRightAction = () => {
-        if (rightTableRef.current) {
-            const scrollAmount = rightTableRef.current.clientWidth * 0.12;
-            rightTableRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+        if (bodyScrollRef.current) {
+            const currentScroll = bodyScrollRef.current.scrollLeft;
+            bodyScrollRef.current.scrollLeft = currentScroll + 50;
+            // const scrollAmount = bodyScrollRef.current.clientWidth * 0.12;
+            // bodyScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
         }
+    };
+
+    // ganti logic kek gini biar improve performance
+    const handleTableMouseMove = (event) => {
+        const now = Date.now();
+        if (now - lastUpdate.current < 16) return;
+        lastUpdate.current = now;
+
+        const row = event.target.closest('tr');
+        if (!row) return;
+
+        const rect = row.getBoundingClientRect();
+        const containerRect = mainScrollRef.current.getBoundingClientRect();
+        const relativeTop = rect.top - containerRect.top + rect.height / 2;
+        setButtonPosition({ top: `${relativeTop + scrollTop - 20}px` });
     };
 
     const handleScroll = () => {
-        if (rightTableRef.current) {
-            setScrollLeft(rightTableRef.current.scrollLeft);
+        if (mainScrollRef.current) {
+            setScrollTop(mainScrollRef.current.scrollTop);
         }
     };
 
-    const handleRowMouseEnter = (event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const containerRect = rightTableRef.current.getBoundingClientRect();
-        const relativeTop = rect.top - containerRect.top + rect.height / 2;
-        setButtonPosition({ top: `${relativeTop}px` });
+    const handleHeaderScroll = (e) => {
+        console.log("apasi ni", e.target.scrollLeft)
+        if (bodyScrollRef.current) {
+            bodyScrollRef.current.scrollLeft = e.target.scrollLeft;
+            // setScrollLeft(bodyScrollRef.current.scrollLeft);
+
+        }
     };
+
+    const handleBodyScroll = (e) => {
+        if (headerScrollRef.current) {
+            headerScrollRef.current.scrollLeft = e.target.scrollLeft;
+            // setScrollLeft(headerScrollRef.current.scrollLeft);
+        }
+    };
+
 
     return (
         <div className="w-full h-full bg-[#F9FAFB] flex flex-col overflow-hidden">
+            {/*hover effect di sini biar improve performance*/}
+            <style>{`
+                tbody tr:hover {
+                    background-color: #F9FAFB;
+                }
+            `}</style>
+            
             {/* Sticky Top Bar */}
             <div className="flex-shrink-0 sticky top-0 z-10 bg-[#F9FAFB]">
                 <div className="w-full flex items-center justify-between h-16 px-6 border-b border-[#E5E7EB] bg-white">
@@ -368,9 +423,9 @@ function SalaryStatement() {
             </div>
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto flex flex-col">
-                <div className="w-full p-6 flex-1 flex">
-                    <div className="w-full flex-1 flex flex-col items-start justify-start bg-white rounded-xl overflow-hidden min-h-[calc(100vh-10rem)]">
+            <div className="flex-1 overflow-hidden flex flex-col">
+                <div className="w-full h-full p-6 flex">
+                    <div className="w-full h-full flex flex-col items-start justify-start bg-white rounded-xl overflow-hidden min-h-[calc(100vh-10rem)]">
                         {/* Title Section */}
                         <div className="w-full p-6 pb-6 flex-shrink-0">
                             <div className="text-center">
@@ -400,240 +455,550 @@ function SalaryStatement() {
                                 </div>
                             </div>
                         </div>
-                        
-                        {/* Moveable Table */}
-                        <div className="max-h-full h-full w-full flex-grow">
-                            <div className="flex min-h-full">
-                                {/* Left Table - Fixed */}
-                                <div className="flex-shrink-0 w-[300px]">
-                                    <table className="border-collapse w-full">
-                                        {/* Left Headers */}
-                                        <thead 
-                                            className="bg-black h-28"
-                                        >
-                                            <tr>
-                                                <th 
-                                                    rowSpan={2}
-                                                    className="px-6 text-left text-sm font-semibold text-gray-400 min-w-[100px] align-middle rounded-tl-lg" 
-                                                >
-                                                    {leftHeaders[0]}
-                                                </th>
-                                                <th 
-                                                    rowSpan={2}
-                                                    className="px-6 text-left text-sm font-semibold text-gray-400 min-w-[150px] align-middle border-r border-gray-400" 
-                                                >
-                                                    {leftHeaders[1]}
-                                                </th>
-                                            </tr>
-                                            {/* gatau pak mesti nambahin ini biar panjangnya sama awkakw */}
-                                            <tr className="border-b border-gray-700 h-32"></tr>
 
-                                        </thead>
+                        {/* Main Table Container */}
+                        <div 
+                            className="
+                            flex flex-col 
+                            overflow-hidden 
+                            rounded-xl 
+                            w-full h-[700px] 
+                            bg-white"
+                        >
 
-                                        <tbody className="bg-white">
-                                            {allLoans.map((row, index) => (
-                                                <tr 
-                                                    key={index} 
-                                                    className="border-b border-gray-200 border-dashed hover:bg-gray-50 transition-colors" 
-                                                    style={{ height: '60px' }}
-                                                >
-                                                    <td className="px-6 text-sm text-gray-700 align-middle">
-                                                        {row.employeeId}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-700 align-middle border-r border-gray-200 border-dashed">
-                                                        {row.employeeName}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                            
-                                            {/* Total Amount Row */}
-                                            <tr 
-                                                className="border-t border-b border-gray-200 border-dashed" 
-                                                style={{ height: '60px' }}
-                                            >
-                                                <td 
-                                                    colSpan={2}
-                                                    className="px-6 text-sm font-semibold text-gray-900 align-middle border-r border-gray-200 border-dashed"
-                                                >
-                                                    Total Amount
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
+                            {/* Y-scroll div (global)*/}
+                            <div
+                                ref={mainScrollRef}
+                                className="
+                                overflow-y-auto overflow-x-hidden 
+                                max-h-[700px] scroll-smooth"
+                                onScroll={handleScroll}
+                            >
 
-                                {/* Right Table - Scrollable Horizontally */}
+                                {/* Sub Main Container => holds two separate sections */}
                                 <div
-                                    ref={rightTableRef}
-                                    onScroll={handleScroll}
-                                    className="flex-1 overflow-x-auto relative"
+                                    className="
+                                    flex min-w-full"
                                 >
-                                    {/* Left Scroll Button */}
-                                    <button
-                                        onClick={scrollLeftAction}
-                                        className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tl-none rounded-bl-none rounded-lg p-2 px-1 transition-all hover:scale-110"
-                                        aria-label="Scroll left"
-                                        style={{
-                                            left: `${scrollLeft}px`,
-                                            top: buttonPosition.top,
-                                            transform: 'translateY(-50%)',
-                                            pointerEvents: 'auto',
-                                            transition: 'top 0.2s ease-out'
-                                        }}
-                                    >
-                                        <CaretLeftIcon size={20} weight="bold" className="text-black" />
-                                    </button>
 
-                                    {/* Right Scroll Button */}
-                                    <button
-                                        onClick={scrollRightAction}
-                                        className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tr-none rounded-br-none rounded-lg p-2 px-1 transition-all hover:scale-110"
-                                        aria-label="Scroll right"
-                                        style={{
-                                            right: `${-scrollLeft}px`,
-                                            top: buttonPosition.top,
-                                            transform: 'translateY(-50%)',
-                                            pointerEvents: 'auto',
-                                            transition: 'top 0.2s ease-out'
-                                        }}
+                                    {/* Left Frozen Section */}
+                                    <div
+                                        className="
+                                        flex-shrink-0 
+                                        w-96 
+                                        bg-white
+                                        relative"
                                     >
-                                        <CaretRightIcon size={20} weight="bold" className="text-black" />
-                                    </button>
 
-                                    <table className="border-collapse min-w-full">
-                                        <thead 
-                                            className="bg-black h-28"
+                                        {/* Header Wrapper to Stay Sticky */}
+                                        <div
+                                            className="
+                                            min-w-max
+                                            flex-shrink-0 
+                                            bg-white 
+                                            sticky top-0 z-20 
+                                            shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
                                         >
-                                            {/* First Row - Main Category */}
-                                            <tr>
-                                                {headersForRender.map((header, index) => (
-                                                    <th
-                                                        key={index}
-                                                        colSpan={header.colspan}
-                                                        rowSpan={header.rowSpan || 1}
-                                                        className="px-6 h-12 min-w-36 text-center text-sm font-semibold text-gray-400 border-b border-r border-gray-200 border-dashed last:border-r-0 last:rounded-tr-lg"
-                                                       
-                                                    >
-                                                        {header.label}
-                                                    </th>
-                                                ))}
-                                            </tr>
-                                            {/* Second Row - Sub Headers */}
-                                            <tr className="border-b border-gray-700">
-                                                {headersForRender.map((category) => 
-                                                    category?.subHeaders?.map((subHeader, index) => (
+
+                                            <table className="w-full border-separate border-spacing-0">
+                                                <thead>
+                                                    {/* Header Row 1: */}
+                                                    {/* <tr>
+                                                            <th
+                                                            colSpan={frozenColumns.length}
+                                                            className="
+                                                            h-12 
+                                                            bg-black 
+                                                            text-white font-bold text-xs tracking-widest text-left uppercase
+                                                            px-4 
+                                                            border-b border-[#2a2a2a]"
+                                                            >
+                                                            EMPLOYEE
+                                                            </th>
+                                                        </tr> */}
+
+                                                    {/* Header Row 2 */}
+                                                    <tr>
+
                                                         <th
-                                                            key={`${category.label}-${index}`}
-                                                            className="px-6 h-20 text-right text-sm font-semibold text-gray-400 min-w-[200px] border-r border-gray-200 border-dashed"
-                                                        >
-                                                            {subHeader}
+                                                            rowSpan={2}
+                                                            className="
+                                                            h-28
+                                                            w-28
+                                                            bg-black 
+                                                            text-white font-normal text-sm tracking-widest text-left uppercase
+                                                            px-6 
+                                                            border-r border-gray-300 border-dashed">
+                                                            ID
                                                         </th>
-                                                    ))
-                                                )}
-                                            </tr>
-                                        </thead>
 
-                                        <tbody className="bg-white">
-                                            {allLoans.map((row, index) => (
-                                                <tr 
-                                                    key={index} 
-                                                    className="border-b border-gray-200 border-dashed hover:bg-gray-50 transition-colors" 
-                                                    style={{ height: '60px' }}
-                                                    onMouseEnter={handleRowMouseEnter}
-                                                >
-                                                    {/* Dynamic Earnings */}
-                                                    {earningTypes.map((type, idx) => (
-                                                        <td key={idx} className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                            {formatCurrency(row.earnings?.[type] || 0)}
+                                                        <th
+                                                            rowSpan={2}
+                                                            className="
+                                                            h-28
+                                                            w-44
+                                                            bg-black 
+                                                            text-white font-normal text-sm tracking-widest text-left uppercase
+                                                            px-6 
+                                                            border-r border-gray-300 border-dashed">
+                                                            NAME
+                                                        </th>
+
+                                                    </tr>
+                                                </thead>
+                                            </table>
+                                        </div>
+
+                                        {/* Body Wrapper */}
+                                        <table className="w-full border-separate border-spacing-0">
+                                            <tbody>
+                                                {allLoans.map((row, index) => (
+                                                    <tr key={index} className="transition-all duration-150 ease-in-out">
+                                                        <td
+                                                            className="
+                                                            h-[58px]
+                                                            w-28
+                                                            px-4 py-3 
+                                                            text-black text-sm whitespace-nowrap 
+                                                            border-b border-r border-gray-300 border-dashed"
+                                                        >
+                                                            {row.employeeId}
                                                         </td>
-                                                    ))}
 
-                                                    {/* Gross Pay */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.grossPay)}
-                                                    </td>
-                                                    
-                                                    {/* Reimbursements */}
-                                                    {reimbursementsHeaderLabels.map((label, idx) => (
-                                                        <td key={`reimb-${idx}`} className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                            {formatCurrency(getAmountByLabel(row.reimbursementsList, label))}
+                                                        <td
+                                                            className="
+                                                            h-[58px]
+                                                            w-44
+                                                            px-4 py-3 
+                                                            text-black text-sm whitespace-nowrap 
+                                                            border-b border-r border-gray-300 border-dashed"
+                                                        >
+                                                            {row.employeeName}
                                                         </td>
-                                                    ))}
+                                                    </tr>
+                                                ))}
 
-                                                    {/* Benefits - 3 columns: Employee Contribution, Employer Contribution, Admin Fees */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.benefitsList?.find(b => b.label === "Employee Contribution")?.amount || 0)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.benefitsList?.find(b => b.label === "Employer Contribution")?.amount || 0)}
-                                                    </td>
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0)}
-                                                    </td>
-                                                    
-                                                    {/* Deductions */}
-                                                    {deductionsHeaderLabels.map((label, idx) => (
-                                                        <td key={`ded-${idx}`} className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                            {formatCurrency(getAmountByLabel(row.deductionsList, label))}
-                                                        </td>
-                                                    ))}
-
-                                                    {/* Net Pay */}
-                                                    <td className="px-6 text-sm text-gray-900 text-right align-middle">
-                                                        {formatCurrency(row.netPay)}
+                                                {/* Total Amount */}
+                                                <tr className="transition-all duration-150 ease-in-out">
+                                                    <td
+                                                        colSpan={2}
+                                                        className="
+                                                        h-[58px] 
+                                                        px-4 py-3 
+                                                        text-black text-sm font-semibold whitespace-nowrap 
+                                                        border-b border-r border-gray-300 border-dashed"
+                                                    >
+                                                        Total Amount
                                                     </td>
                                                 </tr>
-                                            ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
 
-                                            {/* Total Amount Row */}
-                                            <tr 
-                                                className="border-t-2 border-b border-gray-200 border-dashed" 
-                                                style={{ height: '60px' }}
-                                            >
-                                                {/* Dynamic Earnings Totals */}
-                                                {earningTypes.map((type, idx) => (
-                                                    <td key={idx} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                        {formatCurrency(totals.earnings?.[type] || 0)}
-                                                    </td>
-                                                ))}
+                                    {/* Right Scrollable Section */}
+                                    <div
+                                        className="
+                                        flex-1 
+                                        min-w-0 
+                                        bg-white 
+                                        flex flex-col
+                                        relative"
+                                    >
+                                        <button
+                                            onClick={scrollLeftAction}
+                                            className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tl-none rounded-bl-none rounded-lg p-2 px-1 hover:scale-110"
+                                            aria-label="Scroll left"
+                                            style={{
+                                                left: `${scrollLeft}px`,
+                                                top: buttonPosition.top,
+                                                // transform: 'translateY(-50%)',
+                                                pointerEvents: 'auto',
+                                                // transition: 'top 0.2s ease-out'
+                                            }}
+                                        >
+                                            <CaretLeftIcon size={20} weight="bold" className="text-black" />
+                                        </button>
 
-                                                {/* Gross Pay Total */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.grossPay)}
-                                                </td>
+                                        <button
+                                            onClick={scrollRightAction}
+                                            className="absolute z-20 bg-gray-200 hover:bg-gray-300 shadow-lg rounded-tr-none rounded-br-none rounded-lg p-2 px-1 hover:scale-110"
+                                            aria-label="Scroll right"
+                                            style={{
+                                                right: `${-scrollLeft}px`,
+                                                top: buttonPosition.top,
+                                                // transform: 'translateY(-50%)',
+                                                pointerEvents: 'auto',
+                                                // transition: 'top 0.2s ease-out'
+                                            }}
+                                        >
+                                            <CaretRightIcon size={20} weight="bold" className="text-black" />
+                                        </button>
+                                    
+                                        {/* Header Wrapper 1, to Stay Sticky AND Handle Horizontal Scrolling */}
+                                        <div
+                                            ref={headerScrollRef}
+                                            onScroll={handleHeaderScroll}
+                                            // onMouseDown={handleMouseDown}
+                                            className="
+                                            flex-shrink-0 
+                                            bg-[#1a1a1a] 
+                                            sticky top-0 z-20 
+                                            shadow-[0_2px_8px_rgba(0,0,0,0.3)] 
+                                            overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                                        >
 
-                                                {/* Reimbursements Totals */}
-                                                {reimbursementsHeaderLabels.map((label, idx) => (
-                                                    <td key={`reimb-total-${idx}`} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                        {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.reimbursementsList, label), 0))}
-                                                    </td>
-                                                ))}
+                                            {/* Header Wrapper 2 to Adjust Header Width */}
+                                            <div className="min-w-max">
+                                                <table /* ref={headerTableRef} */ className="w-full border-separate border-spacing-0">
+                                                    <thead>
 
-                                                {/* Benefits Totals - 3 columns */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Employee Contribution")?.amount || 0), 0))}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Employer Contribution")?.amount || 0), 0))}
-                                                </td>
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0), 0))}
-                                                </td>
+                                                        {/* First Row - Main Category */}
+                                                        <tr>
+                                                            {/* <th
+                                                                    colSpan={scrollableColumns.length}
+                                                                    className="
+                                                                    h-12 
+                                                                    bg-black 
+                                                                    text-white font-bold text-xs tracking-widest text-center uppercase 
+                                                                    px-4 
+                                                                    border-b border-r border-white"
+                                                                >
+                                                                    EARNINGS
+                                                                </th>
 
-                                                {/* Deductions Totals */}
-                                                {deductionsHeaderLabels.map((label, idx) => (
-                                                    <td key={`ded-total-${idx}`} className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                        {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.deductionsList, label), 0))}
-                                                    </td>
-                                                ))}
+                                                                <th
+                                                                    colSpan={scrollableColumns.length}
+                                                                    className="
+                                                                    h-12 
+                                                                    bg-black 
+                                                                    text-white font-bold text-xs tracking-widest text-center uppercase 
+                                                                    px-4 
+                                                                    border-b border-r border-white"
+                                                                >
+                                                                    EARNINGS
+                                                                </th> */}
+                                                            {headersForRender.map((header, index) => (
+                                                                <th
+                                                                    key={index}
+                                                                    colSpan={header.colspan}
+                                                                    rowSpan={header.rowSpan || 1}
+                                                                    className={`
+                                                                    h-12
+                                                                    w-${header.width || 'auto'}
+                                                                    bg-black 
+                                                                    text-white font-normal text-sm tracking-widest text-center uppercase 
+                                                                    px-4 
+                                                                    ${header.hideBorderBottom ? '' : 'border-b'} ${index === headersForRender.length - 1 ? '' : 'border-r'} border-gray-300 border-dashed`}
+                                                                >
+                                                                    {header.label}
+                                                                </th>
+                                                            ))}
+                                                        </tr>
 
-                                                {/* Net Pay Total */}
-                                                <td className="px-6 text-sm font-semibold text-gray-900 text-right align-middle">
-                                                    {formatCurrency(totals.netPay)}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                                        {/* Second Row - Sub Headers */}
+                                                        <tr>
+                                                            {/* {scrollableColumns.map((col, idx) => (
+                                                                    <th
+                                                                    key={idx}
+                                                                    className="
+                                                                    h-12
+                                                                    w-44 
+                                                                    bg-black 
+                                                                    text-white font-bold text-xs tracking-widest text-right uppercase 
+                                                                    px-4 
+                                                                    border-b border-r border-white"
+                                                                    >
+                                                                    {col.label}
+                                                                    </th>
+                                                                ))}
+
+                                                                {scrollableColumns.map((col, idx) => (
+                                                                    <th
+                                                                    key={idx}
+                                                                    className="
+                                                                    h-12
+                                                                    w-44 
+                                                                    bg-black 
+                                                                    text-white font-bold text-xs tracking-widest text-right uppercase 
+                                                                    px-4 
+                                                                    border-b border-r border-white"
+                                                                    >
+                                                                    {col.label}
+                                                                    </th>
+                                                                ))} */}
+
+                                                            {headersForRender.map((category) =>
+                                                                category?.subHeaders?.map((subHeader, index) => (
+                                                                    <th
+                                                                        key={`${category.label}-${index}`}
+                                                                        className="
+                                                                        h-16
+                                                                        w-44 
+                                                                        bg-black 
+                                                                        text-white font-normal text-xs tracking-widest text-right uppercase 
+                                                                        px-4 
+                                                                        border-r border-gray-300 border-dashed"
+                                                                    >
+                                                                        {subHeader}
+                                                                    </th>
+                                                                ))
+                                                            )}
+                                                        </tr>
+                                                    </thead>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        {/* Body Wrapper 1, to Handle Horizontal Scrolling */}
+                                        <div
+                                            ref={bodyScrollRef}
+                                            onScroll={handleBodyScroll}
+                                            className="
+                                            flex-1 
+                                            overflow-x-auto overflow-y-hidden"
+                                        >
+
+                                            {/* Body Wrapper 2 to Adjust Body Width */}
+                                            <div className="min-w-max">
+
+                                                <table /* ref={bodyTableRef} */ 
+                                                    className="w-full border-separate border-spacing-0"
+                                                    onMouseMove={handleTableMouseMove}
+                                                >
+                                                    <tbody>
+
+                                                        {/* Data */}
+                                                        {/* {employeeData.map((row, rowIdx) => (
+                                                                <tr key={rowIdx} className="transition-all duration-150 ease-in-out">
+                                                                    {scrollableColumns.map((col, colIdx) => (
+                                                                    <td
+                                                                        key={colIdx}
+                                                                        className="
+                                                                        h-[58px]
+                                                                        w-44 
+                                                                        px-4 py-3 
+                                                           semibold-black text-right text-sm whitespace-nowrap 
+normal-b border-r border-[#2a2agray-300 border-dashed                                                                >
+                                                                        {col.type === 'currency'
+                                                                        ? formatCurrency(row[col.key])
+                                                                        : row[col.key]
+                                                                        }
+                                                                    </td>
+                                                                    ))}
+
+                                                                    {scrollableColumns.map((col, colIdx) => (
+                                                                    <td
+                                                                        key={colIdx}
+                                                                        className="
+                                                                        h-[58px]
+                                                                        w-44 
+                                                                        px-4 py-3 
+                                                           semibold-black text-right text-sm whitespace-nowrap 
+normal-b border-r border-[#2a2agray-300 border-dashed                                                                >
+                                                                        {col.type === 'currency'
+                                                                        ? formatCurrency(row[col.key])
+                                                                        : row[col.key]
+                                                                        }
+                                                                    </td>
+                                                                    ))}
+                                                                </tr>
+                                                                ))} */}
+
+                                                        {allLoans.map((row, index) => (
+                                                            <tr key={index} className="transition-all duration-150 ease-in-out">
+
+                                                                {/* Dynamic Earnings */}
+                                                                {earningTypes.map((type, idx) => (
+                                                                    <td key={idx} 
+                                                                    className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                        {formatCurrency(row.earnings?.[type] || 0)}
+                                                                    </td>
+                                                                ))}
+
+                                                                {/* Gross Pay */}
+                                                                <td className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(row.grossPay)}
+                                                                </td>
+
+                                                                {/* Reimbursements */}
+                                                                {reimbursementsHeaderLabels.map((label, idx) => (
+                                                                    <td key={`reimb-${idx}`} className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                        {formatCurrency(getAmountByLabel(row.reimbursementsList, label))}
+                                                                    </td>
+                                                                ))}
+
+                                                                {/* Benefits - 3 columns: Employee Contribution, Employer Contribution, Admin Fees */}
+                                                                <td className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(row.benefitsList?.find(b => b.label === "Employee Contribution")?.amount || 0)}
+                                                                </td>
+                                                                <td className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(row.benefitsList?.find(b => b.label === "Employer Contribution")?.amount || 0)}
+                                                                </td>
+                                                                <td className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0)}
+                                                                </td>
+
+                                                                {/* Deductions */}
+                                                                {deductionsHeaderLabels.map((label, idx) => (
+                                                                    <td key={`ded-${idx}`} className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                        {formatCurrency(getAmountByLabel(row.deductionsList, label))}
+                                                                    </td>
+                                                                ))}
+
+                                                                {/* Net Pay */}
+                                                                <td className="
+                                                                    h-[58px]
+                                                                    w-44 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap 
+                                                                    border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(row.netPay)}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+
+                                                        {/* Total Amount Row */}
+                                                        <tr className="transition-all duration-150 ease-in-out">
+                                                            {/* {scrollableColumns.map((col, idx) => (
+                                                                    <td
+                                                                    key={idx}
+                                                                    className="
+                                                                    h-[58px] 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap fosemibold-normal 
+                                                                    border-b border-r bordgray-300 border-dashed]"
+                                                                    >
+                                                                    {col.type === 'currency' ? formatCurrency(totals[col.key]) : ''}
+                                                                    </td>
+                                                                ))}
+
+                                                                {scrollableColumns.map((col, idx) => (
+                                                                    <td
+                                                                    key={idx}
+                                                                    className="
+                                                                    h-[58px] 
+                                                                    px-4 py-3 
+                                                                    text-black text-right text-sm whitespace-nowrap fosemibold-normal 
+                                                                    border-b border-r bordgray-300 border-dashed]"
+                                                                    >
+                                                                    {col.type === 'currency' ? formatCurrency(totals[col.key]) : ''}
+                                                                    </td>
+                                                                ))} */}
+
+                                                            {/* Dynamic Earnings Totals */}
+                                                            {earningTypes.map((type, idx) => (
+                                                                <td key={idx} className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(totals.earnings?.[type] || 0)}
+                                                                </td>
+                                                            ))}
+
+                                                            {/* Gross Pay Total */}
+                                                            <td className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                {formatCurrency(totals.grossPay)}
+                                                            </td>
+
+                                                            {/* Reimbursements Totals */}
+                                                            {reimbursementsHeaderLabels.map((label, idx) => (
+                                                                <td key={`reimb-total-${idx}`} className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.reimbursementsList, label), 0))}
+                                                                </td>
+                                                            ))}
+
+                                                            {/* Benefits Totals - 3 columns */}
+                                                            <td className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Employee Contribution")?.amount || 0), 0))}
+                                                            </td>
+                                                            <td className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Employer Contribution")?.amount || 0), 0))}
+                                                            </td>
+                                                            <td className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                {formatCurrency(allLoans.reduce((sum, row) => sum + (row.benefitsList?.find(b => b.label === "Admin Fees")?.amount || 0), 0))}
+                                                            </td>
+
+                                                            {/* Deductions Totals */}
+                                                            {deductionsHeaderLabels.map((label, idx) => (
+                                                                <td key={`ded-total-${idx}`} className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                    {formatCurrency(allLoans.reduce((sum, row) => sum + getAmountByLabel(row.deductionsList, label), 0))}
+                                                                </td>
+                                                            ))}
+
+                                                            {/* Net Pay Total */}
+                                                            <td className="
+                                                                h-[58px] 
+                                                                px-4 py-3 
+                                                                text-black text-right text-sm whitespace-nowrap font-semibold 
+                                                                border-b border-r border-gray-300 border-dashed">
+                                                                {formatCurrency(totals.netPay)}
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

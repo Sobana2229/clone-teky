@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import reimbursementStoreManagements from "../../../store/tdPayroll/approval/reimbursement";
+import employeePortalStoreManagements from "../../../store/tdPayroll/employeePortal";
 import PaginationPages from "../../component/paginations";
 import TableReusable from "../../component/setting/tableReusable";
 import { reimbursementEmployeeApprovalHeaders } from "../../../../data/dummy";
@@ -11,14 +12,6 @@ import FilterPage from "../../component/filterPage";
 import FormReimbursementEmployeePortal from "../../component/employeePortal/formReimbursement";
 import subSidebarStoreManagements from "../../../store/tdPayroll/setting/subSidebarStoreManagements";
 
-const styles = {
-  tableWrapper: {
-    width: "100%",
-    height: "100%",
-    padding: "0 40px 40px 40px",
-  }
-};
-
 function Reimbursement() {
   const {
     getReimbursementEmployeeList,
@@ -29,6 +22,8 @@ function Reimbursement() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+  const [editData, setEditData] = useState(null);
+  const [isUpdateMode, setIsUpdateMode] = useState(false);
 
   const { user } = authStoreManagements();
   const { setSubSidebarState, resetSubSidebarState } = subSidebarStoreManagements();
@@ -37,22 +32,16 @@ function Reimbursement() {
   const [filter, setFilter] = useState({
     period: "",
     employeeUuid: "",
-    status: "all",
+    status: "",
   });
 
   useEffect(() => {
     const access_token = localStorage.getItem("accessToken");
-
-    if(!reimbursementEmployeeList){
-      getReimbursementEmployeeList(access_token, 'reimbursement');
-    }
-    else if (filter.employeeUuid || filter.period) {
-      const params = {
-        ...filter,
-        page: currentPage,
-      };
-      getReimbursementEmployeeList(access_token, 'reimbursement', params);
-    }
+    const params = {
+      ...filter,
+      page: currentPage,
+    };
+    getReimbursementEmployeeList(access_token, 'reimbursement', params);
   }, [filter, currentPage]);
   
   // define what to show on header subsidebar
@@ -100,7 +89,31 @@ function Reimbursement() {
       showHeaderDropDown: false,
       forceHeaderLabel: "New Claim" 
     });
+    setEditData(null);
+    setIsUpdateMode(false);
     setShowForm(true);
+  }
+
+  const handleUpdateClick = async (data) => {
+    const access_token = localStorage.getItem("accessToken");
+    const { getReimbursementEmployeeDetail } = employeePortalStoreManagements.getState();
+    
+    // Fetch full reimbursement detail with bills and attachments
+    const detailData = await getReimbursementEmployeeDetail(access_token, 'reimbursement', data.uuid);
+    
+    if (detailData) {
+      setSubSidebarState({ 
+        showSubSidebar: false,
+        showAddButton: false,
+        showX: true,
+        showThreeDots: false,
+        showHeaderDropDown: false,
+        forceHeaderLabel: "Update Claim" 
+      });
+      setEditData(detailData);
+      setIsUpdateMode(true);
+      setShowForm(true);
+    }
   }
 
   const defaultSubSidebarState = () => {
@@ -127,15 +140,8 @@ function Reimbursement() {
   };
 
   return (
-    <div 
-      className="
-        w-full h-full 
-        flex flex-col items-start justify-start 
-        bg-gray-td-100
-      "
-    >
+    <div className="w-full h-full flex flex-col items-start justify-start bg-white">
       {checkPermission(user, "Reimbursements", "View") ? (
-        
         !showForm ? (
           <div className="w-full flex-1 flex flex-col overflow-hidden relative">
             {/* FILTER BAR */}
@@ -143,38 +149,40 @@ function Reimbursement() {
               isHeader={false}
               filterFor="claims"
               addData={null}
+              handleAddData={addReimbursement}
               setFilter={setFilter}
               filter={filter}
             />
 
             {/* TABLE */}
-            <div style={styles.tableWrapper}>
-              <TableReusable
-                dataHeaders={reimbursementEmployeeApprovalHeaders}
-                dataTable={reimbursementEmployeeList?.list}
-                tableFor={"reimbursementEmployeeApproval"}
-                handleEdit={handleEdit}
-                formatFunction={formatCurrency}
-              />
-            </div>
-
-            {/* PAGINATION */}
-            <div className="absolute bottom-5 right-10 flex items-center justify-end">
-              <PaginationPages
-                totalPages={reimbursementEmployeeList?.totalPage}
-                currentPage={currentPage}
-                setCurrentPage={setCurrentPage}
-              />
+            <div className="w-full px-10 py-2">
+              <div className="w-full h-[800px] bg-white relative overflow-y-auto rounded-xl overflow-hidden">
+                <TableReusable
+                  dataHeaders={reimbursementEmployeeApprovalHeaders}
+                  dataTable={reimbursementEmployeeList?.list}
+                  tableFor={"reimbursementEmployeeApproval"}
+                  handleEdit={handleEdit}
+                  handleUpdateClick={handleUpdateClick}
+                  formatFunction={formatCurrency}
+                />
+              </div>
+              <div className="w-full absolute bottom-5 flex items-center justify-end">
+                <PaginationPages
+                  totalPages={reimbursementEmployeeList?.totalPage}
+                  currentPage={currentPage}
+                  setCurrentPage={setCurrentPage}
+                />
+              </div>
             </div>
           </div>
         ) : (
             <div className="w-full flex-1 overflow-y-auto p-6">
               <FormReimbursementEmployeePortal
-                key={"create"}
+                key={isUpdateMode ? "update" : "create"}
                 handleCancel={handleCancel}
-                data={null}
-                isUpdate={false}
-                tempUuid={""}
+                data={editData}
+                isUpdate={isUpdateMode}
+                tempUuid={editData?.uuid || ""}
               />
             </div>
         )

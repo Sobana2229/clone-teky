@@ -84,7 +84,6 @@ function HomeEmployeePortal() {
     }
 
     const getMonthsYear = (dateString) => {
-        console.log("dateString>>>", {dateString})
         const date = dayjs(dateString);
         return date.format("MMM, YYYY");
     }

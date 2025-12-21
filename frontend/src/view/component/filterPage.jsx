@@ -9,6 +9,8 @@ import employeeStoreManagements from "../../store/tdPayroll/employee";
 import loanStoreManagements from "../../store/tdPayroll/loan";
 import dayjs from "dayjs";
 import PeriodPicker from "./employeePortal/PeriodPicker";
+import { useLocation } from "react-router-dom";
+import ReuseableInput from "./reuseableInput";
 
 // ini ngambil dari page reimbursement employee
 const formatPeriodDisplay = (period) => {
@@ -54,6 +56,7 @@ function FilterPage({
 
     const [isOpenOptions, setIsOpenOptions] = useState(false);
     const dropdownRef = useRef(null);
+    const { pathname } = useLocation();
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -98,7 +101,7 @@ function FilterPage({
     }, []);  
 
     useEffect(() => {
-        if (filterFor === "Loans") {
+        if (filterFor === "Loans" || filterFor === "loan-employee-portal") {
             const access_token = localStorage.getItem("accessToken");
             const loanType = activeSection === 'advance-salary' ? 'advance-salary' : 'loans';
             getLoan(access_token, "option", { loanType });
@@ -364,7 +367,7 @@ function FilterPage({
                 </div>
             )}
             
-            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "claims" || filterFor == "leave-approval" || filterFor == "employee") && (
+            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "loan-employee-portal" || filterFor == "claims" || filterFor == "leave-approval" || filterFor == "employee") && (
                 <div className="w-full my-5 px-10"
                 >
                     <div 
@@ -491,37 +494,7 @@ function FilterPage({
 
                             {/* FILTER REIMBURSEMENT/CLAIMS */}
                             {filterFor == "claims" && (
-                                <>  
-                                    {/* period calendar date */}
-                                    <div 
-                                        className="relative text-gray-500 w-[20%] flex items-center"
-                                    >
-                                        <CalendarBlankIcon size={20} />
-                                        <input
-                                            placeholder="Select Period"
-                                            type="date"
-                                            value={filter.period}
-                                            name="dateFrom"
-                                            onChange={(e) => {
-                                                setFilter(prev => ({
-                                                    ...prev,
-                                                    period: e.target.value
-                                                }))
-                                            }}
-                                            onClick={(e) => e.target.showPicker?.()}
-                                            className="
-                                                w-full
-                                                px-2 
-                                                py-2
-                                                [&::-webkit-calendar-picker-indicator]:hidden"
-                                        />
-                                    </div>
-                                    
-                                    {/* pipe or separator */}
-                                    <div className="flex items-center">
-                                        <div className="h-8 border-l border-gray-300"></div>
-                                    </div>
-                                    
+                                <>       
                                     {/* employee */}
                                     <div 
                                         className="relative text-gray-500 w-[30%] flex items-center"
@@ -562,6 +535,33 @@ function FilterPage({
                                                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
                                             }}
                                         />
+                                    </div>
+
+                                    {/* period calendar date */}
+                                    <div className="relative text-gray-500 w-[20%] flex items-center space-x-2">
+                                        <ReuseableInput
+                                            type="date"
+                                            id="period"
+                                            name="period"
+                                            value={filter.period}
+                                            placeholder="YYYY-MM-DD"
+                                            onChange={(e) => {
+                                                setFilter(prev => ({
+                                                    ...prev,
+                                                    period: e.target.value
+                                                }))
+                                            }}
+                                            onClick={(e) => e.target.showPicker?.()}
+                                            required={false}
+                                            isDisabled={false}
+                                            isFocusRing={false}
+                                            isBorder={false}
+                                        />
+                                    </div>
+
+                                    {/* pipe or separator */}
+                                    <div className="flex items-center">
+                                        <div className="h-6 border-l border-gray-300"></div>
                                     </div>
                                 </>
                             )}
@@ -632,42 +632,44 @@ function FilterPage({
                             )}
 
                             {/* FILTER LOANS */}
-                            {(filterFor == "Loans" || filterFor == "loan-detail") && (
+                            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "loan-employee-portal") && (
                                 <>
-                                    {/* Employee Filter */}
-                                    <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
-                                        <Users size={20} />
-                                        <Select
-                                            options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
-                                            onChange={handleEmployeeSelectInternal}
-                                            value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                                    {/* Employee Filter - Only for admin portal */}
+                                    {filterFor != "loan-employee-portal" && (
+                                        <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
+                                            <Users size={20} />
+                                            <Select
+                                                options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
+                                                onChange={handleEmployeeSelectInternal}
+                                                value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
 
-                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                            placeholder="Employee"
-                                            isClearable
-                                            classNames={{
-                                                control: () =>
-                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                                valueContainer: () => "!px-2 !py-1",
-                                                indicatorsContainer: () => "!px-1",
-                                            }}
-                                            styles={{
-                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                            }}
-                                            menuPortalTarget={document.body}
-                                            filterOption={(option, rawInput) => {
-                                                if (option.value === "create-new-data") {
-                                                    return true;
-                                                }
-                                                if (!option.label || typeof option.label !== 'string') {
-                                                    return false;
-                                                }
-                                                return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                            }}
-                                        />
-                                    </div>
+                                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                                placeholder="Employee"
+                                                isClearable
+                                                classNames={{
+                                                    control: () =>
+                                                        "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                    valueContainer: () => "!px-2 !py-1",
+                                                    indicatorsContainer: () => "!px-1",
+                                                }}
+                                                styles={{
+                                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                                }}
+                                                menuPortalTarget={document.body}
+                                                filterOption={(option, rawInput) => {
+                                                    if (option.value === "create-new-data") {
+                                                        return true;
+                                                    }
+                                                    if (!option.label || typeof option.label !== 'string') {
+                                                        return false;
+                                                    }
+                                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                                                }}
+                                            />
+                                        </div>
+                                    )}
 
-                                    {filterFor != "loan-detail" && (
+                                    {(filterFor != "loan-detail" || filterFor == "loan-employee-portal") && (
                                         <>
                                             {/* Loan Name Filter */}
                                             <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
@@ -743,6 +745,36 @@ function FilterPage({
                                     )}
                                 </>
                             )}
+
+                            {/* FILTER claims */}
+                            {(filterFor == "claims") && (
+                                <>
+                                    <div className={`relative w-[20%] flex items-center`}>
+                                        <ListChecks size={20} />
+                                        <Select
+                                            options={[
+                                                { value: 'reject', label: 'Reject' },
+                                                { value: 'approve', label: 'Approve' },
+                                            ]}
+                                            onChange={handleLoanStatusSelect}
+                                            value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
+                                            className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                                            placeholder="Select Status"
+                                            isClearable
+                                            classNames={{
+                                                control: () =>
+                                                    "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
+                                                valueContainer: () => "!px-2 !py-1",
+                                                indicatorsContainer: () => "!px-1",
+                                            }}
+                                            styles={{
+                                                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                                            }}
+                                            menuPortalTarget={document.body}
+                                        />
+                                    </div>
+                                </>
+                            )}
                         </div>
 
                         <div className="flex flex-1 items-center justify-end space-x-5">
@@ -757,18 +789,20 @@ function FilterPage({
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
-                                        <button 
-                                            onClick={handleAddData || (() => {})}
-                                            className="px-4 py-2 flex items-center space-x-2"
-                                        >
-                                            <p>Create {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'}</p>
-                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
-                                                <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                                            </svg>
-                                        </button>
-                                    </div>
+                                    {!pathname.includes("/employee-portal") && (
+                                        <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
+                                            <button 
+                                                onClick={handleAddData || (() => {})}
+                                                className="px-4 py-2 flex items-center space-x-2"
+                                            >
+                                                <p>Create {activeSection === 'advance-salary' ? 'Adv Salary' : 'Loan'}</p>
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
+                                                    <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    )}
                                 </>
                             )}
                             {filterFor == "loan-detail" && (
@@ -786,73 +820,90 @@ function FilterPage({
                                 </div>
                             )}
 
-                            <div className="relative" ref={dropdownRef}>
-                                <button 
-                                    onClick={toggleDropdown}
-                                    className="text-gray-500 rounded-lg border-2 hover:bg-gray-50 p-1.5"
-                                >
-                                    <DotsThreeOutlineVertical size={20} weight="fill" />
-                                </button>
+                            {filterFor == "claims" && (
+                                <div className="flex items-center text-sm justify-center bg-blue-600 text-white relative rounded-md">
+                                    <button 
+                                        onClick={handleAddData || (() => {})}
+                                        className="px-4 py-2 flex items-center space-x-2"
+                                    >
+                                        <p className="capitalize">Create {filterFor}</p>
+                                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
+                                            <path d="M8 5V11M5 8H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            )}
 
-                                {filterFor == "loan-detail" ? 
-                                    isOpenOptions && (
-                                        <div className="absolute right-5 top-full mt-1 w-[240px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsOpenOptions(false);
-                                                    if (handleEditLoan) {
-                                                        handleEditLoan();
-                                                    }
-                                                }}
-                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
-                                            >
-                                                Edit
-                                            </button>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsOpenOptions(false);
-                                                    if (handlePauseLoan) {
-                                                        handlePauseLoan();
-                                                    }
-                                                }}
-                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
-                                            >
-                                                Pause Instalment Deduction
-                                            </button>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setIsOpenOptions(false);
-                                                    if (handleDeleteLoan) {
-                                                        handleDeleteLoan();
-                                                    }
-                                                }}
-                                                className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    ) : 
-                                    isOpenOptions && (
-                                        <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
-                                            <button
-                                                onClick={() => {}}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
-                                            >
-                                                <span>Menu Option 1</span>
-                                            </button>
-                                            <button
-                                                onClick={() => {}}
-                                                className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
-                                            >
-                                                <span>Menu Option 2</span>
-                                            </button>
-                                        </div>
-                                    )
-                                }
-                            </div>
+                            {!pathname.includes("/employee-portal") && (
+                                <div className="relative" ref={dropdownRef}>
+                                    <button 
+                                        onClick={toggleDropdown}
+                                        className="text-gray-500 rounded-lg border-2 hover:bg-gray-50 p-1.5"
+                                    >
+                                        <DotsThreeOutlineVertical size={20} weight="fill" />
+                                    </button>
+
+                                    {filterFor == "loan-detail" ? 
+                                        isOpenOptions && (
+                                            <div className="absolute right-5 top-full mt-1 w-[240px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsOpenOptions(false);
+                                                        if (handleEditLoan) {
+                                                            handleEditLoan();
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsOpenOptions(false);
+                                                        if (handlePauseLoan) {
+                                                            handlePauseLoan();
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                                >
+                                                    Pause Instalment Deduction
+                                                </button>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsOpenOptions(false);
+                                                        if (handleDeleteLoan) {
+                                                            handleDeleteLoan();
+                                                        }
+                                                    }}
+                                                    className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        ) : 
+                                        isOpenOptions && (
+                                            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200 z-50">
+                                                <button
+                                                    onClick={() => {}}
+                                                    className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                >
+                                                    <span>Menu Option 1</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => {}}
+                                                    className="w-full px-4 py-3 text-left font-medium hover:bg-blue-td-50 flex items-center space-x-2 transition-colors duration-200 hover:border-l-4 border-blue-600"
+                                                >
+                                                    <span>Menu Option 2</span>
+                                                </button>
+                                            </div>
+                                        )
+                                    }
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

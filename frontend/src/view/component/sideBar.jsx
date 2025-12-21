@@ -1,8 +1,8 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect, Fragment } from "react";
-import { AddressBook, ArrowLeft, Article, CaretDown, CaretLeft, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, File, Folder, Gear, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
+import { useState, useEffect, useRef, Fragment } from "react";
+import { AddressBook, ArrowLeft, ArrowUpRight, Article, CaretDown, CaretLeft, CaretRightIcon, CaretUp, CaretUpDown, ChartDonut, CheckCircle, CurrencyDollar, DoorOpen, Faders, File, Folder, Gear, GitBranch, Heart, HouseIcon, InvoiceIcon, Money, MoneyIcon, PresentationChart, Shield, SignOut, Timer, User, Users, UserSwitch, Wallet, X } from "@phosphor-icons/react";
 import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
-import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee } from "../../../data/subSidebar.js";
+import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee, SideBarSettings } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
 
@@ -14,8 +14,10 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const [menuItems, setMenuItems] = useState([]);
   const [menuActive, setMenuActive] = useState("");
   const [showLogout, setShowLogout] = useState(false);
+  const logoutRef = useRef(null);
+  const triggerRef = useRef(null);
   const {pathname} = useLocation();
-  const isEmployeePortal = location.pathname.includes("/employee-portal");
+  const isEmployeePortal = (location.pathname.includes("/employee-portal") || location.pathname.includes("/setting"));
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth < 768;
@@ -69,20 +71,30 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   useEffect(() => {
     if(location.pathname.includes("/employee-portal")) {
       setMenuItems(sidebarEmployeePortal);
-    }else{
+    }else if(location.pathname.includes("/setting")){
+      setMenuItems(SideBarSettings);
+    } else{
       setMenuItems(sidebarAdminPortal);
     }
   }, [location.pathname]);
 
+  const normalizeEmployeePath = (path) => {
+    if (!path) return path;
+    if (path.startsWith("/employee-portal/loan/")) return "/employee-portal/loan";
+    if (path.startsWith("/employee-portal/advance-salary/")) return "/employee-portal/advance-salary";
+    return path;
+  };
+
   const getActiveMenuTitleFromPath = (path) => {
     if (!path) return "";
+    const normalizedPath = normalizeEmployeePath(path);
 
-    const direct = menuItems.find((m) => m?.to === path);
+    const direct = menuItems.find((m) => m?.to === normalizedPath);
     if (direct?.title) return direct.title;
 
     const bySubMenu = menuItems.find((m) => {
       if (!Array.isArray(m?.subMenu)) return false;
-      return m.subMenu.some((s) => s?.to === path);
+      return m.subMenu.some((s) => s?.to === normalizedPath);
     });
     if (bySubMenu?.title) return bySubMenu.title;
 
@@ -96,18 +108,24 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     }
   }, [location.pathname, menuItems, menuActive]);
 
+  // Auto-open dropdown when current path belongs to its subMenu (e.g., Benefits -> Loans/Advance Salary)
   useEffect(() => {
-    if(location.pathname === "/setting"){
-      setIsSidebarOpen(false)
-    }else{
-      // For mobile, keep sidebar closed by default for employee portal
-      if (isEmployeePortal && typeof window !== 'undefined' && window.innerWidth < 768) {
-        setIsSidebarOpen(false);
-      } else {
-        setIsSidebarOpen(true);
+    if (!menuActive) return;
+    const activeMenuItem = menuItems.find((m) => m.title === menuActive);
+    if (activeMenuItem?.isDropdown) {
+      const normalizedPath = normalizeEmployeePath(location.pathname);
+      const matchedSub = Array.isArray(activeMenuItem.subMenu) && activeMenuItem.subMenu.some((s) => s.to === normalizedPath);
+      if (matchedSub) {
+        setActiveDropdown(menuActive);
       }
     }
-  }, [location.pathname, isEmployeePortal]);
+  }, [menuActive, menuItems, location.pathname]);
+
+  useEffect(() => {
+    if (location.pathname === "/setting" || location.pathname.startsWith("/setting/")) {
+      setIsSidebarOpen(true);
+    }
+  }, [location.pathname]);
 
   // Handle window resize and detect mobile
   useEffect(() => {
@@ -130,6 +148,26 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [isEmployeePortal, isSidebarOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!showLogout) return;
+      const dropdownEl = logoutRef.current;
+      const triggerEl = triggerRef.current;
+      if (
+        dropdownEl &&
+        triggerEl &&
+        !dropdownEl.contains(event.target) &&
+        !triggerEl.contains(event.target)
+      ) {
+        setShowLogout(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showLogout]);
 
   const handleLogout = async () => {
     const access_token = localStorage.getItem("accessToken");
@@ -177,7 +215,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             </button>
           </div>
         )}
-        {!location.pathname.includes("/setting") && (
+        {/* {!location.pathname.includes("/setting") && ( */}
           <div 
             className={`
               ${isSidebarOpen ? "w-full" : "w-fit"} 
@@ -201,7 +239,7 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
               </div>
             )}
           </div>
-        )}
+        {/* )} */}
         <div className="flex flex-col flex-grow w-full space-y-5 overflow-y-auto overflow-x-hidden">
         {location.pathname.includes("/employee-portal") && (
           <>
@@ -252,7 +290,9 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
             return (
               <div key={title} className="w-full">
                 {index === 0 && isSidebarOpen && (
-                  <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
+                  // !location.pathname.includes("/setting") && (
+                    <p className="text-[#989898] text-[10px] font-normal px-2 pb-2 tracking-widest">MAIN</p>
+                  // )
                 )}
                 {title === "Settings" && isSidebarOpen && (
                   <>
@@ -376,10 +416,10 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
           <DoorOpen size={25} />
           {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
         </button> */}
-        <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative">
+        <div className="w-full flex flex-col items-start justify-start px-4 mb-5 relative" ref={logoutRef}>
           <div className="w-full my-5 h-[1px] bg-white"></div>
           <div className={`flex items-center justify-between ${isSidebarOpen ? "w-[98%] p-1 px-1.5 bg-white shadow-sm rounded-lg" : "w-full"}`}>
-            <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2`}>
+            <div className={`flex flex-1 items-center justify-between ${(isSidebarOpen && user?.role?.permissions?.length > 0) && "border-r border-dashed"} pe-2 relative`}>
               <div className="w-full flex items-center justify-start space-x-2">
                 <div className="h-9 w-9 rounded-md border flex items-center justify-center">
                   <p className="text-2xl uppercase">
@@ -399,19 +439,20 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
 
                     <p className="text-sm">
                       {(() => {
-                        const roleName = user?.Designation?.name?.slice(0, 10) ? user?.Designation?.name?.slice(0, 10) || "" : user?.role?.name || '';
-
-                        const display =
-                          roleName.toLowerCase().includes('admin') ? 'ADMIN' : roleName;
-
-                        return display.length > 10 ? `${display.slice(0, 10)}...` : display;
+                        const roleName = user?.Designation?.name || user?.role?.name || '';
+                        const normalized = (roleName || '').toLowerCase().includes('admin') ? 'ADMIN' : roleName || '';
+                        return normalized.length > 10 ? `${normalized.slice(0, 10)}...` : normalized;
                       })()}
                     </p>
                   </div>
                 )}
               </div>
               {isSidebarOpen && (
-                <button onClick={() => setShowLogout(!showLogout)} className="flex items-center justify-center">
+                <button
+                  ref={triggerRef}
+                  onClick={() => setShowLogout(!showLogout)}
+                  className="flex items-center justify-center"
+                >
                   <CaretUpDown size={20} />
                 </button>
               )}
@@ -430,16 +471,63 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                 </button>
               </div>
             )}
+            {showLogout && (
+              <div className="absolute z-20 -right-[30%] -top-[290%] w-[80%] flex items-center justify-center flex-col bg-white border shadow-md rounded-lg overflow-hidden">
+                <div className="w-full flex items-center justify-start space-x-2 p-3">
+                  <div className="h-9 w-9 rounded-md border flex items-center justify-center">
+                    <p className="text-2xl uppercase">
+                      {user?.firstName ? user?.firstName?.charAt(0) : user?.name?.charAt(0)}
+                    </p>
+                  </div>
+                  {isSidebarOpen && (
+                    <div className="flex flex-col items-start justify-start">
+                      <p className="text-sm">
+                        {
+                          user?.firstName ? user?.firstName?.slice(0, 10) : 
+                          (user?.name && user.name.length > 10
+                            ? `${user.name.slice(0, 10)}...`
+                            : user?.name)
+                        }
+                      </p>
+
+                      <p className="text-sm">
+                        {(() => {
+                          const roleName = user?.Designation?.name || user?.role?.name || '';
+                          const normalized = (roleName || '').toLowerCase().includes('admin') ? 'ADMIN' : roleName || '';
+                          return normalized.length > 10 ? `${normalized.slice(0, 10)}...` : normalized;
+                        })()}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="w-full py-5 px-3 border-y border-dashed flex flex-col justify-start items-start space-y-5">
+                  {[
+                    { icon: <User />, label: "Profiles" },
+                    { icon: <Shield />, label: "Security" },
+                    { icon: <GitBranch />, label: "Organizations" },
+                    { icon: <Faders />, label: "Setting" },
+                  ].map((item, idx) => (
+                    <div key={idx} className="w-full flex items-center justify-between space-x-3">
+                      <div className="w-full flex items-center justify-start space-x-2 text-[#1C1C1C]">
+                        {item.icon}
+                        <h1 className="text-sm font-normal">{item.label}</h1>
+                      </div>
+                      <CaretRightIcon size={18} />
+                    </div>
+                  ))}
+                </div>
+                <div className="w-full p-3 flex items-center justify-start">
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center justify-start space-x-2 text-red-500"
+                  >
+                    <SignOut size={20} />
+                    {isSidebarOpen && <h1 className="text-sm font-medium">Sign Out</h1>}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-          {showLogout && (
-            <button
-              onClick={handleLogout}
-              className="w-[98%] py-2 flex items-center mt-3 justify-center space-x-3 duration-300 ease-in-out rounded-md bg-white hover:bg-gray-100"
-            >
-              <DoorOpen size={25} />
-              {isSidebarOpen && <h1 className="text-lg font-medium">Logout</h1>}
-            </button>
-          )}
         </div>
       </div>
       {/* Toggle button - hide on mobile for employee portal */}

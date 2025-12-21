@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { CaretDown, MagnifyingGlass } from "@phosphor-icons/react";
+import reimbursementStoreManagements from "../../../store/tdPayroll/approval/reimbursement";
 
 function ReimbursementTypeDropdown({ bill, index, formProps }) {
+  const { getAvailableAmount } = reimbursementStoreManagements();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
@@ -83,8 +85,24 @@ function ReimbursementTypeDropdown({ bill, index, formProps }) {
   };
 
   // Handle selection
-  const handleSelect = (uuid) => {
+  const handleSelect = async (uuid) => {
     formProps?.handleBillChange(index, "reimbursementUuid", uuid);
+    
+    // Fetch available amount for this reimbursement type
+    const selectedComponent = allComponents.find(el => el.uuid === uuid);
+    if (selectedComponent?.SalaryComponentReimbursement?.reimbursementTypeUuid && formProps?.employeeUuid) {
+      const access_token = localStorage.getItem("accessToken");
+      const availableData = await getAvailableAmount(
+        access_token,
+        formProps.employeeUuid,
+        selectedComponent.SalaryComponentReimbursement.reimbursementTypeUuid
+      );
+      
+      if (availableData && formProps?.handleBillChange) {
+        formProps.handleBillChange(index, "availableAmount", availableData.availableAmount || 0);
+      }
+    }
+    
     setIsOpen(false);
     setSearchTerm("");
   };

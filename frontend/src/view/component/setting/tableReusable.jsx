@@ -40,6 +40,7 @@ function TableReusable({
   handleDelete,
   handleChangeActiveStatus,
   handleView,
+  handleUpdateClick,
   resened,
   loading,
   role,
@@ -439,18 +440,54 @@ function TableReusable({
               </td>
 
               {/* Loan Amount */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%]  text-base text-black border-b-[1px]">
                 {formatFunction(el?.totalAmount)}
               </td>
 
               {/* Amount Repaid */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-right pe-[4.5%]  text-base text-black border-b-[1px]">
                 {formatFunction(el?.amountRepaid)}
               </td>
 
               {/* Remaining Amount */}
-              <td className="px-6 py-4 whitespace-nowrap text-right text-base text-black border-b-[1px]">
+              <td className="px-6 py-4 whitespace-nowrap text-right pe-[5%]  text-base text-black border-b-[1px]">
                 {formatFunction(el?.remainingAmount)}
+              </td>
+
+              <td className="text-black border-b-[1px]">
+                <div
+                  className="relative"
+                  ref={openMenu === el?.uuid ? menuRef : null}
+                >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenMenu(openMenu === el?.uuid ? null : el?.uuid);
+                    }}
+                    className="h-6 w-6 rounded-full flex items-center justify-center"
+                  >
+                    <DotsThreeOutlineVertical
+                      size={16}
+                      weight="fill"
+                      className="text-[#1C1C1C99]"
+                    />
+                  </button>
+
+                  {openMenu === el?.uuid && (
+                    <div className="absolute right-5 top-full mt-1 w-[120px] bg-white rounded-lg shadow-lg border border-gray-200 z-50 font-medium overflow-hidden p-1 space-y-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenu(null);
+                          handleView(el?.uuid, el, "loan")
+                        }}
+                        className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                      >
+                        View
+                      </button>
+                    </div>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -1362,11 +1399,12 @@ function TableReusable({
                         e.stopPropagation();
                         setOpenMenu(openMenu === el?.uuid ? null : el?.uuid);
                       }}
-                      className="h-6 w-6 rounded-full border-[2px] flex items-center justify-center border-gray-td-500"
+                      className="h-6 w-6 rounded-full flex items-center justify-center"
                     >
                       <DotsThreeOutlineVertical
                         size={16}
-                        className="text-gray-td-500"
+                        weight="fill"
+                        className="text-[#1C1C1C99]"
                       />
                     </button>
 
@@ -2765,13 +2803,26 @@ function TableReusable({
           <thead>
             <tr>
               {dataHeaders?.map((el, idx) => (
-                <th
-                  key={idx}
-                  scope="col"
-                  className="px-6 py-4 text-left text-sm font-semibold text-blue-500 uppercase tracking-wide"
-                >
-                  {el}
-                </th>
+                el === "action" ? (
+                  <th
+                    key={`head-${idx}`}
+                    scope="col"
+                    className="w-10 px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                  </th>
+                ) : (
+                  <th
+                    key={idx}
+                    scope="col"
+                    className="px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
+                  >
+                    {el}
+                  </th>
+                )
               ))}
             </tr>
           </thead>
@@ -2781,24 +2832,30 @@ function TableReusable({
               <tr
                 key={idx}
                 className="hover:bg-gray-100 cursor-pointer border-b border-gray-200"
-              >  
+              > 
+                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </td> 
                 {/* claim number */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  <p className="text-gray-800 text-sm font-normal">
+                  <p className="text-[#1C1C1C] text-sm font-normal">
                     {el?.claimNumber}
                   </p>
                 </td>
 
                 {/* employee name */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  <p className="text-blue-500 text-sm font-normal">
-                    {el?.Employee.firstName} {el?.Employee.lastName}
+                  <p className="text-[#1C1C1C80] text-sm font-normal">
+                    {`${el?.Employee.firstName} (${el?.Employee.employeeId})`}
                   </p>
                 </td>
 
                 {/* submitted date */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  <p className="text-gray-800 text-sm font-normal">
+                  <p className="text-[#1C1C1C] text-sm font-normal">
                     {dayjs(el?.claimDate).format("DD/MM/YYYY")}
                   </p>
                 </td>
@@ -2812,25 +2869,16 @@ function TableReusable({
                   </div>
                 </td>
 
+                {/* approved amount */}
+                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                  <p className="text-[#1C1C1C] text-sm font-normal">
+                    {formatFunction(Number(el?.approvedAmount || 0))}
+                  </p>
+                </td>
+
                 {/* status */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  {el?.status !== "approve" && el?.status !== "reject" ? (
-                    <ReuseableInput
-                      id={`approveAmount-${el.uuid}`}
-                      name="approveAmount"
-                      placeholder="Approve Amount..."
-                      value={approveAmount[el.uuid]?.approveAmount || ""}
-                      onChange={(e) => handleInputChange(e, el.uuid)}
-                      type="number"
-                    />
-                  ) : (
-                    <p className="text-gray-800 text-sm font-normal">
-                      {formatFunction(Number(el?.approvedAmount || 0))}
-                    </p>
-                  )}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  {el?.status !== "approve" && el?.status !== "reject" ? (
+                  {el?.status !== "approve" && el?.status !== "reject" && el?.status !== "cancelled" ? (
                     <div className="flex items-center justify-start space-x-2">
                       <button
                         onClick={() =>
@@ -2840,34 +2888,89 @@ function TableReusable({
                             approveAmount[el.uuid]?.approveAmount || ""
                           )
                         }
-                        className="h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                        className="py-1 px-3 text-[#014F45] rounded-full flex items-center justify-center bg-[#D5FAF2]"
                       >
-                        <CheckFat size={16} className="text-gray-600" />
+                        Approve
                       </button>
                       <button
                         onClick={() => handleEdit(el.uuid, "reject")}
-                        className="h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                        className="py-1 px-3 text-[#991B1B] rounded-full flex items-center justify-center bg-[#FEE2E2]"
                       >
-                        <X size={16} className="text-gray-600" />
+                        Reject
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-start">
+                    <div className="w-full flex items-center justify-between pe-[20%] relative">
                       <span
                         className={`px-4 py-1.5 rounded-full text-sm font-medium ${
                           el?.status === "approve"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
+                            ? "bg-[#D5FAF2] text-[#014F45]"
+                            : el?.status === "cancelled"
+                            ? "bg-[#F3F4F6] text-[#6B7280]"
+                            : "bg-[#FEE2E2] text-[#991B1B]"
                         }`}
                       >
-                        {el?.status === "approve" ? "Approved" : "Rejected"}
+                        {el?.status === "approve" ? "Approved" : el?.status === "cancelled" ? "Cancelled" : "Rejected"}
                       </span>
+
                       <button
-                        onClick={() => handleEdit(el.uuid, "edit")}
-                        className="ml-2 h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenDropdownId(
+                            openDropdownId === el?.uuid ? null : el?.uuid
+                          );
+                        }}
+                        className="flex items-center justify-center"
                       >
-                        <PenIcon size={16} className="text-gray-600" />
+                        <DotsThreeOutlineVertical
+                          size={16}
+                          weight="fill"
+                          className="text-[#1C1C1C99]"
+                        />
                       </button>
+                      {openDropdownId === el?.uuid && (
+                        <div
+                          ref={dropdownRef}
+                          className="absolute right-5 mt-2 top-full w-48 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-50"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (handleUpdateClick) {
+                                handleUpdateClick(el);
+                              }
+                              setOpenDropdownId(null);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            Update
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (handleEdit) {
+                                handleEdit(el?.uuid, "revoke");
+                              }
+                              setOpenDropdownId(null);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            Revoke Approval
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (handleEdit) {
+                                handleEdit(el?.uuid, "cancel");
+                              }
+                              setOpenDropdownId(null);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </td>
@@ -3148,7 +3251,7 @@ function TableReusable({
                 <th
                   key={idx}
                   scope="col"
-                  className={`py-4 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] ${
+                  className={`py-4 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1C1C1CB2] border-b border-[#E5E7EB] ${
                     idx === 0 ? "pl-8 pr-6" : "px-6"
                   }`}
                 >
@@ -3156,10 +3259,10 @@ function TableReusable({
                 </th>
               ))}
               {dataTable?.length > 0 && (
-                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
+                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1C1C1CB2] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
               )}
               {dataTable?.length > 1 && (
-                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
+                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1C1C1CB2] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
               )}
             </tr>
           </thead>
@@ -3233,6 +3336,29 @@ function TableReusable({
                       className="w-full px-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"
                       placeholder=""
                     />
+                  </td>
+                  {/* AVAILABLE Amount */}
+                  <td
+                    className={`py-4 whitespace-nowrap text-right px-6 ${
+                      !isLastRow ? "border-b border-[#E5E7EB]" : ""
+                    }`}
+                  >
+                    <div className="relative inline-block w-full max-w-[175px] -ml-20">
+                      <div 
+                        className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
+                        <span className="text-sm font-medium text-[#111827]">
+                          $
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        value={bill.availableAmount || 0}
+                        disabled
+                        className="w-full pl-[35px] pr-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-gray-50 text-[#6B7280] text-sm cursor-not-allowed"
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
                   </td>
                   {/* Claim Amount */}
                   <td

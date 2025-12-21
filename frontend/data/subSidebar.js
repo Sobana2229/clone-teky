@@ -17,22 +17,22 @@ export const SideBarBenefitEmployeee = [
 ];
 
 export const SideBarSettings = [
-    { title: "Organisation"},
-    { title: "Setup & Configuration"},
-    { title: "Salary Components"},
-    { title: "Employee Portal"},
-    { title: "Leave And Attendance"},
-    { title: "Preferences"},
-    { title: "Approvals"},
-    { title: "Automation"},
-    { title: "Developer Space"},
-    { title: "Users And Roles"},
-    { title: "Reporting Tags"},
-    { title: "Email Templates"},
-    { title: "Templates"},
-    { title: "Zoho Integrations"},
-    { title: "Direct Deposit"},
-    { title: "Backup Data"},
+    { title: "Organisation", to: "/setting/organisation"},
+    { title: "Setup & Configuration", to: "/setting/setup-configuration"},
+    { title: "Salary Components", to: "/setting/salary-components"},
+    { title: "Employee Portal", to: "/setting/portal-settings"},
+    { title: "Leave And Attendance", to: "/setting/leave-attendance"},
+    { title: "Preferences", to: "/setting/preferences"},
+    { title: "Approvals", to: "/setting/approvals"},
+    { title: "Automation", to: "/setting/automation"},
+    { title: "Developer Space", to: "/setting/developer-space"},
+    { title: "Users And Roles", to: "/setting/users-roles"},
+    { title: "Reporting Tags", to: "/setting/reporting-tags"},
+    { title: "Email Templates", to: "/setting/email-templates"},
+    { title: "Templates", to: "/setting/templates"},
+    { title: "Zoho Integrations", to: "/setting/zoho-integrations"},
+    { title: "Direct Deposit", to: "/setting/direct-deposit"},
+    { title: "Backup Data", to: "/setting/backup-data"},
 ];
 
 export const OrganisationTopBarSettings = [ "Organisation Overview", "Organisation Profile", "Work Locations", "Departments", "Designations" ]

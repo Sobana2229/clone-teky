@@ -19,11 +19,14 @@ class ServiceApproval {
       const { page = 1, limit = 10, offset = 0 } = pagination;
       const { 
         employeeUuid = "", 
-        period = "" 
+        period = "",
+        status = ""
       } = filter;
 
       const where = { organizationUuid };
       if (employeeUuid) where.employeeUuid = employeeUuid;
+      if (status) where.status = status;
+
       if (period) {
         const startDate = new Date(period); // 2025-11-01T00:00:00.000Z
         const endDate = new Date(period);
@@ -55,7 +58,7 @@ class ServiceApproval {
           include: [
             {
               model: Employee,
-              attributes: ['uuid', 'firstName', 'lastName']
+              attributes: ['uuid', 'firstName', 'employeeId']
             },
             {
               model: ReimbursementEmployeePortalBill,
@@ -125,6 +128,72 @@ class ServiceApproval {
     return attachments;
   }
 
+  static async getAvailableAmount(organizationUuid, employeeUuid, reimbursementTypeUuid) {
+    const transaction = await sequelize.transaction();
+    try {
+      // Get the reimbursement component configuration
+      const salaryComponent = await SalaryComponentReimbursement.findOne({
+        where: {
+          organizationUuid,
+          reimbursementTypeUuid,
+          markAsActive: true
+        },
+        transaction
+      });
+
+      if (!salaryComponent) {
+        await transaction.commit();
+        return {
+          totalAmount: 0,
+          usedAmount: 0,
+          availableAmount: 0
+        };
+      }
+
+      const totalAmount = parseFloat(salaryComponent.amount) || 0;
+
+      // Get all approved reimbursements for this employee and type
+      const approvedReimbursements = await ReimbursementEmployeePortal.findAll({
+        where: {
+          organizationUuid,
+          employeeUuid,
+          status: 'approve'
+        },
+        include: [{
+          model: ReimbursementEmployeePortalBill,
+          as: 'bills',
+          required: true,
+          include: [{
+            model: SalaryDetailComponent,
+            required: true,
+            where: {
+              salaryComponentReimbursementUuid: salaryComponent.uuid
+            }
+          }]
+        }],
+        transaction
+      });
+
+      // Sum all approved amounts for this reimbursement type
+      let usedAmount = 0;
+      approvedReimbursements.forEach(reimbursement => {
+        usedAmount += parseFloat(reimbursement.approvedAmount) || 0;
+      });
+
+      const availableAmount = Math.max(0, totalAmount - usedAmount);
+
+      await transaction.commit();
+      return {
+        totalAmount,
+        usedAmount,
+        availableAmount
+      };
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+
   static async modify(input, organizationsUuid, type, uuid, auth) {
     const transaction = await sequelize.transaction();
     try {
@@ -185,6 +254,11 @@ class ServiceApproval {
         recordToUpdateStatus.approvedAmount = approvedNum;
       }else if(type == 'edit'){
         recordToUpdateStatus.status = "submitted";
+      }else if(type == 'revoke'){
+        recordToUpdateStatus.status = "submitted";
+        recordToUpdateStatus.approvedAmount = null;
+      }else if(type == 'cancel'){
+        recordToUpdateStatus.status = "cancelled";
       }else{
         recordToUpdateStatus.status = "reject";
       }

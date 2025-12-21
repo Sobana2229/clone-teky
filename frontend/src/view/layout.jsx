@@ -80,6 +80,7 @@ function Layout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [userValidated, setUserValidated] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
+  const [shownErrors, setShownErrors] = useState(new Set());
   const isRootPath = location.pathname === "/";
 
   const errorHandlers = (error, storeName) => {
@@ -131,8 +132,27 @@ function Layout() {
     )
       return;
 
-    // Handle 403 Forbidden - redirect employee to employee portal if they don't have permission
     const errorCode = error?.code;
+    const errorKey = `${storeName}:${msg}:${errorCode || 'no-code'}`;
+    
+    if (shownErrors.has(errorKey)) {
+      return;
+    }
+
+    setShownErrors(prev => {
+      const newSet = new Set(prev);
+      newSet.add(errorKey);
+      return newSet;
+    });
+
+    setTimeout(() => {
+      setShownErrors(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(errorKey);
+        return newSet;
+      });
+    }, 5000);
+
     const isForbiddenError =
       errorCode === 403 ||
       (typeof msg === "string" &&
@@ -427,7 +447,8 @@ function Layout() {
     matchPath("/invite-user/:token", location.pathname) ||
     matchPath("/invite-sender-email/:token", location.pathname) ||
     location.pathname.startsWith("/employee-portal") ||
-    location.pathname.startsWith("/reports/");
+    location.pathname.startsWith("/reports/") ||
+    location.pathname.startsWith("/setting/");
 
   const isLoginPage = ["/login", "/register", "/forgot-password"].includes(
     location.pathname
@@ -453,21 +474,17 @@ function Layout() {
     <NavigationProvider>
       <div className="w-full h-screen flex relative overflow-hidden">
         <ScrollToTop />
-        {!location.pathname.includes("/templates") &&
-          location.pathname !== "/register-organization" &&
+        {location.pathname !== "/register-organization" &&
           !location.pathname.includes("/invite-employee") &&
           !location.pathname.includes("/invite-user") &&
-          !location.pathname.includes("/invite-sender-email") && (
+          !location.pathname.includes("/invite-sender-email") &&
+          !matchPath("/templates/:id", location.pathname) && (
             <>
-              {/* !location.pathname.includes("/employee-portal") &&  */!location.pathname.includes("/setting") && (
               <HeaderBar setIsSidebarOpen={setIsSidebarOpen} isSidebarOpen={isSidebarOpen} setShowCalculator={setShowCalculator} showCalculator={showCalculator} />
-            )}
-              {!location.pathname.includes("/setting") && (
-                <SideBar
-                  setIsSidebarOpen={setIsSidebarOpen}
-                  isSidebarOpen={isSidebarOpen}
-                />
-              )}
+              <SideBar
+                setIsSidebarOpen={setIsSidebarOpen}
+                isSidebarOpen={isSidebarOpen}
+              />
             </>
           )}
         <div className="w-full h-full flex items-center justify-center overflow-y-auto scroll-container relative">

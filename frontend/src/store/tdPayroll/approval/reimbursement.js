@@ -49,6 +49,28 @@ const reimbursementStoreManagements = create((set, get) => ({
         }
     },
 
+    getAvailableAmount: async (access_token, employeeUuid, reimbursementTypeUuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/approval/available-amount`;
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                },
+                params: {
+                    employeeUuid,
+                    reimbursementTypeUuid
+                }
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+            return null;
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }
