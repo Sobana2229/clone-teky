@@ -3204,7 +3204,7 @@ function TableReusable({
                 <th
                   key={idx}
                   scope="col"
-                  className={`py-4 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] ${
+                  className={`py-4 text-left text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1C1C1CB2] border-b border-[#E5E7EB] ${
                     idx === 0 ? "pl-8 pr-6" : "px-6"
                   }`}
                 >
@@ -3212,10 +3212,10 @@ function TableReusable({
                 </th>
               ))}
               {dataTable?.length > 0 && (
-                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
+                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1C1C1CB2] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
               )}
               {dataTable?.length > 1 && (
-                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1F87FF] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
+                <th className="py-4 text-center text-[12px] font-semibold uppercase tracking-[0.08em] text-[#1C1C1CB2] border-b border-[#E5E7EB] px-2 w-[60px]"></th>
               )}
             </tr>
           </thead>
@@ -3289,6 +3289,51 @@ function TableReusable({
                       className="w-full px-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"
                       placeholder=""
                     />
+                  </td>
+                  {/* AVAILABLE Amount */}
+                  <td
+                    className={`py-4 whitespace-nowrap text-right px-6 ${
+                      !isLastRow ? "border-b border-[#E5E7EB]" : ""
+                    }`}
+                  >
+                    <div className="relative inline-block w-full max-w-[175px] -ml-20"> {/* added this because relative + absolute make the position bad */}
+                      <div 
+                        className="absolute left-0 top-0 h-[42px] w-[27px] bg-[#F9FAFB] rounded-l-lg border border-r-0 border-[#D1D5DB] flex items-center justify-center">
+                        <span className="text-sm font-medium text-[#111827]">
+                          $
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        value={bill.billAmount || ""}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          // Only allow numbers and decimal point
+                          if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                            formProps?.handleBillChange(
+                              index,
+                              "billAmount",
+                              parseFloat(value) || 0
+                            );
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          // Prevent 'e', 'E', '+', '-' characters
+                          if (
+                            e.key === "e" ||
+                            e.key === "E" ||
+                            e.key === "+" ||
+                            e.key === "-"
+                          ) {
+                            e.preventDefault();
+                          }
+                        }}
+                        className="w-full pl-[35px] pr-[14px] py-[10px] border border-[#D1D5DB] rounded-lg bg-white text-[#111827] text-sm focus:outline-none focus:ring-2 focus:ring-[#1F87FF] focus:border-[#1F87FF]"
+                        min="0"
+                        step="0.01"
+                        required
+                      />
+                    </div>
                   </td>
                   {/* Claim Amount */}
                   <td

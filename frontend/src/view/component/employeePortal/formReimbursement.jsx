@@ -24,7 +24,33 @@ function FormReimbursementEmployeePortal({
   data,
   isUpdate,
   tempUuid,
+  isEmployee: isEmployeeProp = false,
 }) {
+  const { user } = authStoreManagements();
+  const { getReimbursementEmployeeList } = reimbursementStoreManagements();
+  const { pathname } = useLocation();
+  const isAdminPage = pathname === "/reimbursement";
+  const initialClaimDate = isAdminPage ? "" : dayjs().format("YYYY-MM-DD");
+
+  const [formData, setFormData] = useState({
+    claimDate: initialClaimDate,
+    employeeUuid: "",
+    bills: [
+      {
+        reimbursementUuid: "",
+        reimbursementName: "",
+        billDate: "",
+        billNumber: "",
+        claimAmount: 0,
+        billAmount: 0,
+        approvedAmount: 0,
+        attachments: [],
+        editAttachment: false,
+      },
+    ],
+  });
+  const [previewImages, setPreviewImages] = useState([[]]);
+  const [deletedFiles, setDeletedFiles] = useState([]);
   const {
     dataReimbursementEmployee,
     createReimbursementEmployee,
@@ -38,35 +64,14 @@ function FormReimbursementEmployeePortal({
     getEmployeeOverview,
     dataEmployeesOptions,
   } = employeeStoreManagements();
-
-  const { user } = authStoreManagements();
-  const { getReimbursementEmployeeList } = reimbursementStoreManagements();
-  const [formData, setFormData] = useState({
-    claimDate: dayjs().format("YYYY-MM-DD"),
-    employeeUuid: "",
-    bills: [
-      {
-        reimbursementUuid: "",
-        billDate: "",
-        billNo: "",
-        billAmount: 0,
-        approvedAmount: 0,
-        remarks: "",
-        attachments: [],
-      },
-    ],
-  });
-  const [previewImages, setPreviewImages] = useState([[]]);
-  const [deletedFiles, setDeletedFiles] = useState([]);
   const [showDatePicker, setShowDatePicker] = useState({});
   const [datePickerMonth, setDatePickerMonth] = useState({});
   const datePickerRefs = useRef({});
 
-  const { pathname } = useLocation();
-
   // Check if user is employee (not admin)
   // Employee portal pathname or user without admin permissions
   const isEmployee =
+    isEmployeeProp ||
     pathname === "/employee-portal/reimbursement" ||
     (user?.role?.permissions?.length === 0 &&
       user?.role?.name !== "SUPER_ADMIN" &&
@@ -175,7 +180,7 @@ function FormReimbursementEmployeePortal({
     } else {
       // CREATE MODE - reset to initial state
       setFormData({
-        claimDate: dayjs().format("YYYY-MM-DD"),
+        claimDate: initialClaimDate,
         employeeUuid: "",
         bills: [
           {
@@ -712,130 +717,160 @@ function FormReimbursementEmployeePortal({
   };
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-sm flex flex-col flex-1 h-full">
+    <div className="bg-white flex flex-col flex-1 h-full">
       <div className="flex-1 flex flex-col px-8 py-7 overflow-y-auto min-h-0">
         {/* Employee Details Section */}
-        <div className="w-full mb-8">
-          <div className="grid grid-cols-2 gap-6">
-            {/* handle admin can access employee selection */}
-            {pathname == "/reimbursement" ? (
-              <ReuseableInput
-                label="Employee Name"
-                id="employeeName"
-                name="employeeName"
-                as="react-select"
-                selectOptionsReact={dataEmployeesOptions}
-                handleSelectChangeReact={handleEmployeeSelect}
-                selectedValueReact={getSelectedValue(
-                  dataEmployeesOptions,
-                  "employeeUuid"
-                )}
-                isDisabled={false}
-                required={false}
-                isFocusRing={false}
-                isBorderLeft={true}
-                borderColor={"#DC2626"}
-                placeholder="Select an Employee"
-              />
-            ) : (
-              <ReuseableInput
-                label="Employee Name"
-                id="employeeName"
-                name="employeeName"
-                value={getEmployeeName()}
-                isDisabled={true}
-                required={false}
-                isFocusRing={false}
-                isBorderLeft={true}
-                borderColor={"#6B7280"}
-              />
-            )}
-            <div className="w-fit min-w-[150px]">
-              <ReuseableInput
-                type="date"
-                label="Claim Date"
-                id="claimDate"
-                name="claimDate"
-                value={formData.claimDate}
-                onChange={handleClaimDateChange}
-                placeholder="YYYY-MM-DD"
-                required={false}
-                isDisabled={false}
-                isFocusRing={false}
-                isBorderLeft={true}
-                borderColor={"#DC2626"}
-              />
-            </div>
-          </div>
-        </div>
+        {/*
+          Step 1: Employee Name (admin chooses, employee is fixed)
+          Step 2: Claim Date (shown after employee chosen for admin, always for employee portal)
+          Step 3: Bills table (shown after claim date)
+        */}
+        {(() => {
+          const isAdminPage = pathname === "/reimbursement";
+          const hasEmployeeSelected = !isAdminPage || !!formData.employeeUuid;
+          // For admin, show claim date field even if empty (just need employee selected)
+          // For employee portal, always show claim date
+          const shouldShowClaimDate = !isAdminPage || hasEmployeeSelected;
+          const hasClaimDate = shouldShowClaimDate && !!formData.claimDate;
 
-        {/* Reimbursement Details Section */}
-        <div className="w-full mb-6 relative">
-          <div className="overflow-x-auto overflow-y-visible border border-[#D1D5DB] rounded-lg">
-            <TableReusable
-              tableFor="reimbursementForm"
-              dataHeaders={[
-                "REIMBURSEMENT TYPE*",
-                "BILL DATE",
-                "BILL NUMBER",
-                "CLAIM AMOUNT*",
-                // Hide APPROVED AMOUNT for employees (only show for admin)
-                // also hide for admin
-                // ...(isEmployee ? [] : ["APPROVED AMOUNT*"]),
-                "ATTACHMENTS",
-              ]}
-              dataTable={formData.bills}
-              handleEdit={{
-                handleBillChange,
-                handleFileChange,
-                removeBill,
-                addBill,
-                duplicateBill,
-                toggleDatePicker,
-                selectDate,
-                formatReimbursementName,
-                dataReimbursementEmployee,
-                datePickerRefs,
-                showDatePicker,
-                datePickerMonth,
-                setDatePickerMonth,
-                dayjs,
-                Calendar,
-                CaretLeft,
-                CaretRight,
-                DatePickerComponent,
-                Link,
-                Trash,
-                Plus,
-                PlusSquare,
-                previewImages,
-                removeImage,
-                // Flag to hide approved amount column for employees
-                hideApprovedAmount: isEmployee,
-              }}
-            />
-          </div>
-        </div>
+          return (
+            <>
+              <div className="w-full mb-8">
+                <div className="grid grid-cols-2 gap-6">
+                  {/* handle admin can access employee selection */}
+                  {pathname == "/reimbursement" ? (
+                    <ReuseableInput
+                      label="Employee Name"
+                      id="employeeName"
+                      name="employeeName"
+                      as="react-select"
+                      selectOptionsReact={dataEmployeesOptions}
+                      handleSelectChangeReact={handleEmployeeSelect}
+                      selectedValueReact={getSelectedValue(
+                        dataEmployeesOptions,
+                        "employeeUuid"
+                      )}
+                      isDisabled={false}
+                      required={false}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor={"#DC2626"}
+                      placeholder="Select an Employee"
+                    />
+                  ) : (
+                    <ReuseableInput
+                      label="Employee Name"
+                      id="employeeName"
+                      name="employeeName"
+                      value={getEmployeeName()}
+                      isDisabled={true}
+                      required={false}
+                      isFocusRing={false}
+                      isBorderLeft={true}
+                      borderColor={"#6B7280"}
+                    />
+                  )}
+
+                  {/* Claim Date only visible after employee selected (admin). For employee portal, always visible */}
+                  {shouldShowClaimDate && (
+                    <div className="w-fit min-w-[150px]">
+                      <ReuseableInput
+                        type="date"
+                        label="Claim Date"
+                        id="claimDate"
+                        name="claimDate"
+                        value={formData.claimDate}
+                        onChange={handleClaimDateChange}
+                        placeholder="YYYY-MM-DD"
+                        required={false}
+                        isDisabled={false}
+                        isFocusRing={false}
+                        isBorderLeft={true}
+                        borderColor={"#DC2626"}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Reimbursement Details Section */}
+              {hasClaimDate && (
+                <div className="w-[90%] mb-6 relative">
+                  <div className="overflow-x-auto overflow-y-visible border border-[#D1D5DB] rounded-lg">
+                    <TableReusable
+                      tableFor="reimbursementForm"
+                      dataHeaders={[
+                        "REIMBURSEMENT TYPE*",
+                        "BILL DATE",
+                        "BILL NUMBER",
+                        "AVAILABLE AMOUNT*",
+                        "CLAIM AMOUNT*",
+                        // Hide APPROVED AMOUNT for employees (only show for admin)
+                        // also hide for admin
+                        // ...(isEmployee ? [] : ["APPROVED AMOUNT*"]),
+                        "ATTACHMENTS",
+                      ]}
+                      dataTable={formData.bills}
+                      handleEdit={{
+                        handleBillChange,
+                        handleFileChange,
+                        removeBill,
+                        addBill,
+                        duplicateBill,
+                        toggleDatePicker,
+                        selectDate,
+                        formatReimbursementName,
+                        dataReimbursementEmployee,
+                        datePickerRefs,
+                        showDatePicker,
+                        datePickerMonth,
+                        setDatePickerMonth,
+                        dayjs,
+                        Calendar,
+                        CaretLeft,
+                        CaretRight,
+                        DatePickerComponent,
+                        Link,
+                        Trash,
+                        Plus,
+                        PlusSquare,
+                        previewImages,
+                        removeImage,
+                        // Flag to hide approved amount column for employees
+                        hideApprovedAmount: isEmployee,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       {/* Action Buttons - akan selalu di bawah */}
-      <div className="w-full flex items-center justify-start gap-3 px-8 py-6 border-t border-[#E5E7EB] bg-white">
-        <button
-          type="button"
-          onClick={() => handleSumbit("submitted")}
-          disabled={loading}
-          className="px-[14px] py-[8px] bg-[#1F87FF] text-[#F5FAFF] text-sm font-semibold rounded-lg hover:bg-[#0066DD] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-        >
-          Save & Approve
-        </button>
-        <button
-          type="button"
-          onClick={handleCancel}
-          disabled={loading}
-          className="px-[14px] py-[8px] border border-[#111827] text-[#111827] text-sm font-semibold rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Cancel
-        </button>
+      <div className="w-[60%] flex items-center justify-between gap-3 px-8 py-6 bg-white">
+        <div className="w-1/2 flex space-x-5 items-center justify-start">
+          <button
+            type="button"
+            onClick={() => handleSumbit("submitted")}
+            disabled={loading}
+            className="px-[14px] py-[8px] bg-[#1F87FF] text-[#F5FAFF] text-sm font-semibold rounded-lg hover:bg-[#0066DD] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={loading}
+            className="px-[14px] py-[8px] border border-[#111827] text-[#111827] text-sm font-semibold rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+        </div>
+        <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-2 py-1 rounded-md">
+          indicates mandatory fields
+        </div>
       </div>
     </div>
   );

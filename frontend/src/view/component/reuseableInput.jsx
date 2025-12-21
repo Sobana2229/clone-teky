@@ -1,9 +1,11 @@
 import { CalendarDotsIcon, CurrencyDollar, EnvelopeSimple, Info, MagnifyingGlass, MapPin, Percent, Suitcase } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useState, useRef } from "react";
+
 import { flagImage } from "../../../helper/globalHelper";
 import Select from "react-select";
 
 function ReuseableInput({ 
+
   label, 
   id,
   name,
@@ -39,6 +41,8 @@ function ReuseableInput({
   maxLengthInput = 1000,
 }) {
   const [showTooltip, setShowTooltip] = useState(false);
+  const inputRef = useRef(null);
+
   const iconHandler = (name) => {
     switch(name) {
       case "email":
@@ -284,22 +288,39 @@ function ReuseableInput({
             value={value}
             onChange={onChange}
             onBlur={onBlur}
+            onFocus={(e) => {
+              if (type === "date" && e.target.showPicker) {
+                e.target.showPicker();
+              }
+            }}
             disabled={isDisabled}
+            ref={inputRef}
             style={getBorderLeftStyle()}
             className={`w-full ${
-              flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : "px-2"
+              flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : type === "date" ? "pl-2 pr-10" : "px-2"
             } py-2 border ${name == "search" ? "bg-gray-100" : "bg-white"} rounded-md text-base focus:outline-none
               ${type == "number" && isDollar && "ps-10"}
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
               ${isBorderLeft ? "border-l-[6px]" : ""}`}
           />
 
-          {type="date" && (
-            <div
-              className="absolute text-xl right-2 top-1/2 transform -translate-y-1/2 cursor-pointer"
+          {type === "date" && (
+            <button
+              type="button"
+              className="absolute text-xl right-2 top-1/2 transform -translate-y-1/2"
+              onClick={() => {
+                if (inputRef.current) {
+                  if (inputRef.current.showPicker) {
+                    inputRef.current.showPicker();
+                  } else {
+                    inputRef.current.focus();
+                  }
+                }
+              }}
+              aria-label="Open date picker"
             >
               <CalendarDotsIcon className="text-[#1C1C1C4D]" />
-            </div>
+            </button>
           )}
 
           {(isDollar || isPercentage || isDays) && (
