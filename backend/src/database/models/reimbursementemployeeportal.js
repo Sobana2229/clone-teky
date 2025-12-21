@@ -36,7 +36,7 @@ module.exports = (sequelize, DataTypes) => {
     claimDate: DataTypes.DATE,
     claimNumber: DataTypes.STRING,
     status: {
-      type: DataTypes.ENUM('approve', 'submitted', 'reject', 'draft', 'recalled'),
+      type: DataTypes.ENUM('approve', 'submitted', 'reject', 'draft', 'recalled', 'cancelled'),
       defaultValue: 'submitted'
     },
     totalAmount: DataTypes.DECIMAL,

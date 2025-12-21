@@ -525,6 +525,24 @@ const employeePortalStoreManagements = create((set, get) => ({
         }
     },
 
+    getReimbursementEmployeeDetail: async (access_token, type, uuid) => {
+        set({ loading: true, error: null });
+        try {
+            const url = `/td-payroll/employee-portal/${type}/${uuid}`;
+            const {data: response} = await axios.get(baseUrl + url, {
+                headers: {
+                    Authorization: `Bearer ${access_token}`
+                }
+            });
+            return response?.data;
+        } catch (error) {
+            set({ error: error?.response?.data });
+            return null;
+        } finally {
+            set({ loading: false });
+        }
+    },
+
     clearError: () => {
         set({ loading: false, error: null });
     }

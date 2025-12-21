@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import reimbursementStoreManagements from "../../../store/tdPayroll/approval/reimbursement";
+import employeePortalStoreManagements from "../../../store/tdPayroll/employeePortal";
 import PaginationPages from "../../component/paginations";
 import TableReusable from "../../component/setting/tableReusable";
 import { reimbursementEmployeeApprovalHeaders } from "../../../../data/dummy";
@@ -21,6 +22,8 @@ function Reimbursement() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+  const [editData, setEditData] = useState(null);
+  const [isUpdateMode, setIsUpdateMode] = useState(false);
 
   const { user } = authStoreManagements();
   const { setSubSidebarState, resetSubSidebarState } = subSidebarStoreManagements();
@@ -86,7 +89,31 @@ function Reimbursement() {
       showHeaderDropDown: false,
       forceHeaderLabel: "New Claim" 
     });
+    setEditData(null);
+    setIsUpdateMode(false);
     setShowForm(true);
+  }
+
+  const handleUpdateClick = async (data) => {
+    const access_token = localStorage.getItem("accessToken");
+    const { getReimbursementEmployeeDetail } = employeePortalStoreManagements.getState();
+    
+    // Fetch full reimbursement detail with bills and attachments
+    const detailData = await getReimbursementEmployeeDetail(access_token, 'reimbursement', data.uuid);
+    
+    if (detailData) {
+      setSubSidebarState({ 
+        showSubSidebar: false,
+        showAddButton: false,
+        showX: true,
+        showThreeDots: false,
+        showHeaderDropDown: false,
+        forceHeaderLabel: "Update Claim" 
+      });
+      setEditData(detailData);
+      setIsUpdateMode(true);
+      setShowForm(true);
+    }
   }
 
   const defaultSubSidebarState = () => {
@@ -135,6 +162,7 @@ function Reimbursement() {
                   dataTable={reimbursementEmployeeList?.list}
                   tableFor={"reimbursementEmployeeApproval"}
                   handleEdit={handleEdit}
+                  handleUpdateClick={handleUpdateClick}
                   formatFunction={formatCurrency}
                 />
               </div>
@@ -150,11 +178,11 @@ function Reimbursement() {
         ) : (
             <div className="w-full flex-1 overflow-y-auto p-6">
               <FormReimbursementEmployeePortal
-                key={"create"}
+                key={isUpdateMode ? "update" : "create"}
                 handleCancel={handleCancel}
-                data={null}
-                isUpdate={false}
-                tempUuid={""}
+                data={editData}
+                isUpdate={isUpdateMode}
+                tempUuid={editData?.uuid || ""}
               />
             </div>
         )

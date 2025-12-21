@@ -254,6 +254,11 @@ class ServiceApproval {
         recordToUpdateStatus.approvedAmount = approvedNum;
       }else if(type == 'edit'){
         recordToUpdateStatus.status = "submitted";
+      }else if(type == 'revoke'){
+        recordToUpdateStatus.status = "submitted";
+        recordToUpdateStatus.approvedAmount = null;
+      }else if(type == 'cancel'){
+        recordToUpdateStatus.status = "cancelled";
       }else{
         recordToUpdateStatus.status = "reject";
       }

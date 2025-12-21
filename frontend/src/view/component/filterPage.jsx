@@ -10,6 +10,7 @@ import loanStoreManagements from "../../store/tdPayroll/loan";
 import dayjs from "dayjs";
 import PeriodPicker from "./employeePortal/PeriodPicker";
 import { useLocation } from "react-router-dom";
+import ReuseableInput from "./reuseableInput";
 
 // ini ngambil dari page reimbursement employee
 const formatPeriodDisplay = (period) => {
@@ -493,37 +494,7 @@ function FilterPage({
 
                             {/* FILTER REIMBURSEMENT/CLAIMS */}
                             {filterFor == "claims" && (
-                                <>  
-                                    {/* period calendar date */}
-                                    <div 
-                                        className="relative text-gray-500 w-[20%] flex items-center"
-                                    >
-                                        <CalendarBlankIcon size={20} />
-                                        <input
-                                            placeholder="Select Period"
-                                            type="date"
-                                            value={filter.period}
-                                            name="dateFrom"
-                                            onChange={(e) => {
-                                                setFilter(prev => ({
-                                                    ...prev,
-                                                    period: e.target.value
-                                                }))
-                                            }}
-                                            onClick={(e) => e.target.showPicker?.()}
-                                            className="
-                                                w-full
-                                                px-2 
-                                                py-2
-                                                [&::-webkit-calendar-picker-indicator]:hidden"
-                                        />
-                                    </div>
-                                    
-                                    {/* pipe or separator */}
-                                    <div className="flex items-center">
-                                        <div className="h-8 border-l border-gray-300"></div>
-                                    </div>
-                                    
+                                <>       
                                     {/* employee */}
                                     <div 
                                         className="relative text-gray-500 w-[30%] flex items-center"
@@ -564,6 +535,33 @@ function FilterPage({
                                                 return option.label.toLowerCase().includes(rawInput.toLowerCase());
                                             }}
                                         />
+                                    </div>
+
+                                    {/* period calendar date */}
+                                    <div className="relative text-gray-500 w-[20%] flex items-center space-x-2">
+                                        <ReuseableInput
+                                            type="date"
+                                            id="period"
+                                            name="period"
+                                            value={filter.period}
+                                            placeholder="YYYY-MM-DD"
+                                            onChange={(e) => {
+                                                setFilter(prev => ({
+                                                    ...prev,
+                                                    period: e.target.value
+                                                }))
+                                            }}
+                                            onClick={(e) => e.target.showPicker?.()}
+                                            required={false}
+                                            isDisabled={false}
+                                            isFocusRing={false}
+                                            isBorder={false}
+                                        />
+                                    </div>
+
+                                    {/* pipe or separator */}
+                                    <div className="flex items-center">
+                                        <div className="h-6 border-l border-gray-300"></div>
                                     </div>
                                 </>
                             )}

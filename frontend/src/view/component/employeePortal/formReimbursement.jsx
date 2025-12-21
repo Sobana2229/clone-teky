@@ -8,6 +8,7 @@ import reimbursementStoreManagements from "../../../store/tdPayroll/approval/rei
 import { toast } from "react-toastify";
 import { CustomToast } from "../customToast";
 import dayjs from "dayjs";
+import SimpleModalMessage from "../simpleModalMessage";
 import {
   Calendar,
   CaretLeft,
@@ -52,6 +53,7 @@ function FormReimbursementEmployeePortal({
   });
   const [previewImages, setPreviewImages] = useState([[]]);
   const [deletedFiles, setDeletedFiles] = useState([]);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const {
     dataReimbursementEmployee,
     createReimbursementEmployee,
@@ -110,15 +112,19 @@ function FormReimbursementEmployeePortal({
         claimDate: data.claimDate
           ? dayjs(data.claimDate).format("YYYY-MM-DD") // Changed from DD-MM-YYYY
           : "",
+        employeeUuid: data.employeeUuid || "",
         bills: data.bills.map((bill) => ({
           reimbursementUuid: bill.salaryDetailComponentUuid || "",
           billDate: bill.billDate
             ? new Date(bill.billDate).toISOString().split("T")[0]
             : "",
           billNo: bill.billNo || "",
+          // keep original amounts for edit view
           billAmount: parseFloat(bill.billAmount) || 0,
-          approvedAmount:
-            parseFloat(bill.approvedAmount || bill.billAmount) || 0,
+          approvedAmount: parseFloat(bill.approvedAmount || bill.billAmount) || 0,
+          availableAmount: parseFloat(
+            bill?.SalaryDetailComponent?.SalaryComponentReimbursement?.amount
+          ) || 0,
           remarks: bill.remarks || "",
           attachments: [],
         })),
@@ -477,84 +483,24 @@ function FormReimbursementEmployeePortal({
     setPreviewImages(updatedPreviews);
   };
 
-  const handleSumbit = async (status) => {
+  const handleSumbit = async (status = "submitted") => {
     const payload = new FormData();
     const access_token = localStorage.getItem("accessToken");
 
-    // Validate and format claimDate to YYYY-MM-DD for API
-    let claimDateFormatted = formData.claimDate;
-    if (!claimDateFormatted || claimDateFormatted.trim() === "") {
-      toast(<CustomToast message="Claim Date is required" status={"error"} />, {
-        autoClose: 3000,
-        closeButton: false,
-        hideProgressBar: true,
-        position: "top-center",
-        style: {
-          background: "transparent",
-          boxShadow: "none",
-          padding: 0,
-        },
-      });
-      return;
-    }
+    payload.append("claimDate", formData.claimDate);
+    payload.append("status", status);
 
-    // If date is in DD-MM-YYYY format, convert to YYYY-MM-DD
-    if (claimDateFormatted.includes("-")) {
-      const parts = claimDateFormatted.split("-");
-      if (parts.length === 3) {
-        // Check if format is DD-MM-YYYY (first part is > 12)
-        if (parseInt(parts[0]) > 12 && parseInt(parts[0]) <= 31) {
-          claimDateFormatted = `${parts[2]}-${parts[1]}-${parts[0]}`;
-        }
-        // Otherwise assume it's already YYYY-MM-DD
-      }
-    }
+    const billsPayload = formData.bills.map((bill) => ({
+      reimbursementUuid: bill.reimbursementUuid,
+      billDate: bill.billDate,
+      billNo: bill.billNo,
+      billAmount: bill.billAmount,
+      approvedAmount: bill.approvedAmount || bill.billAmount,
+      remarks: bill.remarks,
+      attachments: bill.attachments,
+    }));
 
-    // Validate the date is valid
-    const dateObj = dayjs(claimDateFormatted);
-    if (!dateObj.isValid()) {
-      toast(
-        <CustomToast message="Invalid Claim Date format" status={"error"} />,
-        {
-          autoClose: 3000,
-          closeButton: false,
-          hideProgressBar: true,
-          position: "top-center",
-          style: {
-            background: "transparent",
-            boxShadow: "none",
-            padding: 0,
-          },
-        }
-      );
-      return;
-    }
-
-    payload.append("claimDate", claimDateFormatted);
-
-    // NO recordUuid for parent-child structure
-
-    formData.bills.forEach((bill, index) => {
-      payload.append(
-        `bills[${index}][reimbursementUuid]`,
-        bill.reimbursementUuid
-      );
-      payload.append(`bills[${index}][billDate]`, bill.billDate);
-      payload.append(`bills[${index}][billNo]`, bill.billNo);
-      payload.append(`bills[${index}][billAmount]`, bill.billAmount);
-      payload.append(
-        `bills[${index}][approvedAmount]`,
-        bill.approvedAmount || bill.billAmount
-      );
-      payload.append(`bills[${index}][remarks]`, bill.remarks);
-      payload.append(`bills[${index}][status]`, status);
-
-      if (bill.attachments && bill.attachments.length > 0) {
-        bill.attachments.forEach((file) => {
-          payload.append(`attachments_${index}`, file);
-        });
-      }
-    });
+    payload.append("bills", JSON.stringify(billsPayload));
 
     if (deletedFiles.length > 0) {
       deletedFiles.forEach((filename, index) => {
@@ -571,7 +517,6 @@ function FormReimbursementEmployeePortal({
         payload
       );
     } else {
-      // Pass employeeUuid as query param for admin, null for employee portal
       const employeeUuidForApi = pathname === "/reimbursement" ? formData.employeeUuid : null;
       response = await createReimbursementEmployee(
         access_token,
@@ -719,11 +664,21 @@ function FormReimbursementEmployeePortal({
     );
   };
 
+  const handlePrimaryAction = () => {
+    if (isUpdate) {
+      setShowConfirmModal(true);
+    } else {
+      handleSumbit("submitted");
+    }
+  };
+
   return (
     <div className="bg-white flex flex-col flex-1 h-full">
       <div className="w-[95%] flex items-center justify-between px-7">
-        <h1>create claims</h1>
-        <button>X</button>
+        <h1 className="text-lg font-semibold text-[#1C1C1C]">
+          {isUpdate ? "edit claims" : "create claims"}
+        </h1>
+        <button onClick={handleCancel}>X</button>
       </div>
       <div className="flex-1 flex flex-col px-8 py-7 overflow-y-auto min-h-0">
         {/* Employee Details Section */}
@@ -757,11 +712,11 @@ function FormReimbursementEmployeePortal({
                         dataEmployeesOptions,
                         "employeeUuid"
                       )}
-                      isDisabled={false}
+                      isDisabled={isUpdate} // disable on update
                       required={false}
                       isFocusRing={false}
                       isBorderLeft={true}
-                      borderColor={"#DC2626"}
+                      borderColor={isUpdate ? "#D1D5DB" : "#DC2626"}
                       placeholder="Select an Employee"
                     />
                   ) : (
@@ -811,10 +766,7 @@ function FormReimbursementEmployeePortal({
                         "BILL DATE",
                         "BILL NUMBER",
                         "AVAILABLE AMOUNT*",
-                        "CLAIM AMOUNT*",
-                        // Hide APPROVED AMOUNT for employees (only show for admin)
-                        // also hide for admin
-                        // ...(isEmployee ? [] : ["APPROVED AMOUNT*"]),
+                        isUpdate ? "APPROVED AMOUNT*" : "CLAIM AMOUNT*",
                         "ATTACHMENTS",
                       ]}
                       dataTable={formData.bills}
@@ -861,11 +813,11 @@ function FormReimbursementEmployeePortal({
         <div className="w-1/2 flex space-x-5 items-center justify-start">
           <button
             type="button"
-            onClick={() => handleSumbit("submitted")}
+            onClick={handlePrimaryAction}
             disabled={loading}
             className="px-[14px] py-[8px] bg-[#1F87FF] text-[#F5FAFF] text-sm font-semibold rounded-lg hover:bg-[#0066DD] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
           >
-            Save
+            {isUpdate ? "Update" : "Save"}
           </button>
           <button
             type="button"
@@ -880,6 +832,19 @@ function FormReimbursementEmployeePortal({
           indicates mandatory fields
         </div>
       </div>
+      {isUpdate && showConfirmModal && (
+        <SimpleModalMessage
+          showModal={showConfirmModal}
+          setShowModal={setShowConfirmModal}
+          title="Update Reimbursements"
+          message="Are you sure you want to update this reimbursement?"
+          confirmText="Submit"
+          cancelText="Cancel"
+          variant="actionConfirm"
+          modalFor="reimbursement"
+          handleConfirm={() => handleSumbit("submitted")}
+        />
+      )}
     </div>
   );
 }

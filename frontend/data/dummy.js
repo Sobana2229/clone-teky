@@ -692,7 +692,7 @@ export const reimbursementEmployeeApprovalHeaders = [
     "submitted date",
     "claim amount",
     "approved amount",
-    "status",
+    "status"
 ]
 
 export const epfContriButionHeaders = {

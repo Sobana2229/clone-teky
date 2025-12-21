@@ -58,6 +58,9 @@ class ServiceEmployeePortal {
             model: SalaryDetailComponent,
             include: [{ model: SalaryComponentReimbursement }]
           }]
+        }, {
+          model: Employee,
+          attributes: ['uuid', 'firstName', 'employeeId']
         }],
         transaction,
       });
@@ -82,6 +85,8 @@ class ServiceEmployeePortal {
       
       return {
         uuid: parentClaim.uuid,
+        employeeUuid: parentClaim.employeeUuid,
+        employee: parentClaim.Employee,
         claimNumber: parentClaim.claimNumber,
         claimDate: parentClaim.claimDate,
         status: parentClaim.status,
@@ -369,330 +374,122 @@ class ServiceEmployeePortal {
   static async modify(input, organizationUuid, employeeUuid, type, uuid, req) {
     const transaction = await sequelize.transaction();
     try {
-      if(type === "delete-reimbursement"){
+      // Parse payload from FormData if needed
+      let { claimDate, bills, deletedFiles = [] } = input;
+      if (typeof bills === 'string') {
+        try { bills = JSON.parse(bills); } catch (e) { bills = []; }
+      }
+      if (typeof deletedFiles === 'string') {
+        try { deletedFiles = JSON.parse(deletedFiles); } catch (e) { deletedFiles = []; }
+      }
+
+      if (type === "delete-reimbursement") {
         const recordToDelete = await ReimbursementEmployeePortal.findByPk(uuid, {
-          include: [{
-            model: ReimbursementEmployeePortalBill,
-            as: 'bills'
-          }],
+          include: [{ model: ReimbursementEmployeePortalBill, as: 'bills' }],
           transaction
         });
-        
         if (!recordToDelete) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage(`Reimbursement claim not found`)
-            .build();
+          throw new Throw().customCode(404).customMessage(`Reimbursement claim not found`).build();
         }
-        
-        if (recordToDelete.employeeUuid !== employeeUuid || 
-          recordToDelete.organizationUuid !== organizationUuid) {
-          throw new Throw()
-            .customCode(403)
-            .customMessage(`Not authorized to delete this record`)
-            .build();
+        if (recordToDelete.employeeUuid !== employeeUuid || recordToDelete.organizationUuid !== organizationUuid) {
+          throw new Throw().customCode(403).customMessage(`Not authorized to delete this record`).build();
         }
+
         for (const bill of recordToDelete.bills) {
-          const billFolderPath = path.join(
-            __dirname, 
-            "../../public/uploads/reimbursementEmployeePortal", 
-            employeeUuid,
-            bill.uuid
-          );
-          try {
-            if (fs.existsSync(billFolderPath)) {
-              const files = fs.readdirSync(billFolderPath);
-              fs.rmSync(billFolderPath, { recursive: true, force: true });
-            };
-          } catch (error) {
-            console.error('❌ Error deleting bill folder:', billFolderPath, error);
+          const billFolderPath = path.join(__dirname, "../../public/uploads/reimbursementEmployeePortal", employeeUuid, bill.uuid);
+          if (fs.existsSync(billFolderPath)) {
+            fs.rmSync(billFolderPath, { recursive: true, force: true });
           }
         }
-
-        const oldFolderPath = path.join(
-          __dirname, 
-          "../../public/uploads/reimbursementEmployeePortal", 
-          employeeUuid,
-          uuid
-        );
-        try {
-          if (fs.existsSync(oldFolderPath)) {
-            const files = fs.readdirSync(oldFolderPath);
-            fs.rmSync(oldFolderPath, { recursive: true, force: true });
-          }
-        } catch (error) {
-          console.error('❌ Error deleting old folder:', oldFolderPath, error);
+        const oldFolderPath = path.join(__dirname, "../../public/uploads/reimbursementEmployeePortal", employeeUuid, uuid);
+        if (fs.existsSync(oldFolderPath)) {
+          fs.rmSync(oldFolderPath, { recursive: true, force: true });
         }
-        
-        const employeeFolderPath = path.join(
-          __dirname, 
-          "../../public/uploads/reimbursementEmployeePortal", 
-          employeeUuid
-        );
-        
-        try {
-          const remainingItems = fs.readdirSync(employeeFolderPath);
-          if (remainingItems.length === 0) {
-            fs.rmdirSync(employeeFolderPath);
-          }
-        } catch (error) {
-          console.log('Employee folder cleanup skipped:', error.message);
-        }
-        
-        const deletedBillsCount = await ReimbursementEmployeePortalBill.destroy({
-          where: {
-            reimbursementEmployeePortalUuid: uuid
-          },
-          transaction
-        });
-        
-        const deletedParentCount = await ReimbursementEmployeePortal.destroy({
-          where: {
-            uuid,
-            employeeUuid,
-            organizationUuid
-          },
-          transaction
-        });
-        
+        await ReimbursementEmployeePortalBill.destroy({ where: { reimbursementEmployeePortalUuid: uuid }, transaction });
+        await ReimbursementEmployeePortal.destroy({ where: { uuid, employeeUuid, organizationUuid }, transaction });
         await transaction.commit();
-        return `Success delete reimbursement claim and associated files`;
+        return 'Reimbursement claim deleted successfully';
       }
 
-      if(type === "reimbursement"){
-        const { claimDate, bills, deletedFiles } = input; 
-        const existingClaim = await ReimbursementEmployeePortal.findByPk(uuid, {
-          include: [{
-            model: ReimbursementEmployeePortalBill,
-            as: 'bills'
-          }],
-          transaction
-        });
-        
-        if (!existingClaim) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage(`Reimbursement claim not found`)
-            .build();
-        }
-        
-        if (!bills || bills.length === 0) {
-          throw new Throw()
-            .customCode(400)
-            .customMessage(`Bills data is required`)
-            .build();
-        }
-
-        const groupedFiles = {};
-        if (req.files && req.files.length > 0) {
-          req.files.forEach(file => {
-            const fieldName = file.fieldname;
-            const billIndex = fieldName.split('_')[1];
-            if (billIndex !== undefined) {
-              if (!groupedFiles[billIndex]) {
-                groupedFiles[billIndex] = [];
-              }
-              groupedFiles[billIndex].push(file);
-            }
-          });
-        }
-
-        let newTotalAmount = 0;
-        bills.forEach(bill => {
-          newTotalAmount += parseFloat(bill.billAmount);
-        });
-
-        await existingClaim.update({
-          claimDate,
-          totalAmount: newTotalAmount,
-          status: bills[0].status || existingClaim.status
-        }, { transaction });
-
-        if (deletedFiles && deletedFiles.length > 0) {
-          for (const bill of existingClaim.bills) {
-            const billAttachmentPath = path.join(
-              __dirname, 
-              "../../public/uploads/reimbursementEmployeePortal", 
-              employeeUuid,
-              bill.uuid
-            );
-            
-            for (const filename of deletedFiles) {
-              const filePath = path.join(billAttachmentPath, filename);
-              try {
-                if (fs.existsSync(filePath)) {
-                  fs.unlinkSync(filePath);
-                }
-              } catch (error) {
-                console.error(`❌ Error deleting file ${filename}:`, error);
-              }
-            }
-          }
-        }
-
-        const preservedFiles = [];
-        for (let i = 0; i < existingClaim.bills.length; i++) {
-          const oldBill = existingClaim.bills[i];
-          const oldBillFolderPath = path.join(
-            __dirname, 
-            "../../public/uploads/reimbursementEmployeePortal", 
-            employeeUuid,
-            oldBill.uuid
-          );
-          if (fs.existsSync(oldBillFolderPath)) {
-            const files = fs.readdirSync(oldBillFolderPath);
-            const validFiles = files.filter(file => {
-              const ext = path.extname(file).toLowerCase();
-              return ['.png', '.jpg', '.jpeg', '.gif', '.pdf', '.doc', '.docx'].includes(ext);
-            });
-            if (validFiles.length > 0) {
-              const tempPreservationPath = path.join(
-                __dirname,
-                "../../public/uploads/temp",
-                `preserve_${oldBill.uuid}`
-              );
-
-              if (!fs.existsSync(tempPreservationPath)) {
-                fs.mkdirSync(tempPreservationPath, { recursive: true });
-              }
-              validFiles.forEach(file => {
-                const oldFilePath = path.join(oldBillFolderPath, file);
-                const preservationPath = path.join(tempPreservationPath, file);
-                
-                try {
-                  fs.renameSync(oldFilePath, preservationPath);
-                  preservedFiles.push({
-                    billIndex: i,
-                    filename: file,
-                    preservationPath: preservationPath
-                  });
-                } catch (error) {
-                  console.error(`❌ Error preserving file ${file}:`, error);
-                }
-              });
-
-              try {
-                fs.rmSync(oldBillFolderPath, { recursive: true, force: true });
-              } catch (error) {
-                console.error(`❌ Error removing old folder:`, error);
-              }
-            }
-          }
-        }
-
-        await ReimbursementEmployeePortalBill.destroy({
-          where: {
-            reimbursementEmployeePortalUuid: uuid
-          },
-          transaction
-        });
-
-        const billsData = bills.map(bill => ({
-          reimbursementEmployeePortalUuid: uuid,
-          salaryDetailComponentUuid: bill.reimbursementUuid,
-          billDate: bill.billDate,
-          billNo: bill.billNo,
-          billAmount: parseFloat(bill.billAmount),
-          remarks: bill.remarks
-        }));
-
-        const newBills = await ReimbursementEmployeePortalBill.bulkCreate(billsData, {
-          validate: true,
-          returning: true,
-          transaction
-        });
-
-        for (let i = 0; i < newBills.length; i++) {
-          const newBillUuid = newBills[i].uuid;
-          const newBillFolderPath = path.join(
-            __dirname, 
-            "../../public/uploads/reimbursementEmployeePortal", 
-            employeeUuid,
-            newBillUuid
-          );
-
-          if (!fs.existsSync(newBillFolderPath)) {
-            fs.mkdirSync(newBillFolderPath, { recursive: true });
-          }
-
-          const filesToRestore = preservedFiles.filter(f => f.billIndex === i);
-          filesToRestore.forEach(preservedFile => {
-            const finalPath = path.join(newBillFolderPath, preservedFile.filename);
-            try {
-              fs.renameSync(preservedFile.preservationPath, finalPath);
-            } catch (error) {
-              console.error(`❌ Error restoring file:`, error);
-            }
-          });
-
-          const newFiles = groupedFiles[i.toString()];
-          if (newFiles && newFiles.length > 0) {
-            newFiles.forEach(file => {
-              const finalPath = path.join(newBillFolderPath, file.filename);
-              try {
-                fs.renameSync(file.path, finalPath);
-              } catch (error) {
-                console.error(`❌ Error adding new file:`, error);
-              }
-            });
-          }
-        }
-
-        const tempDir = path.join(__dirname, "../../public/uploads/temp");
-        if (fs.existsSync(tempDir)) {
-          const tempItems = fs.readdirSync(tempDir);
-          tempItems.forEach(item => {
-            if (item.startsWith('preserve_')) {
-              const itemPath = path.join(tempDir, item);
-              try {
-                fs.rmSync(itemPath, { recursive: true, force: true });
-              } catch (error) {
-                console.error(`⚠️ Error cleaning temp folder:`, error);
-              }
-            }
-          });
-        }
-
-        if (req.tempFolderName) {
-          const mainTempPath = path.join(tempDir, req.tempFolderName);
-          try {
-            if (fs.existsSync(mainTempPath)) {
-              fs.rmSync(mainTempPath, { recursive: true, force: true });
-            }
-          } catch (error) {
-            console.error(`⚠️ Error cleaning main temp:`, error);
-          }
-        }
-        await transaction.commit();
-        return 'Reimbursement claim updated successfully';
+      if (!bills || bills.length === 0) {
+        throw new Throw().customCode(400).customMessage(`Bills data is required`).build();
       }
 
-      if (type === "status-reimbursement") {
-        const recordToUpdateStatus = await ReimbursementEmployeePortal.findByPk(uuid, {
-          transaction
-        });
-
-        if (!recordToUpdateStatus) {
-          throw new Throw()
-            .customCode(404)
-            .customMessage(`Reimbursement claim not found`)
-            .build();
-        }
-
-        if (recordToUpdateStatus.employeeUuid !== employeeUuid || 
-            recordToUpdateStatus.organizationUuid !== organizationUuid) {
-          throw new Throw()
-            .customCode(403)
-            .customMessage(`Not authorized to update this record`)
-            .build();
-        }
-
-        recordToUpdateStatus.status = "recalled";
-        await recordToUpdateStatus.save({ transaction });
-        await transaction.commit();
-        return "Success update claim status to recalled";
+      const existingClaim = await ReimbursementEmployeePortal.findByPk(uuid, {
+        include: [{ model: ReimbursementEmployeePortalBill, as: 'bills' }],
+        transaction
+      });
+      if (!existingClaim) {
+        throw new Throw().customCode(404).customMessage(`Reimbursement claim not found`).build();
       }
 
+      const groupedFiles = {};
+      if (req.files && req.files.length > 0) {
+        req.files.forEach(file => {
+          const fieldName = file.fieldname;
+          const billIndex = fieldName.split('_')[1];
+          if (billIndex !== undefined) {
+            if (!groupedFiles[billIndex]) groupedFiles[billIndex] = [];
+            groupedFiles[billIndex].push(file);
+          }
+        });
+      }
+
+      // remove old bill folders
+      for (const bill of existingClaim.bills) {
+        const billFolderPath = path.join(__dirname, "../../public/uploads/reimbursementEmployeePortal", employeeUuid, bill.uuid);
+        if (fs.existsSync(billFolderPath)) {
+          fs.rmSync(billFolderPath, { recursive: true, force: true });
+        }
+      }
+
+      let newTotalAmount = 0;
+      bills.forEach(bill => { newTotalAmount += parseFloat(bill.billAmount); });
+
+      await existingClaim.update({
+        claimDate,
+        totalAmount: newTotalAmount,
+        status: bills[0].status || existingClaim.status
+      }, { transaction });
+
+      await ReimbursementEmployeePortalBill.destroy({
+        where: { reimbursementEmployeePortalUuid: uuid },
+        transaction
+      });
+
+      const billsData = bills.map(bill => ({
+        reimbursementEmployeePortalUuid: uuid,
+        salaryDetailComponentUuid: bill.reimbursementUuid,
+        billDate: bill.billDate,
+        billNo: bill.billNo,
+        billAmount: parseFloat(bill.billAmount),
+        remarks: bill.remarks
+      }));
+
+      const newBills = await ReimbursementEmployeePortalBill.bulkCreate(billsData, {
+        validate: true,
+        returning: true,
+        transaction
+      });
+
+      // move new files
+      for (let i = 0; i < newBills.length; i++) {
+        const newBillUuid = newBills[i].uuid;
+        const newBillFolderPath = path.join(__dirname, "../../public/uploads/reimbursementEmployeePortal", employeeUuid, newBillUuid);
+        if (!fs.existsSync(newBillFolderPath)) {
+          fs.mkdirSync(newBillFolderPath, { recursive: true });
+        }
+        const newFiles = groupedFiles[i.toString()];
+        if (newFiles && newFiles.length > 0) {
+          newFiles.forEach(file => {
+            const finalPath = path.join(newBillFolderPath, file.filename);
+            try { fs.renameSync(file.path, finalPath); } catch (error) { console.error(`❌ Error adding new file:`, error); }
+          });
+        }
+      }
+
+      await transaction.commit();
+      return 'Reimbursement claim updated successfully';
     } catch (error) {
       await transaction.rollback();
       throw error;

@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, Info, PencilLine, TrashIcon, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowsClockwise, Info, PencilLine, TrashIcon, X } from "@phosphor-icons/react";
 import ButtonReusable from "./buttonReusable";
 import { useState } from "react";
 
@@ -22,7 +22,7 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
         };
 
         return (
-            <div className="w-full h-full flex items-center justify-center">
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
                 <div className="w-1/3 bg-white rounded-md shadow-md overflow-hidden">
                     <div className="w-full flex items-center justify-between px-5 py-3 border-b border-dashed">
                         <h1 className="text-lg font-medium text-black">{title}</h1>
@@ -32,9 +32,15 @@ function SimpleModalMessage({message, showModal, setShowModal, handleConfirm, is
                     </div>
 
                     <div className="w-full px-5 py-8 flex flex-col items-center justify-center">
-                        <div className="h-16 w-16 rounded-full bg-yellow-100 flex items-center justify-center">
-                            <ArrowCounterClockwise size={28} className="text-yellow-td-500" />
-                        </div>
+                        {modalFor == "reimbursement" ? (
+                            <div className="h-16 w-16 rounded-full bg-[#F5FAFF] flex items-center justify-center">
+                                <ArrowsClockwise size={28} className="text-[#1F87FF]" />
+                            </div>
+                        ) : (
+                            <div className="h-16 w-16 rounded-full bg-yellow-100 flex items-center justify-center">
+                                <ArrowCounterClockwise size={28} className="text-yellow-td-500" />
+                            </div>
+                        )}
 
                         <div className="w-full flex flex-col items-center justify-center space-y-2 mb-10 mt-5">
                             <p className="text-lg text-center text-[#1C1C1C99]">{message}</p>

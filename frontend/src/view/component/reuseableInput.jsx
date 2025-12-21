@@ -5,7 +5,6 @@ import { flagImage } from "../../../helper/globalHelper";
 import Select from "react-select";
 
 function ReuseableInput({ 
-
   label, 
   id,
   name,
@@ -27,6 +26,7 @@ function ReuseableInput({
   type="text",
   isFocusRing=false,
   isBorderLeft=false,
+  isBorder=true,
   isDollar=false,
   isPercentage=false,
   borderColor,
@@ -298,7 +298,7 @@ function ReuseableInput({
             style={getBorderLeftStyle()}
             className={`w-full ${
               flagIso ? "pl-14 pe-2" : isIcon ? "pl-10 pe-2" : type === "date" ? "pl-2 pr-10" : "px-2"
-            } py-2 border ${name == "search" ? "bg-gray-100" : "bg-white"} rounded-md text-base focus:outline-none
+            } py-2 ${isBorder ? "border border-gray-td-300" : "border-0"} ${name == "search" ? "bg-gray-100" : "bg-white"} rounded-md text-base focus:outline-none
               ${type == "number" && isDollar && "ps-10"}
               ${isFocusRing && "focus:ring-2 focus:ring-blue-td-500"} 
               ${isBorderLeft ? "border-l-[6px]" : ""}`}

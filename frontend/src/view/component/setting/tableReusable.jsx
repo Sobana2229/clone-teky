@@ -40,6 +40,7 @@ function TableReusable({
   handleDelete,
   handleChangeActiveStatus,
   handleView,
+  handleUpdateClick,
   resened,
   loading,
   role,
@@ -2868,25 +2869,16 @@ function TableReusable({
                   </div>
                 </td>
 
+                {/* approved amount */}
+                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
+                  <p className="text-[#1C1C1C] text-sm font-normal">
+                    {formatFunction(Number(el?.approvedAmount || 0))}
+                  </p>
+                </td>
+
                 {/* status */}
                 <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  {el?.status !== "approve" && el?.status !== "reject" ? (
-                    <ReuseableInput
-                      id={`approveAmount-${el.uuid}`}
-                      name="approveAmount"
-                      placeholder="Approve Amount..."
-                      value={approveAmount[el.uuid]?.approveAmount || ""}
-                      onChange={(e) => handleInputChange(e, el.uuid)}
-                      type="number"
-                    />
-                  ) : (
-                    <p className="text-[#1C1C1C] text-sm font-normal">
-                      {formatFunction(Number(el?.approvedAmount || 0))}
-                    </p>
-                  )}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-left text-sm">
-                  {el?.status !== "approve" && el?.status !== "reject" ? (
+                  {el?.status !== "approve" && el?.status !== "reject" && el?.status !== "cancelled" ? (
                     <div className="flex items-center justify-start space-x-2">
                       <button
                         onClick={() =>
@@ -2896,34 +2888,89 @@ function TableReusable({
                             approveAmount[el.uuid]?.approveAmount || ""
                           )
                         }
-                        className="h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                        className="py-1 px-3 text-[#014F45] rounded-full flex items-center justify-center bg-[#D5FAF2]"
                       >
-                        <CheckFat size={16} className="text-gray-600" />
+                        Approve
                       </button>
                       <button
                         onClick={() => handleEdit(el.uuid, "reject")}
-                        className="h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                        className="py-1 px-3 text-[#991B1B] rounded-full flex items-center justify-center bg-[#FEE2E2]"
                       >
-                        <X size={16} className="text-gray-600" />
+                        Reject
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-start">
+                    <div className="w-full flex items-center justify-between pe-[20%] relative">
                       <span
                         className={`px-4 py-1.5 rounded-full text-sm font-medium ${
                           el?.status === "approve"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
+                            ? "bg-[#D5FAF2] text-[#014F45]"
+                            : el?.status === "cancelled"
+                            ? "bg-[#F3F4F6] text-[#6B7280]"
+                            : "bg-[#FEE2E2] text-[#991B1B]"
                         }`}
                       >
-                        {el?.status === "approve" ? "Approved" : "Rejected"}
+                        {el?.status === "approve" ? "Approved" : el?.status === "cancelled" ? "Cancelled" : "Rejected"}
                       </span>
+
                       <button
-                        onClick={() => handleEdit(el.uuid, "edit")}
-                        className="ml-2 h-8 w-8 rounded-full border border-gray-300 flex items-center justify-center bg-white hover:bg-gray-100 transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenDropdownId(
+                            openDropdownId === el?.uuid ? null : el?.uuid
+                          );
+                        }}
+                        className="flex items-center justify-center"
                       >
-                        <PenIcon size={16} className="text-gray-600" />
+                        <DotsThreeOutlineVertical
+                          size={16}
+                          weight="fill"
+                          className="text-[#1C1C1C99]"
+                        />
                       </button>
+                      {openDropdownId === el?.uuid && (
+                        <div
+                          ref={dropdownRef}
+                          className="absolute right-5 mt-2 top-full w-48 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-50"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (handleUpdateClick) {
+                                handleUpdateClick(el);
+                              }
+                              setOpenDropdownId(null);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            Update
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (handleEdit) {
+                                handleEdit(el?.uuid, "revoke");
+                              }
+                              setOpenDropdownId(null);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            Revoke Approval
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (handleEdit) {
+                                handleEdit(el?.uuid, "cancel");
+                              }
+                              setOpenDropdownId(null);
+                            }}
+                            className={`w-full px-4 py-2 text-left text-sm flex items-center rounded-md duration-300 ease-in-out transition-all gap-2 hover:border-s-4 hover:border-[#1C1C1C] hover:bg-[#1C1C1C0D]`}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </td>
