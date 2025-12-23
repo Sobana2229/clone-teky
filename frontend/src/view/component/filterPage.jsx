@@ -11,7 +11,11 @@ import dayjs from "dayjs";
 import PeriodPicker from "./employeePortal/PeriodPicker";
 import { useLocation } from "react-router-dom";
 import ReuseableInput from "./reuseableInput";
-
+import EmployeeSVG from "../../assets/employee.svg";
+import AdvanceSVG from "../../assets/advance.svg";
+import ActivitySVG from "../../assets/activity.svg";
+import BookSVG from "../../assets/book.svg";
+import StyledSelect from "./common/StyledSelect";
 // ini ngambil dari page reimbursement employee
 const formatPeriodDisplay = (period) => {
     if (!period) return "";
@@ -561,7 +565,7 @@ function FilterPage({
 
                                     {/* pipe or separator */}
                                     <div className="flex items-center">
-                                        <div className="h-6 border-l border-gray-300"></div>
+                                        <div className="h-9 border-l border-gray-300"></div>
                                     </div>
                                 </>
                             )}
@@ -632,119 +636,89 @@ function FilterPage({
                             )}
 
                             {/* FILTER LOANS */}
-                            {(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "loan-employee-portal") && (
-                                <>
-                                    {/* Employee Filter - Only for admin portal */}
-                                    {filterFor != "loan-employee-portal" && (
-                                        <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
-                                            <Users size={20} />
-                                            <Select
-                                                options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
-                                                onChange={handleEmployeeSelectInternal}
-                                                value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
-
-                                                className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                                placeholder="Employee"
-                                                isClearable
-                                                classNames={{
-                                                    control: () =>
-                                                        "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                                    valueContainer: () => "!px-2 !py-1",
-                                                    indicatorsContainer: () => "!px-1",
-                                                }}
-                                                styles={{
-                                                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                                }}
-                                                menuPortalTarget={document.body}
-                                                filterOption={(option, rawInput) => {
-                                                    if (option.value === "create-new-data") {
-                                                        return true;
-                                                    }
-                                                    if (!option.label || typeof option.label !== 'string') {
-                                                        return false;
-                                                    }
-                                                    return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                                }}
-                                            />
-                                        </div>
-                                    )}
-
-                                    {(filterFor != "loan-detail" || filterFor == "loan-employee-portal") && (
-                                        <>
-                                            {/* Loan Name Filter */}
-                                            <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
-                                                <CreditCard size={20} />
-                                                <Select
-                                                    options={loanNameOptions?.filter(opt => opt.value !== 'create-new-data')}
-                                                    onChange={handleLoanNameSelect}
-                                                    value={getSelectedValue(loanNameOptions, 'loanNameUuid')}
-                                                    className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                                    placeholder={activeSection === 'advance-salary' ? 'Adv Salary Name' : 'Loan Name'}
-                                                    isClearable
-                                                    classNames={{
-                                                        control: () =>
-                                                            "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                                        valueContainer: () => "!px-2 !py-1",
-                                                        indicatorsContainer: () => "!px-1",
-                                                    }}
-                                                    styles={{
-                                                        menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                                    }}
-                                                    menuPortalTarget={document.body}
-                                                    filterOption={(option, rawInput) => {
-                                                        if (!option.label || typeof option.label !== 'string') {
-                                                            return false;
-                                                        }
-                                                        return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                                    }}
-                                                />
-                                            </div>
-
-                                            {/* Loan Status Filter */}
-                                            <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[20%]"} flex items-center`}>
-                                                <ListChecks size={20} />
-                                                <Select
-                                                    options={[
-                                                        { value: 'open', label: 'Open' },
-                                                        { value: 'closed', label: 'Closed' },
-                                                    ]}
-                                                    onChange={handleLoanStatusSelect}
-                                                    value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
-                                                    className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
-                                                    placeholder={activeSection === 'advance-salary' ? 'Adv Salary Status' : 'Loan Status'}
-                                                    isClearable
-                                                    classNames={{
-                                                        control: () =>
-                                                            "!rounded-none !rounded-lg !border-none !bg-white !shadow-none !h-full",
-                                                        valueContainer: () => "!px-2 !py-1",
-                                                        indicatorsContainer: () => "!px-1",
-                                                    }}
-                                                    styles={{
-                                                        menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                                    }}
-                                                    menuPortalTarget={document.body}
-                                                />
-                                            </div>
-
-                                            {/* Loan Number Filter */}
-                                            <div className="relative w-[20%] flex items-center bg-white">
-                                                <Hash size={20} className=" text-gray-500" />
-                                                <input
-                                                    type="text"
-                                                    value={filter?.loanNumber || ""}
-                                                    onChange={handleLoanNumberChange}
-                                                    placeholder={activeSection === 'advance-salary' ? 'Adv Salary Number' : 'Loan Number'}
-                                                    className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-lg border-none"
-                                                />
-                                                {/* pipe or separator */}
-                                                <div className="flex items-center">
-                                                    <div className="h-6 border-l border-gray-300"></div>
-                                                </div>
-                                            </div>
-                                        </>
-                                    )}
-                                </>
-                            )}
+{(filterFor == "Loans" || filterFor == "loan-detail" || filterFor == "loan-employee-portal") && (
+    <>
+        {/* Employee Filter - Only for admin portal */}
+        {filterFor != "loan-employee-portal" && (
+            <>
+                <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[30%]"} flex items-center`}>
+                    <img src={EmployeeSVG} alt="employee" className="w-5 h-5 mr-2" />
+                    <StyledSelect
+                        options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
+                        onChange={handleEmployeeSelectInternal}
+                        value={filterFor == "loan-detail" ? selectedEmployeeValue : getSelectedValue(dataEmployeesOptions, 'employeeUuid')}
+                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                        placeholder="Employee"
+                        isClearable
+                        filterOption={(option, rawInput) => {
+                            if (option.value === "create-new-data") {
+                                return true;
+                            }
+                            if (!option.label || typeof option.label !== 'string') {
+                                return false;
+                            }
+                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                        }}
+                    />
+                </div>
+                <div className="mx-3 h-9 border-l border-dashed border-gray-300"></div>
+            </>
+        )}
+        
+        {(filterFor != "loan-detail" || filterFor == "loan-employee-portal") && (
+            <>
+                {/* Loan Name Filter */}
+                <div className={`relative ${activeSection == "advance-salary" ? "w-[35%]" : "w-[30%]"} flex items-center`}>
+                    <img src={AdvanceSVG} alt="advance" className="w-5 h-5 mr-2" />
+                    <StyledSelect
+                        options={loanNameOptions?.filter(opt => opt.value !== 'create-new-data')}
+                        onChange={handleLoanNameSelect}
+                        value={getSelectedValue(loanNameOptions, 'loanNameUuid')}
+                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                        placeholder={activeSection === 'advance-salary' ? 'Adv Salary Name' : 'Loan Name'}
+                        isClearable
+                        filterOption={(option, rawInput) => {
+                            if (!option.label || typeof option.label !== 'string') {
+                                return false;
+                            }
+                            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+                        }}
+                    />
+                </div>
+                <div className="mx-3 h-9 border-l border-dashed border-gray-300"></div>
+                
+                {/* Loan Status Filter */}
+                <div className={`relative ${activeSection == "advance-salary" ? "w-[35%]" : "w-[30%]"} flex items-center`}>
+                    <img src={ActivitySVG} alt="status" className="w-5 h-5 mr-2" />
+                    <StyledSelect
+                        options={[
+                            { value: 'open', label: 'Open' },
+                            { value: 'closed', label: 'Closed' },
+                        ]}
+                        onChange={handleLoanStatusSelect}
+                        value={filter?.status ? { value: filter.status, label: filter.status.charAt(0).toUpperCase() + filter.status.slice(1) } : null}
+                        className='w-full bg-transparent focus:ring-0 outline-none text-sm rounded-lg'
+                        placeholder={activeSection === 'advance-salary' ? 'Adv Salary Status' : 'Loan Status'}
+                        isClearable
+                    />
+                </div>
+                <div className="mx-3 h-9 border-l border-dashed border-gray-300"></div>
+                
+                {/* Loan Number Filter */}
+                <div className="relative w-[25%] flex items-center bg-white">
+                    <img src={BookSVG} alt="number" className="w-5 h-5 mr-2" />
+                    <input
+                        type="text"
+                        value={filter?.loanNumber || ""}
+                        onChange={handleLoanNumberChange}
+                        placeholder={activeSection === 'advance-salary' ? 'Adv Salary Number' : 'Loan Number'}
+                        className="w-full px-2 py-2 bg-transparent focus:ring-0 outline-none text-sm rounded-lg border-none"
+                    />
+                </div>
+            </>
+        )}
+    </>
+)}
 
                             {/* FILTER claims */}
                             {(filterFor == "claims") && (

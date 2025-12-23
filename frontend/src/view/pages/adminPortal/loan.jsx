@@ -397,7 +397,7 @@ function LoanPages() {
                 <div className="text-center text-gray-500">Loading...</div>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-10 h-[96%] overflow-y-auto pb-20">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" style={{ columnGap: '2.5rem', rowGap: '1rem' }}>
                     {renderSummaryCards(paginatedCards)}
                   </div>
                 </>

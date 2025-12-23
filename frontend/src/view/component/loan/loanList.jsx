@@ -165,7 +165,8 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
             />
 
             <div className="w-full px-10 py-2">
-              <div className="w-full h-[700px] bg-white relative overflow-y-auto rounded-xl overflow-hidden">
+           <div className="w-full h-[700px] bg-white relative overflow-hidden rounded-xl">
+
                 <TableReusable 
                   dataHeaders={isAdvance ? advanceSalaryHeaders : loanHeaders} 
                   dataTable={loanData?.list} 

@@ -13,7 +13,7 @@ import dayjs from "dayjs";
 import { CalendarDots, WalletIcon } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
 import { CustomToast } from "../customToast";
-
+import CustomDatePicker from "../../../CustomDatePicker"; // Add this import
 function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, isUpdate, setShowDetail}) {
     const { getLoan, loanNameOptions, createLoans, updateLoans, loading } = loanStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
@@ -22,8 +22,8 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
         loanNameUuid: "",
         employeeUuid: "", 
         loanAmount: "",
-        isSalaryAdvance: isAdvance, // Set dari prop
-        disbursementDate: "",
+        isSalaryAdvance: isAdvance,
+        disbursementDate: "" ,
         reason: "",
         exemptFromPerquisite: false,
         perquisiteRate: null,
@@ -32,8 +32,113 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
     });
     const [modalLoans, setModalLoans] = useState(false);
     const [isLoanAdvance, setIsLoanAdvance] = useState(isAdvance);
+    const [invalidFields, setInvalidFields] = useState([]); // Track invalid fields
+const StyledSelect = (props) => {
+    const customClassNames = {
+        control: () => "!rounded-lg !bg-white !shadow-none !min-h-[44px]",
+        valueContainer: () => "!px-3 !py-2",
+        placeholder: () => "!whitespace-nowrap !text-sm !text-gray-400",
+        singleValue: () => "!whitespace-nowrap !text-sm !text-gray-900",
+        indicatorsContainer: () => "!px-2",
+        indicatorSeparator: () => "!hidden",
+        menu: () => "!rounded-lg !mt-2 !border-0 !shadow-lg !overflow-hidden",
+        menuList: () => "!rounded-lg !py-0 !max-h-60",
+        ...props.classNames,
+    };
 
-    // **FIX: Populate form data when in update mode**
+    const customStyles = {
+        menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+        menu: (base) => ({
+            ...base,
+            marginTop: '8px',
+            boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.1)',
+            border: 'none',
+            borderRadius: '8px',
+            overflow: 'hidden',
+        }),
+        menuList: (base) => ({
+            ...base,
+            padding: '0',
+            maxHeight: '240px',
+            overflowY: 'auto',
+            '::-webkit-scrollbar': {
+                width: '8px',
+            },
+            '::-webkit-scrollbar-track': {
+                background: 'transparent',
+            },
+            '::-webkit-scrollbar-thumb': {
+                background: '#9CA3AF',
+                borderRadius: '100px',
+            },
+            '::-webkit-scrollbar-thumb:hover': {
+                background: '#6B7280',
+            },
+        }),
+        placeholder: (base) => ({
+            ...base,
+            color: '#9CA3AF',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+        }),
+        singleValue: (base) => ({
+            ...base,
+            color: '#1C1C1C',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+        }),
+        option: (base, state) => ({
+            ...base,
+            fontSize: '14px',
+            lineHeight: '20px',
+            fontFamily: 'Inter, sans-serif',
+            fontWeight: '400',
+            backgroundColor: (state.isSelected || state.isFocused) ? '#F3F4F6' : '#FFFFFF',
+            color: '#1C1C1C',
+            borderLeft: (state.isSelected || state.isFocused) ? '5px solid #1C1C1C' : 'none',
+            paddingLeft: (state.isSelected || state.isFocused) ? '15px' : '20px',
+            paddingRight: '20px',
+            paddingTop: '12px',
+            paddingBottom: '12px',
+            cursor: 'pointer',
+            transition: 'all 0.1s ease',
+            ':active': {
+                backgroundColor: '#F3F4F6',
+            }
+        }),
+        dropdownIndicator: (base, state) => ({
+            ...base,
+            transition: 'all 0.2s ease',
+            transform: state.selectProps.menuIsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+        }),
+        control: (base, state) => ({
+            ...base,
+            minHeight: '44px',
+            boxShadow: 'none',
+            borderColor: '#d1d5db',
+            backgroundColor: '#ffffff',
+            ':hover': {
+                borderColor: '#d1d5db',
+            }
+        }),
+        ...props.styles,
+    };
+
+    return (
+        <Select
+            {...props}
+            classNames={customClassNames}
+            styles={customStyles}
+            menuPortalTarget={document.body}
+            components={{
+                IndicatorSeparator: () => null,
+                ...props.components
+            }}
+        />
+    );
+};
     useEffect(() => {
         if (isUpdate && data) {
             setFormData({
@@ -49,12 +154,10 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                 instalmentAmount: data.instalmentAmount || ""
             });
             
-            // Set isLoanAdvance state berdasarkan data
             setIsLoanAdvance(data.isSalaryAdvance || isAdvance);
         }
     }, [isUpdate, data, isAdvance]);
 
-    // Update form data ketika isAdvance prop berubah (hanya jika bukan update mode)
     useEffect(() => {
         if (!isUpdate) {
             setIsLoanAdvance(isAdvance);
@@ -81,10 +184,8 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
     }, []);
 
     useEffect(() => {
-        // Skip auto-detection jika dalam mode update
         if (isUpdate) return;
         
-        // Cek jika loan name yang dipilih adalah Salary Advance
         const findLoan = loanNameOptions.find(loan => loan.value == formData?.loanNameUuid);
         if(findLoan?.label == 'Salary Advance'){
             setIsLoanAdvance(true);
@@ -93,7 +194,6 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                 isSalaryAdvance: true
             }));
         } else if (!isAdvance) {
-            // Hanya reset jika bukan dari prop isAdvance
             setIsLoanAdvance(false);
             setFormData(prev => ({
                 ...prev,
@@ -109,11 +209,15 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                 ...prev,
                 [name]: eTargetValue
             }));
+            // Remove field from invalid list when user starts typing
+            setInvalidFields(prev => prev.filter(f => f !== name));
         } else {
             setFormData(prev => ({
                 ...prev,
                 [field]: value
             }));
+            // Remove field from invalid list when user starts typing
+            setInvalidFields(prev => prev.filter(f => f !== field));
         }
     };
 
@@ -126,6 +230,8 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
                 loanNameUuid: selectedOption.value,
                 perquisiteRate: selectedOption.perquisiteRate || null
             }));
+            // Remove field from invalid list
+            setInvalidFields(prev => prev.filter(f => f !== 'loanNameUuid'));
         }
     };
 
@@ -134,10 +240,215 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
             ...prev,
             employeeUuid: selectedOption.value,
         }));
+        // Remove field from invalid list
+        setInvalidFields(prev => prev.filter(f => f !== 'employeeUuid'));
     };
 
-    // **FIX: Update handleSubmit untuk support update mode**
+    // Validation function
+    const validateForm = () => {
+        const currentIsAdvance = isAdvance || isLoanAdvance;
+        const loanLabel = currentIsAdvance ? "Advance Salary" : "Loan";
+
+        // Sequential validation
+        if (!formData.loanNameUuid) {
+            setInvalidFields(['loanNameUuid']);
+            toast(<CustomToast 
+                message={`${loanLabel} Name is required`}
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (!formData.employeeUuid) {
+            setInvalidFields(['employeeUuid']);
+            toast(<CustomToast 
+                message="Employee Name is required"
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (!formData.loanAmount || formData.loanAmount === '') {
+            setInvalidFields(['loanAmount']);
+            toast(<CustomToast 
+                message={`${loanLabel} Amount is required`}
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (parseFloat(formData.loanAmount) <= 0) {
+            setInvalidFields(['loanAmount']);
+            toast(<CustomToast 
+                message={`${loanLabel} Amount must be greater than 0`}
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (!formData.disbursementDate) {
+            setInvalidFields(['disbursementDate']);
+            toast(<CustomToast 
+                message="Disbursement Date is required"
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (!formData.reason || formData.reason.trim() === '') {
+            setInvalidFields(['reason']);
+            toast(<CustomToast 
+                message="Reason is required"
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (!formData.deductionStartDate) {
+            setInvalidFields(['deductionStartDate']);
+            toast(<CustomToast 
+                message="Deduction Start Date is required"
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (!formData.instalmentAmount || formData.instalmentAmount === '') {
+            setInvalidFields(['instalmentAmount']);
+            toast(<CustomToast 
+                message="Instalment Amount is required"
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (parseFloat(formData.instalmentAmount) <= 0) {
+            setInvalidFields(['instalmentAmount']);
+            toast(<CustomToast 
+                message="Instalment Amount must be greater than 0"
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        if (parseFloat(formData.instalmentAmount) > parseFloat(formData.loanAmount)) {
+            setInvalidFields(['instalmentAmount']);
+            toast(<CustomToast 
+                message={`Instalment Amount cannot be greater than ${loanLabel} Amount`}
+                status={"warning"} 
+            />, {
+                autoClose: 3000,
+                closeButton: false,
+                hideProgressBar: true,
+                position: "top-center",
+                style: {
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: 0
+                }
+            });
+            return false;
+        }
+
+        return true;
+    };
+
     const handleSubmit = async () => {
+        // Validate form before submission
+        if (!validateForm()) {
+            return;
+        }
+
         const payload = {
             ...formData,
             isSalaryAdvance: isAdvance || isLoanAdvance,
@@ -149,10 +460,8 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
         let response;
 
         if (isUpdate && data?.uuid) {
-            // Update existing loan
             response = await updateLoans(payload, access_token, "loans", data.uuid);
         } else {
-            // Create new loan
             response = await createLoans(payload, access_token, "loans");
         }
 
@@ -164,6 +473,9 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
             const access_token = localStorage.getItem("accessToken");
             await getLoan(access_token, "loan", params);
             await getLoan(access_token, "card-loan");
+            
+            const currentIsAdvance = isAdvance || isLoanAdvance;
+            const loanLabel = currentIsAdvance ? "Advance Salary" : "Loan";
             
             toast(<CustomToast 
                 message={isUpdate ? `${loanLabel} updated successfully!` : response} 
@@ -193,7 +505,7 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
             loanNameUuid: "",
             employeeUuid: "", 
             loanAmount: "",
-            isSalaryAdvance: isAdvance, // Reset to prop value
+            isSalaryAdvance: isAdvance,
             disbursementDate: "",
             reason: "",
             exemptFromPerquisite: false,
@@ -201,11 +513,11 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
             deductionStartDate: "",
             instalmentAmount: ""
         });
+        setInvalidFields([]); // Clear invalid fields
         setShowForm();
         setSelectedLoanData(null);
     };
 
-    // **FIX: Helper functions untuk mendapatkan selected values**
     const getSelectedLoanName = () => {
         if (!formData.loanNameUuid) return null;
         return loanNameOptions.find(option => option.value === formData.loanNameUuid);
@@ -216,7 +528,11 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
         return dataEmployeesOptions?.find(option => option.value === formData.employeeUuid);
     };
 
-    // Dynamic labels based on isAdvance or isLoanAdvance (computed inside return to access state)
+    // Helper function to check if field is invalid
+    const isFieldInvalid = (fieldName) => {
+        return invalidFields.includes(fieldName);
+    };
+
     const currentIsAdvance = isAdvance || isLoanAdvance;
     const loanLabel = currentIsAdvance ? "Advance Salary" : "Loan";
     const loanLabelLowercase = currentIsAdvance ? "advance salary" : "loan";
@@ -229,208 +545,260 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
             />
             
             <div className="w-full p-6 items-start justify-start">                
-                <div className="overflow-y-auto h-[680px] space-y-10 pb-10">
+                <div className="overflow-y-auto custom-scrollbar h-[680px] space-y-10 pb-10">
                     <div className="w-1/2 space-y-6">
                         <div className="grid grid-cols-1 gap-6">
                              {/* Loan Name */}
                              <div className="space-y-2">
-                                <label className="block text-sm font-medium text-gray-700">
-                                    {loanLabel} Name
-                                </label>
-                                <Select
-                                    options={loanNameOptions}
-                                    value={getSelectedLoanName()} // **FIX: Set selected value**
-                                    onChange={handleLoanSelect}
-                                    className='w-full bg-transparent focus:ring-0 outline-none text-sm'
-                                    classNames={{
-                                        control: () =>
-                                        "!rounded-md !bg-white !h-full",
-                                        valueContainer: () => "!px-2 !py-1.5",
-                                        indicatorsContainer: () => "!px-1",
-                                    }}
-                                    styles={{
-                                        menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        control: (base, state) => ({
-                                        ...base,
-                                        borderLeftWidth: '6px',
-                                        borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
-                                        borderRadius: '6px',
-                                        borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
-                                        boxShadow: 'none',
-                                        '&:hover': {
-                                            borderColor: '#d1d5db',
-                                            borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
-                                        }
-                                        }),
-                                    }}
-                                    components={{ 
-                                        Option: (props) => (
-                                        <CustomOption 
-                                            props={props} 
-                                            onCreateNew={() => setModalLoans(true)}
-                                            createNewLabel={`New ${loanLabel}`}
-                                        />
-                                        )
-                                    }}
-                                    menuPortalTarget={document.body}
-                                    filterOption={(option, rawInput) => {
-                                        if (option.value === "create-new-data") {
-                                        return true;
-                                        }
-                                        if (!option.label || typeof option.label !== 'string') {
-                                        return false;
-                                        }
-                                        return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                    }}
-                                />
+                                
+<div className="grid grid-cols-1 gap-6">
+    {/* Loan Name */}
+    {/* Loan Name */}
+<div className="space-y-2">
+    <label className="block text-sm font-medium text-gray-700">
+        {loanLabel} Name
+    </label>
+    <StyledSelect
+        options={loanNameOptions}
+        value={getSelectedLoanName()}
+        onChange={handleLoanSelect}
+        placeholder={`Select ${loanLabel} Name`}
+        className={isFieldInvalid('loanNameUuid') ? 'animate-pulse' : ''}
+        styles={{
+            control: (base, state) => ({
+                ...base,
+                minHeight: '44px',
+                borderLeftWidth: '6px',
+                borderLeftColor: isFieldInvalid('loanNameUuid') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626"),
+                borderRadius: '6px',
+                borderColor: isFieldInvalid('loanNameUuid') ? '#DC2626' : '#d1d5db',
+                borderWidth: isFieldInvalid('loanNameUuid') ? '2px' : '1px',
+                boxShadow: 'none',
+                '&:hover': {
+                    borderColor: isFieldInvalid('loanNameUuid') ? '#DC2626' : '#d1d5db',
+                    borderLeftColor: isFieldInvalid('loanNameUuid') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626"),
+                }
+            }),
+            option: (base, state) => ({
+                ...base,
+                fontSize: '14px',
+                backgroundColor: (state.isSelected || state.isFocused) ? '#F3F4F6' : '#FFFFFF',
+                color: '#1C1C1C',
+                borderLeft: (state.isSelected || state.isFocused) ? '5px solid #1C1C1C' : 'none',
+                paddingLeft: (state.isSelected || state.isFocused) ? '15px' : '20px',
+                paddingRight: '20px',
+                paddingTop: '12px',
+                paddingBottom: '12px',
+                cursor: 'pointer',
+            }),
+        }}
+        components={{ 
+            Option: (optionProps) => {
+                // Handle "create new" option differently
+                if (optionProps.data.value === "create-new-data") {
+                    return (
+                        <div className="border-t sticky" >
+                        <CustomOption 
+                            props={optionProps} 
+                            onCreateNew={() => setModalLoans(true)}
+                            createNewLabel={`New ${loanLabel}`}
+                        />
+                        </div>
+                    );
+                }
+                
+                // Use default rendering for normal options
+                const { innerRef, innerProps, data, isFocused, isSelected } = optionProps;
+                return (
+                    <div
+                        ref={innerRef}
+                        {...innerProps}
+                        style={{
+                            fontSize: '14px',
+                            backgroundColor: (isSelected || isFocused) ? '#F3F4F6' : '#FFFFFF',
+                            color: '#1C1C1C',
+                            borderLeft: (isSelected || isFocused) ? '5px solid #1C1C1C' : 'none',
+                            paddingLeft: (isSelected || isFocused) ? '15px' : '20px',
+                            paddingRight: '20px',
+                            paddingTop: '12px',
+                            paddingBottom: '12px',
+                            cursor: 'pointer',
+                        }}
+                    >
+                        {data.label}
+                    </div>
+                );
+            }
+        }}
+        filterOption={(option, rawInput) => {
+            if (option.value === "create-new-data") return true;
+            if (!option.label || typeof option.label !== 'string') return false;
+            return option.label.toLowerCase().includes(rawInput.toLowerCase());
+        }}
+    />
+</div>
+</div>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 gap-6">
                             {/* Employee Name */}
                             <div className="space-y-2">
-                                <label className="block text-sm font-medium text-gray-700">
-                                    Employee Name<span className="text-red-500">*</span>
-                                </label>
-                                <Select
-                                    options={dataEmployeesOptions}
-                                    value={getSelectedEmployee()} // **FIX: Set selected value**
-                                    onChange={handleEmployeeSelect}
-                                    className='w-full bg-transparent focus:ring-0 outline-none text-sm'
-                                    classNames={{
-                                        control: () =>
-                                        "!rounded-md !bg-white !h-full",
-                                        valueContainer: () => "!px-2 !py-1.5",
-                                        indicatorsContainer: () => "!px-1",
-                                    }}
-                                    styles={{
-                                        menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                                        control: (base, state) => ({
-                                        ...base,
-                                        borderLeftWidth: '6px',
-                                        borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
-                                        borderRadius: '6px',
-                                        borderColor: state.isFocused ? '#d1d5db' : '#d1d5db',
-                                        boxShadow: 'none',
-                                        '&:hover': {
-                                            borderColor: '#d1d5db',
-                                            borderLeftColor: isUpdate ? "#1C1C1C" : "#DC2626",
-                                        }
-                                        }),
-                                    }}
-                                    menuPortalTarget={document.body}
-                                    filterOption={(option, rawInput) => {
-                                        if (option.value === "create-new-data") {
-                                        return true;
-                                        }
-                                        if (!option.label || typeof option.label !== 'string') {
-                                        return false;
-                                        }
-                                        return option.label.toLowerCase().includes(rawInput.toLowerCase());
-                                    }}
-                                />
+                                
+                              <div className="grid grid-cols-1 gap-6">
+    {/* Employee Name */}
+    <div className="space-y-2">
+        <label className="block text-sm font-medium text-gray-700">
+            Employee Name
+        </label>
+        <StyledSelect
+            options={dataEmployeesOptions}
+            value={getSelectedEmployee()}
+            onChange={handleEmployeeSelect}
+            placeholder="Select Employee Name"
+            className={isFieldInvalid('employeeUuid') ? 'animate-pulse' : ''}
+            styles={{
+                control: (base, state) => ({
+                    ...base,
+                    minHeight: '44px',
+                    borderLeftWidth: '6px',
+                    borderLeftColor: isFieldInvalid('employeeUuid') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626"),
+                    borderRadius: '6px',
+                    borderColor: isFieldInvalid('employeeUuid') ? '#DC2626' : '#d1d5db',
+                    borderWidth: isFieldInvalid('employeeUuid') ? '2px' : '1px',
+                    boxShadow: 'none',
+                    '&:hover': {
+                        borderColor: isFieldInvalid('employeeUuid') ? '#DC2626' : '#d1d5db',
+                        borderLeftColor: isFieldInvalid('employeeUuid') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626"),
+                    }
+                }),
+            }}
+            filterOption={(option, rawInput) => {
+                if (option.value === "create-new-data") return true;
+                if (!option.label || typeof option.label !== 'string') return false;
+                return option.label.toLowerCase().includes(rawInput.toLowerCase());
+            }}
+        />
+    </div>
+
+    {/* Loan Amount */}
+    
+</div>
                             </div>
 
-                            {/* Loan Amount dengan dynamic label */}
+                            {/* Loan Amount */}
                             <div className="space-y-2">
                                 <label className="block text-sm font-medium text-gray-700">
-                                    {loanLabel} Amount<span className="text-red-500">*</span>
+                                    {loanLabel} Amount
                                 </label>
-                                <div className="relative">
-                                    <ReuseableInput
-                                        id="loanAmount"
-                                        name="loanAmount"
-                                        isDollar={true}
-                                        value={formData.loanAmount}
-                                        onChange={(e) => handleInputChange('loanAmount', e.target.value)}
-                                        placeholder={`Enter ${loanLabel} Amount`}
-                                        isFocusRing={false}
-                                        isBorderLeft={true}
-                                        type="number"
-                                        borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
-                                        isInfo={true}
-                                    />
-                                </div>
+                                <div className={isFieldInvalid('loanAmount') ? 'animate-pulse' : ''}>
+    <ReuseableInput
+        id="loanAmount"
+        name="loanAmount"
+        isDollar={true}
+        value={formData.loanAmount}
+        onChange={(e) => handleInputChange('loanAmount', e.target.value)}
+        placeholder={`Enter ${loanLabel} Amount`}
+        isFocusRing={false}
+        isBorderLeft={true}
+        type="number"
+        borderColor={isFieldInvalid('loanAmount') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626")}
+        isInfo={true}
+        style={isFieldInvalid('loanAmount') ? { 
+            borderColor: '#DC2626', 
+            borderWidth: '2px',
+            animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+        } : {}}
+    />
+</div>
                             </div>
                         </div>
 
                         {/* Disbursement Date */}
-                        <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
-                                Disbursement Date<span className="text-red-500">*</span>
-                            </label>
-                            <ReuseableInput
-                                id="disbursementDate"
-                                name="disbursementDate"
-                                value={formData.disbursementDate}
-                                onChange={(e) => handleInputChange('disbursementDate', e.target.value)}
-                                isFocusRing={false}
-                                isBorderLeft={true}
-                                type="date"
-                                borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
-                            />
-                        </div>
+                       {/* Disbursement Date */}
+<div className="space-y-2">
+    <label className="block text-sm font-medium text-gray-700">
+        Disbursement Date
+    </label>
+    <div className={isFieldInvalid('disbursementDate') ? 'animate-pulse' : ''}>
+        <CustomDatePicker
+            selected={formData.disbursementDate ? new Date(formData.disbursementDate) : null}
+            onChange={(date) => handleInputChange('disbursementDate', dayjs(date).format('YYYY-MM-DD'))}
+            placeholder="dd-mm-yyyy"
+            isBorderLeft={true}
+            borderColor={isFieldInvalid('disbursementDate') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626")}
+            dateFormat="dd/MM/yyyy"
+        />
+    </div>
+</div>
 
                         {/* Reason */}
-                        <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
-                                Reason<span className="text-red-500">*</span>
-                            </label>
-                            <ReuseableInput
-                                as="textarea"
-                                id="reason"
-                                name="reason"
-                                value={formData.reason}
-                                onChange={(e) => handleInputChange('reason', e.target.value)}
-                                rows={2}
-                                isFocusRing={false}
-                                isBorderLeft={true}
-                                borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
-                                maxLengthInput={250}
-                            />
-                        </div>
+                       <div className={isFieldInvalid('reason') ? 'animate-pulse' : ''}>
+    <ReuseableInput
+        as="textarea"
+        id="reason"
+        name="reason"
+        value={formData.reason}
+        onChange={(e) => handleInputChange('reason', e.target.value)}
+        rows={2}
+        isFocusRing={false}
+        isBorderLeft={true}
+        borderColor={isFieldInvalid('reason') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626")}
+        maxLengthInput={250}
+        style={isFieldInvalid('reason') ? { 
+            borderColor: '#DC2626', 
+            borderWidth: '2px',
+            animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+        } : {}}
+    />
+</div>
 
                         <div className="space-y-4 pt-6 border-t border-dashed">
                             <h3 className="text-2xl font-normal text-gray-900 mb-5">Repayments</h3>
                             <div className="grid grid-cols-1 gap-6">
                                 {/* Deduction Start Date */}
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-medium text-gray-700">
-                                        Deduction Start Date
-                                        <span className="text-red-500">*</span>
-                                        <span className="ml-1 text-gray-400 cursor-help" title="Enter EMI deduction start date">ⓘ</span>
-                                    </label>
-                                    <ReuseableInput
-                                        id="deductionStartDate"
-                                        name="deductionStartDate"
-                                        value={formData.deductionStartDate}
-                                        onChange={(e) => handleInputChange('deductionStartDate', e.target.value)}
-                                        isFocusRing={false}
-                                        isBorderLeft={true}
-                                        type="date"
-                                        borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
-                                    />
-                                </div>
+                             {/* Deduction Start Date */}
+<div className="space-y-2">
+    <label className="block text-sm font-medium text-gray-700">
+        Deduction Start Date
+        <span className="ml-1 text-gray-400 cursor-help" title="Enter EMI deduction start date">ⓘ</span>
+    </label>
+    <div className={isFieldInvalid('deductionStartDate') ? 'animate-pulse' : ''}>
+        <CustomDatePicker
+            selected={formData.deductionStartDate ? new Date(formData.deductionStartDate) : null}
+            onChange={(date) => handleInputChange('deductionStartDate', dayjs(date).format('YYYY-MM-DD'))}
+            placeholder="dd-mm-yyyy"
+            isBorderLeft={true}
+            borderColor={isFieldInvalid('deductionStartDate') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626")}
+            dateFormat="dd/MM/yyyy"
+        />
+    </div>
+</div>
 
                                 {/* Instalment Amount */}
                                 <div className="space-y-2">
                                     <label className="block text-sm font-medium text-gray-700">
-                                        Instalment Amount<span className="text-red-500">*</span>
+                                        Instalment Amount
                                     </label>
-                                    <div className="relative">
-                                        <ReuseableInput
-                                            id="instalmentAmount"
-                                            name="instalmentAmount"
-                                            isDollar={true}
-                                            value={formData.instalmentAmount}
-                                            onChange={(e) => handleInputChange('instalmentAmount', e.target.value)}
-                                            placeholder="Enter Instalment Amount"
-                                            isFocusRing={false}
-                                            isBorderLeft={true}
-                                            type="number"
-                                            borderColor={isUpdate ? "#1C1C1C" : "#DC2626"}
-                                        />
-                                    </div>
+                                    <div className={isFieldInvalid('instalmentAmount') ? 'animate-pulse' : ''}>
+    <ReuseableInput
+        id="instalmentAmount"
+        name="instalmentAmount"
+        isDollar={true}
+        value={formData.instalmentAmount}
+        onChange={(e) => handleInputChange('instalmentAmount', e.target.value)}
+        placeholder="Enter Instalment Amount"
+        isFocusRing={false}
+        isBorderLeft={true}
+        type="number"
+        borderColor={isFieldInvalid('instalmentAmount') ? "#DC2626" : (isUpdate ? "#1C1C1C" : "#DC2626")}
+        style={isFieldInvalid('instalmentAmount') ? { 
+            borderColor: '#DC2626', 
+            borderWidth: '2px',
+            animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+        } : {}}
+    />
+</div>
                                 </div>
                             </div>
                         </div>

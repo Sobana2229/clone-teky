@@ -21,10 +21,14 @@ function SubButtonSideBar({ title = "", to = undefined, isEmployeePortal=false})
           !isEmployeePortal ? "bg-[#1C1C1C] h-7" : "bg-[#1C1C1C] h-[25px]"
         }`} />
       )}
-      <div className="flex items-start justify-center space-x-3">
+      <div className={`flex items-start justify-start flex-1 ml-7 mr-2 p-1 rounded-md ${
+        isActive 
+          ? "bg-[rgba(28,28,28,0.05)]" 
+          : "group-hover:bg-[rgba(28,28,28,0.05)]"
+      }`}>
         <h1
           className={
-            `text-sm font-medium ps-8 ${
+            `text-sm font-medium ps-1 ${
               !isActive
                 ? "text-[#ADADAD]"
                 : isEmployeePortal

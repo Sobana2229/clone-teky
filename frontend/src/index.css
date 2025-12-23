@@ -7,6 +7,35 @@ input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
+/* ============================= */
+/* Custom Scrollbar (Reusable)  */
+/* ============================= */
+
+.custom-scrollbar {
+  overflow-y: auto;
+}
+
+/* Width */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+/* Track */
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f3f3f3;
+  border-radius: 10px;
+}
+
+/* Thumb */
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #8a8a8a;
+  border-radius: 12px;
+}
+
+/* Hover */
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #6f6f6f;
+}
 
 /* Untuk Firefox */
 input[type="number"] {

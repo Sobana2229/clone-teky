@@ -304,7 +304,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
             )}
 
             {!isLoanEmployeePortal ? (
-                <div className="w-full h-[84%] flex overflow-y-auto bg-white px-10 overflow-hidden">
+                <div className="w-full h-[84%] flex overflow-y-auto custom-scrollbar bg-white px-10 overflow-hidden">
                     <div className="w-[23.5%] flex h-full overflow-hidden space-x-2">
                         {/* Left Sidebar */}
                         <div className="w-full flex flex-col rounded-t-xl overflow-hidden">
@@ -313,7 +313,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                             </div>
                             
                             {/* Loan Items - Scrollable - FILTERED */}
-                            <div className="overflow-y-auto h-[85%]">
+                            <div className="overflow-y-auto custom-scrollbar h-[85%]">
                                 {safeFilteredDataList.length === 0 ? (
                                     <div className="p-4 text-center text-gray-500 text-sm">
                                         {selectedEmployeeUuid && selectedEmployeeUuid !== "all" 
@@ -361,7 +361,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
 
                     {/* Main Content - Same as before */}
                     <div className="w-full flex flex-col min-h-0 flex-1">
-                        <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-10">
+                        <div className="flex-1 overflow-y-auto  custom-scrollbar px-5 pb-5 space-y-10">
                             <div className="w-full grid grid-cols-4 auto-rows-[170px] gap-3">
                                 {/* ini span 2 row */}
                                 <div className="bg-[#8FEFD0] rounded-2xl row-span-2 flex items-center justify-center flex-col space-y-10">
@@ -532,7 +532,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                     </div>
                 </div>
             ) : (
-                <div className="w-full flex-1 flex overflow-y-auto bg-white px-5 pb-5 overflow-hidden">
+                <div className="w-full flex-1 flex overflow-y-auto custom-scrollbar bg-white px-5 pb-5 ">
                     <div className="w-full flex h-full bg-white overflow-hidden space-x-2">
                         {/* Left Sidebar */}
                         <div className="w-[23.5%] flex flex-col rounded-t-xl overflow-hidden">
@@ -541,7 +541,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                             </div>
                             
                             {/* Loan Items - Scrollable - FILTERED */}
-                            <div className="overflow-y-auto h-[85%]">
+                            <div className="overflow-y-auto custom-scrollbar h-[85%]">
                                 {safeFilteredDataList.length === 0 ? (
                                     <div className="p-4 text-center text-gray-500 text-sm">
                                         {selectedEmployeeUuid && selectedEmployeeUuid !== "all" 
@@ -587,7 +587,7 @@ function LoanDetail({setShowDetail, setShowFormLoans, data, dataList, tempUuid, 
                         </div>
                         {/* Main Content - Same as before */}
                         <div className="w-full flex flex-col min-h-0 flex-1">
-                            <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-10">
+                            <div className="flex-1 overflow-y-auto custom-scrollbar px-5 pb-5 space-y-10">
                                 <div className="w-full grid grid-cols-4 auto-rows-[170px] gap-3">
                                     {/* ini span 2 row */}
                                     <div className="bg-[#FFE2B8] rounded-2xl row-span-2 flex items-center justify-center flex-col space-y-10">

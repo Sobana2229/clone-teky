@@ -5,7 +5,8 @@ import SideBarSubList from "./subButtonSideBar/sideBarSubList.jsx";
 import { SideBarApprovals, SideBarBenefits, SideBarBenefitEmployeee, SideBarSettings } from "../../../data/subSidebar.js";
 import authStoreManagements from "../../store/tdPayroll/auth.js";
 import CheckInCheckOut from "./employeePortal/checkInCheckOut.jsx";
-
+import BenefitsIcon from '../../assets/benefits.svg';
+import ArrowIcon from '../../assets/arrow.svg';
 function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
   const { logout, user } = authStoreManagements();
   const navigate = useNavigate();
@@ -40,13 +41,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
       subMenu: SideBarApprovals 
     },
     // { title: "Form 16", to: "/form-six-teen", icon: <Article size={20} />},
-    { title: "Benefits", 
-      to: "/loans", 
-      icon: <CurrencyDollar size={20} />,
-      isDropdown: true, 
-      subMenu: SideBarBenefits 
-    },
-    // { title: "Giving", to: "/giving", icon: <Heart size={20} />},
+  { title: "Benefits", 
+  to: "/loans", 
+  icon: "benefits", // Special marker for Benefits icon
+  isDropdown: true, 
+  subMenu: SideBarBenefits 
+}, { title: "Giving", to: "/giving", icon: <Heart size={20} />},
     { title: "Documents", to: "/documents", icon: <Folder size={20} />},
     { title: "Reports", to: "/reports", icon: <PresentationChart size={20} />},
     { title: "Settings", to: "/setting", icon: <Gear size={20} />},
@@ -59,13 +59,12 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
     { title: "Reimbursement", to: "/employee-portal/reimbursement", icon: <MoneyIcon size={20} />},
     // { title: "Investments", to: "/employee-portal/investment", icon: <InvoiceIcon size={20} />},
     { title: "Documents", to: "/employee-portal/document", icon: <File size={20} />},
-    { 
-      title: "Benefits", 
-      to: "/employee-portal/loan", 
-      icon: <CurrencyDollar size={20} />,
-      isDropdown: true, 
-      subMenu: SideBarBenefitEmployeee 
-    },
+ { title: "Benefits", 
+  to: "/loans", 
+  icon: "benefits", // Special marker for Benefits icon
+  isDropdown: true, 
+  subMenu: SideBarBenefits 
+},
   ];
 
   useEffect(() => {
@@ -309,30 +308,37 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                         setActiveDropdown(isOpen ? null : title);
                       }
                     }}
-                    className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md ${
-                      isActive || isOpen ? "bg-white text-black" : "text-[#ADADAD]"
-                    }`}
+ className={`w-full flex items-center justify-between p-2 duration-300 ease-in-out group rounded-md ${
+  isActive || isOpen 
+    ? "bg-[rgba(28,28,28,0.05)] text-black" 
+    : "text-[#ADADAD] hover:bg-[rgba(28,28,28,0.05)]"
+}`}                 
                   >
-                    <div className="flex items-center space-x-3">
-                      {icon}
-                      {isSidebarOpen && (
-                        <h1 className="text-sm font-medium">{title}</h1>
-                      )}
-                    </div>
-                    {isSidebarOpen &&
-                      (isOpen ? (
-                        <CaretUp
-                          size={16}
-                          weight="fill"
-                          className="text-[#ADADAD]"
-                        />
-                      ) : (
-                        <CaretDown
-                          size={16}
-                          weight="fill"
-                          className="text-[#ADADAD]"
-                        />
-                      ))}
+                   <div className="flex items-center space-x-3">
+  {icon === "benefits" ? (
+    <img 
+      src={BenefitsIcon} 
+      alt="benefits" 
+      className={`w-5 h-5 transition-opacity duration-300 ${
+        (isActive || isOpen) ? "opacity-150" : "opacity-50 group-hover:opacity-100 "
+      }`}
+    />
+  ) : (
+    icon
+  )}
+  {isSidebarOpen && (
+    <h1 className="text-sm font-medium">{title}</h1>
+  )}
+</div>
+                  {isSidebarOpen && (
+  <img 
+    src={ArrowIcon} 
+    alt="arrow" 
+    className={`w-4 h-4 transition-transform duration-300 ${
+      isOpen ? 'rotate-180' : ''
+    }`}
+  />
+)}
                   </button>
                 ) : (
                   <Link
@@ -342,16 +348,28 @@ function SideBar({ isSidebarOpen, setIsSidebarOpen }) {
                       setMenuActive(title);
                       handleMenuClick();
                     }}
-                    className={`w-full flex items-center ${!isSidebarOpen && "justify-center"} p-2 duration-300 ease-in-out rounded-md ${
-                      isActive ? "bg-white text-black" : "text-[#ADADAD]"
-                    }`}
+    className={`w-full flex items-center ${!isSidebarOpen && "justify-center"} p-2 duration-300 ease-in-out rounded-md ${
+  isActive 
+    ? "bg-[rgba(28,28,28,0.05)] text-black" 
+    : "text-[#ADADAD] hover:bg-[rgba(28,28,28,0.05)]"
+}`}
                   >
-                    <div className="flex items-center space-x-3">
-                      {icon}
-                      {isSidebarOpen && (
-                        <h1 className="text-sm font-medium">{title}</h1>
-                      )}
-                    </div>
+                   <div className="flex items-center space-x-3">
+  {icon === "benefits" ? (
+    <img 
+      src={BenefitsIcon} 
+      alt="benefits" 
+      className={`w-5 h-5 transition-opacity duration-300 ${
+        isActive ? "opacity-150" : "opacity-50 group-hover:opacity-100"
+      }`}
+    />
+  ) : (
+    icon
+  )}
+  {isSidebarOpen && (
+    <h1 className="text-sm font-medium">{title}</h1>
+  )}
+</div>
                   </Link>
                 )}
                 {isDropdown && isOpen && (

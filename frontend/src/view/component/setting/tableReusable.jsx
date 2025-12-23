@@ -1334,20 +1334,22 @@ function TableReusable({
           </tbody>
         </table>
       ) : tableFor === "loans" ? (
-        <table className="w-full table-auto">
-          <thead>
-            <tr>
-              {dataHeaders?.map((el, idx) => (
-                <th
-                  key={idx}
-                  scope="col"
-                  className="px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
-                >
-                  {el}
-                </th>
-              ))}
-            </tr>
-          </thead>
+        <div className="h-full overflow-hidden">
+        <div className="max-h-[600px] overflow-y-auto custom-scrollbar scroll-left">
+        <table className="w-full table-auto ">
+          <thead className="sticky top-0 z-10 bg-[#1C1C1C]">
+        <tr>
+          {dataHeaders?.map((el, idx) => (
+            <th
+              key={idx}
+              scope="col"
+              className="px-6 py-5 bg-[#1C1C1C] text-left text-base font-medium text-[#ADADAD] uppercase tracking-wider border-b-[1px]"
+            >
+              {el}
+            </th>
+          ))}
+        </tr>
+      </thead>
           <tbody>
             {dataTable?.map((el, idx) => (
               <tr
@@ -1454,7 +1456,11 @@ function TableReusable({
             ))}
           </tbody>
         </table>
+        </div>
+        </div>
       ) : tableFor === "loanDetails" ? (
+        
+        <div className="custom-scrollbar max-h-[500px] overflow-y-auto scroll-left">
        <table className="w-full">
         <thead>
           <tr>
@@ -1568,6 +1574,7 @@ function TableReusable({
           ))}
         </tbody>
       </table>
+      </div>
       ) : tableFor === "shift" ? (
         <table className="w-full table-auto">
           <thead>
