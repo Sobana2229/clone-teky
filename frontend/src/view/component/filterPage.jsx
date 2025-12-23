@@ -383,7 +383,7 @@ function FilterPage({
                             {/* FILTER EMPLOYEE */}
                             {filterFor == "employee" && (
                                 <>
-                                    <div className="relative text-gray-500 w-[30%] flex items-center">
+                                    <div className="relative text-gray-500 w-[25%] flex items-center">
                                         <MapPin size={20} />
                                         <Select
                                             options={workLocationOptions}
@@ -641,7 +641,7 @@ function FilterPage({
         {/* Employee Filter - Only for admin portal */}
         {filterFor != "loan-employee-portal" && (
             <>
-                <div className={`relative ${activeSection == "advance-salary" ? "w-[30%]" : "w-[30%]"} flex items-center`}>
+                <div className={`relative ${activeSection == "advance-salary" ? "w-[28%]" : "w-[28%]"} flex items-center`}>
                     <img src={EmployeeSVG} alt="employee" className="w-5 h-5 mr-2" />
                     <StyledSelect
                         options={filterFor == "loan-detail" ? employeeOptionsMapped : dataEmployeesOptions}
@@ -661,7 +661,7 @@ function FilterPage({
                         }}
                     />
                 </div>
-                <div className="mx-3 h-9 border-l border-dashed border-gray-300"></div>
+                <div className="mx-3 h-11 border-l border-dashed border-gray-300"></div>
             </>
         )}
         
@@ -685,7 +685,7 @@ function FilterPage({
                         }}
                     />
                 </div>
-                <div className="mx-3 h-9 border-l border-dashed border-gray-300"></div>
+                <div className="mx-3 h-11 border-l border-dashed border-gray-300"></div>
                 
                 {/* Loan Status Filter */}
                 <div className={`relative ${activeSection == "advance-salary" ? "w-[35%]" : "w-[30%]"} flex items-center`}>
@@ -702,7 +702,7 @@ function FilterPage({
                         isClearable
                     />
                 </div>
-                <div className="mx-3 h-9 border-l border-dashed border-gray-300"></div>
+                <div className="mx-3 h-11 border-l border-dashed border-gray-300"></div>
                 
                 {/* Loan Number Filter */}
                 <div className="relative w-[25%] flex items-center bg-white">

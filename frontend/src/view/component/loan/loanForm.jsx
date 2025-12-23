@@ -14,7 +14,7 @@ import { CalendarDots, WalletIcon } from "@phosphor-icons/react";
 import { employeeLoanEarning } from "../../../../data/dummy";
 import { CustomToast } from "../customToast";
 import CustomDatePicker from "../../../CustomDatePicker"; // Add this import
-function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, isUpdate, setShowDetail}) {
+function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, isUpdate, setIsUpdate, setShowDetail}) {
     const { getLoan, loanNameOptions, createLoans, updateLoans, loading } = loanStoreManagements();
     const { getEmployeeOverview, dataEmployeesOptions } = employeeStoreManagements();
     
@@ -32,7 +32,8 @@ function LoanForm({ setShowForm, isAdvance = false, setSelectedLoanData, data, i
     });
     const [modalLoans, setModalLoans] = useState(false);
     const [isLoanAdvance, setIsLoanAdvance] = useState(isAdvance);
-    const [invalidFields, setInvalidFields] = useState([]); // Track invalid fields
+    const [invalidFields, setInvalidFields] = useState([]);
+    const [showCancelConfirmation, setShowCancelConfirmation] = useState(false); // Track invalid fields
 const StyledSelect = (props) => {
     const customClassNames = {
         control: () => "!rounded-lg !bg-white !shadow-none !min-h-[44px]",
@@ -500,23 +501,38 @@ const StyledSelect = (props) => {
         }
     };
 
-    const handleCancel = () => {
-        setFormData({
-            loanNameUuid: "",
-            employeeUuid: "", 
-            loanAmount: "",
-            isSalaryAdvance: isAdvance,
-            disbursementDate: "",
-            reason: "",
-            exemptFromPerquisite: false,
-            perquisiteRate: null,
-            deductionStartDate: "",
-            instalmentAmount: ""
-        });
-        setInvalidFields([]); // Clear invalid fields
-        setShowForm();
-        setSelectedLoanData(null);
-    };
+const handleCancelClick = () => {
+    // Show confirmation popup
+    setShowCancelConfirmation(true);
+};
+
+const handleDiscardConfirm = () => {
+    // User clicked "Discard" - go back to list
+    setFormData({
+        loanNameUuid: "",
+        employeeUuid: "", 
+        loanAmount: "",
+        isSalaryAdvance: isAdvance,
+        disbursementDate: "",
+        reason: "",
+        exemptFromPerquisite: false,
+        perquisiteRate: null,
+        deductionStartDate: "",
+        instalmentAmount: ""
+    });
+    setInvalidFields([]);
+    if (setIsUpdate) {
+        setIsUpdate(false);
+    }
+    // REMOVED: if (setSelectedLoanData) { setSelectedLoanData(null); }
+    setShowCancelConfirmation(false);
+    setShowForm(); // Goes back to LoanList only
+};
+
+const handleKeepEditing = () => {
+    // User clicked "Keep" - stay on form
+    setShowCancelConfirmation(false);
+};
 
     const getSelectedLoanName = () => {
         if (!formData.loanNameUuid) return null;
@@ -539,10 +555,10 @@ const StyledSelect = (props) => {
 
     return (
         <div className="w-full h-full overflow-y-auto flex-col flex items-start justify-start bg-white rounded-xl">
-            <HeaderReusable 
-                title={isUpdate ? `Edit ${loanLabel}` : `Create ${loanLabel}`} 
-                handleCancel={handleCancel} 
-            />
+           <HeaderReusable 
+    title={isUpdate ? `Edit ${loanLabel}` : `Create ${loanLabel}`} 
+    handleCancel={handleCancelClick} 
+/>
             
             <div className="w-full p-6 items-start justify-start">                
                 <div className="overflow-y-auto custom-scrollbar h-[680px] space-y-10 pb-10">
@@ -838,7 +854,7 @@ const StyledSelect = (props) => {
                                 action={handleSubmit} 
                                 isLoading={loading} 
                             />
-                            {!loading && <ButtonReusable title={"Cancel"} action={handleCancel} isBLue={false} />}
+                            {!loading && <ButtonReusable title={"Cancel"} action={handleCancelClick} isBLue={false} />}
                         </div>
                         <div className="flex items-center text-[#DC2626] border-s-4 border-s-[#DC2626] px-2 py-1 rounded-md">
                             indicates mandatory fields
@@ -875,6 +891,83 @@ const StyledSelect = (props) => {
                     data={isAdvance || isLoanAdvance ? "advance-salary" : "loans"}
                 />
             </Modal>
+            {/* Cancel Confirmation Modal */}
+<Modal
+    isOpen={showCancelConfirmation}
+    contentLabel="Confirmation Modal"
+    ariaHideApp={false}
+    style={{
+        overlay: {
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        content: {
+            position: 'relative',
+            width: '420px',
+            height: 'auto',
+            background: '#FFFFFF',
+            borderRadius: '10px',
+            border: 'none',
+            padding: 0,
+            inset: 'auto',
+        },
+    }}>
+    <div className="w-full flex flex-col items-center justify-center relative">
+        {/* Close button */}
+        <button
+            onClick={handleKeepEditing}
+            className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10"
+        >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+        </button>
+
+        {/* Content Area */}
+        <div className="w-full px-8 py-10">
+            {/* Icon */}
+            <div className="w-20 h-20 bg-[rgba(28,28,28,0.05)] rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="5" width="18" height="15" rx="2" stroke="rgba(28,28,28,0.6)" strokeWidth="1.5"/>
+                    <path d="M3 9H21" stroke="rgba(28,28,28,0.6)" strokeWidth="1.5"/>
+                    <path d="M7 1V5M17 1V5" stroke="rgba(28,28,28,0.6)" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+            </div>
+
+            {/* Text Content */}
+            <div className="text-center space-y-3 mb-6">
+                <h2 className="text-xl font-medium text-[#1C1C1C]">
+                    Leave {loanLabel} Creation
+                </h2>
+                <p className="text-sm text-[rgba(28,28,28,0.6)] px-4">
+                    Unsaved changes will be lost. Do you want to discard?
+                </p>
+            </div>
+        </div>
+
+        {/* Buttons Container */}
+        <div className="w-full flex">
+            {/* Discard Button */}
+            <button
+                onClick={handleDiscardConfirm}
+                className="flex-1 py-4 text-base font-medium text-[#1C1C1C] bg-[rgba(28,28,28,0.05)] hover:bg-[rgba(28,28,28,0.1)] transition-colors rounded-bl-lg border-r border-gray-200"
+            >
+                Discard
+            </button>
+            
+            {/* Keep Button */}
+            <button
+                onClick={handleKeepEditing}
+                className="flex-1 py-4 text-base font-medium text-[#0066FE] bg-[rgba(0,102,254,0.05)] hover:bg-[rgba(0,102,254,0.1)] transition-colors rounded-br-lg"
+            >
+                Keep
+            </button>
+        </div>
+    </div>
+</Modal>
         </div>
     );
 }

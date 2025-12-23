@@ -620,7 +620,7 @@ function TableReusable({
 
   return (
     <div
-      className={`w-full max-h-full overflow-x-auto ${
+      className={`w-full max-h-full overflow-x-auto custom-scrollbar ${
         tableFor === "reimbursementForm" ? 
           "overflow-y-visible" :
         tableFor === "employeeSummary" ? 
@@ -1459,24 +1459,29 @@ function TableReusable({
         </div>
         </div>
       ) : tableFor === "loanDetails" ? (
-        
-        <div className="custom-scrollbar max-h-[500px] overflow-y-auto scroll-left">
-       <table className="w-full">
-        <thead>
-          <tr>
-            {dataHeaders?.map((el, idx) => (
-              <th
-                key={idx}
-                scope="col"
-                className={`px-6 py-4 text-sm font-normal bg-[#1C1C1C] text-[#ADADAD] uppercase tracking-wider border-b-[1px] ${
-                  idx === 0 ? 'text-center' : idx === 1 ? 'text-left' : 'text-right'
-                }`}
-              >
-                {el}
-              </th>
-            ))}
-          </tr>
-        </thead>
+  <div className="h-full flex flex-col overflow-hidden">
+    {/* Fixed Header Table */}
+    <table className="w-full table-auto border-collapse">
+      <thead className="bg-[#1C1C1C]">
+        <tr>
+          {dataHeaders?.map((el, idx) => (
+            <th
+              key={idx}
+              scope="col"
+              className={`px-6 py-4 text-sm font-normal bg-[#1C1C1C] text-[#ADADAD] uppercase tracking-wider border-b-[1px] ${
+                idx === 0 ? 'text-center' : idx === 1 ? 'text-left' : 'text-right'
+              }`}
+            >
+              {el}
+            </th>
+          ))}
+        </tr>
+      </thead>
+    </table>
+
+    {/* Scrollable Body */}
+    <div className="flex-1 overflow-y-auto custom-scrollbar scroll-left">
+      <table className="w-full table-auto border-collapse">
         <tbody>
           {dataTable?.map((el, idx) => (
             <tr key={idx} className="hover:bg-gray-50 cursor-pointer">
@@ -1534,8 +1539,7 @@ function TableReusable({
                 <td className="ps-6 py-4 whitespace-nowrap text-end text-base">
                   {(el?.status === "paid" || el?.status === "reverted") && !el?.payrunUuid && (
                     <div
-                      className="relative flex items-center justify-end pe-6
-                      "
+                      className="relative flex items-center justify-end pe-6"
                       ref={openMenu === el?.uuid ? menuRef : null}
                     >
                       <button
@@ -1574,8 +1578,9 @@ function TableReusable({
           ))}
         </tbody>
       </table>
-      </div>
-      ) : tableFor === "shift" ? (
+    </div>
+  </div>
+) : tableFor === "shift" ? (
         <table className="w-full table-auto">
           <thead>
             <tr>

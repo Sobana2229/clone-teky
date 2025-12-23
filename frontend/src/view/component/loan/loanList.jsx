@@ -19,6 +19,29 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
   const [showModalRecordPayment, setShowModalRecordPayment] = useState(false);
   const [modalPauseLoans, setModalPauseLoans] = useState(false);
   const [selectedLoanForAction, setSelectedLoanForAction] = useState(null);
+// rows per page (same as summary card)
+const [rowsPerPage, setRowsPerPage] = useState(10);
+
+// pagination calculations
+const totalRecords = loanData?.list?.length || 0;
+
+
+const totalPages = Math.max(
+  1,
+  Math.ceil(totalRecords / rowsPerPage)
+);
+
+const safeCurrentPage = Math.min(currentPage, totalPages);
+
+const startIndex =
+  totalRecords === 0
+    ? 0
+    : (safeCurrentPage - 1) * rowsPerPage + 1;
+
+const endIndexExclusive = Math.min(
+  safeCurrentPage * rowsPerPage,
+  totalRecords
+);
 
   // Dynamic initial filter berdasarkan props
   const [filter, setFilter] = useState({
@@ -54,10 +77,10 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
 
   // Helper function untuk build fetch parameters
   const buildFetchParams = () => {
-    const params = {
-      limit: 10,
-      page: currentPage,
-    };
+     const params = {
+    limit: 10,
+    page: currentPage,
+  };
 
     // Add filters berdasarkan kondisi
     if (filter.employeeUuid) {
@@ -102,14 +125,24 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
     setShowDetail(true);
   }
 
-  const handleShowForm = () => {
-    setShowFormLoans(!showFormLoans);
-    setShowDetail(false);
-  }
 
-  const handleBackToList = () => {
+
+ const handleShowForm = () => {
+  setShowFormLoans(!showFormLoans);
+  if (!showFormLoans) {
+    // When opening the form
     setShowDetail(false);
-  };
+  } else {
+    // When closing the form
+    setIsUpdate(false);
+    setTempUuid("");
+  }
+}
+
+const handleBackToList = () => {
+  setShowDetail(false);
+  setShowFormLoans(false);
+};
 
   const handleEditLoan = async (loanUuid) => {
     setTempUuid(loanUuid);
@@ -136,7 +169,8 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
   };
 
   return (
-    <div className={`w-full h-screen flex flex-col items-start justify-start relative bg-white`}>
+    <div className="w-full h-full bg-white rounded-xl flex flex-col">
+
       {showDetail ? (
         <LoanDetail 
           setShowDetail={setShowDetail} 
@@ -176,25 +210,53 @@ function LoanList({ isAdvance, loanNameUuid, loanName, onBack, showDetail, setSh
                   handleRecordPayment={handleRecordPayment}
                   handlePauseLoan={handlePauseLoan}
                 />
-                <div className="w-full absolute bottom-5 flex items-center justify-end">
-                  <PaginationPages 
-                    totalPages={loanData?.totalPage} 
-                    currentPage={currentPage} 
-                    setCurrentPage={setCurrentPage} 
-                  />
-                </div>
-              </div>
+                 </div>
             </div>
+                <div className="w-full absolute bottom-0 left-0 z-10 flex items-center justify-between px-10 py-4 bg-white border-t">
+
+  {/* Rows per page */}
+  <div className="flex items-center gap-3 text-sm text-gray-500">
+    <span>Showing</span>
+    <select
+      value={rowsPerPage}
+      onChange={(e) => {
+        setRowsPerPage(Number(e.target.value));
+        setCurrentPage(1);
+      }}
+      className="border rounded-md px-2 py-1 bg-white text-gray-800"
+    >
+      {[10, 25, 50, 100].map((n) => (
+        <option key={n} value={n}>{n}</option>
+      ))}
+    </select>
+  </div>
+
+  {/* Info text */}
+  <span className="text-sm text-gray-500">
+    Showing {startIndex} to {endIndexExclusive} out of {totalRecords} records
+  </span>
+
+  {/* Pagination buttons */}
+  <PaginationPages
+    totalPages={totalPages}
+    currentPage={safeCurrentPage}
+    setCurrentPage={setCurrentPage}
+  />
+</div>
+
+             
           </>
         ) : (
           <div className="w-full p-5">
-            <LoanForm 
-              setShowForm={handleShowForm} 
-              isAdvance={isAdvance}
-              data={loanDataByUuid} 
-              isUpdate={isUpdate}
-              setShowDetail={setShowDetail}
-            />
+           <LoanForm 
+  setShowForm={handleShowForm} 
+  isAdvance={isAdvance}
+  data={loanDataByUuid} 
+  isUpdate={isUpdate}
+  setIsUpdate={setIsUpdate}
+  setShowDetail={setShowDetail}
+  setSelectedLoanData={setSelectedLoanData}
+/>
           </div>
         )
       )}
